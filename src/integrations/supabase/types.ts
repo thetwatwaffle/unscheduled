@@ -66,6 +66,49 @@ export type Database = {
           },
         ]
       }
+      market_categories: {
+        Row: {
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          name: string
+        }
+        Update: {
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      market_subcategories: {
+        Row: {
+          category_id: string
+          id: string
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          category_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          category_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_subcategories_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "market_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -222,34 +265,54 @@ export type Database = {
       }
       products: {
         Row: {
+          category_id: string | null
           created_at: string
           description: string
           id: string
           image_url: string | null
           name: string
           shipping_cents: number
+          subcategory_id: string | null
           vendor_id: string
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
           image_url?: string | null
           name: string
           shipping_cents?: number
+          subcategory_id?: string | null
           vendor_id: string
         }
         Update: {
+          category_id?: string | null
           created_at?: string
           description?: string
           id?: string
           image_url?: string | null
           name?: string
           shipping_cents?: number
+          subcategory_id?: string | null
           vendor_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "product_subcategory_matches_category"
+            columns: ["subcategory_id", "category_id"]
+            isOneToOne: false
+            referencedRelation: "market_subcategories"
+            referencedColumns: ["id", "category_id"]
+          },
+          {
+            foreignKeyName: "products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "market_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "products_vendor_id_fkey"
             columns: ["vendor_id"]
@@ -352,6 +415,27 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      search_market_products: {
+        Args: {
+          minimum_rating?: number
+          search_text?: string
+          selected_category?: string
+          selected_subcategory?: string
+        }
+        Returns: {
+          average_rating: number
+          category_id: string
+          created_at: string
+          id: string
+          image_url: string
+          lowest_price: number
+          name: string
+          review_count: number
+          subcategory_id: string
+          vendor_id: string
+          vendor_name: string
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"

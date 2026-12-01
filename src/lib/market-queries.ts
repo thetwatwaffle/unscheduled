@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
+import { productSummary, type SearchFilters } from "./market-search";
 import { getCryptoRates } from "./market.functions";
 
 export type Contact = { type: string; value: string };
@@ -45,13 +46,13 @@ export const vendorsOptions = queryOptions({
 export const storeOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,image_url,created_at)").eq("id", vendorId).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle();
     if (error) throw new Error("This store could not be loaded.");
     if (!data) return null;
     const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const urls = await signImages([data.avatar_url, ...products.map((p) => p.image_url)]);
     return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
-      products: products.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
+      products: products.map((p) => ({ ...p, ...productSummary(p), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
 
@@ -93,7 +94,7 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,description,image_url,shipping_cents,created_at,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,description,image_url,shipping_cents,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);
@@ -103,3 +104,26 @@ export const myStoreOptions = queryOptions({
 });
 
 export const ratesOptions = queryOptions({ queryKey: ["market", "rates"], queryFn: () => getCryptoRates(), staleTime: 5 * 60 * 1000 });
+
+export const categoriesOptions = queryOptions({
+  queryKey: ["market", "categories"],
+  queryFn: async () => {
+    const [categories, subcategories] = await Promise.all([supabase.from("market_categories").select("id,name").order("name"), supabase.from("market_subcategories").select("id,name,category_id").order("name")]);
+    if (categories.error || subcategories.error) throw new Error("Categories could not be loaded.");
+    return { categories: categories.data, subcategories: subcategories.data };
+  },
+});
+export const searchProductsOptions = (filters: SearchFilters) => queryOptions({
+  queryKey: ["market", "search", filters],
+  queryFn: async () => {
+    const rows: import("@/integrations/supabase/types").Database["public"]["Functions"]["search_market_products"]["Returns"] = [];
+    for (let offset = 0; ; offset += 500) {
+      const { data, error } = await supabase.rpc("search_market_products", { search_text: filters.text.trim(), ...(filters.category ? { selected_category: filters.category } : {}), ...(filters.subcategory ? { selected_subcategory: filters.subcategory } : {}), minimum_rating: filters.rating }).range(offset, offset + 499);
+      if (error) throw new Error("Products could not be searched. Please try again.");
+      rows.push(...data);
+      if (data.length < 500) break;
+    }
+    const urls = await signImages(rows.map((p) => p.image_url));
+    return rows.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null }));
+  },
+});

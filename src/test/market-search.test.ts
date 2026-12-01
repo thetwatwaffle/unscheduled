@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+import { productSummary, sortProducts, validCategoryPair, validSearchText } from "@/lib/market-search";
+const products = [
+  { name: "Zebra", average_rating: 2, review_count: 1, lowest_price: 100, created_at: "2026-12-01" },
+  { name: "Alpha", average_rating: 5, review_count: 2, lowest_price: 900, created_at: "2026-11-01" },
+  { name: "Middle", average_rating: 0, review_count: 0, lowest_price: null, created_at: "2026-10-01" },
+];
+describe("market search rules", () => {
+  it("requires at least 3 characters for text but allows filter-only search", () => {
+    expect(validSearchText("ab")).toBe(false); expect(validSearchText(" ab ")).toBe(false); expect(validSearchText("abc")).toBe(true); expect(validSearchText("")).toBe(true);
+  });
+  it("requires a category and matching subcategory for vendor listings", () => {
+    const subs = [{ id: "sub", category_id: "cat" }];
+    expect(validCategoryPair("cat", "sub", subs)).toBe(true); expect(validCategoryPair("other", "sub", subs)).toBe(false); expect(validCategoryPair("cat", "", subs)).toBe(false); expect(validCategoryPair("", "sub", subs)).toBe(false);
+  });
+  it("sorts names A-Z", () => { expect(sortProducts(products, "name-asc").map((p) => p.name)).toEqual(["Alpha", "Middle", "Zebra"]); });
+  it("sorts names Z-A", () => { expect(sortProducts(products, "name-desc").map((p) => p.name)).toEqual(["Zebra", "Middle", "Alpha"]); });
+  it("sorts by highest average review", () => { expect(sortProducts(products, "rating").map((p) => p.name)).toEqual(["Alpha", "Zebra", "Middle"]); });
+  it("sorts lowest option prices ascending with unpriced products last", () => { expect(sortProducts(products, "price-asc").map((p) => p.name)).toEqual(["Zebra", "Alpha", "Middle"]); });
+  it("sorts lowest option prices descending with unpriced products last", () => { expect(sortProducts(products, "price-desc").map((p) => p.name)).toEqual(["Alpha", "Zebra", "Middle"]); });
+  it("averages 1-5 star reviews and uses the cheapest size", () => {
+    expect(productSummary({ product_reviews: [{ rating: 1 }, { rating: 5 }], product_options: [{ price_cents: 900 }, { price_cents: 100 }] })).toEqual({ average_rating: 3, review_count: 2, lowest_price: 100 });
+  });
+});

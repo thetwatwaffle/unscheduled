@@ -103,11 +103,11 @@ function Reviews({ productId }: { productId: string }) {
     setBusy(false);
     if (insertError) { setError("Your review could not be posted. Please try again."); return; }
     form.reset(); setRating(0);
-    await queryClient.invalidateQueries({ queryKey: ["market", "reviews", productId] });
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
   }
   async function remove(id: string) {
     await supabase.from("product_reviews").delete().eq("id", id);
-    await queryClient.invalidateQueries({ queryKey: ["market", "reviews", productId] });
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
   }
 
   return <section className="mt-16 border-t border-border pt-10">

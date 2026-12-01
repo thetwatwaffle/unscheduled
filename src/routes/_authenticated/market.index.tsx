@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AccountFrame } from "@/components/account-frame";
 import { MarketCard } from "@/components/market/market-card";
-import { vendorsOptions } from "@/lib/market-queries";
+import { ProductSearch } from "@/components/market/product-search";
+import { categoriesOptions, vendorsOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/market/")({
   head: () => ({ meta: [
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/market/")({
     { property: "og:title", content: "TRS Markets" }, { property: "og:description", content: "Where the Community Connects." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(vendorsOptions),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(vendorsOptions), context.queryClient.ensureQueryData(categoriesOptions)]),
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">TRS Markets could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Not found.</p></AccountFrame>,
   component: MarketPage,
@@ -26,6 +27,7 @@ function MarketPage() {
       </div>
     </section>
     <main className="mx-auto max-w-6xl px-5 py-12">
+      <ProductSearch />
       <h2 className="font-display text-2xl">Vendors <span className="text-muted-foreground">/ {vendors.length}</span></h2>
       {vendors.length === 0 ? <p className="mt-6 text-muted-foreground">No vendor stores are open yet.</p> :
         <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">

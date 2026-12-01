@@ -2,7 +2,10 @@ import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
-import { MarketCard } from "@/components/market/market-card";
+import { useState } from "react";
+import { ProductGrid } from "@/components/market/product-grid";
+import { MarketSelect } from "@/components/market/market-select";
+import { sortProducts, sortChoices, sortLabels, type ProductSort } from "@/lib/market-search";
 import { storeOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/market/$vendorId")({
@@ -23,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/market/$vendorId")({
 function StorePage() {
   const { vendorId } = Route.useParams();
   const { data: store } = useSuspenseQuery(storeOptions(vendorId));
+  const [sort, setSort] = useState<ProductSort>("newest");
   if (!store) return null;
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-6xl px-5 py-10">
@@ -43,11 +47,8 @@ function StorePage() {
         </section>
       </div>
       <section className="mt-12">
-        <h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
-        {store.products.length === 0 ? <p className="mt-6 text-muted-foreground">No listings yet.</p> :
-          <ul className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {store.products.map((p) => <li key={p.id}><Link to="/market/product/$productId" params={{ productId: p.id }} className="block h-full"><MarketCard imageUrl={p.imageUrl} name={p.name} /></Link></li>)}
-          </ul>}
+        <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2><div className="w-full sm:w-60"><MarketSelect label="Sort listings" value={sort} onChange={(value) => { if (sortChoices.some((s) => s === value)) setSort(value as ProductSort); }} options={sortChoices.map((value) => ({ value, label: sortLabels[value] }))} /></div></div>
+        {store.products.length === 0 ? <p className="mt-6 text-muted-foreground">No listings yet.</p> : <ProductGrid products={sortProducts(store.products, sort)} />}
       </section>
     </main>
   </AccountFrame>;

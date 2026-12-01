@@ -25,3 +25,5 @@
 - [x] Verify account creation, duplicate rejection, username login, wrong-old-password rejection, password change, new-password login, member admin denial, and logout using disposable test accounts.
 - [x] TRS Markets: vendor accounts (admin toggle), vendor store editor, market home, stores, listings with sizes, reviews, per-vendor cart with USD/BTC/LTC/XMR totals.
 - [ ] Checkout / placing orders with vendors (not requested yet).
+- [x] Add all-vendor product search (3-character minimum), category/subcategory/rating filters, and storefront sorting.
+- [x] Add admin-managed categories and required vendor category selection; verify permissions and member flows.

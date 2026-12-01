@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { formatUsd, parseCents } from "@/lib/market-math";
-import { contactTypeChoices, myStoreOptions, paymentMethodChoices, uploadMarketImage, type Contact } from "@/lib/market-queries";
+import { MarketSelect } from "@/components/market/market-select";
+import { validCategoryPair } from "@/lib/market-search";
+import { categoriesOptions, contactTypeChoices, myStoreOptions, paymentMethodChoices, uploadMarketImage, type Contact } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
   head: () => ({ meta: [
@@ -16,7 +18,7 @@ export const Route = createFileRoute("/_authenticated/vendor")({
     { property: "og:title", content: "TRS Markets vendor store" }, { property: "og:description", content: "Vendor store management." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(myStoreOptions),
+  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(myStoreOptions), context.queryClient.ensureQueryData(categoriesOptions)]),
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Your store could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Not found.</p></AccountFrame>,
   component: VendorPage,
@@ -108,6 +110,9 @@ type OptionDraft = { id?: string; label: string; price: string };
 
 function ProductForm({ vendorId, product, onDone }: { vendorId: string; product: MyProduct | null; onDone: () => void }) {
   const queryClient = useQueryClient();
+  const { data: taxonomy } = useSuspenseQuery(categoriesOptions);
+  const [category, setCategory] = useState(product?.category_id ?? "");
+  const [subcategory, setSubcategory] = useState(product?.subcategory_id ?? "");
   const [options, setOptions] = useState<OptionDraft[]>(product?.options.length ? product.options.map((o) => ({ id: o.id, label: o.label, price: (o.price_cents / 100).toFixed(2) })) : [{ label: "", price: "" }]);
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
 
@@ -118,12 +123,13 @@ function ProductForm({ vendorId, product, onDone }: { vendorId: string; product:
     const shipping = parseCents(String(form.get("shipping") ?? "0") || "0");
     const parsed = options.filter((o) => o.label.trim() || o.price.trim()).map((o) => ({ ...o, label: o.label.trim(), cents: parseCents(o.price) }));
     if (!name) { setError("Enter a product name."); return; }
+    if (!validCategoryPair(category, subcategory, taxonomy.subcategories)) { setError("Choose a category and matching subcategory. Ask an admin if none are available."); return; }
     if (shipping === null) { setError("Enter shipping as a dollar amount, like 5.00."); return; }
     if (!parsed.length || parsed.some((o) => !o.label || o.cents === null)) { setError("Each size needs a name and a price, like 10.00."); return; }
     setBusy(true);
     try {
       const file = form.get("image");
-      const fields: { name: string; description: string; shipping_cents: number; image_url?: string } = { name: name.slice(0, 120), description: String(form.get("description") ?? "").trim().slice(0, 4000), shipping_cents: shipping };
+      const fields: { name: string; description: string; shipping_cents: number; category_id: string; subcategory_id: string; image_url?: string } = { category_id: category, subcategory_id: subcategory, name: name.slice(0, 120), description: String(form.get("description") ?? "").trim().slice(0, 4000), shipping_cents: shipping };
       if (file instanceof File && file.size > 0) fields.image_url = await uploadMarketImage(file);
       let productId = product?.id;
       if (productId) { const { error: e } = await supabase.from("products").update(fields).eq("id", productId); if (e) throw e; }
@@ -145,6 +151,7 @@ function ProductForm({ vendorId, product, onDone }: { vendorId: string; product:
   return <form onSubmit={save} aria-label={product ? "Edit listing" : "New listing"} className="mt-6 space-y-5 rounded-lg border border-primary/50 p-5">
     <h3 className="font-display text-xl">{product ? `Edit ${product.name}` : "New listing"}</h3>
     <div><label htmlFor="productName" className="text-sm">Product name</label><Input id="productName" name="name" defaultValue={product?.name ?? ""} required maxLength={120} className="mt-2" /></div>
+    <div className="grid gap-4 sm:grid-cols-2"><div><p className="mb-2 text-sm">Category</p><MarketSelect label="Product category" value={category} onChange={(value) => { setCategory(value); setSubcategory(""); }} options={[{ value: "", label: "Choose category" }, ...taxonomy.categories.map((c) => ({ value: c.id, label: c.name }))]} /></div><div><p className="mb-2 text-sm">Subcategory</p><MarketSelect label="Product subcategory" value={subcategory} disabled={!category} onChange={setSubcategory} options={[{ value: "", label: "Choose subcategory" }, ...taxonomy.subcategories.filter((s) => s.category_id === category).map((s) => ({ value: s.id, label: s.name }))]} /></div></div>
     <div><label htmlFor="productImage" className="text-sm">Picture</label><Input id="productImage" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-2" /></div>
     <div><label htmlFor="description" className="text-sm">Description</label><Textarea id="description" name="description" defaultValue={product?.description ?? ""} maxLength={4000} rows={5} className="mt-2" /></div>
     <div><label htmlFor="shipping" className="text-sm">Shipping cost (USD)</label><Input id="shipping" name="shipping" inputMode="decimal" defaultValue={product ? (product.shipping_cents / 100).toFixed(2) : "0.00"} className="mt-2 max-w-40" /></div>
