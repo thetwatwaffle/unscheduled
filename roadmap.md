@@ -15,9 +15,11 @@
 - [ ] Set trshub.info as the primary domain so www.trshub.info redirects to it (user click in Project Settings → Domains).
 - [x] Configure managed email sending and a complete owner application notification.
 - [ ] Verify application notification delivery after notify.trshub.info DNS verification completes.
-- [ ] Add username/password login for staff-created accounts using member display names; keep public registration disabled.
-- [ ] Provide a private admin page for account creation with privately distributed temporary passwords (confirmed).
-- [ ] Let signed-in members add a verified email and change their password using the current password.
+- [x] Add username/password login for staff-created accounts using member display names; keep public registration disabled.
+- [x] Provide a private admin page for account creation with privately distributed temporary passwords.
+- [x] Add member email confirmation and password changes using the current password; verify password changes end to end.
+- [ ] Activate the owner's admin access (awaiting owner account creation via More → Users, then explicit role assignment).
+- [ ] Verify real email confirmation (awaiting new-address-only Secure email change setting and access to the confirming mailbox).
 - [x] Validate uploaded Discord member export: 53 unique usernames and account IDs, no missing usernames or marked bots.
-- [ ] Enforce staff-only account creation; replace the paused Discord ownership verification flow.
-- [ ] Verify account creation, blocked public registration, username login, email addition, password change, and logout.
+- [x] Enforce staff-only account creation; replace the paused Discord ownership verification flow.
+- [x] Verify account creation, duplicate rejection, username login, wrong-old-password rejection, password change, new-password login, member admin denial, and logout using disposable test accounts.

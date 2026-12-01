@@ -1,0 +1,62 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, type FormEvent } from "react";
+import { Eye, EyeOff, LogIn, ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { AccountFrame } from "@/components/account-frame";
+import { useAccountSession } from "@/components/account-session";
+import { loginMember } from "@/lib/accounts.functions";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({ meta: [
+    { title: "Member Login — The Reference Standard" },
+    { name: "description", content: "Sign in to your staff-created TRS member account." },
+    { property: "og:title", content: "TRS Member Login" },
+    { property: "og:description", content: "Member access for The Reference Standard." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }), component: LoginPage,
+});
+
+function LoginPage() {
+  const user = useAccountSession();
+  const navigate = useNavigate();
+  const login = useServerFn(loginMember);
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setBusy(true); setError("");
+    try {
+      const result = await login({ data: { username: String(form.get("username") ?? ""), password: String(form.get("password") ?? "") } });
+      if (!result.success) { setError(result.message); return; }
+      const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
+      if (sessionError) { setError("Could not sign in. Please try again."); return; }
+      await navigate({ to: "/account" });
+    } catch { setError("Could not sign in. Please try again."); }
+    finally { setBusy(false); }
+  }
+  return <AccountFrame signedIn={Boolean(user)}>
+    <main className="mx-auto max-w-md px-5 py-16 md:py-24">
+      <p className="font-mono text-xs uppercase text-primary">Member access</p>
+      <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
+      {user ? <Button asChild className="mt-8"><Link to="/account">My account <ArrowRight /></Link></Button> : <>
+        <form onSubmit={submit} className="mt-8 space-y-5">
+          <div><label htmlFor="username" className="text-sm">Display name or email</label>
+            <Input id="username" name="username" autoComplete="username" required maxLength={254} className="mt-2 h-12" /></div>
+          <div><label htmlFor="password" className="text-sm">Password</label>
+            <div className="relative mt-2"><Input id="password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required className="h-12 pr-12" />
+              <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"} title={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff /> : <Eye />}</Button>
+            </div></div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <Button type="submit" disabled={busy} className="h-12 w-full"><LogIn /> {busy ? "Signing in…" : "Log in"}</Button>
+        </form>
+        <Link to="/forgot-password" className="mt-5 inline-block text-sm text-muted-foreground hover:text-foreground">Forgot password?</Link>
+        <p className="mt-8 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">Accounts are created by the admin team. <Link to="/contact" className="text-primary">Contact us</Link> if you need access.</p>
+      </>}
+    </main>
+  </AccountFrame>;
+}

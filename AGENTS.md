@@ -34,3 +34,7 @@ use the editor.
 - Keep the shared application schema browser-safe and validate it again in the server function; use request UUIDs to make retries idempotent.
 - Keep the website membership agreement on its own public route; open application links to it in a new tab so reading it does not discard unsent answers.
 - Application notifications send synchronously through the managed email helper only after a new private submission is saved, with a fixed owner recipient and request-based idempotency; email failures must not discard applications or log their answers.
+- Member authentication resolves normalized display-name usernames only inside a rate-limited server login boundary; return sessions, never email lookups, so username login survives verified email changes without exposing member addresses.
+- Staff provision confirmed accounts with random non-deliverable email aliases and immutable profile identifiers; disable public signup and validate the caller's protected user_roles row before privileged account creation.
+- Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
+- Bootstrap owner access by explicitly assigning a protected user_roles row to the confirmed owner account; never grant privileges from email addresses, email changes, or user-editable metadata.

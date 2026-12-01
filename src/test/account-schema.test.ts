@@ -1,0 +1,38 @@
+import { describe, expect, it } from "vitest";
+import { canCreateMember, changePasswordSchema, createMemberSchema, isRealEmail, normalizeUsername } from "@/lib/account-schema";
+
+describe("staff-created accounts", () => {
+  it("allows only admins to create accounts", () => {
+    expect(canCreateMember(false)).toBe(false);
+    expect(canCreateMember(true)).toBe(true);
+  });
+  it("uses the member display name as the login name without dropping spaces or Unicode", () => {
+    expect(normalizeUsername(" Professor Provolone ")).toBe("professor provolone");
+    expect(normalizeUsername("🧇 Member")).toBe("🧇 member");
+  });
+  it("keeps account usernames unique regardless of case", () => {
+    expect(normalizeUsername("Professor Provolone")).toBe(normalizeUsername("professor provolone"));
+  });
+  it("creates a member account without requiring an email address", () => {
+    const result = createMemberSchema.safeParse({ displayName: "Professor Provolone", password: "Testing-only-password-123" });
+    expect(result.success).toBe(true);
+    if (result.success) expect(result.data.discordUsername).toBe("");
+  });
+  it("does not accept an email address as a display-name credential", () => {
+    expect(createMemberSchema.safeParse({ displayName: "other@example.com", password: "Testing-only-password-123" }).success).toBe(false);
+  });
+  it("requires the current password for a signed-in password change", () => {
+    expect(changePasswordSchema.safeParse({ currentPassword: "", password: "New-testing-password-123", confirmPassword: "New-testing-password-123" }).success).toBe(false);
+  });
+  it("requires matching new passwords", () => {
+    expect(changePasswordSchema.safeParse({ currentPassword: "Old-testing-password-123", password: "New-testing-password-123", confirmPassword: "Different-testing-password" }).success).toBe(false);
+  });
+  it("accepts a signed-in password change with the old password and matching new password", () => {
+    expect(changePasswordSchema.safeParse({ currentPassword: "Old-testing-password-123", password: "New-testing-password-123", confirmPassword: "New-testing-password-123" }).success).toBe(true);
+  });
+  it("does not treat the initial account alias as a linked recovery email", () => {
+    expect(isRealEmail("member@members.example.invalid")).toBe(false);
+    expect(isRealEmail("")).toBe(false);
+    expect(isRealEmail("member@example.com")).toBe(true);
+  });
+});

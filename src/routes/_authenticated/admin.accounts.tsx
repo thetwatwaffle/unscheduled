@@ -1,0 +1,77 @@
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState, type FormEvent } from "react";
+import { Eye, EyeOff, UserPlus } from "lucide-react";
+import { AccountFrame } from "@/components/account-frame";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
+import { createMemberAccount } from "@/lib/accounts.functions";
+import { createMemberSchema } from "@/lib/account-schema";
+
+export const Route = createFileRoute("/_authenticated/admin/accounts")({
+  head: () => ({ meta: [
+    { title: "Manage Member Accounts — The Reference Standard" }, { name: "description", content: "Private TRS administration for staff-created member accounts." },
+    { property: "og:title", content: "TRS Account Administration" }, { property: "og:description", content: "Private member account administration for The Reference Standard." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+  ] }),
+  loader: async ({ context }) => {
+    const account = await context.queryClient.ensureQueryData(myAccountOptions);
+    if (!account.isAdmin) throw redirect({ to: "/account" });
+    await context.queryClient.ensureQueryData(memberAccountsOptions);
+  }, component: ManageAccountsPage,
+});
+
+function ManageAccountsPage() {
+  const { data: members } = useSuspenseQuery(memberAccountsOptions);
+  const queryClient = useQueryClient();
+  const createAccount = useServerFn(createMemberAccount);
+  const [busy, setBusy] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError(""); setSuccess("");
+    const element = event.currentTarget;
+    const form = new FormData(element);
+    const parsed = createMemberSchema.safeParse({ displayName: String(form.get("displayName") ?? ""), password: String(form.get("password") ?? ""), discordUsername: String(form.get("discordUsername") ?? "") });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the account details."); return; }
+    setBusy(true);
+    try {
+      const result = await createAccount({ data: parsed.data });
+      if (!result.success) { setError(result.message); return; }
+      setSuccess(`${result.message} Login name: ${result.username}`); element.reset(); setVisible(false);
+      await queryClient.invalidateQueries({ queryKey: ["member-accounts"] });
+    } catch { setError("Account creation failed. Please try again."); }
+    finally { setBusy(false); }
+  }
+  return <AccountFrame signedIn>
+    <main className="mx-auto max-w-4xl px-5 py-12 md:py-20">
+      <p className="font-mono text-xs uppercase text-primary">Administration</p>
+      <h1 className="mt-4 font-display text-4xl font-semibold">Member accounts.</h1>
+      <section className="mt-10 border-t border-border pt-8">
+        <h2 className="font-display text-2xl">Create account</h2>
+        <form onSubmit={submit} className="mt-6 max-w-lg space-y-5">
+          <div><label htmlFor="displayName" className="text-sm">Member display name</label><Input id="displayName" name="displayName" required maxLength={80} className="mt-2 h-12" /></div>
+          <div><label htmlFor="discordUsername" className="text-sm">Discord username <span className="text-muted-foreground">(optional)</span></label><Input id="discordUsername" name="discordUsername" maxLength={80} autoComplete="off" className="mt-2 h-12" /></div>
+          <div><label htmlFor="temporaryPassword" className="text-sm">Temporary password</label><div className="relative mt-2"><Input id="temporaryPassword" name="password" type={visible ? "text" : "password"} autoComplete="new-password" required minLength={12} maxLength={72} className="h-12 pr-12" />
+            <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide temporary password" : "Show temporary password"} title={visible ? "Hide temporary password" : "Show temporary password"}>{visible ? <EyeOff /> : <Eye />}</Button>
+          </div></div>
+          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {success && <p role="status" className="break-words text-sm text-primary">{success}</p>}
+          <Button type="submit" disabled={busy}><UserPlus /> {busy ? "Creating…" : "Create member account"}</Button>
+        </form>
+      </section>
+      <section className="mt-12 border-t border-border pt-8">
+        <h2 className="font-display text-2xl">Members <span className="text-muted-foreground">/ {members.length}</span></h2>
+        <ul className="mt-5 divide-y divide-border">
+          {members.map((member) => <li key={member.id} className="flex flex-wrap items-start justify-between gap-2 py-5">
+            <div className="min-w-0"><p className="break-words font-medium">{member.display_name}</p><p className="mt-1 break-words font-mono text-xs text-muted-foreground">{member.username}</p></div>
+            {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
+          </li>)}
+        </ul>
+      </section>
+    </main>
+  </AccountFrame>;
+}

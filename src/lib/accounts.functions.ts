@@ -1,0 +1,86 @@
+import { createServerFn } from "@tanstack/react-start";
+import { createClient } from "@supabase/supabase-js";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { canCreateMember, createMemberSchema, loginSchema, normalizeUsername } from "./account-schema";
+
+// Intentionally public authentication boundary: never return an email lookup.
+export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { getRequestIP, setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
+  const ip = getRequestIP({ xForwardedFor: true }) || "unknown";
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
+  const bucket = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { data: allowed, error: rateError } = await supabaseAdmin.rpc("allow_account_login", { _bucket_key: bucket });
+  if (rateError || !allowed) return { success: false as const, message: "Too many login attempts. Please try again in 10 minutes." };
+  let email = "unknown-member@example.invalid";
+  if (data.username.includes("@")) email = data.username.trim().toLowerCase();
+  else {
+    const { data: profile } = await supabaseAdmin.from("profiles").select("id").eq("username", normalizeUsername(data.username)).maybeSingle();
+    if (profile) {
+      const { data: account } = await supabaseAdmin.auth.admin.getUserById(profile.id);
+      if (account.user?.email) email = account.user.email;
+    }
+  }
+  const url = process.env["SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new Error("Account service unavailable.");
+  const client = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => {
+      const headers = new Headers(init?.headers);
+      if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
+      headers.set("apikey", key);
+      return fetch(input, { ...init, headers });
+    } },
+  });
+  const { data: result, error } = await client.auth.signInWithPassword({ email, password: data.password });
+  if (error || !result.session) return { success: false as const, message: "Username or password is incorrect." };
+  return { success: true as const, accessToken: result.session.access_token, refreshToken: result.session.refresh_token };
+});
+
+export const getMyAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
+  const { data: auth, error: authError } = await context.supabase.auth.getUser();
+  if (authError || !auth.user) throw new Error("Please sign in again.");
+  const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username").eq("id", context.userId).single();
+  if (error || !profile) throw new Error("Your account could not be loaded.");
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  return { profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin) };
+});
+
+export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!canCreateMember(Boolean(isAdmin))) throw new Error("Admin access required.");
+  const { data, error } = await context.supabase.from("profiles").select("id,display_name,username,discord_username,created_at").order("created_at", { ascending: false });
+  if (error) throw new Error("Accounts could not be loaded.");
+  return data;
+});
+
+export const createMemberAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createMemberSchema).handler(async ({ context, data }) => {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!canCreateMember(Boolean(isAdmin))) throw new Error("Admin access required.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const username = normalizeUsername(data.displayName);
+  const { data: existing, error: lookupError } = await context.supabase.from("profiles").select("id").eq("username", username).maybeSingle();
+  if (lookupError) return { success: false, message: "Account creation is unavailable. Please try again." };
+  if (existing) return { success: false, message: "That display name is already in use. Add a unique suffix to distinguish this member." };
+  // A confirmed administrative account, not a public signup or a deliverable email.
+  const { data: created, error } = await supabaseAdmin.auth.admin.createUser({
+    email: `${crypto.randomUUID()}@members.example.invalid`, password: data.password, email_confirm: true,
+    app_metadata: { display_name: data.displayName, username, discord_username: data.discordUsername, created_by: context.userId },
+  });
+  if (error || !created.user) return { success: false, message: "The account could not be created. Check that the display name is unique and the password is strong." };
+  // Managed account creation can populate identity fields after the insert trigger.
+  // Finalize the immutable login profile before reporting success.
+  const { error: profileError } = await supabaseAdmin.from("profiles").upsert({
+    id: created.user.id, display_name: data.displayName, username,
+    discord_username: data.discordUsername || null,
+  });
+  if (profileError) {
+    await supabaseAdmin.auth.admin.deleteUser(created.user.id);
+    return { success: false, message: "The display name could not be saved. Please check that it is unique and try again." };
+  }
+  return { success: true, message: `Account created for ${data.displayName}.`, username };
+});

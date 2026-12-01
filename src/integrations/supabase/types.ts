@@ -14,6 +14,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_login_limits: {
+        Row: {
+          attempts: number
+          bucket_key: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          bucket_key: string
+          window_started_at?: string
+        }
+        Update: {
+          attempts?: number
+          bucket_key?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -41,6 +60,7 @@ export type Database = {
           three_warn_policy_agreement: string | null
           vendor_affiliation: string | null
         }
+        ComputedFields: never
         Insert: {
           age?: number | null
           agreement_statement?: string | null
@@ -95,15 +115,66 @@ export type Database = {
         }
         Relationships: []
       }
+      profiles: {
+        Row: {
+          created_at: string
+          discord_username: string | null
+          display_name: string
+          id: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          discord_username?: string | null
+          display_name: string
+          id: string
+          username: string
+        }
+        Update: {
+          created_at?: string
+          discord_username?: string | null
+          display_name?: string
+          id?: string
+          username?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "member"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -230,6 +301,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "member"],
+    },
   },
 } as const

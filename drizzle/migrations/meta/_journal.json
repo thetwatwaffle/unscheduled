@@ -15,6 +15,20 @@
       "when": 1796103111428,
       "tag": "0001_add_application_screenshot_questions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796137683496,
+      "tag": "0002_staff_created_member_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796138092514,
+      "tag": "0003_explicit_owner_role_bootstrap",
+      "breakpoints": true
     }
   ]
 }

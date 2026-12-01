@@ -1,0 +1,86 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { KeyRound, Mail, Users, Check } from "lucide-react";
+import { AccountFrame } from "@/components/account-frame";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { myAccountOptions } from "@/lib/account-queries";
+import { changePasswordSchema, isRealEmail } from "@/lib/account-schema";
+import { supabase } from "@/integrations/supabase/client";
+
+export const Route = createFileRoute("/_authenticated/account")({
+  head: () => ({ meta: [
+    { title: "My Account — The Reference Standard" }, { name: "description", content: "Manage your TRS member account, email address, and password." },
+    { property: "og:title", content: "TRS Member Account" }, { property: "og:description", content: "Private account settings for TRS members." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+  ] }), loader: ({ context }) => context.queryClient.ensureQueryData(myAccountOptions), component: AccountPage,
+});
+
+function AccountPage() {
+  const { data: account } = useSuspenseQuery(myAccountOptions);
+  const queryClient = useQueryClient();
+  const [emailStatus, setEmailStatus] = useState("");
+  const [emailError, setEmailError] = useState("");
+  const [passwordStatus, setPasswordStatus] = useState("");
+  const [passwordError, setPasswordError] = useState("");
+  const [emailBusy, setEmailBusy] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  async function updateEmail(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setEmailError(""); setEmailStatus(""); setEmailBusy(true);
+    const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
+    try {
+      const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth` });
+      if (error) { setEmailError("The email change could not be sent. Please try again or contact the admin team."); return; }
+      setEmailStatus("Check your new email for a confirmation link. Your email is not changed until confirmed.");
+      await queryClient.invalidateQueries({ queryKey: ["my-account"] });
+    } catch { setEmailError("Email update failed. Please try again."); }
+    finally { setEmailBusy(false); }
+  }
+  async function updatePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setPasswordError(""); setPasswordStatus("");
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
+    const parsed = changePasswordSchema.safeParse({ currentPassword: String(form.get("currentPassword") ?? ""), password: String(form.get("password") ?? ""), confirmPassword: String(form.get("confirmPassword") ?? "") });
+    if (!parsed.success) { setPasswordError(parsed.error.issues[0]?.message ?? "Check your passwords."); return; }
+    setPasswordBusy(true);
+    try {
+      const { error } = await supabase.auth.updateUser({ password: parsed.data.password, current_password: parsed.data.currentPassword });
+      if (error) { setPasswordError("Password could not be changed. Check your current password and choose a strong new password."); return; }
+      formElement.reset(); setPasswordStatus("Your password has been changed.");
+    } catch { setPasswordError("Password update failed. Please try again."); }
+    finally { setPasswordBusy(false); }
+  }
+  return <AccountFrame signedIn>
+    <main className="mx-auto max-w-3xl px-5 py-12 md:py-20">
+      <p className="font-mono text-xs uppercase text-primary">My account</p>
+      <h1 className="mt-4 break-words font-display text-4xl font-semibold">{account.profile.display_name}</h1>
+      <p className="mt-3 break-words text-sm text-muted-foreground">Login name: {account.profile.username}</p>
+      {account.profile.discord_username && <p className="mt-2 break-words text-sm text-muted-foreground">Discord: {account.profile.discord_username}</p>}
+      {account.isAdmin && <Button asChild variant="outline" className="mt-6"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
+      <section className="mt-10 border-t border-border pt-8">
+        <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>
+        <p className="mt-3 break-all text-sm text-muted-foreground">{isRealEmail(account.email) ? account.email : "No email address linked."}</p>
+        {account.pendingEmail && <p className="mt-2 break-all text-sm text-primary">Awaiting confirmation: {account.pendingEmail}</p>}
+        <form onSubmit={updateEmail} className="mt-5 max-w-lg space-y-4">
+          <label htmlFor="email" className="block text-sm">{isRealEmail(account.email) ? "New email address" : "Add your email address"}</label>
+          <Input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="h-12" />
+          {emailError && <p role="alert" className="text-sm text-destructive">{emailError}</p>}
+          {emailStatus && <p role="status" className="text-sm text-primary">{emailStatus}</p>}
+          <Button disabled={emailBusy} type="submit"><Mail /> {emailBusy ? "Sending…" : "Confirm email address"}</Button>
+        </form>
+      </section>
+      <section className="mt-12 border-t border-border pt-8">
+        <h2 className="flex items-center gap-3 font-display text-2xl"><KeyRound className="text-primary" /> Change password</h2>
+        <form onSubmit={updatePassword} className="mt-5 max-w-lg space-y-4">
+          <div><label htmlFor="currentPassword" className="text-sm">Current password</label><Input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required className="mt-2 h-12" /></div>
+          <div><label htmlFor="newPassword" className="text-sm">New password</label><Input id="newPassword" name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={72} className="mt-2 h-12" /></div>
+          <div><label htmlFor="confirmPassword" className="text-sm">Confirm new password</label><Input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required className="mt-2 h-12" /></div>
+          {passwordError && <p role="alert" className="text-sm text-destructive">{passwordError}</p>}
+          {passwordStatus && <p role="status" className="flex items-center gap-2 text-sm text-primary"><Check className="h-4 w-4" />{passwordStatus}</p>}
+          <Button disabled={passwordBusy} type="submit"><KeyRound /> {passwordBusy ? "Saving…" : "Change password"}</Button>
+        </form>
+      </section>
+    </main>
+  </AccountFrame>;
+}
