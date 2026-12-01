@@ -84,6 +84,9 @@ function Index() {
 
       <main>
         <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 md:pt-28">
+          <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Curating the finest — <span className="text-primary">The Reference Standard</span>
+          </p>
           <div className="mb-10 flex h-3 w-full max-w-md overflow-hidden" aria-hidden>
             {[
               "bg-chart-1",
@@ -182,7 +185,10 @@ function Index() {
           <span>Independent community · Peer support, not medical care</span>
         </div>
         <div className="mt-6 border-t border-border pt-6 normal-case tracking-normal">
-          <p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
+            Curating the finest — <span className="text-primary">The Reference Standard</span>
+          </p>
+          <p className="mt-4">
             In crisis? Call or text 988 (Suicide &amp; Crisis Lifeline, US) or SAMHSA's National
             Helpline at 1-800-662-4357.
           </p>
