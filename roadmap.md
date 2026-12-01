@@ -35,8 +35,9 @@
 - [x] Add editable member profiles, private friend lists, and visible-session presence; verify member permissions and mobile pages.
 - [x] Define both chat types: moderated community rooms plus established-protocol encrypted private messages.
 - [x] Compare XMPP with Converse.js and Matrix without separately paid hosting: both need a chat server; Matrix recommended for private-message recovery, public providers cannot supply TRS-wide credential revocation.
-- [ ] Revise the encrypted-chat implementation plan after confirming whether the owner has existing hosting (awaiting owner answer; no paid hosting approved).
-- [ ] Connect and validate private chat hosting (owner declined separately paid hosting; existing hosting not yet confirmed).
+- [x] Confirm hosting constraints: owner has no existing hosting and declines separately paid hosting.
+- [x] Revise the chat plan: build moderated community rooms on existing Lovable Cloud first; defer integrated encrypted private messaging until suitable hosting is available.
+- [ ] Connect and validate private chat hosting (blocked: no existing server and no separately paid hosting approved).
 - [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
 - [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.
