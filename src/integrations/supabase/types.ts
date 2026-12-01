@@ -16,34 +16,82 @@ export type Database = {
     Tables: {
       membership_applications: {
         Row: {
+          age: number | null
+          agreement_statement: string | null
           contribution: string
           created_at: string
+          dbg_account: string | null
+          discord_experience: string | null
           discord_username: string
           email: string
+          exposure_risk_understanding: string | null
           id: string
+          invited_by: string | null
+          no_sharing_agreement: string | null
+          offensive_language_comfort: string | null
+          only_rule: string | null
+          opsec_meaning: string | null
           preferred_name: string
+          rc_meaning: string | null
+          rc_purchasing_experience: string | null
           reason: string
           request_id: string
+          rule_importance: string | null
+          staff_authority_understanding: string | null
+          three_warn_policy_agreement: string | null
+          vendor_affiliation: string | null
         }
         Insert: {
+          age?: number | null
+          agreement_statement?: string | null
           contribution?: string
           created_at?: string
+          dbg_account?: string | null
+          discord_experience?: string | null
           discord_username: string
           email: string
+          exposure_risk_understanding?: string | null
           id?: string
+          invited_by?: string | null
+          no_sharing_agreement?: string | null
+          offensive_language_comfort?: string | null
+          only_rule?: string | null
+          opsec_meaning?: string | null
           preferred_name: string
+          rc_meaning?: string | null
+          rc_purchasing_experience?: string | null
           reason: string
           request_id: string
+          rule_importance?: string | null
+          staff_authority_understanding?: string | null
+          three_warn_policy_agreement?: string | null
+          vendor_affiliation?: string | null
         }
         Update: {
+          age?: number | null
+          agreement_statement?: string | null
           contribution?: string
           created_at?: string
+          dbg_account?: string | null
+          discord_experience?: string | null
           discord_username?: string
           email?: string
+          exposure_risk_understanding?: string | null
           id?: string
+          invited_by?: string | null
+          no_sharing_agreement?: string | null
+          offensive_language_comfort?: string | null
+          only_rule?: string | null
+          opsec_meaning?: string | null
           preferred_name?: string
+          rc_meaning?: string | null
+          rc_purchasing_experience?: string | null
           reason?: string
           request_id?: string
+          rule_importance?: string | null
+          staff_authority_understanding?: string | null
+          three_warn_policy_agreement?: string | null
+          vendor_affiliation?: string | null
         }
         Relationships: []
       }
