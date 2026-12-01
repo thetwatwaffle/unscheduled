@@ -1,27 +1,23 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
 import { canChangeSecurityLevel, canCreateMember, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { getRequestIP, setResponseHeader } = await import("@tanstack/react-start/server");
+  const { getRequestIP, getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const ip = getRequestIP({ xForwardedFor: true }) || "unknown";
+  const ip = normalizedVisitorIp(getRequest().headers) || getRequestIP({ xForwardedFor: false }) || "unknown";
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   const bucket = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
   const { data: allowed, error: rateError } = await supabaseAdmin.rpc("allow_account_login", { _bucket_key: bucket });
   if (rateError || !allowed) return { success: false as const, message: "Too many login attempts. Please try again in 10 minutes." };
-  let email = "unknown-member@example.invalid";
-  if (data.username.includes("@")) email = data.username.trim().toLowerCase();
-  else {
-    const { data: profile } = await supabaseAdmin.from("profiles").select("id").eq("username", normalizeUsername(data.username)).maybeSingle();
-    if (profile) {
-      const { data: account } = await supabaseAdmin.auth.admin.getUserById(profile.id);
-      if (account.user?.email) email = account.user.email;
-    }
-  }
+  const { data: identities, error: identityError } = await supabaseAdmin.rpc("resolve_member_login", { login_name: data.username });
+  if (identityError) throw new Error("Account service unavailable.");
+  const identity = identities?.[0];
+  const email = identity?.email ?? "unknown-member@example.invalid";
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
   if (!url || !key) throw new Error("Account service unavailable.");
@@ -35,7 +31,15 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
     } },
   });
   const { data: result, error } = await client.auth.signInWithPassword({ email, password: data.password });
+  const { accountRestriction, recordVisitorIp } = await import("./moderation.server");
+  const restriction = identity ? await accountRestriction(identity.user_id) : null;
+  if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { success: false as const, message: muteMessage };
   if (error || !result.session) return { success: false as const, message: "Username or password is incorrect." };
+  if (restriction?.banned_at || restriction?.ip_banned_at || isMuted(restriction?.muted_until, Date.now())) {
+    await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
+    return { success: false as const, message: isMuted(restriction?.muted_until, Date.now()) ? muteMessage : "Account access restricted." };
+  }
+  await recordVisitorIp(result.user.id, getRequest());
   return { success: true as const, accessToken: result.session.access_token, refreshToken: result.session.refresh_token };
 });
 
@@ -47,7 +51,10 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username").eq("id", context.userId).single();
   if (error || !profile) throw new Error("Your account could not be loaded.");
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
-  return { profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin) };
+  const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+  if (roleError) throw new Error("Account access unavailable.");
+  const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
+  return { profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), level, canModerate: level !== "member" };
 });
 
 export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

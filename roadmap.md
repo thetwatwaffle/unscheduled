@@ -27,3 +27,6 @@
 - [ ] Checkout / placing orders with vendors (not requested yet).
 - [x] Add all-vendor product search (3-character minimum), category/subcategory/rating filters, and storefront sorting.
 - [x] Add admin-managed categories and required vendor category selection; verify permissions and member flows.
+- [x] Add Staff mute, Mod mute/ban, Admin mute/ban/IP-ban controls with server-checked permissions.
+- [x] Enforce 24-hour logout/login mutes, hard account deletion, and landing-only IP bans; test roles and active sessions with disposable accounts.
+- [ ] Verify the hosting-provided connecting-IP header after publishing the moderation update (local IP enforcement verified; deployed header not yet verified).

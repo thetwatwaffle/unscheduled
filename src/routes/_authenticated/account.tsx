@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Users, Check, Store, ShoppingBag } from "lucide-react";
+import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
@@ -62,6 +62,7 @@ function AccountPage() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
+        {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}
         {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
       </div>
       <section className="mt-10 border-t border-border pt-8">

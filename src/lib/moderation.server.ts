@@ -1,0 +1,46 @@
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+import { isMuted, normalizedVisitorIp } from "./moderation-schema";
+export async function ipIsBanned(request: Request) {
+  const ip = normalizedVisitorIp(request.headers);
+  if (!ip) return false;
+  const { data, error } = await supabaseAdmin.from("account_ip_bans").select("ip").eq("ip", ip).maybeSingle();
+  if (error) throw new Error("Site access check unavailable.");
+  return Boolean(data);
+}
+export async function accountRestriction(userId: string) {
+  const { data, error } = await supabaseAdmin.from("account_restrictions").select("muted_until,banned_at,ip_banned_at,invalid_before").eq("user_id", userId).maybeSingle();
+  if (error) throw new Error("Account access check unavailable.");
+  return data;
+}
+export async function sessionStatus(request: Request) {
+  const ipBanned = await ipIsBanned(request);
+  const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
+  if (!token) return { ipBanned, mutedUntil: null, accountBlocked: false };
+  const { data: claims, error: claimError } = await supabaseAdmin.auth.getClaims(token);
+  const userId = claims?.claims.sub;
+  if (claimError || !userId) return { ipBanned, mutedUntil: null, accountBlocked: true };
+  const restriction = await accountRestriction(userId);
+  const { data: profile, error: profileError } = await supabaseAdmin.from("profiles").select("id").eq("id", userId).maybeSingle();
+  if (profileError) throw new Error("Account access check unavailable.");
+  const issued = Number(claims?.claims.iat ?? 0) * 1000;
+  const stale = Boolean(restriction?.invalid_before && issued <= Date.parse(restriction.invalid_before));
+  const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
+  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: Boolean(claimError || !profile || restriction?.banned_at || restriction?.ip_banned_at || stale) };
+}
+export async function recordVisitorIp(userId: string, request: Request) {
+  const ip = normalizedVisitorIp(request.headers);
+  if (!ip) return;
+  const { error } = await supabaseAdmin.from("account_observed_ips").upsert({ user_id: userId, ip, last_seen_at: new Date().toISOString() }, { onConflict: "user_id,ip" });
+  if (error) throw new Error("Account access tracking unavailable.");
+}
+export async function removeAccountImages(userId: string) {
+  const bucket = supabaseAdmin.storage.from("market");
+  // Each image is uploaded directly beneath the account's UUID folder.
+  for (;;) {
+    const { data, error } = await bucket.list(userId, { limit: 100 });
+    if (error) throw new Error("Account pictures could not be removed.");
+    if (!data?.length) break;
+    const { error: removeError } = await bucket.remove(data.map((file) => `${userId}/${file.name}`));
+    if (removeError) throw new Error("Account pictures could not be removed.");
+  }
+}

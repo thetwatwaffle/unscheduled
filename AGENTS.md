@@ -45,3 +45,8 @@ use the editor.
 
 - Market taxonomy uses admin-managed category/subcategory tables with a composite product foreign key and write validation; existing uncategorized listings stay readable while all new saves require a matching pair.
 - Product search uses an authenticated security-invoker database function for literal name matching and combined filters; rating is the average review score, price sorting uses the lowest listed option, and batched reads keep all results on one page.
+
+- Moderation actions are authenticated server functions that compare protected actor and target roles, forbid self/peer/upward actions, and hard-delete auth accounts only after durable restriction tombstones deny stale JWTs.
+- Every member table and market storage operation has a restrictive active-session policy; mute expiry and token cutoffs are checked in the database, not just browser controls.
+- Visitor IP enforcement trusts only validated Cloudflare connecting-IP headers, stores observed IPs privately, gates server requests and client navigation, and never accepts a client-selected IP to ban; missing verified IP disables IP-ban actions.
+- Root session enforcement checks access on navigation/focus and every ten seconds, clears private caches before local sign-out, and preserves the managed auth layout and single auth subscriber.

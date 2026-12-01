@@ -3,6 +3,23 @@ import { createStart, createCsrfMiddleware, createMiddleware } from "@tanstack/r
 import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
+const moderationAccessMiddleware = createMiddleware().server(async ({ next, request }) => {
+  const { ipIsBanned, sessionStatus } = await import("./lib/moderation.server");
+  const path = new URL(request.url).pathname;
+  // The status endpoint returns no identities or IP values and is needed to clear browser sessions.
+  if (path === "/api/public/site-access") return next();
+  const ipBanned = await ipIsBanned(request);
+  if (ipBanned && path !== "/") {
+    if (request.headers.get("accept")?.includes("text/html")) return new Response(null, { status: 302, headers: { Location: "/", "Cache-Control": "no-store" } });
+    return Response.json({ error: "Access restricted to the landing page." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  if (path !== "/" && Boolean(request.headers.get("authorization"))) {
+    const status = await sessionStatus(request);
+    if (status.ipBanned || status.mutedUntil || status.accountBlocked) return Response.json({ error: status.mutedUntil ? "You have violated the rules and are muted for 24 hours." : "Account access restricted." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
+  return next();
+});
+
 const errorMiddleware = createMiddleware().server(async ({ next, request }) => {
   if (new URL(request.url).pathname.startsWith('/lovable/')) return next();
   try {
@@ -34,5 +51,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, moderationAccessMiddleware],
 }));

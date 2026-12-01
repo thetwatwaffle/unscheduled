@@ -1,11 +1,11 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CategoryManager } from "@/components/market/category-manager";
 import { categoriesOptions, vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, UserPlus } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Shield } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -53,6 +53,7 @@ function ManageAccountsPage() {
     <main className="mx-auto max-w-4xl px-5 py-12 md:py-20">
       <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Member accounts.</h1>
+      <Button asChild variant="outline" className="mt-5"><Link to="/moderation"><Shield /> Moderate members</Link></Button>
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-2xl">Create account</h2>
         <form onSubmit={submit} className="mt-6 max-w-lg space-y-5">

@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
+import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
@@ -27,6 +28,7 @@ import { Route as PoliciesGovernanceRouteImport } from './routes/policies.govern
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
+import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/site-access'
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -79,6 +81,11 @@ const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
   path: '/cart',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
+  id: '/moderation',
+  path: '/moderation',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   id: '/vendor',
   path: '/vendor',
@@ -123,6 +130,11 @@ const AuthenticatedMarketVendorIdRoute =
     path: '/market/$vendorId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicSiteAccessRoute = ApiPublicSiteAccessRouteImport.update({
+  id: '/api/public/site-access',
+  path: '/api/public/site-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedMarketProductProductIdRoute =
   AuthenticatedMarketProductProductIdRouteImport.update({
     id: '/market/product/$productId',
@@ -146,6 +158,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/cart': typeof AuthenticatedCartRoute
+  '/moderation': typeof AuthenticatedModerationRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -153,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/policies/': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -167,6 +181,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/account': typeof AuthenticatedAccountRoute
   '/cart': typeof AuthenticatedCartRoute
+  '/moderation': typeof AuthenticatedModerationRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -174,6 +189,7 @@ export interface FileRoutesByTo {
   '/policies': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market': typeof AuthenticatedMarketIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -190,6 +206,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
+  '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -197,6 +214,7 @@ export interface FileRoutesById {
   '/policies/': typeof PoliciesIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
   '/_authenticated/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -213,6 +231,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/cart'
+    | '/moderation'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -220,6 +239,7 @@ export interface FileRouteTypes {
     | '/policies/'
     | '/admin/accounts'
     | '/market/$vendorId'
+    | '/api/public/site-access'
     | '/market/'
     | '/market/product/$productId'
     | '/lovable/email/transactional/preview'
@@ -234,6 +254,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/account'
     | '/cart'
+    | '/moderation'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -241,6 +262,7 @@ export interface FileRouteTypes {
     | '/policies'
     | '/admin/accounts'
     | '/market/$vendorId'
+    | '/api/public/site-access'
     | '/market'
     | '/market/product/$productId'
     | '/lovable/email/transactional/preview'
@@ -256,6 +278,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/account'
     | '/_authenticated/cart'
+    | '/_authenticated/moderation'
     | '/_authenticated/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -263,6 +286,7 @@ export interface FileRouteTypes {
     | '/policies/'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/market/$vendorId'
+    | '/api/public/site-access'
     | '/_authenticated/market/'
     | '/_authenticated/market/product/$productId'
     | '/lovable/email/transactional/preview'
@@ -281,6 +305,7 @@ export interface RootRouteChildren {
   PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
   PoliciesGovernanceRoute: typeof PoliciesGovernanceRoute
   PoliciesIndexRoute: typeof PoliciesIndexRoute
+  ApiPublicSiteAccessRoute: typeof ApiPublicSiteAccessRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -356,6 +381,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCartRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/moderation': {
+      id: '/_authenticated/moderation'
+      path: '/moderation'
+      fullPath: '/moderation'
+      preLoaderRoute: typeof AuthenticatedModerationRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor': {
       id: '/_authenticated/vendor'
       path: '/vendor'
@@ -412,6 +444,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMarketVendorIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/site-access': {
+      id: '/api/public/site-access'
+      path: '/api/public/site-access'
+      fullPath: '/api/public/site-access'
+      preLoaderRoute: typeof ApiPublicSiteAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/market/product/$productId': {
       id: '/_authenticated/market/product/$productId'
       path: '/market/product/$productId'
@@ -432,6 +471,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
+  AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
@@ -442,6 +482,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
+  AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
@@ -466,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   PoliciesEventPrizeRoute: PoliciesEventPrizeRoute,
   PoliciesGovernanceRoute: PoliciesGovernanceRoute,
   PoliciesIndexRoute: PoliciesIndexRoute,
+  ApiPublicSiteAccessRoute: ApiPublicSiteAccessRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

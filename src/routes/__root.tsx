@@ -1,7 +1,10 @@
+import { SessionEnforcement } from "@/components/session-enforcement";
+import { checkSiteAccess } from "@/lib/moderation.functions";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
+  redirect,
   Link,
   createRootRouteWithContext,
   useRouter,
@@ -78,6 +81,11 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  beforeLoad: async ({ location }) => {
+    if (location.pathname === "/" || location.pathname.startsWith("/lovable/")) return;
+    try { await checkSiteAccess(); }
+    catch { throw redirect({ to: "/" }); }
+  },
   head: () => ({
     // Replace these placeholders with the app's name and description when first building the app.
     // Each content route, / included, must still set its own head(). Never add og:image or
@@ -158,6 +166,7 @@ function RootComponent() {
       <AccountSessionContext.Provider value={user}>
       <RecoverySessionContext.Provider value={recovery}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+      <SessionEnforcement />
       <Outlet />
       <Toaster />
       </RecoverySessionContext.Provider>

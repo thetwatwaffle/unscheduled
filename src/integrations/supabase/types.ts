@@ -14,6 +14,28 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_ip_bans: {
+        Row: {
+          acted_by: string
+          created_at: string
+          ip: unknown
+          target_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acted_by: string
+          created_at?: string
+          ip: unknown
+          target_user_id: string
+        }
+        Update: {
+          acted_by?: string
+          created_at?: string
+          ip?: unknown
+          target_user_id?: string
+        }
+        Relationships: []
+      }
       account_login_limits: {
         Row: {
           attempts: number
@@ -30,6 +52,53 @@ export type Database = {
           attempts?: number
           bucket_key?: string
           window_started_at?: string
+        }
+        Relationships: []
+      }
+      account_observed_ips: {
+        Row: {
+          ip: unknown
+          last_seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ip: unknown
+          last_seen_at?: string
+          user_id: string
+        }
+        Update: {
+          ip?: unknown
+          last_seen_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      account_restrictions: {
+        Row: {
+          acted_by: string | null
+          banned_at: string | null
+          invalid_before: string | null
+          ip_banned_at: string | null
+          muted_until: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          acted_by?: string | null
+          banned_at?: string | null
+          invalid_before?: string | null
+          ip_banned_at?: string | null
+          muted_until?: string | null
+          user_id: string
+        }
+        Update: {
+          acted_by?: string | null
+          banned_at?: string | null
+          invalid_before?: string | null
+          ip_banned_at?: string | null
+          muted_until?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -413,8 +482,19 @@ export type Database = {
         }
         Returns: boolean
       }
+      member_session_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      resolve_member_login: {
+        Args: { login_name: string }
+        Returns: {
+          email: string
+          user_id: string
+        }[]
+      }
       search_market_products: {
         Args: {
           minimum_rating?: number

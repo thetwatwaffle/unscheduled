@@ -1,0 +1,38 @@
+import { useEffect } from "react";
+import { useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAccountSession } from "./account-session";
+import { supabase } from "@/integrations/supabase/client";
+import { muteMessage } from "@/lib/moderation-schema";
+export function SessionEnforcement() {
+  const user = useAccountSession(); const router = useRouter(); const client = useQueryClient();
+  useEffect(() => {
+    let active = true; let checking = false;
+    async function check() {
+      if (checking || !active) return; checking = true;
+      try {
+        const { data } = await supabase.auth.getSession();
+        const token = data.session?.access_token;
+        const response = await fetch("/api/public/site-access", { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+        if (!response.ok || !active) return;
+        const status: { ipBanned: boolean; mutedUntil: string | null; accountBlocked: boolean } = await response.json();
+        if (!status.ipBanned && !status.mutedUntil && !status.accountBlocked) return;
+        if (status.mutedUntil) sessionStorage.setItem("trs-access-message", muteMessage);
+        else if (status.accountBlocked && !status.ipBanned) sessionStorage.setItem("trs-access-message", "Your account access has been revoked.");
+        await client.cancelQueries(); client.clear();
+        if (token) await supabase.auth.signOut({ scope: "local" });
+        if (!active) return;
+        const destination = status.ipBanned ? "/" : "/auth";
+        if (router.state.location.pathname !== destination) await router.navigate({ to: destination, replace: true });
+      } catch { /* Access checks on requests and RLS remain authoritative if polling is offline. */ }
+      finally { checking = false; }
+    }
+    void check();
+    const timer = window.setInterval(() => { void check(); }, 10000);
+    const focus = () => { void check(); };
+    window.addEventListener("focus", focus);
+    const unsubscribe = router.subscribe("onResolved", () => { void check(); });
+    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); unsubscribe(); };
+  }, [user?.id, router, client]);
+  return null;
+}

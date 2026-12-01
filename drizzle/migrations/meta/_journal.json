@@ -78,6 +78,13 @@
       "when": 1796156910277,
       "tag": "0010_market_product_search",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796157612774,
+      "tag": "0011_account_moderation",
+      "breakpoints": true
     }
   ]
 }
