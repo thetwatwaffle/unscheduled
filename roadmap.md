@@ -11,3 +11,5 @@
 - [x] Verify the contact page on mobile and desktop.
 - [x] Add the supplied Website Terms of Service & Membership Agreement and accurate website data disclosures.
 - [x] Link the agreement from the website and application, and verify mobile and desktop navigation.
+- [x] Confirm www.trshub.info DNS records are in place and pointing to Lovable.
+- [ ] Set trshub.info as the primary domain so www.trshub.info redirects to it (user click in Project Settings → Domains).
