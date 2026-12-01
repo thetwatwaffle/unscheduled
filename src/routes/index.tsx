@@ -1,9 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
-
-const INVITE = "https://discord.gg/your-invite";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -57,16 +55,10 @@ const rules = [
   "Showing up beats being perfect.",
 ];
 
-function JoinButton({ className = "" }: { className?: string }) {
+function ApplyButton({ className = "" }: { className?: string }) {
   return (
     <Button asChild size="lg" className={`h-12 rounded-sm px-6 font-mono text-xs uppercase ${className}`}>
-    <a
-      href={INVITE}
-      target="_blank"
-      rel="noreferrer"
-    >
-      Join the Discord <ArrowUpRight aria-hidden />
-    </a>
+    <Link to="/apply">Apply <ArrowUpRight aria-hidden /></Link>
     </Button>
   );
 }
@@ -77,13 +69,7 @@ function Index() {
       <header className="mx-auto flex max-w-6xl items-center justify-between border-b border-border px-5 py-4 font-mono text-xs uppercase md:px-6">
         <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
         <Button asChild variant="outline" size="sm" className="rounded-sm">
-        <a
-          href={INVITE}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Join
-        </a>
+        <Link to="/apply">Apply</Link>
         </Button>
       </header>
 
@@ -101,7 +87,7 @@ function Index() {
             mutual support, and access to useful information and resources.
           </p>
           <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
-            <JoinButton />
+            <ApplyButton />
             <span className="font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
               Free · Independent · Open to all
             </span>
@@ -186,7 +172,7 @@ function Index() {
             <h2 className="font-display text-4xl md:text-6xl">
               Set your own standard.
             </h2>
-            <JoinButton />
+            <ApplyButton />
           </div>
         </section>
       </main>
