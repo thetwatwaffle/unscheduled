@@ -15,6 +15,7 @@
 - [ ] Set trshub.info as the primary domain so www.trshub.info redirects to it (user click in Project Settings → Domains).
 - [x] Configure managed email sending and a complete owner application notification.
 - [ ] Verify application notification delivery after notify.trshub.info DNS verification completes.
-- [ ] Add login and registration storing both account and Discord usernames, plus email and password (profile storage confirmed; awaiting eligibility setup).
-- [ ] Restrict registration to Discord members (awaiting member-list images and ownership-verification choice).
+- [ ] Add login and registration storing both account and Discord usernames, plus email and password (profile storage confirmed; awaiting a supported membership-verification method).
+- [x] Validate uploaded Discord member export: 53 unique usernames and account IDs, no missing usernames or marked bots.
+- [ ] Restrict registration to Discord members with account ownership verified (Discord sign-in is unsupported by Lovable Cloud; awaiting approval of a staff-verified invitation process).
 - [ ] Verify registration acceptance, rejection, login, and logout.
