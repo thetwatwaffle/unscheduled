@@ -33,8 +33,10 @@
 - [x] Record logged-in member-page time privately, show each member's hours/days to admins, and verify tracking and access rules.
 - [x] Diagnose and repair vendor photo visibility; privately track image usage and remove unused images after seven days (daily cleanup starts on published app after publishing).
 - [x] Add editable member profiles, private friend lists, and visible-session presence; verify member permissions and mobile pages.
-- [x] Approve the live-chat design: moderated community rooms plus established-protocol encrypted private messages.
-- [ ] Connect and validate private chat hosting (no existing connection or credentials; awaiting owner hosting choice and price approval).
-- [ ] Add moderated member-only community chat rooms (blocked by chat hosting setup).
+- [x] Define both chat types: moderated community rooms plus established-protocol encrypted private messages.
+- [x] Compare XMPP with Converse.js and Matrix without separately paid hosting: both need a chat server; Matrix recommended for private-message recovery, public providers cannot supply TRS-wide credential revocation.
+- [ ] Revise the encrypted-chat implementation plan after confirming whether the owner has existing hosting (awaiting owner answer; no paid hosting approved).
+- [ ] Connect and validate private chat hosting (owner declined separately paid hosting; existing hosting not yet confirmed).
+- [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
 - [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.
