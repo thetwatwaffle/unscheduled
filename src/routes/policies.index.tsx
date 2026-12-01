@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
-export const Route = createFileRoute("/policies")({
+export const Route = createFileRoute("/policies/")({
   head: () => ({ meta: [
     { title: "Policies & Governance — The Reference Standard" },
     { name: "description", content: "The Reference Standard's governance statement, terms, privacy policy, community standards and other policies." },
@@ -12,13 +12,13 @@ export const Route = createFileRoute("/policies")({
   component: PoliciesPage,
 });
 
-const docs: { n: string; title: string; desc: string; to?: "/terms" }[] = [
+const docs: { n: string; title: string; desc: string; to?: "/terms" | "/policies/event-prize" }[] = [
   { n: "01", title: "Organizational Governance Statement", desc: "Structure, authority and decision-making" },
   { n: "02", title: "Website Terms of Service", desc: "Membership agreement and website use", to: "/terms" },
   { n: "03", title: "Privacy Policy", desc: "Information collection and privacy practices" },
   { n: "04", title: "Community Standards", desc: "Member conduct and expectations" },
   { n: "05", title: "Volunteer Policy", desc: "Volunteer responsibilities and expectations" },
-  { n: "06", title: "Event & Prize Policy", desc: "Events, artwork purchases and free entry" },
+  { n: "06", title: "Event & Prize Policy", desc: "Events, artwork purchases and free entry", to: "/policies/event-prize" },
   { n: "07", title: "Financial Policy", desc: "Financial administration and use of funds" },
 ];
 

@@ -12,8 +12,9 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as ContactRouteImport } from './routes/contact'
-import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
+import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -30,14 +31,19 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PoliciesRoute = PoliciesRouteImport.update({
-  id: '/policies',
-  path: '/policies',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliciesIndexRoute = PoliciesIndexRouteImport.update({
+  id: '/policies/',
+  path: '/policies/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PoliciesEventPrizeRoute = PoliciesEventPrizeRouteImport.update({
+  id: '/policies/event-prize',
+  path: '/policies/event-prize',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -45,38 +51,61 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
-  '/policies': typeof PoliciesRoute
   '/terms': typeof TermsRoute
+  '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies/': typeof PoliciesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
-  '/policies': typeof PoliciesRoute
   '/terms': typeof TermsRoute
+  '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies': typeof PoliciesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
-  '/policies': typeof PoliciesRoute
   '/terms': typeof TermsRoute
+  '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies/': typeof PoliciesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/apply' | '/contact' | '/policies' | '/terms'
+  fullPaths:
+    | '/'
+    | '/apply'
+    | '/contact'
+    | '/terms'
+    | '/policies/event-prize'
+    | '/policies/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/apply' | '/contact' | '/policies' | '/terms'
-  id: '__root__' | '/' | '/apply' | '/contact' | '/policies' | '/terms'
+  to:
+    | '/'
+    | '/apply'
+    | '/contact'
+    | '/terms'
+    | '/policies/event-prize'
+    | '/policies'
+  id:
+    | '__root__'
+    | '/'
+    | '/apply'
+    | '/contact'
+    | '/terms'
+    | '/policies/event-prize'
+    | '/policies/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ApplyRoute: typeof ApplyRoute
   ContactRoute: typeof ContactRoute
-  PoliciesRoute: typeof PoliciesRoute
   TermsRoute: typeof TermsRoute
+  PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
+  PoliciesIndexRoute: typeof PoliciesIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -102,18 +131,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/policies': {
-      id: '/policies'
-      path: '/policies'
-      fullPath: '/policies'
-      preLoaderRoute: typeof PoliciesRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/terms': {
       id: '/terms'
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policies/': {
+      id: '/policies/'
+      path: '/policies'
+      fullPath: '/policies/'
+      preLoaderRoute: typeof PoliciesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/policies/event-prize': {
+      id: '/policies/event-prize'
+      path: '/policies/event-prize'
+      fullPath: '/policies/event-prize'
+      preLoaderRoute: typeof PoliciesEventPrizeRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -123,8 +159,9 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ApplyRoute: ApplyRoute,
   ContactRoute: ContactRoute,
-  PoliciesRoute: PoliciesRoute,
   TermsRoute: TermsRoute,
+  PoliciesEventPrizeRoute: PoliciesEventPrizeRoute,
+  PoliciesIndexRoute: PoliciesIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
