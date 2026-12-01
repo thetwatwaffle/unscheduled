@@ -14,6 +14,7 @@ import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
+import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
 import { Route as PoliciesGovernanceRouteImport } from './routes/policies.governance'
 
@@ -42,6 +43,12 @@ const PoliciesIndexRoute = PoliciesIndexRouteImport.update({
   path: '/policies/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoliciesCommunityStandardsRoute =
+  PoliciesCommunityStandardsRouteImport.update({
+    id: '/policies/community-standards',
+    path: '/policies/community-standards',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PoliciesEventPrizeRoute = PoliciesEventPrizeRouteImport.update({
   id: '/policies/event-prize',
   path: '/policies/event-prize',
@@ -58,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
+  '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
@@ -67,6 +75,7 @@ export interface FileRoutesByTo {
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
+  '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies': typeof PoliciesIndexRoute
@@ -77,6 +86,7 @@ export interface FileRoutesById {
   '/apply': typeof ApplyRoute
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
+  '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/contact'
     | '/terms'
+    | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/contact'
     | '/terms'
+    | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies'
@@ -106,6 +118,7 @@ export interface FileRouteTypes {
     | '/apply'
     | '/contact'
     | '/terms'
+    | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
@@ -116,6 +129,7 @@ export interface RootRouteChildren {
   ApplyRoute: typeof ApplyRoute
   ContactRoute: typeof ContactRoute
   TermsRoute: typeof TermsRoute
+  PoliciesCommunityStandardsRoute: typeof PoliciesCommunityStandardsRoute
   PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
   PoliciesGovernanceRoute: typeof PoliciesGovernanceRoute
   PoliciesIndexRoute: typeof PoliciesIndexRoute
@@ -158,6 +172,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PoliciesIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/policies/community-standards': {
+      id: '/policies/community-standards'
+      path: '/policies/community-standards'
+      fullPath: '/policies/community-standards'
+      preLoaderRoute: typeof PoliciesCommunityStandardsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/policies/event-prize': {
       id: '/policies/event-prize'
       path: '/policies/event-prize'
@@ -180,6 +201,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApplyRoute: ApplyRoute,
   ContactRoute: ContactRoute,
   TermsRoute: TermsRoute,
+  PoliciesCommunityStandardsRoute: PoliciesCommunityStandardsRoute,
   PoliciesEventPrizeRoute: PoliciesEventPrizeRoute,
   PoliciesGovernanceRoute: PoliciesGovernanceRoute,
   PoliciesIndexRoute: PoliciesIndexRoute,

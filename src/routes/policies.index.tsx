@@ -12,11 +12,11 @@ export const Route = createFileRoute("/policies/")({
   component: PoliciesPage,
 });
 
-const docs: { n: string; title: string; desc: string; to?: "/terms" | "/policies/event-prize" | "/policies/governance" }[] = [
+const docs: { n: string; title: string; desc: string; to?: "/terms" | "/policies/event-prize" | "/policies/governance" | "/policies/community-standards" }[] = [
   { n: "01", title: "Organizational Governance Statement", desc: "Structure, authority and decision-making", to: "/policies/governance" },
   { n: "02", title: "Website Terms of Service", desc: "Membership agreement and website use", to: "/terms" },
   { n: "03", title: "Privacy Policy", desc: "Information collection and privacy practices" },
-  { n: "04", title: "Community Standards", desc: "Member conduct and expectations" },
+  { n: "04", title: "Community Standards", desc: "Member conduct and expectations", to: "/policies/community-standards" },
   { n: "05", title: "Volunteer Policy", desc: "Volunteer responsibilities and expectations" },
   { n: "06", title: "Event & Prize Policy", desc: "Events, artwork purchases and free entry", to: "/policies/event-prize" },
   { n: "07", title: "Financial Policy", desc: "Financial administration and use of funds" },
