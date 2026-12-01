@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, FlaskConical, MessageCircle, Sprout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
@@ -55,6 +55,21 @@ const rules = [
   "Showing up beats being perfect.",
 ];
 
+const heroWords = [
+  { t: "Discuss", icon: MessageCircle },
+  { t: "Learn", icon: FlaskConical },
+  { t: "Connect", icon: Users },
+  { t: "Grow", icon: Sprout },
+];
+
+function DiscordMark({ className = "" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden className={className}>
+      <path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.7111-.2762-5.548 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0798.0557 19.9 19.9 0 005.9932 2.8947.0777.0777 0 00.084-.0277c.4626-.6234.8736-1.2867 1.226-1.9867a.076.076 0 00-.0416-.1057c-.652-.2472-1.271-.5486-1.872-.8916a.0766.0766 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0777-.0105c3.9278 1.7933 8.18 1.7933 12.061 0a.0739.0739 0 01.0784.0095c.1202.099.246.1981.3728.2924a.0765.0765 0 01-.0066.1276 12.3 12.3 0 01-1.873.8916.0766.0766 0 00-.041.106c.36.7.772 1.3633 1.225 1.9867a.076.076 0 00.084.0286 19.84 19.84 0 006.002-2.8947.0766.0766 0 00.079-.0557c.5-5.177-.838-9.6738-3.549-13.6604a.061.061 0 00-.031-.0286zM8.02 15.3312c-1.183 0-2.157-1.0857-2.157-2.419 0-1.3332.955-2.4189 2.157-2.4189 1.211 0 2.176 1.0952 2.157 2.419 0 1.3332-.955 2.4189-2.157 2.4189zm7.975 0c-1.183 0-2.157-1.0857-2.157-2.419 0-1.3332.955-2.4189 2.157-2.4189 1.211 0 2.176 1.0952 2.157 2.419 0 1.3332-.946 2.4189-2.157 2.4189Z" />
+    </svg>
+  );
+}
+
 function ApplyButton({ className = "" }: { className?: string }) {
   return (
     <Button asChild size="lg" className={`h-12 rounded-sm px-6 font-mono text-xs uppercase ${className}`}>
@@ -91,11 +106,24 @@ function Index() {
             An independent community promoting harm reduction, sobriety, personal accountability,
             mutual support, and access to useful information and resources.
           </p>
-          <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
-            <ApplyButton />
-            <span className="font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
-              Free · Independent · Application required
-            </span>
+          <div className="mt-6 flex flex-col items-center gap-8 md:mt-8 md:grid md:grid-cols-2 md:items-center md:gap-10">
+            <div className="flex flex-col items-center gap-3">
+              <ApplyButton />
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-xs">
+                Science <span className="text-primary">·</span> Nootropics <span className="text-primary">·</span> Research
+              </span>
+            </div>
+            <div className="flex items-center justify-center gap-6 md:justify-start">
+              <DiscordMark className="h-10 w-10 shrink-0 text-primary md:h-12 md:w-12" />
+              <ul className="space-y-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-xs">
+                {heroWords.map((w) => (
+                  <li key={w.t} className="flex items-center gap-2">
+                    <w.icon className="h-3.5 w-3.5 text-primary" aria-hidden />
+                    {w.t}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </section>
 
