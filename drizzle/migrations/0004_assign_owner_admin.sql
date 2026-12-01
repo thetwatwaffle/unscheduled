@@ -1,0 +1,2 @@
+insert into public.user_roles (user_id, role) values ('e3461994-93a1-4710-b27c-f24087af74aa','admin') on conflict do nothing;
+insert into public.profiles (id, display_name, username) values ('e3461994-93a1-4710-b27c-f24087af74aa','TRS Admin','trs admin') on conflict (id) do nothing;

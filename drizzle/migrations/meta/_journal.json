@@ -29,6 +29,13 @@
       "when": 1796138092514,
       "tag": "0003_explicit_owner_role_bootstrap",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796139909905,
+      "tag": "0004_assign_owner_admin",
+      "breakpoints": true
     }
   ]
 }

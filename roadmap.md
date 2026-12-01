@@ -18,7 +18,7 @@
 - [x] Add username/password login for staff-created accounts using member display names; keep public registration disabled.
 - [x] Provide a private admin page for account creation with privately distributed temporary passwords.
 - [x] Add member email confirmation and password changes using the current password; verify password changes end to end.
-- [ ] Activate the owner's admin access (awaiting owner account creation via More → Users, then explicit role assignment).
+- [x] Activate the owner's admin access (trs@trshub.info assigned admin).
 - [ ] Verify real email confirmation (awaiting new-address-only Secure email change setting and access to the confirming mailbox).
 - [x] Validate uploaded Discord member export: 53 unique usernames and account IDs, no missing usernames or marked bots.
 - [x] Enforce staff-only account creation; replace the paused Discord ownership verification flow.
