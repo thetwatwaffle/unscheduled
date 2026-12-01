@@ -15,3 +15,6 @@
 - [ ] Set trshub.info as the primary domain so www.trshub.info redirects to it (user click in Project Settings → Domains).
 - [x] Configure managed email sending and a complete owner application notification.
 - [ ] Verify application notification delivery after notify.trshub.info DNS verification completes.
+- [ ] Add login and registration storing both account and Discord usernames, plus email and password (profile storage confirmed; awaiting eligibility setup).
+- [ ] Restrict registration to Discord members (awaiting member-list images and ownership-verification choice).
+- [ ] Verify registration acceptance, rejection, login, and logout.
