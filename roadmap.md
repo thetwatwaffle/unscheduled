@@ -32,3 +32,4 @@
 - [ ] Verify the hosting-provided connecting-IP header after publishing the moderation update (local IP enforcement verified; deployed header not yet verified).
 - [x] Record logged-in member-page time privately, show each member's hours/days to admins, and verify tracking and access rules.
 - [x] Diagnose and repair vendor photo visibility; privately track image usage and remove unused images after seven days (daily cleanup starts on published app after publishing).
+- [x] Add editable member profiles, private friend lists, and visible-session presence; verify member permissions and mobile pages.

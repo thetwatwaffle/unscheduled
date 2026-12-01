@@ -18,10 +18,10 @@ export function MemberTimeTracker() {
     let previous = 0;
     let queue = Promise.resolve();
 
-    function send(elapsedMs: number, id: string) {
+    function send(elapsedMs: number, id: string, active = true) {
       // Serialize start/heartbeat/stop so slow requests cannot reverse intervals.
       queue = queue.then(async () => {
-        try { await recordRef.current({ data: { sessionId: id, elapsedMs } }); }
+        try { await recordRef.current({ data: { sessionId: id, elapsedMs, active } }); }
         catch { /* Tracking must never block browsing; disconnected time is not backfilled. */ }
       });
     }
@@ -34,6 +34,7 @@ export function MemberTimeTracker() {
     }
     function stop() {
       heartbeat();
+      if (sessionId) send(0, sessionId, false);
       sessionId = null;
     }
     function visibilityChanged() {

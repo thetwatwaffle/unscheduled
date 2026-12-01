@@ -61,6 +61,7 @@ function AccountPage() {
       {account.profile.discord_username && <p className="mt-2 break-words text-sm text-muted-foreground">Discord: {account.profile.discord_username}</p>}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
+        <Button asChild variant="outline"><Link to="/profile"><Users /> My profile</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
         {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}
         {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}

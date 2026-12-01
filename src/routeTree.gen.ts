@@ -20,6 +20,7 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
@@ -28,6 +29,8 @@ import { Route as PoliciesGovernanceRouteImport } from './routes/policies.govern
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
+import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
+import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members.$userId'
 import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/site-access'
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
@@ -87,6 +90,11 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   id: '/vendor',
   path: '/vendor',
@@ -131,6 +139,18 @@ const AuthenticatedMarketVendorIdRoute =
     path: '/market/$vendorId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMembersIndexRoute =
+  AuthenticatedMembersIndexRouteImport.update({
+    id: '/members/',
+    path: '/members/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedMembersUserIdRoute =
+  AuthenticatedMembersUserIdRouteImport.update({
+    id: '/members/$userId',
+    path: '/members/$userId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const ApiPublicSiteAccessRoute = ApiPublicSiteAccessRouteImport.update({
   id: '/api/public/site-access',
   path: '/api/public/site-access',
@@ -166,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/account': typeof AuthenticatedAccountRoute
   '/cart': typeof AuthenticatedCartRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -173,8 +194,10 @@ export interface FileRoutesByFullPath {
   '/policies/': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
+  '/members/': typeof AuthenticatedMembersIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -190,6 +213,7 @@ export interface FileRoutesByTo {
   '/account': typeof AuthenticatedAccountRoute
   '/cart': typeof AuthenticatedCartRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/profile': typeof AuthenticatedProfileRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -197,8 +221,10 @@ export interface FileRoutesByTo {
   '/policies': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market': typeof AuthenticatedMarketIndexRoute
+  '/members': typeof AuthenticatedMembersIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -216,6 +242,7 @@ export interface FileRoutesById {
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -223,8 +250,10 @@ export interface FileRoutesById {
   '/policies/': typeof PoliciesIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
+  '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/_authenticated/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -242,6 +271,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/cart'
     | '/moderation'
+    | '/profile'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -249,8 +279,10 @@ export interface FileRouteTypes {
     | '/policies/'
     | '/admin/accounts'
     | '/market/$vendorId'
+    | '/members/$userId'
     | '/api/public/site-access'
     | '/market/'
+    | '/members/'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/lovable/email/transactional/preview'
@@ -266,6 +298,7 @@ export interface FileRouteTypes {
     | '/account'
     | '/cart'
     | '/moderation'
+    | '/profile'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -273,8 +306,10 @@ export interface FileRouteTypes {
     | '/policies'
     | '/admin/accounts'
     | '/market/$vendorId'
+    | '/members/$userId'
     | '/api/public/site-access'
     | '/market'
+    | '/members'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/lovable/email/transactional/preview'
@@ -291,6 +326,7 @@ export interface FileRouteTypes {
     | '/_authenticated/account'
     | '/_authenticated/cart'
     | '/_authenticated/moderation'
+    | '/_authenticated/profile'
     | '/_authenticated/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -298,8 +334,10 @@ export interface FileRouteTypes {
     | '/policies/'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/market/$vendorId'
+    | '/_authenticated/members/$userId'
     | '/api/public/site-access'
     | '/_authenticated/market/'
+    | '/_authenticated/members/'
     | '/_authenticated/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/lovable/email/transactional/preview'
@@ -402,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModerationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor': {
       id: '/_authenticated/vendor'
       path: '/vendor'
@@ -458,6 +503,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMarketVendorIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/members/': {
+      id: '/_authenticated/members/'
+      path: '/members'
+      fullPath: '/members/'
+      preLoaderRoute: typeof AuthenticatedMembersIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/members/$userId': {
+      id: '/_authenticated/members/$userId'
+      path: '/members/$userId'
+      fullPath: '/members/$userId'
+      preLoaderRoute: typeof AuthenticatedMembersUserIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/site-access': {
       id: '/api/public/site-access'
       path: '/api/public/site-access'
@@ -493,10 +552,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
+  AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
+  AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedMarketProductProductIdRoute: typeof AuthenticatedMarketProductProductIdRoute
 }
 
@@ -504,10 +566,13 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
+  AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,
+  AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedMarketProductProductIdRoute:
     AuthenticatedMarketProductProductIdRoute,
 }

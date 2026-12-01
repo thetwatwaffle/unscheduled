@@ -34,13 +34,15 @@ export async function recordVisitorIp(userId: string, request: Request) {
   if (error) throw new Error("Account access tracking unavailable.");
 }
 export async function removeAccountImages(userId: string) {
-  const bucket = supabaseAdmin.storage.from("market");
-  // Each image is uploaded directly beneath the account's UUID folder.
-  for (;;) {
-    const { data, error } = await bucket.list(userId, { limit: 100 });
-    if (error) throw new Error("Account pictures could not be removed.");
-    if (!data?.length) break;
-    const { error: removeError } = await bucket.remove(data.map((file) => `${userId}/${file.name}`));
-    if (removeError) throw new Error("Account pictures could not be removed.");
+  for (const name of ["market", "member-profiles"]) {
+    const bucket = supabaseAdmin.storage.from(name);
+    // Each image is uploaded directly beneath the account's UUID folder.
+    for (;;) {
+      const { data, error } = await bucket.list(userId, { limit: 100 });
+      if (error) throw new Error("Account pictures could not be removed.");
+      if (!data?.length) break;
+      const { error: removeError } = await bucket.remove(data.map((file) => `${userId}/${file.name}`));
+      if (removeError) throw new Error("Account pictures could not be removed.");
+    }
   }
 }

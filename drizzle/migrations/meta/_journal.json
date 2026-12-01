@@ -113,6 +113,27 @@
       "when": 1796159247714,
       "tag": "0015_market_image_usage_registry",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796159783841,
+      "tag": "0016_member_profiles_and_private_friends",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796159819674,
+      "tag": "0017_member_profile_photo_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796159935534,
+      "tag": "0018_protect_member_profile_identity",
+      "breakpoints": true
     }
   ]
 }

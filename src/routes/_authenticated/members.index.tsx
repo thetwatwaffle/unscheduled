@@ -1,0 +1,14 @@
+import { createFileRoute,Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { UserRound,Users,Heart } from "lucide-react";
+import { AccountFrame } from "@/components/account-frame";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MemberTile } from "@/components/member-profiles";
+import { friendsOptions,memberProfilesOptions } from "@/lib/member-profile-queries";
+export const Route=createFileRoute("/_authenticated/members/")({head:()=>({meta:[{title:"Members & Friends — The Reference Standard"},{name:"description",content:"TRS member profiles and your private friends list."},{property:"og:title",content:"TRS Members & Friends"},{property:"og:description",content:"Member profiles within The Reference Standard."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"},{name:"robots",content:"noindex"}]}),loader:({context})=>Promise.all([context.queryClient.ensureQueryData(memberProfilesOptions),context.queryClient.ensureQueryData(friendsOptions)]),component:MembersPage});
+function MembersPage(){const {data:profiles}=useSuspenseQuery(memberProfilesOptions);const {data:friends}=useSuspenseQuery(friendsOptions);const [filter,setFilter]=useState("");const [mode,setMode]=useState<"all"|"friends">("all");const shown=profiles.filter(p=>(mode==="all"||friends.includes(p.user_id))&&p.display_name.toLowerCase().includes(filter.toLowerCase()));
+return <AccountFrame signedIn><main className="mx-auto max-w-6xl px-5 py-12"><div className="flex flex-wrap items-center justify-between gap-4"><div><p className="font-mono text-xs uppercase text-primary">The Reference Standard</p><h1 className="mt-3 font-display text-4xl font-semibold">Members.</h1></div><Button asChild variant="outline"><Link to="/profile"><UserRound/>My profile</Link></Button></div>
+<div className="mt-8 flex flex-wrap items-center gap-3 border-b border-border pb-5"><Button variant={mode==="all"?"default":"ghost"} onClick={()=>setMode("all")}><Users/>All members</Button><Button variant={mode==="friends"?"default":"ghost"} onClick={()=>setMode("friends")}><Heart/>Private friends</Button><Input aria-label="Find member profile" placeholder="Find a member…" value={filter} onChange={e=>setFilter(e.target.value)} className="sm:ml-auto sm:max-w-xs"/></div>
+<ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{shown.map(p=><MemberTile key={p.user_id} profile={p} friends={friends}/>)}</ul>{!shown.length&&<p className="py-10 text-muted-foreground">{mode==="friends"&&!filter?"No friends added yet.":"No matching members."}</p>}</main></AccountFrame>;}

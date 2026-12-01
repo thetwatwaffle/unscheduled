@@ -1,0 +1,4 @@
+CREATE POLICY "Members view profile photos" ON storage.objects FOR SELECT TO authenticated USING(bucket_id='member-profiles' AND EXISTS(SELECT 1 FROM public.member_profiles p WHERE p.avatar_path=objects.name OR p.banner_path=objects.name) OR (bucket_id='member-profiles' AND (storage.foldername(objects.name))[1]=auth.uid()::text));
+CREATE POLICY "Members upload own profile photos" ON storage.objects FOR INSERT TO authenticated WITH CHECK(bucket_id='member-profiles' AND (storage.foldername(objects.name))[1]=auth.uid()::text);
+CREATE POLICY "Members delete own profile photos" ON storage.objects FOR DELETE TO authenticated USING(bucket_id='member-profiles' AND (storage.foldername(objects.name))[1]=auth.uid()::text);
+CREATE POLICY "Active profile photo sessions only" ON storage.objects AS RESTRICTIVE FOR ALL TO authenticated USING(bucket_id<>'member-profiles' OR public.member_session_active()) WITH CHECK(bucket_id<>'member-profiles' OR public.member_session_active());

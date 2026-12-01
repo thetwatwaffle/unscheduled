@@ -197,6 +197,120 @@ export type Database = {
           },
         ]
       }
+      member_friends: {
+        Row: {
+          friend_id: string
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          friend_id: string
+          owner_id: string
+        }
+        Update: {
+          friend_id?: string
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_friends_friend_id_fkey"
+            columns: ["friend_id"]
+            isOneToOne: false
+            referencedRelation: "member_profiles"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "member_friends_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_presence: {
+        Row: {
+          active: boolean
+          last_seen_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          last_seen_at?: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          last_seen_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_profiles: {
+        Row: {
+          avatar_path: string | null
+          banner_path: string | null
+          bio: string
+          display_name: string
+          favorite_product_id: string | null
+          favorite_vendor_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          banner_path?: string | null
+          bio?: string
+          display_name: string
+          favorite_product_id?: string | null
+          favorite_vendor_id?: string | null
+          user_id: string
+        }
+        Update: {
+          avatar_path?: string | null
+          banner_path?: string | null
+          bio?: string
+          display_name?: string
+          favorite_product_id?: string | null
+          favorite_vendor_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_profiles_favorite_product_id_fkey"
+            columns: ["favorite_product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_profiles_favorite_vendor_id_fkey"
+            columns: ["favorite_vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_time_sessions: {
         Row: {
           last_ping_at: string
@@ -568,8 +682,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      online_members: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          user_id: string
+        }[]
+      }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      record_member_presence: {
+        Args: { _active: boolean; _session_id: string }
+        Returns: undefined
+      }
       record_member_time: {
         Args: { _elapsed_ms: number; _session_id: string }
         Returns: undefined
