@@ -102,6 +102,10 @@ function SectionTitle({ children }: { children: string }) {
   return <h2 className="border-b border-border pb-3 font-display text-2xl font-semibold">{children}</h2>;
 }
 
+function fieldNameOf(target: EventTarget | null): string | undefined {
+  return target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ? target.name : undefined;
+}
+
 function ApplyPage() {
   const submit = useServerFn(submitApplication);
   const requestId = useRef<string | null>(null);
@@ -190,7 +194,7 @@ function ApplyPage() {
             <h1 className="mt-4 font-display text-4xl font-semibold md:text-5xl">Apply to join TRS.</h1>
             <p className="mt-5 leading-relaxed text-muted-foreground">Harm reduction. Sobriety. Personal accountability. Mutual support.</p>
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Every question is required unless it says optional. Take your time — this is the same set of questions we ask in our Discord application.</p>
-            <form onSubmit={handleSubmit} onChange={event => { const name = (event.target as HTMLInputElement).name; if (name) clearError(name); }} noValidate className="mt-10 space-y-12 border-t border-border pt-8">
+            <form onSubmit={handleSubmit} onChange={event => { const name = fieldNameOf(event.target); if (name) clearError(name); }} noValidate className="mt-10 space-y-12 border-t border-border pt-8">
               <fieldset disabled={pending} className="space-y-12">
                 <section className="space-y-6">
                   <SectionTitle>About you</SectionTitle>
