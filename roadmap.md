@@ -35,9 +35,11 @@
 - [x] Add editable member profiles, private friend lists, and visible-session presence; verify member permissions and mobile pages.
 - [x] Define both chat types: moderated community rooms plus established-protocol encrypted private messages.
 - [x] Compare XMPP with Converse.js and Matrix without separately paid hosting: both need a chat server; Matrix recommended for private-message recovery, public providers cannot supply TRS-wide credential revocation.
-- [x] Confirm hosting constraints: owner has no existing hosting and declines separately paid hosting.
-- [x] Revise the chat plan: build moderated community rooms on existing Lovable Cloud first; defer integrated encrypted private messaging until suitable hosting is available.
-- [ ] Connect and validate private chat hosting (blocked: no existing server and no separately paid hosting approved).
+- [x] Compare low-cost advertised hosting: Xeron Standard (€10/month, 100 users) is a candidate; etke.cc cloud (€17/month) and Communick ($49/month) exceed the budget; no purchase made.
+- [ ] Validate Xeron Standard account provisioning/revocation, registration and federation controls, and final USD price within $14.99 before provider approval (blocked: provider-specific controls and checkout total unconfirmed).
+- [x] Confirm hosting constraints: owner has no existing hosting and will consider $5–$14.99 USD/month total; no purchase approved.
+- [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
+- [ ] Connect and validate private chat hosting (blocked: provider, budget, and purchase approval not yet confirmed).
 - [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
 - [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.

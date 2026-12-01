@@ -1,6 +1,6 @@
-# TRS Live Chat — No Additional Hosting
+# TRS Live Chat — Budget Hosting Review
 
-## Build now
+## Community chat foundation
 - Add a **Chat** page inside the members-only website using existing Lovable Cloud.
 - Provide moderated community rooms, live message delivery, saved history, and a mobile conversation layout.
 - Show existing member names and profile pictures beside messages.
@@ -10,17 +10,21 @@
 
 ## Privacy and costs
 - Community messages are **not end-to-end encrypted**. Authorized staff can review them; access is restricted to active members.
-- No separate hosting service or paid external account will be created. Chat still consumes existing Lovable Cloud usage; this is not a promise of zero operating costs.
+- The owner will consider chat hosting costing $5–$14.99 USD/month total. No provider or purchase is approved yet. Community chat also consumes existing Lovable Cloud usage; this is not a promise of zero operating costs.
 - Update website disclosures to accurately describe saved community messages and staff access without rewriting the supplied agreement.
 
-## Encrypted private messages — held
-The owner wants both moderated community chat and encrypted private messages, but has no existing hosting and does not approve separately paid hosting.
+## Encrypted private messages — hosting pending
+The owner wants both moderated community chat and encrypted private messages, has no existing hosting, and will consider a low-cost monthly subscription.
+
+**Candidate:** Xeron Standard advertises €10/month including VAT, managed Matrix hosting, up to 100 users, 20 GB storage, hosted Element Web, weekly backups, and security updates. The €5 Starter plan only supports 20 users and does not cover the previously provisioned 53 member accounts. Source: https://xeron.be/en/matrix-hosting (checked December 1, 2026).
+
+Before approval, confirm the final USD charge including currency/card fees is within $14.99, and validate administrative provisioning, disabled public signup, browser access, device verification/recovery, federation controls, and durable session revocation for TRS account restrictions. Advertised hosting features do not prove those integration controls. Do not create an account, start a trial, contact the provider, or purchase a subscription without permission.
 
 - **XMPP with Converse.js** supports OMEMO encryption but still requires an XMPP server.
 - **Matrix** also requires a chat server and remains the preferred option for integrated encrypted private messages with device verification and recovery.
 - Free public accounts are an alternative for separate external conversations, not an equivalent to TRS-managed accounts: TRS cannot revoke those accounts or guarantee website bans stop external messaging.
 - Do not substitute custom encryption or label ordinary private database messages as end-to-end encrypted.
-- Integrated encrypted private messages remain blocked until an appropriate server is available. Do not add a nonfunctional private-message view.
+- Integrated encrypted private messages remain blocked until a suitable provider is approved and connected. Do not add a nonfunctional private-message view.
 
 ## Technical details
 - Keep chat under the existing protected TanStack layout and use existing design tokens and controls.
