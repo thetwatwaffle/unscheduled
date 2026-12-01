@@ -8,17 +8,17 @@ const INVITE = "https://discord.gg/your-invite";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "The Reference Standard — Harm Reduction & Sobriety Community" },
+      { title: "The Reference Standard — Safer Information & Community Support" },
       {
         name: "description",
         content:
-          "TRS is an independent community for harm reduction, sobriety, personal accountability, and mutual support. No judgment, no pressure — just people showing up for each other.",
+          "Safe, verified information and community resources to help you avoid scammers, bad actors, and dangerous or fake products. Independent harm reduction and mutual support from TRS.",
       },
       { property: "og:title", content: "The Reference Standard" },
       {
         property: "og:description",
         content:
-          "Harm reduction. Sobriety. Personal accountability. Mutual support. An independent community building something stronger together.",
+          "Safer information. Informed decisions. Community guides and mutual support to help protect people from scams and dangerous or fake products.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,23 +30,23 @@ export const Route = createFileRoute("/")({
 const pillars = [
   {
     n: "01",
-    t: "Harm reduction",
-    d: "Practical steps, meeting you where you are. No lecture, no shame, no ultimatum you didn't ask for.",
+    t: "Verified information",
+    d: "Information and resources to help you spot scammers, bad actors, and dangerous or fake products.",
   },
   {
     n: "02",
-    t: "Personal accountability",
-    d: "Nobody here is here to manage your life for you. We hold the standard; you carry your own work.",
+    t: "Community guides",
+    d: "Resources to help you navigate an underground world and make more informed decisions.",
   },
   {
     n: "03",
     t: "Mutual support",
-    d: "Peers, not professionals. Someone is awake, someone answers, and showing up counts as progress.",
+    d: "Members and staff who answer questions, share knowledge, and help you find your footing.",
   },
   {
     n: "04",
     t: "A stronger community",
-    d: "Recovery that stops at one person is fragile. We're building something that holds more than one of us.",
+    d: "An ever-growing collection of resources, strengthened by the people who contribute to it.",
   },
 ];
 
@@ -97,9 +97,8 @@ function Index() {
             The Reference Standard
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-xs leading-5 text-muted-foreground md:mt-5 md:text-lg md:leading-relaxed">
-            An independent community for harm reduction, sobriety, personal accountability, and
-            mutual support. No judgment, no pressure — just people showing up for each other and
-            building something stronger together.
+            Safe, verified information. Resources to help you avoid scams and dangerous or fake
+            products. An independent community built on harm reduction and mutual support.
           </p>
           <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
             <JoinButton />
@@ -124,33 +123,58 @@ function Index() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 py-24">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
-            What this is / what it isn't
+        <section aria-labelledby="mission-heading" className="mx-auto max-w-6xl px-6 py-16 md:py-24">
+          <p className="font-mono text-xs uppercase text-primary">
+            Our mission
           </p>
-          <div className="mt-10 grid gap-12 md:grid-cols-2">
-            <div>
-              <h2 className="font-display text-3xl md:text-4xl">What this is</h2>
-              <ul className="mt-6 space-y-4 text-sm text-muted-foreground md:text-base">
-                <li>Peer support from people actually doing the work.</li>
-                <li>Harm reduction and sobriety, both taken seriously.</li>
-                <li>Accountability without performance or pity.</li>
-                <li>24/7 rooms, because hard hours don't keep office hours.</li>
-              </ul>
-            </div>
-            <div>
-              <h2 className="font-display text-3xl md:text-4xl">What it isn't</h2>
-              <ul className="mt-6 space-y-4 text-sm text-muted-foreground md:text-base">
-                <li>Medical advice, diagnosis, or treatment.</li>
-                <li>A substitute for professional care when you need it.</li>
-                <li>A place to push your plan on someone else.</li>
-                <li>A leaderboard for clean days.</li>
-              </ul>
+          <h2 id="mission-heading" className="mt-5 max-w-3xl font-display text-3xl font-semibold leading-tight md:text-5xl">
+            This server has one main mission.
+          </h2>
+          <p className="mt-6 max-w-3xl text-lg leading-relaxed text-foreground md:text-xl">
+            Give people safe, verified information and resources to help prevent becoming a victim
+            to scammers, bad actors, and being exposed to bad, dangerous, or bunk products.
+          </p>
+          <div className="mt-10 grid gap-8 border-t border-border pt-8 text-base leading-relaxed text-muted-foreground md:grid-cols-2 md:gap-12">
+            <p>
+              Finding <em className="text-foreground">quality</em> products from <strong className="font-medium text-foreground">legitimate sources</strong> shouldn’t
+              be difficult. You shouldn’t have to worry that the products you are buying are dangerous
+              or fake. That’s unacceptable.
+            </p>
+            <p>
+              We have guides to help you navigate this underground world. We have members and staff
+              who will answer any questions you may have.
+            </p>
+          </div>
+          <p className="mt-8 max-w-3xl text-base leading-relaxed text-muted-foreground">
+            We hope you are able to join us and help contribute to our ever-growing collection of resources.
+          </p>
+          <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
+            Community information is not a guarantee of product safety or a substitute for professional medical care.
+          </p>
+        </section>
+
+        <section aria-labelledby="members-heading" className="border-y border-border bg-secondary">
+          <div className="mx-auto max-w-6xl px-6 py-16 md:py-20">
+            <p className="font-mono text-xs uppercase text-primary">From the community</p>
+            <h2 id="members-heading" className="mt-5 font-display text-3xl font-semibold md:text-4xl">In our members’ words.</h2>
+            <div className="mt-10 grid gap-10 md:grid-cols-2 md:gap-16">
+              <figure>
+                <blockquote className="text-lg leading-relaxed text-foreground">
+                  “I know I’ve said this before but this server and its back ups are going to be invaluable in the days to come. Cant thank you guys enough fr 🙏”
+                </blockquote>
+                <figcaption className="mt-5 font-mono text-xs text-muted-foreground">— Member</figcaption>
+              </figure>
+              <figure>
+                <blockquote className="text-lg leading-relaxed text-foreground">
+                  “Absolutely incredible how you set this place up man! Thanks for taking time and stepping up to make this a place people finally feel safe at.”
+                </blockquote>
+                <figcaption className="mt-5 font-mono text-xs text-muted-foreground">— Member</figcaption>
+              </figure>
             </div>
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-6 pb-24">
+        <section className="mx-auto max-w-6xl px-6 py-16 md:py-24">
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             House rules
           </p>
