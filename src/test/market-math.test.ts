@@ -1,0 +1,31 @@
+import { describe, expect, it } from "vitest";
+import { formatPrice, groupCartByVendor, parseCents, type CartLine } from "@/lib/market-math";
+
+const line = (o: Partial<CartLine>): CartLine => ({ id: "x", quantity: 1, optionLabel: "1g", priceCents: 1000, productId: "p1", productName: "P", shippingCents: 500, vendorId: "v1", vendorName: "A", ...o });
+
+describe("cart grouping", () => {
+  it("keeps each vendor as a separate order", () => {
+    const stores = groupCartByVendor([line({ id: "a" }), line({ id: "b", vendorId: "v2", vendorName: "B", productId: "p2" })]);
+    expect(stores.map((s) => s.vendorId)).toEqual(["v1", "v2"]);
+    expect(stores[0]?.totalCents).toBe(1500);
+  });
+  it("charges shipping once per listing, not per size or quantity", () => {
+    const [store] = groupCartByVendor([line({ id: "a", quantity: 2 }), line({ id: "b", optionLabel: "5g", priceCents: 4000 })]);
+    expect(store?.itemsCents).toBe(6000);
+    expect(store?.shippingCents).toBe(500);
+    expect(store?.totalCents).toBe(6500);
+  });
+});
+
+describe("prices", () => {
+  it("converts USD to coin amounts", () => {
+    expect(formatPrice(10000, "BTC", { BTC: 50000, LTC: 100, XMR: 200 })).toBe("0.00200000 BTC");
+    expect(formatPrice(10000, "XMR", { BTC: 50000, LTC: 100, XMR: 200 })).toBe("0.500000 XMR");
+  });
+  it("parses dollar amounts to cents", () => {
+    expect(parseCents("12.5")).toBe(1250);
+    expect(parseCents("$3")).toBe(300);
+    expect(parseCents("-1")).toBeNull();
+    expect(parseCents("abc")).toBeNull();
+  });
+});

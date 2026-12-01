@@ -39,3 +39,6 @@ use the editor.
 - Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
 - Bootstrap owner access by explicitly assigning a protected user_roles row to the confirmed owner account; never grant privileges from email addresses, email changes, or user-editable metadata.
 - Security levels (admin > moderator > staff > member) live only in user_roles: every account keeps a member row plus at most one elevated row; only admins change levels, never their own, so an admin can't lock themselves out.
+- TRS Markets is members-only (under _authenticated) and reads/writes through the browser client with RLS; vendor status is a vendors row that only admins add or remove, separate from security levels, so being a vendor never grants staff powers.
+- Market images live in the private "market" bucket under each vendor's user-id folder and are shown via short-lived signed URLs, because the workspace blocks public buckets.
+- Prices are stored as USD cents; coin totals are display-only conversions from a public rate fetch; each vendor is a separate order and shipping is charged once per listing per order (src/lib/market-math.ts, tested).

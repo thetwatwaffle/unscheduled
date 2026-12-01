@@ -33,6 +33,39 @@ export type Database = {
         }
         Relationships: []
       }
+      cart_items: {
+        Row: {
+          created_at: string
+          id: string
+          option_id: string
+          quantity: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          option_id: string
+          quantity?: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          option_id?: string
+          quantity?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cart_items_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "product_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -115,6 +148,117 @@ export type Database = {
         }
         Relationships: []
       }
+      product_options: {
+        Row: {
+          id: string
+          label: string
+          price_cents: number
+          product_id: string
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          label: string
+          price_cents: number
+          product_id: string
+          sort_order?: number
+        }
+        Update: {
+          id?: string
+          label?: string
+          price_cents?: number
+          product_id?: string
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_options_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_reviews: {
+        Row: {
+          author_name: string
+          comment: string
+          created_at: string
+          id: string
+          product_id: string
+          rating: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_name: string
+          comment?: string
+          created_at?: string
+          id?: string
+          product_id: string
+          rating: number
+          user_id: string
+        }
+        Update: {
+          author_name?: string
+          comment?: string
+          created_at?: string
+          id?: string
+          product_id?: string
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_reviews_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      products: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          image_url: string | null
+          name: string
+          shipping_cents: number
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          name: string
+          shipping_cents?: number
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_url?: string | null
+          name?: string
+          shipping_cents?: number
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "products_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -159,6 +303,40 @@ export type Database = {
         }
         Relationships: []
       }
+      vendors: {
+        Row: {
+          avatar_url: string | null
+          bio: string
+          contacts: NonNullable<Json>
+          created_at: string
+          id: string
+          name: string
+          payment_methods: string[]
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          bio?: string
+          contacts?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name: string
+          payment_methods?: string[]
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string
+          contacts?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          name?: string
+          payment_methods?: string[]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -172,6 +350,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      owns_product: { Args: { _product_id: string }; Returns: boolean }
+      owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"

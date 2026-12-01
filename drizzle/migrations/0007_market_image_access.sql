@@ -1,0 +1,4 @@
+CREATE POLICY "Members view market images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'market');
+CREATE POLICY "Vendors upload own images" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'market' AND (storage.foldername(name))[1] = auth.uid()::text AND EXISTS (SELECT 1 FROM public.vendors WHERE user_id = auth.uid()));
+CREATE POLICY "Vendors update own images" ON storage.objects FOR UPDATE TO authenticated USING (bucket_id = 'market' AND (storage.foldername(name))[1] = auth.uid()::text);
+CREATE POLICY "Vendors delete own images" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'market' AND (storage.foldername(name))[1] = auth.uid()::text);

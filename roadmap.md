@@ -23,3 +23,5 @@
 - [x] Validate uploaded Discord member export: 53 unique usernames and account IDs, no missing usernames or marked bots.
 - [x] Enforce staff-only account creation; replace the paused Discord ownership verification flow.
 - [x] Verify account creation, duplicate rejection, username login, wrong-old-password rejection, password change, new-password login, member admin denial, and logout using disposable test accounts.
+- [x] TRS Markets: vendor accounts (admin toggle), vendor store editor, market home, stores, listings with sizes, reviews, per-vendor cart with USD/BTC/LTC/XMR totals.
+- [ ] Checkout / placing orders with vendors (not requested yet).

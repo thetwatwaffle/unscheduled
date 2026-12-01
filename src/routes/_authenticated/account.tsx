@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Users, Check } from "lucide-react";
+import { KeyRound, Mail, Users, Check, Store, ShoppingBag } from "lucide-react";
+import { myStoreOptions } from "@/lib/market-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ export const Route = createFileRoute("/_authenticated/account")({
 
 function AccountPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
+  const { data: myStore } = useQuery(myStoreOptions);
   const queryClient = useQueryClient();
   const [emailStatus, setEmailStatus] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -57,7 +59,11 @@ function AccountPage() {
       <h1 className="mt-4 break-words font-display text-4xl font-semibold">{account.profile.display_name}</h1>
       <p className="mt-3 break-words text-sm text-muted-foreground">Login name: {account.profile.username}</p>
       {account.profile.discord_username && <p className="mt-2 break-words text-sm text-muted-foreground">Discord: {account.profile.discord_username}</p>}
-      {account.isAdmin && <Button asChild variant="outline" className="mt-6"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
+        {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
+        {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
+      </div>
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>
         <p className="mt-3 break-all text-sm text-muted-foreground">{isRealEmail(account.email) ? account.email : "No email address linked."}</p>

@@ -1,0 +1,105 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { CartLine } from "./market-math";
+import { getCryptoRates } from "./market.functions";
+
+export type Contact = { type: string; value: string };
+export const paymentMethodChoices = ["Cash App", "Venmo", "Zelle", "PayPal", "BTC", "LTC", "XMR", "ETH"];
+export const contactTypeChoices = ["Email", "Signal", "Telegram", "Session", "Discord", "Threema", "Other"];
+
+export function toContacts(value: unknown): Contact[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((c) => (c && typeof c === "object" && typeof (c as Contact).type === "string" && typeof (c as Contact).value === "string") ? [{ type: (c as Contact).type, value: (c as Contact).value }] : []);
+}
+
+/** Market images live in a private bucket; sign them for signed-in members. */
+async function signImages(paths: (string | null | undefined)[]) {
+  const list = [...new Set(paths.filter((p): p is string => Boolean(p)))];
+  const map = new Map<string, string>();
+  if (!list.length) return map;
+  const { data } = await supabase.storage.from("market").createSignedUrls(list, 60 * 60);
+  for (const item of data ?? []) if (item.path && item.signedUrl) map.set(item.path, item.signedUrl);
+  return map;
+}
+
+export async function uploadMarketImage(file: File) {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) throw new Error("Please sign in again.");
+  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from("market").upload(path, file, { contentType: file.type });
+  if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF under 5 MB.");
+  return path;
+}
+
+export const vendorsOptions = queryOptions({
+  queryKey: ["market", "vendors"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,user_id").order("name");
+    if (error) throw new Error("Vendors could not be loaded.");
+    const urls = await signImages(data.map((v) => v.avatar_url));
+    return data.map((v) => ({ ...v, imageUrl: v.avatar_url ? urls.get(v.avatar_url) ?? null : null }));
+  },
+});
+
+export const storeOptions = (vendorId: string) => queryOptions({
+  queryKey: ["market", "store", vendorId],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,image_url,created_at)").eq("id", vendorId).maybeSingle();
+    if (error) throw new Error("This store could not be loaded.");
+    if (!data) return null;
+    const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    const urls = await signImages([data.avatar_url, ...products.map((p) => p.image_url)]);
+    return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+      products: products.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
+  },
+});
+
+export const productOptions = (productId: string) => queryOptions({
+  queryKey: ["market", "product", productId],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("products").select("id,name,description,image_url,shipping_cents,vendor_id,vendors(id,name),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
+    if (error) throw new Error("This listing could not be loaded.");
+    if (!data) return null;
+    const urls = await signImages([data.image_url]);
+    return { ...data, options: [...data.product_options].sort((a, b) => a.sort_order - b.sort_order), imageUrl: data.image_url ? urls.get(data.image_url) ?? null : null };
+  },
+});
+
+export const reviewsOptions = (productId: string) => queryOptions({
+  queryKey: ["market", "reviews", productId],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("product_reviews").select("id,user_id,author_name,rating,comment,created_at").eq("product_id", productId).order("created_at", { ascending: false });
+    if (error) throw new Error("Reviews could not be loaded.");
+    return data;
+  },
+});
+
+export const cartOptions = queryOptions({
+  queryKey: ["market", "cart"],
+  queryFn: async (): Promise<CartLine[]> => {
+    const { data, error } = await supabase.from("cart_items").select("id,quantity,product_options(id,label,price_cents,products(id,name,shipping_cents,vendors(id,name)))").order("created_at");
+    if (error) throw new Error("Your cart could not be loaded.");
+    return data.flatMap((row) => {
+      const option = row.product_options; const product = option?.products; const vendor = product?.vendors;
+      if (!option || !product || !vendor) return [];
+      return [{ id: row.id, quantity: row.quantity, optionLabel: option.label, priceCents: option.price_cents, productId: product.id, productName: product.name, shippingCents: product.shipping_cents, vendorId: vendor.id, vendorName: vendor.name }];
+    });
+  },
+});
+
+export const myStoreOptions = queryOptions({
+  queryKey: ["market", "my-store"],
+  queryFn: async () => {
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) return null;
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,description,image_url,shipping_cents,created_at,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    if (error) throw new Error("Your store could not be loaded.");
+    if (!data) return null;
+    const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);
+    return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+      products: [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, options: [...p.product_options].sort((a, b) => a.sort_order - b.sort_order), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
+  },
+});
+
+export const ratesOptions = queryOptions({ queryKey: ["market", "rates"], queryFn: () => getCryptoRates(), staleTime: 5 * 60 * 1000 });

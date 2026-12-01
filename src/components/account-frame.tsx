@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { ArrowLeft, LogOut, ShoppingCart, Store, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import emblem from "@/assets/trs-emblem.png.asset.json";
@@ -19,9 +19,14 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
       <Link to="/" className="flex min-w-0 items-center gap-3 font-mono text-xs uppercase">
         <img src={emblem.url} alt="" className="h-9 w-12 shrink-0 object-contain" />
-        <span>The Reference Standard</span>
+        <span className="hidden sm:inline">The Reference Standard</span>
       </Link>
-      {signedIn ? <Button variant="ghost" onClick={signOut}><LogOut aria-hidden /> Sign out</Button> :
+      {signedIn ? <nav aria-label="Member" className="flex items-center gap-1">
+        <Button asChild variant="ghost" size="sm"><Link to="/market"><Store aria-hidden /><span className="hidden sm:inline">Market</span><span className="sr-only sm:hidden">Market</span></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/cart"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Cart</span><span className="sr-only sm:hidden">Cart</span></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/account"><User aria-hidden /><span className="hidden sm:inline">Account</span><span className="sr-only sm:hidden">Account</span></Link></Button>
+        <Button variant="ghost" size="sm" onClick={signOut}><LogOut aria-hidden /><span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span></Button>
+      </nav> :
         <Button asChild variant="ghost" size="icon"><Link to="/" aria-label="Back to home"><ArrowLeft /></Link></Button>}
     </header>
     {children}

@@ -1,5 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus } from "lucide-react";
@@ -71,6 +73,7 @@ function ManageAccountsPage() {
             <div className="flex flex-wrap items-center gap-3">
               {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
               <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />
+              <VendorToggle userId={member.id} name={member.display_name} />
             </div>
           </li>)}
         </ul>
@@ -99,6 +102,28 @@ function LevelPicker({ userId, name, level, disabled }: { userId: string; name: 
       className="h-10 rounded-md border border-border bg-background px-3 text-sm disabled:opacity-60">
       {securityLevels.map((l) => <option key={l} value={l}>{securityLevelLabels[l]}</option>)}
     </select>
+    {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+  </div>;
+}
+
+function VendorToggle({ userId, name }: { userId: string; name: string }) {
+  const queryClient = useQueryClient();
+  const { data: vendors } = useQuery(vendorsOptions);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const vendor = vendors?.find((v) => v.user_id === userId);
+  async function toggle(on: boolean) {
+    if (!on && !window.confirm(`Remove ${name}'s vendor store? Their listings and reviews will be deleted.`)) return;
+    setBusy(true); setError("");
+    const { error: e } = on ? await supabase.from("vendors").insert({ user_id: userId, name }) : await supabase.from("vendors").delete().eq("user_id", userId);
+    if (e) setError("Could not change vendor status.");
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
+    setBusy(false);
+  }
+  return <div>
+    <label className="flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm">
+      <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
+    </label>
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }

@@ -1,0 +1,54 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
+import { AccountFrame } from "@/components/account-frame";
+import { MarketCard } from "@/components/market/market-card";
+import { storeOptions } from "@/lib/market-queries";
+
+export const Route = createFileRoute("/_authenticated/market/$vendorId")({
+  head: () => ({ meta: [
+    { title: "Vendor Store — TRS Markets" }, { name: "description", content: "A TRS Markets vendor store." },
+    { property: "og:title", content: "TRS Markets store" }, { property: "og:description", content: "Members-only vendor store." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
+  ] }),
+  loader: async ({ context, params }) => {
+    const store = await context.queryClient.ensureQueryData(storeOptions(params.vendorId));
+    if (!store) throw notFound();
+  },
+  errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">This store could not be loaded. Please refresh.</p></AccountFrame>,
+  notFoundComponent: () => <AccountFrame signedIn><div className="mx-auto max-w-6xl px-5 py-16"><p>This store doesn't exist.</p><Link to="/market" className="mt-4 inline-block text-primary">Back to TRS Markets</Link></div></AccountFrame>,
+  component: StorePage,
+});
+
+function StorePage() {
+  const { vendorId } = Route.useParams();
+  const { data: store } = useSuspenseQuery(storeOptions(vendorId));
+  if (!store) return null;
+  return <AccountFrame signedIn>
+    <main className="mx-auto max-w-6xl px-5 py-10">
+      <Link to="/market" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All vendors</Link>
+      <header className="mt-6 flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
+        <div className="h-28 w-28 shrink-0 overflow-hidden rounded-full bg-muted">{store.imageUrl && <img src={store.imageUrl} alt="" className="h-full w-full object-cover" />}</div>
+        <div className="min-w-0"><h1 className="break-words font-display text-4xl font-semibold">{store.name}</h1>
+          {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}</div>
+      </header>
+      <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <section className="rounded-lg border border-border p-5">
+          <h2 className="font-mono text-xs uppercase text-primary">Accepted payment methods</h2>
+          {store.payment_methods.length ? <ul className="mt-3 flex flex-wrap gap-2">{store.payment_methods.map((m) => <li key={m} className="rounded-full border border-border px-3 py-1 text-sm">{m}</li>)}</ul> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
+        </section>
+        <section className="rounded-lg border border-border p-5">
+          <h2 className="font-mono text-xs uppercase text-primary">Contact</h2>
+          {store.contacts.length ? <dl className="mt-3 space-y-2 text-sm">{store.contacts.map((c, i) => <div key={i} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{c.type}</dt><dd className="break-words">{c.value}</dd></div>)}</dl> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
+        </section>
+      </div>
+      <section className="mt-12">
+        <h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
+        {store.products.length === 0 ? <p className="mt-6 text-muted-foreground">No listings yet.</p> :
+          <ul className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            {store.products.map((p) => <li key={p.id}><Link to="/market/product/$productId" params={{ productId: p.id }} className="block h-full"><MarketCard imageUrl={p.imageUrl} name={p.name} /></Link></li>)}
+          </ul>}
+      </section>
+    </main>
+  </AccountFrame>;
+}
