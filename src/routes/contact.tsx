@@ -189,6 +189,7 @@ function ContactPage() {
       <footer className="mx-auto max-w-6xl px-6 py-10 font-mono text-xs uppercase tracking-widest text-muted-foreground">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <span>© {new Date().getFullYear()} The Reference Standard</span>
+          <Link to="/terms" className="hover:text-foreground">Terms &amp; Membership Agreement</Link>
           <Link to="/" className="hover:text-foreground">
             Back to TRS
           </Link>

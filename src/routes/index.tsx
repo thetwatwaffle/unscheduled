@@ -94,7 +94,7 @@ function Index() {
           <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
             <ApplyButton />
             <span className="font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
-              Free · Independent · Open to all
+              Free · Independent · Application required
             </span>
           </div>
         </section>
@@ -189,6 +189,7 @@ function Index() {
           <Link to="/contact" className="hover:text-foreground">
             Contact
           </Link>
+          <Link to="/terms" className="hover:text-foreground">Terms &amp; Membership Agreement</Link>
         </div>
         <div className="mt-6 border-t border-border pt-6 normal-case tracking-normal">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">

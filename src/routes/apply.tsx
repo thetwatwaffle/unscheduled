@@ -244,6 +244,7 @@ function ApplyPage() {
               </fieldset>
               <div className="hidden" aria-hidden="true"><Label htmlFor="website">Website</Label><Input id="website" name="website" tabIndex={-1} autoComplete="off" /></div>
               <p className="text-xs leading-relaxed text-muted-foreground">Your answers are submitted for membership review and are not publicly visible. Please do not include sensitive medical details.</p>
+              <p className="text-sm leading-relaxed text-muted-foreground">By submitting a membership application, you acknowledge that you have read and agree to the <Link to="/terms" target="_blank" rel="noopener" className="text-primary underline underline-offset-4">Website Terms of Service &amp; Membership Agreement</Link>.</p>
               {failure ? <p role="alert" className="text-sm text-destructive">{failure}</p> : null}
               <Button type="submit" size="lg" disabled={pending} className="h-12 w-full rounded-sm sm:w-auto">{pending ? <><LoaderCircle className="animate-spin motion-reduce:animate-none" /> Submitting…</> : <>Submit application <ArrowUpRight /></>}</Button>
             </form>

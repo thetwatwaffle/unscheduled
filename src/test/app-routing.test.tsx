@@ -22,4 +22,8 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).toBe("/contact");
   });
+  it("matches the agreement page for /terms", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/terms").at(-1)?.routeId).toBe("/terms");
+  });
 });

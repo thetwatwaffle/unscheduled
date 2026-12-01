@@ -32,3 +32,4 @@ use the editor.
 - Store uploaded page artwork as Lovable Assets JSON pointers; only the derived favicon lives in public, keeping binary media out of the repository.
 - Membership applications use a public validated server function for insert-only submission; browser roles have no table access, so applicant details remain private and review happens in Lovable's Database view.
 - Keep the shared application schema browser-safe and validate it again in the server function; use request UUIDs to make retries idempotent.
+- Keep the website membership agreement on its own public route; open application links to it in a new tab so reading it does not discard unsent answers.
