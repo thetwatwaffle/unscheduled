@@ -58,6 +58,8 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
 });
 
 export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (!canCreateMember(Boolean(isAdmin))) throw new Error("Admin access required.");
   const { data, error } = await context.supabase.from("profiles").select("id,display_name,username,discord_username,created_at").order("created_at", { ascending: false });
@@ -65,7 +67,11 @@ export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: roles, error: roleError } = await supabaseAdmin.from("user_roles").select("user_id,role");
   if (roleError) throw new Error("Security levels could not be loaded.");
+  const { data: timeTotals, error: timeError } = await context.supabase.from("member_time_totals").select("user_id,total_ms,first_tracked_at");
+  if (timeError) throw new Error("Member time could not be loaded.");
   return data.map((member) => ({ ...member, isSelf: member.id === context.userId,
+    totalTimeMs: timeTotals.find((time) => time.user_id === member.id)?.total_ms ?? 0,
+    trackingStartedAt: timeTotals.find((time) => time.user_id === member.id)?.first_tracked_at ?? null,
     level: resolveSecurityLevel((roles ?? []).filter((r) => r.user_id === member.id).map((r) => r.role)) }));
 });
 

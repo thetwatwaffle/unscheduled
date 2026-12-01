@@ -50,3 +50,4 @@ use the editor.
 - Every member table and market storage operation has a restrictive active-session policy; mute expiry and token cutoffs are checked in the database, not just browser controls.
 - Visitor IP enforcement trusts only validated Cloudflare connecting-IP headers, stores observed IPs privately, gates server requests and client navigation, and never accepts a client-selected IP to ban; missing verified IP disables IP-ban actions.
 - Root session enforcement checks access on navigation/focus and every ten seconds, clears private caches before local sign-out, and preserves the managed auth layout and single auth subscriber.
+- Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.

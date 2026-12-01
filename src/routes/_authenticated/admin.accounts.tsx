@@ -5,7 +5,8 @@ import { CategoryManager } from "@/components/market/category-manager";
 import { categoriesOptions, vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, UserPlus, Shield } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw } from "lucide-react";
+import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/_authenticated/admin/accounts")({
 });
 
 function ManageAccountsPage() {
-  const { data: members } = useSuspenseQuery(memberAccountsOptions);
+  const { data: members, isFetching } = useSuspenseQuery({ ...memberAccountsOptions, refetchInterval: 60_000 });
   const queryClient = useQueryClient();
   const createAccount = useServerFn(createMemberAccount);
   const [busy, setBusy] = useState(false);
@@ -68,10 +69,15 @@ function ManageAccountsPage() {
         </form>
       </section>
       <section className="mt-12 border-t border-border pt-8">
-        <h2 className="font-display text-2xl">Members <span className="text-muted-foreground">/ {members.length}</span></h2>
+        <div className="flex items-center justify-between gap-4">
+          <h2 className="font-display text-2xl">Members <span className="text-muted-foreground">/ {members.length}</span></h2>
+          <Button variant="ghost" size="icon" disabled={isFetching} aria-label="Refresh member time" title="Refresh member time" onClick={() => void queryClient.invalidateQueries({ queryKey: ["member-accounts"] })}><RefreshCw /></Button>
+        </div>
         <ul className="mt-5 divide-y divide-border">
           {members.map((member) => <li key={member.id} className="flex flex-wrap items-start justify-between gap-2 py-5">
-            <div className="min-w-0"><p className="break-words font-medium">{member.display_name}</p><p className="mt-1 break-words font-mono text-xs text-muted-foreground">{member.username}</p></div>
+            <div className="min-w-0"><p className="break-words font-medium">{member.display_name}</p><p className="mt-1 break-words font-mono text-xs text-muted-foreground">{member.username}</p>
+              <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground" title={`${(member.totalTimeMs / 3_600_000).toFixed(2)} total hours${member.trackingStartedAt ? ` · Since ${new Date(member.trackingStartedAt).toLocaleDateString()}` : " · Not yet tracked"}`}><Clock className="h-3.5 w-3.5" aria-hidden /> Member time <span className="font-mono text-foreground">{formatMemberTime(member.totalTimeMs)}</span></p>
+            </div>
             <div className="flex flex-wrap items-center gap-3">
               {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
               <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />

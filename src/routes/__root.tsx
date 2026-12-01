@@ -1,4 +1,5 @@
 import { SessionEnforcement } from "@/components/session-enforcement";
+import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { checkSiteAccess } from "@/lib/moderation.functions";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -167,6 +168,7 @@ function RootComponent() {
       <RecoverySessionContext.Provider value={recovery}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SessionEnforcement />
+      <MemberTimeTracker />
       <Outlet />
       <Toaster />
       </RecoverySessionContext.Provider>

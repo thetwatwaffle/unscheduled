@@ -85,6 +85,20 @@
       "when": 1796157612774,
       "tag": "0011_account_moderation",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796158558931,
+      "tag": "0012_member_time_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796158597382,
+      "tag": "0013_preserve_member_time_overlap",
+      "breakpoints": true
     }
   ]
 }

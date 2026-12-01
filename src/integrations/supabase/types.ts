@@ -178,6 +178,63 @@ export type Database = {
           },
         ]
       }
+      member_time_sessions: {
+        Row: {
+          last_ping_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_ping_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          last_ping_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_time_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_time_totals: {
+        Row: {
+          accounted_until: string | null
+          first_tracked_at: string
+          total_ms: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accounted_until?: string | null
+          first_tracked_at?: string
+          total_ms?: number
+          user_id: string
+        }
+        Update: {
+          accounted_until?: string | null
+          first_tracked_at?: string
+          total_ms?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_time_totals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -488,6 +545,10 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      record_member_time: {
+        Args: { _elapsed_ms: number; _session_id: string }
+        Returns: undefined
+      }
       resolve_member_login: {
         Args: { login_name: string }
         Returns: {
