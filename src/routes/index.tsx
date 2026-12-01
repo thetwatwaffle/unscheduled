@@ -68,9 +68,14 @@ function Index() {
     <div className="min-h-screen bg-background text-foreground">
       <header className="mx-auto flex max-w-6xl items-center justify-between border-b border-border px-5 py-4 font-mono text-xs uppercase md:px-6">
         <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
-        <Button asChild variant="outline" size="sm" className="rounded-sm">
-        <Link to="/apply">Apply</Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm" className="rounded-sm">
+            <Link to="/contact">Contact</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm" className="rounded-sm">
+            <Link to="/apply">Apply</Link>
+          </Button>
+        </div>
       </header>
 
       <main>
@@ -181,6 +186,9 @@ function Index() {
         <div className="flex flex-wrap items-center justify-between gap-4">
           <span>© {new Date().getFullYear()} The Reference Standard</span>
           <span>Independent community · Peer support, not medical care</span>
+          <Link to="/contact" className="hover:text-foreground">
+            Contact
+          </Link>
         </div>
         <div className="mt-6 border-t border-border pt-6 normal-case tracking-normal">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">

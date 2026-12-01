@@ -7,3 +7,5 @@
 - [x] Store applications privately and verify a real test submission.
 - [x] Add the Discord application questions to the form alongside the current ones, keeping Discord username.
 - [x] Verify the expanded application on mobile and desktop.
+- [x] Add a contact page with the admin email as the only contact info.
+- [x] Verify the contact page on mobile and desktop.
