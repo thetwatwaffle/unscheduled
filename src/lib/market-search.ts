@@ -1,6 +1,9 @@
 export type SearchFilters = { text: string; category: string; subcategory: string; rating: number };
 export const emptyFilters: SearchFilters = { text: "", category: "", subcategory: "", rating: 0 };
 export function validSearchText(text: string) { return !text.trim() || text.trim().length >= 3; }
+export function dropdownSearchFilters(filters: SearchFilters): SearchFilters {
+  return { ...filters, text: validSearchText(filters.text) ? filters.text.trim() : "" };
+}
 export function validCategoryPair(category: string, subcategory: string, choices: { id: string; category_id: string }[]) {
   return Boolean(category && subcategory && choices.some((s) => s.id === subcategory && s.category_id === category));
 }

@@ -1,11 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { productSummary, sortProducts, validCategoryPair, validSearchText } from "@/lib/market-search";
+import { dropdownSearchFilters, emptyFilters, productSummary, sortProducts, validCategoryPair, validSearchText } from "@/lib/market-search";
 const products = [
   { name: "Zebra", average_rating: 2, review_count: 1, lowest_price: 100, created_at: "2026-12-01" },
   { name: "Alpha", average_rating: 5, review_count: 2, lowest_price: 900, created_at: "2026-11-01" },
   { name: "Middle", average_rating: 0, review_count: 0, lowest_price: null, created_at: "2026-10-01" },
 ];
 describe("market search rules", () => {
+  it("searches by category without typed text", () => {
+    expect(dropdownSearchFilters({ ...emptyFilters, category: "cat" })).toEqual({ text: "", category: "cat", subcategory: "", rating: 0 });
+  });
+  it("searches by subcategory without typed text", () => {
+    expect(dropdownSearchFilters({ ...emptyFilters, subcategory: "sub" })).toEqual({ text: "", category: "", subcategory: "sub", rating: 0 });
+  });
+  it("searches by rating without typed text", () => {
+    expect(dropdownSearchFilters({ ...emptyFilters, rating: 4 })).toEqual({ text: "", category: "", subcategory: "", rating: 4 });
+  });
+  it("does not block dropdown searches with unfinished short text", () => {
+    expect(dropdownSearchFilters({ ...emptyFilters, text: "ab", rating: 3 }).text).toBe("");
+    expect(dropdownSearchFilters({ ...emptyFilters, text: " abc ", rating: 3 }).text).toBe("abc");
+  });
   it("requires at least 3 characters for text but allows filter-only search", () => {
     expect(validSearchText("ab")).toBe(false); expect(validSearchText(" ab ")).toBe(false); expect(validSearchText("abc")).toBe(true); expect(validSearchText("")).toBe(true);
   });
