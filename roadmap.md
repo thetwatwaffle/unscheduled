@@ -33,6 +33,8 @@
 - [x] Record logged-in member-page time privately, show each member's hours/days to admins, and verify tracking and access rules.
 - [x] Diagnose and repair vendor photo visibility; privately track image usage and remove unused images after seven days (daily cleanup starts on published app after publishing).
 - [x] Add editable member profiles, private friend lists, and visible-session presence; verify member permissions and mobile pages.
-- [ ] Add moderated member-only community chat rooms (awaiting chat design and hosting approval).
-- [ ] Add end-to-end encrypted private member messages with device verification and recovery (awaiting chat design and hosting approval).
+- [x] Approve the live-chat design: moderated community rooms plus established-protocol encrypted private messages.
+- [ ] Connect and validate private chat hosting (no existing connection or credentials; awaiting owner hosting choice and price approval).
+- [ ] Add moderated member-only community chat rooms (blocked by chat hosting setup).
+- [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.
