@@ -36,10 +36,13 @@
 - [x] Define both chat types: moderated community rooms plus established-protocol encrypted private messages.
 - [x] Compare XMPP with Converse.js and Matrix without separately paid hosting: both need a chat server; Matrix recommended for private-message recovery, public providers cannot supply TRS-wide credential revocation.
 - [x] Compare low-cost advertised hosting: Xeron Standard (€10/month, 100 users) is a candidate; etke.cc cloud (€17/month) and Communick ($49/month) exceed the budget; no purchase made.
-- [ ] Validate Xeron Standard account provisioning/revocation, registration and federation controls, and final USD price within $14.99 before provider approval (blocked: provider-specific controls and checkout total unconfirmed).
-- [x] Confirm hosting constraints: owner has no existing hosting and will consider $5–$14.99 USD/month total; no purchase approved.
+- [x] Record conditional owner approval for Xeron Standard (€10/month), with a firm US$14.99 recurring total cap including conversion and payment fees.
+- [x] Review current Xeron Standard features and order page: advertised price/capacity confirmed; checkout requires customer sign-in and federation is enabled by default.
+- [ ] Validate Xeron Standard account provisioning/revocation, disabled registration and federation controls before subscribing (blocked: provider confirmation of admin API access and configuration controls).
+- [ ] Verify the final recurring USD total within $14.99 (blocked: owner-controlled Xeron customer account/checkout and payment conversion fees).
+- [x] Confirm hosting constraints: owner has no existing hosting and approves Xeron Standard only within US$14.99/month total; no subscription started.
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
-- [ ] Connect and validate private chat hosting (blocked: provider, budget, and purchase approval not yet confirmed).
+- [ ] Connect and validate private chat hosting (blocked: provider-control confirmation, owner checkout within the approved cap, and provisioned server credentials).
 - [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
 - [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.

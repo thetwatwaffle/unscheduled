@@ -10,7 +10,7 @@
 
 ## Privacy and costs
 - Community messages are **not end-to-end encrypted**. Authorized staff can review them; access is restricted to active members.
-- The owner will consider chat hosting costing $5–$14.99 USD/month total. No provider or purchase is approved yet. Community chat also consumes existing Lovable Cloud usage; this is not a promise of zero operating costs.
+- The owner approved Xeron Standard at €10/month only if the final recurring total, including currency conversion and payment fees, stays within US$14.99/month. No subscription has been started. Community chat also consumes existing Lovable Cloud usage; this is not a promise of zero operating costs.
 - Update website disclosures to accurately describe saved community messages and staff access without rewriting the supplied agreement.
 
 ## Encrypted private messages — hosting pending
@@ -18,7 +18,9 @@ The owner wants both moderated community chat and encrypted private messages, ha
 
 **Candidate:** Xeron Standard advertises €10/month including VAT, managed Matrix hosting, up to 100 users, 20 GB storage, hosted Element Web, weekly backups, and security updates. The €5 Starter plan only supports 20 users and does not cover the previously provisioned 53 member accounts. Source: https://xeron.be/en/matrix-hosting (checked December 1, 2026).
 
-Before approval, confirm the final USD charge including currency/card fees is within $14.99, and validate administrative provisioning, disabled public signup, browser access, device verification/recovery, federation controls, and durable session revocation for TRS account restrictions. Advertised hosting features do not prove those integration controls. Do not create an account, start a trial, contact the provider, or purchase a subscription without permission.
+Before subscribing, confirm the final USD charge including currency/card fees is within $14.99, and validate administrative provisioning, disabled public signup, browser access, device verification/recovery, federation controls, and durable session revocation for TRS account restrictions. Advertised hosting features do not prove those integration controls. Conditional provider approval does not authorize an over-budget purchase or sharing account data with the provider before these checks pass.
+
+Public-page review (December 1, 2026): Standard still advertises €10/month including VAT, 100 users, hosted Element Web, and user/room management. Federation is enabled on every plan; whether it can be disabled is not documented. API provisioning, disabling public registration, and programmatic session revocation are not confirmed. The Standard order page requires a customer sign-in, so the final checkout total cannot be inspected without an owner-controlled Xeron account. Ask the provider to confirm these controls before purchase; do not treat generic Synapse capabilities as proof that this hosting plan exposes them.
 
 - **XMPP with Converse.js** supports OMEMO encryption but still requires an XMPP server.
 - **Matrix** also requires a chat server and remains the preferred option for integrated encrypted private messages with device verification and recovery.
