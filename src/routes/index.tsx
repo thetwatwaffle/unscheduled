@@ -12,13 +12,13 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Safe, verified information and community resources to help you avoid scammers, bad actors, and dangerous or fake products. Independent harm reduction and mutual support from TRS.",
+          "TRS promotes harm reduction, sobriety, personal accountability, mutual support, and access to useful information and resources in a welcoming community.",
       },
       { property: "og:title", content: "The Reference Standard" },
       {
         property: "og:description",
         content:
-          "Safer information. Informed decisions. Community guides and mutual support to help protect people from scams and dangerous or fake products.",
+          "A welcoming place to ask questions, share experiences, and find resources. Encouraging informed decisions, reducing risks, and checking information against reliable sources.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -30,23 +30,23 @@ export const Route = createFileRoute("/")({
 const pillars = [
   {
     n: "01",
-    t: "Verified information",
-    d: "Information and resources to help you spot scammers, bad actors, and dangerous or fake products.",
+    t: "Harm reduction & sobriety",
+    d: "Encouraging informed decisions and reducing the risks people may encounter.",
   },
   {
     n: "02",
-    t: "Community guides",
-    d: "Resources to help you navigate an underground world and make more informed decisions.",
+    t: "Useful information",
+    d: "A place to learn and find resources, approaching information thoughtfully and checking reliable sources.",
   },
   {
     n: "03",
     t: "Mutual support",
-    d: "Members and staff who answer questions, share knowledge, and help you find your footing.",
+    d: "Ask questions, share experiences, and look out for one another without being made to feel unwelcome.",
   },
   {
     n: "04",
-    t: "A stronger community",
-    d: "An ever-growing collection of resources, strengthened by the people who contribute to it.",
+    t: "Personal accountability",
+    d: "Taking responsibility for our decisions while building a stronger community together.",
   },
 ];
 
@@ -97,8 +97,8 @@ function Index() {
             The Reference Standard
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-xs leading-5 text-muted-foreground md:mt-5 md:text-lg md:leading-relaxed">
-            Safe, verified information. Resources to help you avoid scams and dangerous or fake
-            products. An independent community built on harm reduction and mutual support.
+            An independent community promoting harm reduction, sobriety, personal accountability,
+            mutual support, and access to useful information and resources.
           </p>
           <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
             <JoinButton />
@@ -128,26 +128,22 @@ function Index() {
             Our mission
           </p>
           <h2 id="mission-heading" className="mt-5 max-w-3xl font-display text-3xl font-semibold leading-tight md:text-5xl">
-            This server has one main mission.
+            Informed decisions. Mutual support.
           </h2>
           <p className="mt-6 max-w-3xl text-lg leading-relaxed text-foreground md:text-xl">
-            Give people safe, verified information and resources to help prevent becoming a victim
-            to scammers, bad actors, and being exposed to bad, dangerous, or bunk products.
+            TRS exists to promote harm reduction, sobriety, personal accountability, mutual support,
+            and access to useful information and resources.
           </p>
           <div className="mt-10 grid gap-8 border-t border-border pt-8 text-base leading-relaxed text-muted-foreground md:grid-cols-2 md:gap-12">
             <p>
-              Finding <em className="text-foreground">quality</em> products from <strong className="font-medium text-foreground">legitimate sources</strong> shouldn’t
-              be difficult. You shouldn’t have to worry that the products you are buying are dangerous
-              or fake. That’s unacceptable.
+              We want members to have a place where they can ask questions, learn, share experiences,
+              find resources, and look out for one another without being made to feel unwelcome.
             </p>
             <p>
-              We have guides to help you navigate this underground world. We have members and staff
-              who will answer any questions you may have.
+              Our goal is to encourage <em className="text-foreground">informed decisions</em> and <em className="text-foreground">reduce the risks people may encounter</em>.
+              Information shared here should be approached thoughtfully and checked against reliable sources.
             </p>
           </div>
-          <p className="mt-8 max-w-3xl text-base leading-relaxed text-muted-foreground">
-            We hope you are able to join us and help contribute to our ever-growing collection of resources.
-          </p>
           <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
             Community information is not a guarantee of product safety or a substitute for professional medical care.
           </p>
