@@ -36,3 +36,10 @@ describe("staff-created accounts", () => {
     expect(isRealEmail("member@example.com")).toBe(true);
   });
 });
+import { canChangeSecurityLevel, resolveSecurityLevel } from "@/lib/account-schema";
+describe("security levels", () => {
+  it("highest level wins", () => { expect(resolveSecurityLevel(["member", "staff", "moderator"])).toBe("moderator"); });
+  it("defaults to member", () => { expect(resolveSecurityLevel([])).toBe("member"); });
+  it("only admins change levels", () => { expect(canChangeSecurityLevel(false, "a", "b")).toBe(false); expect(canChangeSecurityLevel(true, "a", "b")).toBe(true); });
+  it("admins cannot change their own level", () => { expect(canChangeSecurityLevel(true, "a", "a")).toBe(false); });
+});

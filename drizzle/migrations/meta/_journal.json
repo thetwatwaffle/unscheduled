@@ -36,6 +36,13 @@
       "when": 1796139909905,
       "tag": "0004_assign_owner_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796140456966,
+      "tag": "0005_add_moderator_staff_levels",
+      "breakpoints": true
     }
   ]
 }

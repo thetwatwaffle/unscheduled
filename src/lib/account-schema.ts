@@ -32,3 +32,17 @@ export function isRealEmail(email: string | undefined | null) {
 export function canCreateMember(isAdmin: boolean) {
   return isAdmin === true;
 }
+export const securityLevels = ["admin", "moderator", "staff", "member"] as const;
+export type SecurityLevel = (typeof securityLevels)[number];
+export const securityLevelLabels: Record<SecurityLevel, string> = { admin: "Admin", moderator: "Mod", staff: "Staff", member: "Member" };
+export const setSecurityLevelSchema = z.object({ userId: z.string().uuid(), level: z.enum(securityLevels) });
+
+/** Highest level wins when an account holds several role rows. */
+export function resolveSecurityLevel(roles: readonly string[]): SecurityLevel {
+  return securityLevels.find((level) => roles.includes(level)) ?? "member";
+}
+
+/** Only admins change levels, and never their own (prevents locking out the last admin by accident). */
+export function canChangeSecurityLevel(isAdmin: boolean, actorId: string, targetId: string) {
+  return isAdmin === true && actorId !== targetId;
+}

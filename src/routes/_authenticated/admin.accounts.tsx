@@ -7,8 +7,8 @@ import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
-import { createMemberAccount } from "@/lib/accounts.functions";
-import { createMemberSchema } from "@/lib/account-schema";
+import { createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
+import { createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
   head: () => ({ meta: [
@@ -68,10 +68,37 @@ function ManageAccountsPage() {
         <ul className="mt-5 divide-y divide-border">
           {members.map((member) => <li key={member.id} className="flex flex-wrap items-start justify-between gap-2 py-5">
             <div className="min-w-0"><p className="break-words font-medium">{member.display_name}</p><p className="mt-1 break-words font-mono text-xs text-muted-foreground">{member.username}</p></div>
-            {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
+              <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />
+            </div>
           </li>)}
         </ul>
       </section>
     </main>
   </AccountFrame>;
+}
+
+function LevelPicker({ userId, name, level, disabled }: { userId: string; name: string; level: SecurityLevel; disabled: boolean }) {
+  const queryClient = useQueryClient();
+  const change = useServerFn(setSecurityLevel);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function onChange(next: SecurityLevel) {
+    setBusy(true); setError("");
+    try {
+      const result = await change({ data: { userId, level: next } });
+      if (!result.success) setError(result.message);
+      await queryClient.invalidateQueries({ queryKey: ["member-accounts"] });
+    } catch { setError("Could not change level."); }
+    finally { setBusy(false); }
+  }
+  return <div>
+    <select aria-label={`Security level for ${name}`} value={level} disabled={disabled || busy} title={disabled ? "You can't change your own level" : undefined}
+      onChange={(e) => onChange(e.target.value as SecurityLevel)}
+      className="h-10 rounded-md border border-border bg-background px-3 text-sm disabled:opacity-60">
+      {securityLevels.map((l) => <option key={l} value={l}>{securityLevelLabels[l]}</option>)}
+    </select>
+    {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+  </div>;
 }

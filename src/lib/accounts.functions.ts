@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { canCreateMember, createMemberSchema, loginSchema, normalizeUsername } from "./account-schema";
+import { canChangeSecurityLevel, canCreateMember, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
@@ -55,7 +55,11 @@ export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([
   if (!canCreateMember(Boolean(isAdmin))) throw new Error("Admin access required.");
   const { data, error } = await context.supabase.from("profiles").select("id,display_name,username,discord_username,created_at").order("created_at", { ascending: false });
   if (error) throw new Error("Accounts could not be loaded.");
-  return data;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: roles, error: roleError } = await supabaseAdmin.from("user_roles").select("user_id,role");
+  if (roleError) throw new Error("Security levels could not be loaded.");
+  return data.map((member) => ({ ...member, isSelf: member.id === context.userId,
+    level: resolveSecurityLevel((roles ?? []).filter((r) => r.user_id === member.id).map((r) => r.role)) }));
 });
 
 export const createMemberAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createMemberSchema).handler(async ({ context, data }) => {
@@ -83,4 +87,20 @@ export const createMemberAccount = createServerFn({ method: "POST" }).middleware
     return { success: false, message: "The display name could not be saved. Please check that it is unique and try again." };
   }
   return { success: true, message: `Account created for ${data.displayName}.`, username };
+});
+
+export const setSecurityLevel = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(setSecurityLevelSchema).handler(async ({ context, data }) => {
+  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  if (!canChangeSecurityLevel(Boolean(isAdmin), context.userId, data.userId)) return { success: false, message: "Only admins can change other members' security levels." };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Every account keeps its base member row; at most one elevated level on top.
+  const { error: baseError } = await supabaseAdmin.from("user_roles").upsert({ user_id: data.userId, role: "member" }, { onConflict: "user_id,role", ignoreDuplicates: true });
+  if (baseError) return { success: false, message: "The security level could not be changed." };
+  if (data.level !== "member") {
+    const { error } = await supabaseAdmin.from("user_roles").upsert({ user_id: data.userId, role: data.level }, { onConflict: "user_id,role", ignoreDuplicates: true });
+    if (error) return { success: false, message: "The security level could not be changed." };
+  }
+  const { error: clearError } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId).not("role", "in", `(member,${data.level})`);
+  if (clearError) return { success: false, message: "The security level could not be changed." };
+  return { success: true, message: "Security level updated." };
 });

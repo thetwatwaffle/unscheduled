@@ -38,3 +38,4 @@ use the editor.
 - Staff provision confirmed accounts with random non-deliverable email aliases and immutable profile identifiers; disable public signup and validate the caller's protected user_roles row before privileged account creation.
 - Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
 - Bootstrap owner access by explicitly assigning a protected user_roles row to the confirmed owner account; never grant privileges from email addresses, email changes, or user-editable metadata.
+- Security levels (admin > moderator > staff > member) live only in user_roles: every account keeps a member row plus at most one elevated row; only admins change levels, never their own, so an admin can't lock themselves out.
