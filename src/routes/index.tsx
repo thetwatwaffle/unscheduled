@@ -1,4 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { ArrowUpRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import emblem from "@/assets/trs-emblem.png.asset.json";
 
 const INVITE = "https://discord.gg/your-invite";
 
@@ -56,62 +59,51 @@ const rules = [
 
 function JoinButton({ className = "" }: { className?: string }) {
   return (
+    <Button asChild size="lg" className={`h-12 rounded-sm px-6 font-mono text-xs uppercase ${className}`}>
     <a
       href={INVITE}
       target="_blank"
       rel="noreferrer"
-      className={`inline-flex items-center gap-3 bg-primary px-7 py-4 font-mono text-sm uppercase tracking-widest text-primary-foreground transition-transform hover:-translate-y-0.5 ${className}`}
     >
-      Join the Discord <span aria-hidden>→</span>
+      Join the Discord <ArrowUpRight aria-hidden />
     </a>
+    </Button>
   );
 }
 
 function Index() {
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 font-mono text-xs uppercase tracking-widest">
-        <span>TRS / Ref. 001</span>
+      <header className="mx-auto flex max-w-6xl items-center justify-between border-b border-border px-5 py-4 font-mono text-xs uppercase md:px-6">
+        <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
+        <Button asChild variant="outline" size="sm" className="rounded-sm">
         <a
           href={INVITE}
           target="_blank"
           rel="noreferrer"
-          className="border border-border px-4 py-2 hover:bg-secondary"
         >
           Join
         </a>
+        </Button>
       </header>
 
       <main>
-        <section className="mx-auto max-w-6xl px-6 pb-24 pt-16 md:pt-28">
-          <p className="mb-6 font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Curating the finest — <span className="text-primary">The Reference Standard</span>
+        <section className="mx-auto max-w-6xl px-5 pb-8 pt-3 text-center md:px-6 md:pb-16 md:pt-6">
+          <img src={emblem.url} alt="TRS — The Reference Standard, silver lettering with a purple laboratory emblem" className="mx-auto h-24 w-full object-contain md:h-72" fetchPriority="high" />
+          <p className="mt-3 font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
+            Curating the finest, <span className="text-primary">The Reference Standard</span>
           </p>
-          <div className="mb-10 flex h-3 w-full max-w-md overflow-hidden" aria-hidden>
-            {[
-              "bg-chart-1",
-              "bg-chart-2",
-              "bg-chart-3",
-              "bg-chart-4",
-              "bg-chart-5",
-              "bg-foreground",
-              "bg-muted-foreground",
-            ].map((c) => (
-              <div key={c} className={`flex-1 ${c}`} />
-            ))}
-          </div>
-          <h1 className="font-display text-6xl leading-[0.9] tracking-tight md:text-9xl">
-            The Reference<br />
-            <em className="text-primary">Standard.</em>
+          <h1 className="mt-4 font-display text-[32px] font-semibold leading-tight md:text-6xl">
+            The Reference Standard
           </h1>
-          <p className="mt-8 max-w-xl text-lg text-muted-foreground md:text-xl">
+          <p className="mx-auto mt-3 max-w-2xl text-xs leading-5 text-muted-foreground md:mt-5 md:text-lg md:leading-relaxed">
             An independent community for harm reduction, sobriety, personal accountability, and
             mutual support. No judgment, no pressure — just people showing up for each other and
             building something stronger together.
           </p>
-          <div className="mt-10 flex flex-wrap items-center gap-6">
+          <div className="mt-5 flex flex-col items-center gap-3 md:mt-7 md:gap-4">
             <JoinButton />
-            <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+            <span className="font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
               Free · Independent · Open to all
             </span>
           </div>
@@ -186,7 +178,7 @@ function Index() {
         </div>
         <div className="mt-6 border-t border-border pt-6 normal-case tracking-normal">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-            Curating the finest — <span className="text-primary">The Reference Standard</span>
+            Curating the finest, <span className="text-primary">The Reference Standard</span>
           </p>
           <p className="mt-4">
             In crisis? Call or text 988 (Suicide &amp; Crisis Lifeline, US) or SAMHSA's National
