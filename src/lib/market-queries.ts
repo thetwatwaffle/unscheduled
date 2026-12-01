@@ -18,8 +18,10 @@ async function signImages(paths: (string | null | undefined)[]) {
   const list = [...new Set(paths.filter((p): p is string => Boolean(p)))];
   const map = new Map<string, string>();
   if (!list.length) return map;
-  const { data } = await supabase.storage.from("market").createSignedUrls(list, 60 * 60);
-  for (const item of data ?? []) if (item.path && item.signedUrl) map.set(item.path, item.signedUrl);
+  for (let offset = 0; offset < list.length; offset += 100) {
+    const { data } = await supabase.storage.from("market").createSignedUrls(list.slice(offset, offset + 100), 60 * 60);
+    for (const item of data ?? []) if (item.path && item.signedUrl && !item.error) map.set(item.path, item.signedUrl);
+  }
   return map;
 }
 
@@ -30,10 +32,13 @@ export async function uploadMarketImage(file: File) {
   const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`;
   const { error } = await supabase.storage.from("market").upload(path, file, { contentType: file.type });
   if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF under 5 MB.");
+  const { error: registerError } = await supabase.rpc("register_market_image", { _path: path });
+  if (registerError) throw new Error("The picture was uploaded but could not be registered. Please try again.");
   return path;
 }
 
 export const vendorsOptions = queryOptions({
+  staleTime: 5 * 60 * 1000, refetchInterval: 30 * 60 * 1000,
   queryKey: ["market", "vendors"],
   queryFn: async () => {
     const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,user_id").order("name");
@@ -44,6 +49,7 @@ export const vendorsOptions = queryOptions({
 });
 
 export const storeOptions = (vendorId: string) => queryOptions({
+  staleTime: 5 * 60 * 1000, refetchInterval: 30 * 60 * 1000,
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
     const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle();
@@ -57,6 +63,7 @@ export const storeOptions = (vendorId: string) => queryOptions({
 });
 
 export const productOptions = (productId: string) => queryOptions({
+  staleTime: 5 * 60 * 1000, refetchInterval: 30 * 60 * 1000,
   queryKey: ["market", "product", productId],
   queryFn: async () => {
     const { data, error } = await supabase.from("products").select("id,name,description,image_url,shipping_cents,vendor_id,vendors(id,name),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
@@ -90,6 +97,7 @@ export const cartOptions = queryOptions({
 });
 
 export const myStoreOptions = queryOptions({
+  staleTime: 5 * 60 * 1000, refetchInterval: 30 * 60 * 1000,
   queryKey: ["market", "my-store"],
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
@@ -114,6 +122,7 @@ export const categoriesOptions = queryOptions({
   },
 });
 export const searchProductsOptions = (filters: SearchFilters) => queryOptions({
+  staleTime: 5 * 60 * 1000, refetchInterval: 30 * 60 * 1000,
   queryKey: ["market", "search", filters],
   queryFn: async () => {
     const rows: import("@/integrations/supabase/types").Database["public"]["Functions"]["search_market_products"]["Returns"] = [];

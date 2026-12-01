@@ -31,3 +31,4 @@
 - [x] Enforce 24-hour logout/login mutes, hard account deletion, and landing-only IP bans; test roles and active sessions with disposable accounts.
 - [ ] Verify the hosting-provided connecting-IP header after publishing the moderation update (local IP enforcement verified; deployed header not yet verified).
 - [x] Record logged-in member-page time privately, show each member's hours/days to admins, and verify tracking and access rules.
+- [x] Diagnose and repair vendor photo visibility; privately track image usage and remove unused images after seven days (daily cleanup starts on published app after publishing).

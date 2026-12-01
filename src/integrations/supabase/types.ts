@@ -151,6 +151,25 @@ export type Database = {
         }
         Relationships: []
       }
+      market_images: {
+        Row: {
+          deleting_at: string | null
+          path: string
+          unused_since: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          deleting_at?: string | null
+          path: string
+          unused_since?: string | null
+        }
+        Update: {
+          deleting_at?: string | null
+          path?: string
+          unused_since?: string | null
+        }
+        Relationships: []
+      }
       market_subcategories: {
         Row: {
           category_id: string
@@ -532,6 +551,12 @@ export type Database = {
     }
     Functions: {
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
+      claim_unused_market_images: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          path: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -549,6 +574,7 @@ export type Database = {
         Args: { _elapsed_ms: number; _session_id: string }
         Returns: undefined
       }
+      register_market_image: { Args: { _path: string }; Returns: undefined }
       resolve_member_login: {
         Args: { login_name: string }
         Returns: {

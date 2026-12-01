@@ -1,0 +1,2 @@
+DROP POLICY IF EXISTS "Members view vendor market images" ON storage.objects;
+CREATE POLICY "Members view vendor market images" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'market' AND ((storage.foldername(objects.name))[1] = (SELECT auth.uid()::text) OR EXISTS (SELECT 1 FROM public.vendors v WHERE v.user_id::text = (storage.foldername(objects.name))[1])));

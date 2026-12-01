@@ -270,6 +270,7 @@ function TermsPage() {
                 <p>We count basic visit statistics for every visitor: pages visited, time on page, page speed and errors. This uses no cookies and doesn't identify you.</p>
                 <p>Lovable collects this data for us. <a href="https://lovable.dev/privacy" className="text-primary underline underline-offset-4">Lovable's privacy policy</a> explains how it handles it.</p>
                 <h3 className="font-medium text-foreground">Hosting and fonts</h3>
+                <p>Vendor profile and listing photos are stored in private Lovable Cloud storage and made available to signed-in members through temporary links. A private file inventory tracks whether each photo is used by a store or listing. Photos continuously unused for seven days become eligible for automatic daily removal; photos still in use are retained. Cleanup does not erase copies already downloaded by members or retained in hosting backups.</p>
                 <p>Our hosting provider sets one strictly necessary cookie. It makes sure every page you load comes from the same version of the site. It holds no information about you and expires within 7 days.</p>
                 <p>The website loads fonts from Google Fonts. When your browser requests them, Google receives your IP address and browser request information. Google handles that information under <a href="https://policies.google.com/privacy" className="text-primary underline underline-offset-4">Google's privacy policy</a>.</p>
               </div>
