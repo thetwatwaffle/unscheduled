@@ -7,6 +7,9 @@ export const Route = createFileRoute("/policies/community-standards")({
     { title: "Community Standards & Member Conduct — The Reference Standard" },
     { name: "description", content: "What TRS expects from members: respect, responsible information sharing, privacy, harm reduction, moderation and appeals." },
     { property: "og:title", content: "TRS — Community Standards & Member Conduct" },
+    { property: 'og:description', content: 'Member conduct, responsible information sharing, moderation and appeals at TRS.' },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
   component: () => (
     <PolicyDocument number="04" title="Community Standards & Member Conduct" raw={raw}

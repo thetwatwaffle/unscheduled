@@ -8,6 +8,8 @@ export const Route = createFileRoute("/policies/")({
     { name: "description", content: "The Reference Standard's governance statement, terms, privacy policy, community standards and other policies." },
     { property: "og:title", content: "TRS — Policies & Governance" },
     { property: "og:description", content: "Read the policies and governance documents of The Reference Standard." },
+    { property: 'og:type', content: 'website' },
+    { name: 'twitter:card', content: 'summary_large_image' },
   ] }),
   component: PoliciesPage,
 });

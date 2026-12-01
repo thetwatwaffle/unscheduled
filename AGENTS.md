@@ -33,3 +33,4 @@ use the editor.
 - Membership applications use a public validated server function for insert-only submission; browser roles have no table access, so applicant details remain private and review happens in Lovable's Database view.
 - Keep the shared application schema browser-safe and validate it again in the server function; use request UUIDs to make retries idempotent.
 - Keep the website membership agreement on its own public route; open application links to it in a new tab so reading it does not discard unsent answers.
+- Application notifications send synchronously through the managed email helper only after a new private submission is saved, with a fixed owner recipient and request-based idempotency; email failures must not discard applications or log their answers.
