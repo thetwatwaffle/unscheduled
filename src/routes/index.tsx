@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, FlaskConical, MessageCircle, Sprout, Users } from "lucide-react";
+import { ArrowUpRight, FlaskConical, Sprout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
@@ -56,7 +56,6 @@ const rules = [
 ];
 
 const heroWords = [
-  { t: "Discuss", icon: MessageCircle },
   { t: "Learn", icon: FlaskConical },
   { t: "Connect", icon: Users },
   { t: "Grow", icon: Sprout },
@@ -72,8 +71,8 @@ function DiscordMark({ className = "" }: { className?: string }) {
 
 function ApplyButton({ className = "" }: { className?: string }) {
   return (
-    <Button asChild size="lg" className={`h-12 rounded-sm px-6 font-mono text-xs uppercase ${className}`}>
-    <Link to="/apply">Apply <ArrowUpRight aria-hidden /></Link>
+    <Button asChild size="lg" className={`h-12 rounded-sm gap-2.5 px-6 font-mono text-xs uppercase ${className}`}>
+    <Link to="/apply"><DiscordMark className="h-4 w-4" /> Apply <ArrowUpRight aria-hidden /></Link>
     </Button>
   );
 }
@@ -106,16 +105,13 @@ function Index() {
             An independent community promoting harm reduction, sobriety, personal accountability,
             mutual support, and access to useful information and resources.
           </p>
-          <div className="mt-6 flex flex-col items-center gap-8 md:mt-8 md:grid md:grid-cols-2 md:items-center md:gap-10">
-            <div className="flex flex-col items-center gap-3">
-              <ApplyButton />
-              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-xs">
-                Science <span className="text-primary">·</span> Nootropics <span className="text-primary">·</span> Research
-              </span>
-            </div>
-            <div className="flex items-center justify-center gap-6 md:justify-start">
-              <DiscordMark className="h-10 w-10 shrink-0 text-primary md:h-12 md:w-12" />
-              <ul className="space-y-2 font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-xs">
+          <div className="mt-6 flex flex-col items-center gap-5 md:mt-8">
+            <ApplyButton />
+            <div className="text-center font-mono text-[10px] uppercase tracking-[0.2em] text-muted-foreground md:text-xs">
+              <p>
+                Science <span className="text-primary">·</span> Discuss <span className="text-primary">·</span> Research
+              </p>
+              <ul className="mt-2 flex flex-col items-center gap-1">
                 {heroWords.map((w) => (
                   <li key={w.t} className="flex items-center gap-2">
                     <w.icon className="h-3.5 w-3.5 text-primary" aria-hidden />
