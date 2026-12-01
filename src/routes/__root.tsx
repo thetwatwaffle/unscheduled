@@ -82,10 +82,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "The Reference Standard" },
-      { name: "description", content: "A Discord community for makers who hold their craft to a higher bar." },
+      {
+        name: "description",
+        content:
+          "TRS is an independent community for harm reduction, sobriety, personal accountability, and mutual support — building a stronger community together.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "The Reference Standard" },
-      { property: "og:description", content: "A Discord community for makers who hold their craft to a higher bar." },
+      {
+        property: "og:description",
+        content:
+          "Harm reduction. Sobriety. Personal accountability. Mutual support. An independent community building something stronger together.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
