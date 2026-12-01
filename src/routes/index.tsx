@@ -190,6 +190,7 @@ function Index() {
             Contact
           </Link>
           <Link to="/terms" className="hover:text-foreground">Terms &amp; Membership Agreement</Link>
+          <Link to="/policies" className="hover:text-foreground">Policies &amp; Governance</Link>
         </div>
         <div className="mt-6 border-t border-border pt-6 normal-case tracking-normal">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
