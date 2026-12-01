@@ -15,6 +15,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
+import { Route as PoliciesGovernanceRouteImport } from './routes/policies.governance'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -46,6 +47,11 @@ const PoliciesEventPrizeRoute = PoliciesEventPrizeRouteImport.update({
   path: '/policies/event-prize',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PoliciesGovernanceRoute = PoliciesGovernanceRouteImport.update({
+  id: '/policies/governance',
+  path: '/policies/governance',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -53,6 +59,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
 }
 export interface FileRoutesByTo {
@@ -61,6 +68,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies': typeof PoliciesIndexRoute
 }
 export interface FileRoutesById {
@@ -70,6 +78,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/terms': typeof TermsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
+  '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
 }
 export interface FileRouteTypes {
@@ -80,6 +89,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/terms'
     | '/policies/event-prize'
+    | '/policies/governance'
     | '/policies/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -88,6 +98,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/terms'
     | '/policies/event-prize'
+    | '/policies/governance'
     | '/policies'
   id:
     | '__root__'
@@ -96,6 +107,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/terms'
     | '/policies/event-prize'
+    | '/policies/governance'
     | '/policies/'
   fileRoutesById: FileRoutesById
 }
@@ -105,6 +117,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   TermsRoute: typeof TermsRoute
   PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
+  PoliciesGovernanceRoute: typeof PoliciesGovernanceRoute
   PoliciesIndexRoute: typeof PoliciesIndexRoute
 }
 
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PoliciesEventPrizeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/policies/governance': {
+      id: '/policies/governance'
+      path: '/policies/governance'
+      fullPath: '/policies/governance'
+      preLoaderRoute: typeof PoliciesGovernanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -161,6 +181,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   TermsRoute: TermsRoute,
   PoliciesEventPrizeRoute: PoliciesEventPrizeRoute,
+  PoliciesGovernanceRoute: PoliciesGovernanceRoute,
   PoliciesIndexRoute: PoliciesIndexRoute,
 }
 export const routeTree = rootRouteImport

@@ -12,8 +12,8 @@ export const Route = createFileRoute("/policies/")({
   component: PoliciesPage,
 });
 
-const docs: { n: string; title: string; desc: string; to?: "/terms" | "/policies/event-prize" }[] = [
-  { n: "01", title: "Organizational Governance Statement", desc: "Structure, authority and decision-making" },
+const docs: { n: string; title: string; desc: string; to?: "/terms" | "/policies/event-prize" | "/policies/governance" }[] = [
+  { n: "01", title: "Organizational Governance Statement", desc: "Structure, authority and decision-making", to: "/policies/governance" },
   { n: "02", title: "Website Terms of Service", desc: "Membership agreement and website use", to: "/terms" },
   { n: "03", title: "Privacy Policy", desc: "Information collection and privacy practices" },
   { n: "04", title: "Community Standards", desc: "Member conduct and expectations" },
