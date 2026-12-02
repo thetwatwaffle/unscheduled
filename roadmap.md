@@ -70,3 +70,7 @@
 - [x] Add private per-account testnet deposit addresses and confirmation tracking; no real funds or payouts.
 - [x] Verify exact amounts, testnet-only allocation, retry safety, confirmation/unlock rules, database access grants, and signed-in desktop/mobile disconnected screens using a disposable test member.
 - [ ] Connect a self-hosted testnet wallet and verify actual two-member deposits and confirmation read-back (owner has no running wallet yet; setup guide and deposit-only bridge provided). On the 1 GB server, either finish the local sync or point the wallet at a public testnet node with `MONERO_TESTNET_ALLOW_REMOTE_DAEMON=1`.
+
+## Android app distribution (F-Droid)
+- [x] Write and locally verify the files that build an F-Droid app list from uploaded APKs, then give the owner tap-by-tap phone steps for GitHub (username: thetwatwaffle). Verified end to end here: signing key created once and encrypted with the owner's passphrase, reused on the next run, app listed in the signed index with icon and category, no secret written into the published folder.
+- [ ] Owner runs the GitHub setup (repository trs-fdroid, one passphrase secret, APK upload, build) and confirms the F-Droid address loads; blocked on their phone.
