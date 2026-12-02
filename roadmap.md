@@ -41,10 +41,10 @@
 - [x] Xeron ruled out: signup accepts EU countries only.
 - [x] Owner approved a $12/month DigitalOcean server running Matrix at chat.trshub.info.
 - [x] Owner created the DigitalOcean server and pointed chat.trshub.info at it.
-- [ ] Owner runs the Matrix install script in the DigitalOcean Console (agent sandbox cannot reach the server directly).
+- [x] Matrix server installed at chat.trshub.info: open sign-up disabled, federation off, account creation via private code verified (test account created and removed).
 - [x] Confirm hosting constraints: owner has no existing hosting and approves Xeron Standard only within US$14.99/month total; no subscription started.
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
-- [ ] Connect and validate private chat hosting (blocked: provider-control confirmation, owner checkout within the approved cap, and provisioned server credentials).
+- [ ] Link each TRS member to a chat account automatically and build the Chat page (next).
 - [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
 - [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
 - [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.
