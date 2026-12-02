@@ -64,5 +64,4 @@ use the editor.
 - Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
 - Keep Monero prototype deposits testnet-only behind a self-hosted allowlisted bridge; persist exact atomic amounts and owner-only records, and never enable transfers or expose wallet keys. Reject incomplete, unsynced, or wrong-wallet snapshots before atomic reconciliation so retries and reorgs cannot silently double-credit deposits. Keep the key-holding wallet service on loopback; a remote network daemon is allowed only for the testnet prototype with the owner's explicit opt-in, never for real funds.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
-
-- Installable app is manifest-only (public/manifest.webmanifest + icons); no service worker, so previews and live updates never go stale.
+- Installable app: manifest + icons only, no service worker.
