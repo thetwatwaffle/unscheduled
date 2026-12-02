@@ -98,6 +98,26 @@ export const getChatSession = createServerFn({ method: "POST" })
     }
     const localPart = matrixUserId.replace(/^@/, "").split(":")[0] ?? "";
     const session = await loginChatAccount(localPart, matrixPassword, data.deviceId);
+    const savedRestrictionSession = await supabaseAdmin.from("chat_accounts").update({ restriction_access_token: session.accessToken }).eq("user_id", context.userId);
+    if (savedRestrictionSession.error) {
+      await fetch(`${HOMESERVER}/_matrix/client/v3/logout`, { method: "POST", headers: { Authorization: `Bearer ${session.accessToken}` }, redirect: "manual", signal: AbortSignal.timeout(15000) });
+      throw new Error("Your chat session could not be saved safely.");
+    }
+    // A ban can start while registration/login is in flight: never return that session.
+    const { data: stillActive, error: recheckError } = await context.supabase.rpc("member_session_active");
+    if (recheckError || !stillActive) {
+      const restriction = await supabaseAdmin.from("account_restrictions").select("banned_at,ip_banned_at").eq("user_id", context.userId).maybeSingle();
+      if (restriction.data?.banned_at || restriction.data?.ip_banned_at) {
+        const { revokeMemberPrivateChat } = await import("./chat-ban.server");
+        await revokeMemberPrivateChat(context.userId);
+      } else {
+        await fetch(`${HOMESERVER}/_matrix/client/v3/logout/all`, {
+          method: "POST", headers: { Authorization: `Bearer ${session.accessToken}`, "content-type": "application/json" }, body: "{}",
+          redirect: "manual", signal: AbortSignal.timeout(15000),
+        });
+      }
+      throw new Error("Your session is no longer active.");
+    }
     return { homeserver: HOMESERVER, ...session };
   });
 

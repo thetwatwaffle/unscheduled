@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.chat_moderation_service IS 'DEPRECATED: account bans use server-held chat_accounts credentials and the Matrix client deactivation API; this table is intentionally unused.';

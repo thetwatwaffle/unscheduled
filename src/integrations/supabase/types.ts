@@ -140,6 +140,7 @@ export type Database = {
           created_at: string
           matrix_password: string
           matrix_user_id: string
+          restriction_access_token: string | null
           user_id: string
         }
         ComputedFields: never
@@ -147,12 +148,14 @@ export type Database = {
           created_at?: string
           matrix_password: string
           matrix_user_id: string
+          restriction_access_token?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           matrix_password?: string
           matrix_user_id?: string
+          restriction_access_token?: string | null
           user_id?: string
         }
         Relationships: [
@@ -217,6 +220,25 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      chat_moderation_service: {
+        Row: {
+          access_token: string
+          saved_at: string
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          access_token: string
+          saved_at?: string
+          singleton?: boolean
+        }
+        Update: {
+          access_token?: string
+          saved_at?: string
+          singleton?: boolean
+        }
+        Relationships: []
       }
       chat_rooms: {
         Row: {

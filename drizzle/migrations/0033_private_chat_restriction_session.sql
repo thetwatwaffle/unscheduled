@@ -1,0 +1,2 @@
+ALTER TABLE public.chat_accounts ADD COLUMN restriction_access_token text;
+COMMENT ON COLUMN public.chat_accounts.restriction_access_token IS 'Server-only last-issued Matrix session used to deactivate the account without another rate-limited login. Never return or log.';

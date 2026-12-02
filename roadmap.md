@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Extend Ban and IP-ban to deactivate private chat before reporting completion; verified a real website Ban revokes two distinct pre-existing chat sessions, denies message sync, deletes the account, and redirects both former website sessions to sign-in. Full suite: 145 tests passed.
 - [x] Design a members-only Membership page with the four named tiers and a Vault link; no payments or account changes.
 - [x] Apply monthly tier pricing: free, $5, $15, $25; tested prices and verified member navigation and phone layout.
 - [ ] Set paid tier benefits (owner marked TBD; payments remain disabled).
