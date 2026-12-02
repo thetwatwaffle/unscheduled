@@ -162,6 +162,13 @@
       "when": 1796172099822,
       "tag": "0022_fix_chat_room_ring_payload",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796182413637,
+      "tag": "0023_tighten_role_profile_image_access",
+      "breakpoints": true
     }
   ]
 }
