@@ -60,8 +60,8 @@ use the editor.
 - Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.
 - Member-visible profile fields live separately from login profiles; owner-column grants protect edits, friends are private unilateral lists, and per-tab visible-session heartbeats expire presence after one minute.
 - Private chat runs on a self-managed Matrix (Synapse) server at chat.trshub.info; open registration and federation are off, and only server code creates chat accounts using MATRIX_REGISTRATION_SECRET, so members never sign up separately.
-- Synapse registration signing stays in a tested pure helper (HMAC-SHA1 over NUL-separated fields) because Synapse needs exact order.
+- Synapse registration HMAC stays in a tested pure helper (exact field order).
 - Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
 - Keep Monero prototype deposits testnet-only behind a self-hosted allowlisted bridge; persist exact atomic amounts and owner-only records, and never enable transfers or expose wallet keys. Reject incomplete, unsynced, or wrong-wallet snapshots before atomic reconciliation so retries and reorgs cannot silently double-credit deposits. Keep the key-holding wallet service on loopback; a remote network daemon is allowed only for the testnet prototype with the owner's explicit opt-in, never for real funds.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
-- Group chat is a category > channel > thread tree (chat_categories + chat_rooms.parent_id, one thread level enforced by trigger); only admins manage it via RLS, so structure edits need no server function.
+- Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
