@@ -1,4 +1,5 @@
 import importlib.util
+import os
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -66,6 +67,34 @@ class BridgeTests(unittest.TestCase):
         with patch.object(bridge, 'rpc', self.rpc), self.assertRaises(ValueError):
             bridge.handle_action('transfer', USER)
         self.assertEqual(self.created, 0)
+
+    def test_default_daemon_is_loopback_and_needs_no_opt_in(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop('MONERO_TESTNET_DAEMON_URL', None)
+            os.environ.pop('MONERO_TESTNET_ALLOW_REMOTE_DAEMON', None)
+            self.assertEqual(bridge.daemon_url(), 'http://127.0.0.1:28081/json_rpc')
+
+    def test_remote_daemon_refused_without_owner_approval(self):
+        with patch.dict(os.environ, {'MONERO_TESTNET_DAEMON_URL': 'http://testnet.example.org:28081/json_rpc'}, clear=False):
+            os.environ.pop('MONERO_TESTNET_ALLOW_REMOTE_DAEMON', None)
+            with self.assertRaises(ValueError):
+                bridge.daemon_url()
+
+    def test_remote_daemon_allowed_only_with_explicit_opt_in(self):
+        with patch.dict(os.environ, {'MONERO_TESTNET_DAEMON_URL': 'http://testnet.example.org:28081/json_rpc', 'MONERO_TESTNET_ALLOW_REMOTE_DAEMON': '1'}):
+            self.assertEqual(bridge.daemon_url(), 'http://testnet.example.org:28081/json_rpc')
+
+    def test_key_holding_wallet_service_stays_loopback(self):
+        with patch.dict(os.environ, {'MONERO_TESTNET_DAEMON_URL': 'http://testnet.example.org:28081/json_rpc', 'MONERO_TESTNET_ALLOW_REMOTE_DAEMON': '1'}):
+            self.assertEqual(bridge.WALLET_URL, 'http://127.0.0.1:28083/json_rpc')
+
+    def test_daemon_url_cannot_carry_credentials_queries_or_other_paths(self):
+        for bad in ('http://x@127.0.0.1:28081/json_rpc', 'http://127.0.0.1:28081/json_rpc?evil=1',
+                    'http://127.0.0.1:28081/other', 'file:///tmp/x', 'http://127.0.0.1:28081/json_rpc#x',
+                    'http://127.0.0.1:28081/json_rpc extra'):
+            with patch.dict(os.environ, {'MONERO_TESTNET_DAEMON_URL': bad, 'MONERO_TESTNET_ALLOW_REMOTE_DAEMON': '1'}):
+                with self.assertRaises(ValueError, msg=bad):
+                    bridge.daemon_url()
 
 if __name__ == '__main__':
     unittest.main()

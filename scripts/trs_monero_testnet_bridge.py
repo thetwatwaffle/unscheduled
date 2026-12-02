@@ -1,20 +1,47 @@
 """TRS testnet-only, deposit-only bridge. Run one instance behind HTTPS.
-Wallet and daemon RPC must stay on loopback; this bridge never accepts RPC URLs
-or arbitrary wallet methods from callers and implements no spend operation.
+The wallet service that holds keys must stay on loopback. The network daemon has
+no keys: for the testnet prototype the owner may point it at a remote node by
+setting MONERO_TESTNET_DAEMON_URL together with MONERO_TESTNET_ALLOW_REMOTE_DAEMON=1,
+and that is refused without the opt-in. This bridge never accepts RPC URLs or
+arbitrary wallet methods from callers and implements no spend operation.
 """
 import hmac
 import json
 import os
+import re
 import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, urlunsplit
 from urllib.request import Request, build_opener, HTTPDigestAuthHandler, HTTPPasswordMgrWithDefaultRealm
 
 LOCK = threading.Lock()
+WALLET_URL = 'http://127.0.0.1:28083/json_rpc'
+DEFAULT_DAEMON_URL = 'http://127.0.0.1:28081/json_rpc'
+LOOPBACK_HOSTS = {'localhost', '::1'}
+IPV4_LOOPBACK = re.compile(r'127\.\d{1,3}\.\d{1,3}\.\d{1,3}\Z')
+
+
+def daemon_url():
+    raw = (os.environ.get('MONERO_TESTNET_DAEMON_URL', '') or '').strip() or DEFAULT_DAEMON_URL
+    if not raw or any(character.isspace() for character in raw):
+        raise ValueError('Invalid daemon URL')
+    try:
+        parsed = urlsplit(raw)
+    except ValueError:
+        raise ValueError('Invalid daemon URL') from None
+    host = (parsed.hostname or '').lower().strip('[]')
+    if (parsed.scheme not in ('http', 'https') or not host or parsed.username or parsed.password
+            or parsed.query or parsed.fragment or parsed.path not in ('', '/json_rpc')):
+        raise ValueError('Invalid daemon URL')
+    if not (host in LOOPBACK_HOSTS or IPV4_LOOPBACK.match(host)):
+        if os.environ.get('MONERO_TESTNET_ALLOW_REMOTE_DAEMON') != '1':
+            raise ValueError('Remote daemon requires explicit owner approval')
+    return urlunsplit((parsed.scheme, parsed.netloc, parsed.path or '/json_rpc', '', ''))
 
 
 def rpc(method, params=None, daemon=False):
-    url = 'http://127.0.0.1:28081/json_rpc' if daemon else 'http://127.0.0.1:28083/json_rpc'
+    url = daemon_url() if daemon else WALLET_URL
     manager = HTTPPasswordMgrWithDefaultRealm()
     if not daemon:
         manager.add_password(None, url, os.environ.get('MONERO_RPC_USERNAME', ''), os.environ.get('MONERO_RPC_PASSWORD', ''))
@@ -115,4 +142,5 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     if len(os.environ.get('MONERO_TESTNET_BRIDGE_TOKEN', '')) < 32:
         raise SystemExit('Configure a bridge token of at least 32 characters before starting.')
+    daemon_url()
     ThreadingHTTPServer(('127.0.0.1', 28084), Handler).serve_forever()

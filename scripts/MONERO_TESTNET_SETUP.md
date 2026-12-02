@@ -7,7 +7,7 @@ This is deposit/confirmation tracking only, not a funded order escrow or product
 Use a dedicated server or VM; do not install this on the chat server without reviewing its resources and backups. The website cannot run Monero daemons itself. There is no outside escrow/payment business.
 
 1. Install verified official Monero CLI binaries from getmonero.org; verify their published hashes/signatures.
-2. Run `monerod --testnet --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28081`. Use a dedicated synced testnet chain. Do not expose unrestricted daemon RPC publicly.
+2. Run `monerod --testnet --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28081`. Use a dedicated synced testnet chain. Do not expose unrestricted daemon RPC publicly. On a small server that cannot finish syncing, use "Skipping the chain download on a small server" below instead.
 3. Create a NEW testnet wallet with `monero-wallet-cli --testnet`. Prefer a view-only copy for the tracking service. Back up the wallet file, labels, restore height, and recovery material offline. Never use an existing real-money wallet or put seeds/spending keys in the website's secrets.
 4. Run `monero-wallet-rpc --testnet --wallet-file /secure/path/to/testnet-wallet --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28083 --rpc-login <username>:<password> --daemon-address 127.0.0.1:28081 --trusted-daemon`. Supply wallet passwords securely using Monero's password-file option; restrict files to the service owner. Keep wallet RPC reachable only locally. Do not use `--disable-rpc-login` or `--confirm-external-bind`.
 5. Configure server environment variables `MONERO_RPC_USERNAME`, `MONERO_RPC_PASSWORD`, and `MONERO_TESTNET_BRIDGE_TOKEN` in a root/service-owner-readable environment file, not in source. Generate the shared token through Lovable's secure secret form when connecting; copy the same value into this server's environment file. Minimum 32 characters.
@@ -94,6 +94,38 @@ monerod --testnet \
 ```
 
 Keep the wallet service stopped until the daemon has finished synchronizing, then start `monero-wallet-rpc` as described above. Watch `free -h` and `df -h /` during the first sync. If the daemon is killed (out of memory), it can be restarted and will resume from its saved chain; do not delete the data directory.
+
+## Skipping the chain download on a small server
+
+If syncing your own copy of the testnet chain is too slow, point the wallet service at a public testnet node that already has the whole chain. The key-holding wallet service still runs on loopback; only the network daemon (which never sees keys) becomes remote.
+
+First confirm a node answers and is synchronized:
+
+```text
+curl -s -m 8 -X POST http://<node>:28081/json_rpc -H 'Content-Type: application/json' \
+  -d '{"jsonrpc":"2.0","id":"1","method":"get_info","params":{}}'
+```
+
+Require a height near the tip and `"synchronized": true`. Then create the testnet wallet with a recent restore height so scanning is quick, and start the wallet service against that node without `--trusted-daemon`:
+
+```text
+monero-wallet-rpc --testnet --wallet-file /secure/path/to/testnet-wallet \
+  --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28083 \
+  --rpc-login <username>:<password> \
+  --daemon-address <node>:28081 \
+  --restore-height <recent height>
+```
+
+Tell the bridge which node to check, and say out loud that a remote node is allowed:
+
+```text
+MONERO_TESTNET_DAEMON_URL=http://<node>:28081/json_rpc
+MONERO_TESTNET_ALLOW_REMOTE_DAEMON=1
+```
+
+Without `MONERO_TESTNET_ALLOW_REMOTE_DAEMON=1` the bridge refuses any non-loopback daemon. Your own daemon can be stopped to free memory while testing, and restarted later to resume from its saved chain.
+
+Trade-off to accept: a public node can lie about confirmations or hide a transaction. That is acceptable for valueless testnet testing, and never acceptable for real funds.
 
 ## Limits
 
