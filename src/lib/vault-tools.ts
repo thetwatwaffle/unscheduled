@@ -54,3 +54,7 @@ export function vaultSectionsFor(level: SecurityLevel): VaultToolSection[] {
     (section) => securityLevels.indexOf(level) <= securityLevels.indexOf(sectionMinimumLevel[section]),
   );
 }
+
+export function showVendorApplicationLink(level: SecurityLevel, isVendor: boolean): boolean {
+  return level === "admin" || !isVendor;
+}

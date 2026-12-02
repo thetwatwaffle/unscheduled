@@ -5,6 +5,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
 import {
+  showVendorApplicationLink,
   vaultSectionHeadings,
   vaultSectionsFor,
   vaultSectionTools,
@@ -88,8 +89,10 @@ function VaultPage() {
         <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
-        <span aria-hidden className="text-border">¦</span>
-        <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
+        {showVendorApplicationLink(account.level, Boolean(store)) && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
+        </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor" className={quickLinkClass}><Store aria-hidden className="h-4 w-4 text-primary" />My Store</Link>

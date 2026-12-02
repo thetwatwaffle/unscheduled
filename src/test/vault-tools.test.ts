@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  showVendorApplicationLink,
   vaultSectionHeadings,
   vaultSectionsFor,
   vaultSectionTools,
@@ -8,6 +9,23 @@ import {
 } from "@/lib/vault-tools";
 
 describe("Vault tool access", () => {
+  it("hides vendor applications from existing non-admin vendors", () => {
+    for (const level of ["member", "staff", "moderator"] as const) {
+      expect(showVendorApplicationLink(level, true)).toBe(false);
+    }
+  });
+
+  it("keeps vendor applications available to admins even when they are vendors", () => {
+    expect(showVendorApplicationLink("admin", true)).toBe(true);
+    expect(showVendorApplicationLink("admin", false)).toBe(true);
+  });
+
+  it("keeps vendor applications available to non-vendor accounts", () => {
+    for (const level of ["member", "staff", "moderator"] as const) {
+      expect(showVendorApplicationLink(level, false)).toBe(true);
+    }
+  });
+
   it("shows no tools to plain members", () => {
     expect(vaultSectionsFor("member")).toEqual([]);
   });
