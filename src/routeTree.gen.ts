@@ -21,6 +21,7 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedEscrowRouteImport } from './routes/_authenticated/escrow'
+import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
@@ -102,6 +103,11 @@ const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
 const AuthenticatedEscrowRoute = AuthenticatedEscrowRouteImport.update({
   id: '/escrow',
   path: '/escrow',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMembershipRoute = AuthenticatedMembershipRouteImport.update({
+  id: '/membership',
+  path: '/membership',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMessagesRoute = AuthenticatedMessagesRouteImport.update({
@@ -246,6 +252,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/escrow': typeof AuthenticatedEscrowRoute
+  '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -282,6 +289,7 @@ export interface FileRoutesByTo {
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/escrow': typeof AuthenticatedEscrowRoute
+  '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -320,6 +328,7 @@ export interface FileRoutesById {
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/escrow': typeof AuthenticatedEscrowRoute
+  '/_authenticated/membership': typeof AuthenticatedMembershipRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -358,6 +367,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/chat'
     | '/escrow'
+    | '/membership'
     | '/messages'
     | '/moderation'
     | '/profile'
@@ -394,6 +404,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/chat'
     | '/escrow'
+    | '/membership'
     | '/messages'
     | '/moderation'
     | '/profile'
@@ -431,6 +442,7 @@ export interface FileRouteTypes {
     | '/_authenticated/cart'
     | '/_authenticated/chat'
     | '/_authenticated/escrow'
+    | '/_authenticated/membership'
     | '/_authenticated/messages'
     | '/_authenticated/moderation'
     | '/_authenticated/profile'
@@ -558,6 +570,13 @@ declare module '@tanstack/react-router' {
       path: '/escrow'
       fullPath: '/escrow'
       preLoaderRoute: typeof AuthenticatedEscrowRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/membership': {
+      id: '/_authenticated/membership'
+      path: '/membership'
+      fullPath: '/membership'
+      preLoaderRoute: typeof AuthenticatedMembershipRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/messages': {
@@ -729,6 +748,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedEscrowRoute: typeof AuthenticatedEscrowRoute
+  AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -752,6 +772,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedEscrowRoute: AuthenticatedEscrowRoute,
+  AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
