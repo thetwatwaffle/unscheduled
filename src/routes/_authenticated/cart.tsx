@@ -1,11 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { useState, type FormEvent } from "react";
+import { Minus, Plus, Send, ShieldAlert, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { currencies, formatPrice, groupCartByVendor, type Currency } from "@/lib/market-math";
+import { currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
 import { cartOptions, ratesOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/cart")({
@@ -48,7 +50,7 @@ function CartPage() {
       {isError || (rateData && !rates) ? <p className="mt-3 text-xs text-muted-foreground">Coin prices are unavailable right now, so totals show in USD.</p> : null}
       {stores.length === 0 ? <div className="mt-10"><p className="text-muted-foreground">Your cart is empty.</p><Button asChild className="mt-4"><Link to="/market">Browse TRS Markets</Link></Button></div> :
         <div className="mt-10 space-y-8">
-          <p className="text-sm text-muted-foreground">Each vendor is a separate order. Items from different stores can't be combined.</p>
+          <p className="text-sm text-muted-foreground">Sent orders are removed from your cart. Each vendor is a separate order. Items from different stores can't be combined.</p>
           {stores.map((store) => <section key={store.vendorId} aria-label={`Order from ${store.vendorName}`} className="rounded-lg border border-border p-5">
             <h2 className="font-display text-2xl"><Link to="/market/$vendorId" params={{ vendorId: store.vendorId }} className="hover:text-primary">{store.vendorName}</Link></h2>
             <ul className="mt-4 divide-y divide-border">
@@ -69,8 +71,53 @@ function CartPage() {
               <div className="flex justify-between"><dt className="text-muted-foreground">Shipping</dt><dd className="font-mono">{price(store.shippingCents)}</dd></div>
               <div className="flex justify-between pt-2 text-base font-semibold"><dt>Total</dt><dd className="font-mono">{price(store.totalCents)}</dd></div>
             </dl>
+            <CheckoutForm store={store} methods={lines.find((l) => l.vendorId === store.vendorId)?.paymentMethods ?? []} />
           </section>)}
         </div>}
     </main>
   </AccountFrame>;
+}
+
+function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] }) {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [method, setMethod] = useState(methods[0] ?? "");
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  const rule = paymentReferenceRule(method);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    const form = new FormData(event.currentTarget);
+    const reference = String(form.get("reference") ?? "").trim();
+    const name = String(form.get("recipient") ?? "").trim();
+    const address = String(form.get("address") ?? "").trim();
+    if (!method) { setError("Choose a payment method."); return; }
+    if (rule.required && reference.length < rule.minLength) { setError(`Enter the ${rule.label}.`); return; }
+    if (!name) { setError("Enter the name for the shipping label."); return; }
+    if (address.length < 5) { setError("Enter the full shipping address."); return; }
+    setBusy(true);
+    const { error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address });
+    setBusy(false);
+    if (rpcError) { setError(rpcError.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); return; }
+    await queryClient.invalidateQueries({ queryKey: ["market", "cart"] });
+  }
+
+  if (!methods.length) return <p className="mt-5 text-sm text-muted-foreground">This vendor hasn't listed payment methods yet, so orders can't be sent.</p>;
+  if (!open) return <Button className="mt-5" onClick={() => setOpen(true)}><Send /> Send shipping info to {store.vendorName}</Button>;
+  return <form onSubmit={submit} aria-label={`Send order to ${store.vendorName}`} className="mt-5 space-y-4 border-t border-border pt-5">
+    <h3 className="font-display text-xl">Shipping info</h3>
+    <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-primary" />Only {store.vendorName} can see this. Your name and address are permanently erased from the website {ORDER_PERSONAL_INFO_DAYS} days after you send it; the rest of the order is kept as a record.</p>
+    <div><label htmlFor={`method-${store.vendorId}`} className="text-sm">Payment method used</label>
+      <select id={`method-${store.vendorId}`} value={method} onChange={(e) => setMethod(e.target.value)} required className="mt-2 h-10 w-full rounded-md border border-border bg-background px-2 text-sm sm:max-w-xs">
+        {methods.map((m) => <option key={m}>{m}</option>)}</select></div>
+    <div><label htmlFor={`ref-${store.vendorId}`} className="text-sm">{rule.label}</label>
+      <Input id={`ref-${store.vendorId}`} name="reference" required={rule.required} maxLength={200} className="mt-2 font-mono text-xs" /></div>
+    <div><label htmlFor={`name-${store.vendorId}`} className="text-sm">Name for shipping label</label>
+      <Input id={`name-${store.vendorId}`} name="recipient" required maxLength={120} autoComplete="off" className="mt-2" /></div>
+    <div><label htmlFor={`addr-${store.vendorId}`} className="text-sm">Shipping address</label>
+      <Textarea id={`addr-${store.vendorId}`} name="address" required maxLength={600} rows={3} autoComplete="off" className="mt-2" /></div>
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send order"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
+  </form>;
 }

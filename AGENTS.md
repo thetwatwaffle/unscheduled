@@ -47,7 +47,8 @@ use the editor.
 - Market images live in the private "market" bucket under each vendor's user-id folder and are shown via short-lived signed URLs, because the workspace blocks public buckets.
 - Qualify storage.objects.name inside policy subqueries to avoid vendor-name shadowing; refresh signed photo URLs before expiry.
 - Track market image references with database triggers and private inventory; managed daily cleanup claims unused paths before Storage API removal, preventing reattachment races.
-- Prices are stored as USD cents; coin totals are display-only conversions from a public rate fetch; each vendor is a separate order and shipping is charged once per listing per order (src/lib/market-math.ts, tested).
+- Prices in USD cents; coin totals display-only; one order per vendor with vendor-level shipping once per order (market-math.ts, tested).
+- Orders only via place_market_order RPC; hourly cron erases buyer PII after 10 days.
 
 - Market taxonomy uses admin-managed category/subcategory tables with a composite product foreign key and write validation; existing uncategorized listings stay readable while all new saves require a matching pair.
 - Product search uses an authenticated security-invoker database function for literal name matching and combined filters; rating is the average review score, price sorting uses the lowest listed option, and batched reads keep all results on one page.

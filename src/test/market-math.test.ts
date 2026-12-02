@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, groupCartByVendor, parseCents, type CartLine } from "@/lib/market-math";
+import { formatPrice, groupCartByVendor, parseCents, paymentReferenceRule, type CartLine } from "@/lib/market-math";
 
 const line = (o: Partial<CartLine>): CartLine => ({ id: "x", quantity: 1, optionLabel: "1g", priceCents: 1000, productId: "p1", productName: "P", shippingCents: 500, vendorId: "v1", vendorName: "A", ...o });
 
@@ -14,6 +14,23 @@ describe("cart grouping", () => {
     expect(store?.itemsCents).toBe(6000);
     expect(store?.shippingCents).toBe(500);
     expect(store?.totalCents).toBe(6500);
+  });
+  it("charges the vendor's shipping once per order, not per product", () => {
+    const [store] = groupCartByVendor([line({ id: "a", productId: "p1" }), line({ id: "b", productId: "p2" }), line({ id: "c", productId: "p3" })]);
+    expect(store?.shippingCents).toBe(500);
+    expect(store?.totalCents).toBe(3500);
+  });
+});
+
+describe("payment proof", () => {
+  it("requires a TXID for crypto", () => {
+    for (const m of ["BTC", "LTC", "XMR", "ETH"]) expect(paymentReferenceRule(m)).toMatchObject({ required: true, label: "Transaction ID (TXID)" });
+  });
+  it("requires the Cash App transaction number", () => {
+    expect(paymentReferenceRule("Cash App")).toMatchObject({ required: true, label: "Cash App transaction #" });
+  });
+  it("leaves other methods optional", () => {
+    expect(paymentReferenceRule("Zelle").required).toBe(false);
   });
 });
 

@@ -24,11 +24,11 @@ export function parseCents(value: string): number | null {
 
 export type CartLine = {
   id: string; quantity: number; optionLabel: string; priceCents: number;
-  productId: string; productName: string; shippingCents: number; vendorId: string; vendorName: string;
+  productId: string; productName: string; /** The vendor's per-order shipping cost. */ shippingCents: number; vendorId: string; vendorName: string;
 };
 export type StoreCart = { vendorId: string; vendorName: string; lines: CartLine[]; itemsCents: number; shippingCents: number; totalCents: number };
 
-/** Each vendor is a separate order. Shipping is charged once per listing in that order, whatever the size or quantity. */
+/** Each vendor is a separate order. Shipping is the vendor's flat cost, charged once per order whatever the items. */
 export function groupCartByVendor(lines: readonly CartLine[]): StoreCart[] {
   const stores = new Map<string, StoreCart>();
   for (const line of lines) {
@@ -38,10 +38,19 @@ export function groupCartByVendor(lines: readonly CartLine[]): StoreCart[] {
   }
   for (const store of stores.values()) {
     store.itemsCents = store.lines.reduce((sum, l) => sum + l.priceCents * l.quantity, 0);
-    const shipped = new Map<string, number>();
-    for (const l of store.lines) shipped.set(l.productId, l.shippingCents);
-    store.shippingCents = [...shipped.values()].reduce((a, b) => a + b, 0);
+    store.shippingCents = store.lines[0]?.shippingCents ?? 0;
     store.totalCents = store.itemsCents + store.shippingCents;
   }
   return [...stores.values()];
 }
+
+export const cryptoPaymentMethods = ["BTC", "LTC", "XMR", "ETH"] as const;
+
+/** What payment proof an order needs. Crypto needs a TXID; Cash App needs its transaction number; others are optional. Mirrors place_market_order. */
+export function paymentReferenceRule(method: string): { label: string; required: boolean; minLength: number } {
+  if ((cryptoPaymentMethods as readonly string[]).includes(method)) return { label: "Transaction ID (TXID)", required: true, minLength: 8 };
+  if (method === "Cash App") return { label: "Cash App transaction #", required: true, minLength: 4 };
+  return { label: "Payment reference (optional)", required: false, minLength: 0 };
+}
+
+export const ORDER_PERSONAL_INFO_DAYS = 10;

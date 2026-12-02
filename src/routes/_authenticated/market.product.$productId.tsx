@@ -73,7 +73,7 @@ function ProductPage() {
             </select>
           </> : <p className="mt-8 text-sm text-muted-foreground">No sizes are available for this listing yet.</p>}
           {option && <p className="mt-6 font-display text-3xl">{formatUsd(option.price_cents)}</p>}
-          <p className="mt-2 text-sm text-muted-foreground">Shipping: {product.shipping_cents ? formatUsd(product.shipping_cents) : "Free"}</p>
+          <p className="mt-2 text-sm text-muted-foreground">Shipping: {product.vendors?.shipping_cents ? `${formatUsd(product.vendors.shipping_cents)} per order from this vendor` : "Free"}</p>
           <Button className="mt-6" size="lg" onClick={addToCart} disabled={!option || adding}><ShoppingCart /> {adding ? "Adding…" : "Add to cart"}</Button>
         </div>
       </div>

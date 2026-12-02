@@ -204,6 +204,13 @@
       "when": 1796204301974,
       "tag": "0028_limit_member_username_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796206255320,
+      "tag": "0029_vendor_shipping_and_market_orders",
+      "breakpoints": true
     }
   ]
 }

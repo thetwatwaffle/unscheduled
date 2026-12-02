@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
+import { ArrowUpRight, ClipboardList, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
@@ -89,6 +89,8 @@ function VaultPage() {
         {store && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor" className={quickLinkClass}><Store aria-hidden className="h-4 w-4 text-primary" />My Store</Link>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/vendor-orders" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Orders</Link>
         </>}
       </nav>
 

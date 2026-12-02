@@ -289,6 +289,69 @@ export type Database = {
         }
         Relationships: []
       }
+      market_orders: {
+        Row: {
+          buyer_id: string
+          buyer_username: string
+          created_at: string
+          id: string
+          items: NonNullable<Json>
+          items_cents: number
+          payment_method: string
+          payment_reference: string
+          personal_info_erased_at: string | null
+          recipient_name: string | null
+          request_id: string
+          shipping_address: string | null
+          shipping_cents: number
+          total_cents: number
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          buyer_username: string
+          created_at?: string
+          id?: string
+          items: NonNullable<Json>
+          items_cents: number
+          payment_method: string
+          payment_reference?: string
+          personal_info_erased_at?: string | null
+          recipient_name?: string | null
+          request_id: string
+          shipping_address?: string | null
+          shipping_cents: number
+          total_cents: number
+          vendor_id: string
+        }
+        Update: {
+          buyer_id?: string
+          buyer_username?: string
+          created_at?: string
+          id?: string
+          items?: NonNullable<Json>
+          items_cents?: number
+          payment_method?: string
+          payment_reference?: string
+          personal_info_erased_at?: string | null
+          recipient_name?: string | null
+          request_id?: string
+          shipping_address?: string | null
+          shipping_cents?: number
+          total_cents?: number
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_orders_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_subcategories: {
         Row: {
           category_id: string
@@ -894,6 +957,7 @@ export type Database = {
           id: string
           name: string
           payment_methods: string[]
+          shipping_cents: number
           user_id: string
         }
         ComputedFields: never
@@ -905,6 +969,7 @@ export type Database = {
           id?: string
           name: string
           payment_methods?: string[]
+          shipping_cents?: number
           user_id: string
         }
         Update: {
@@ -915,6 +980,7 @@ export type Database = {
           id?: string
           name?: string
           payment_methods?: string[]
+          shipping_cents?: number
           user_id?: string
         }
         Relationships: []
@@ -936,6 +1002,10 @@ export type Database = {
           path: string
         }[]
       }
+      erase_expired_order_personal_info: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -955,6 +1025,17 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      place_market_order: {
+        Args: {
+          _payment_method: string
+          _payment_reference: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+        }
+        Returns: string
+      }
       reconcile_monero_testnet_deposits: {
         Args: {
           _deposits: Json

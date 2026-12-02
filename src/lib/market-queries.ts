@@ -6,6 +6,14 @@ import { getCryptoRates } from "./market.functions";
 
 export type Contact = { type: string; value: string };
 export const paymentMethodChoices = ["Cash App", "Venmo", "Zelle", "PayPal", "BTC", "LTC", "XMR", "ETH"];
+/** Payment address fields vendors can fill in; saved alongside contacts. */
+export const paymentAddressChoices = [
+  { type: "Cash App", placeholder: "https://cash.app/$yourtag" },
+  { type: "BTC wallet", placeholder: "BTC address" },
+  { type: "LTC wallet", placeholder: "LTC address" },
+  { type: "XMR wallet", placeholder: "XMR address" },
+  { type: "ETH wallet", placeholder: "ETH address" },
+] as const;
 export const contactTypeChoices = ["Email", "Signal", "Telegram", "Session", "Discord", "Threema", "Other"];
 
 export function toContacts(value: unknown): Contact[] {
@@ -52,7 +60,7 @@ export const storeOptions = (vendorId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle();
     if (error) throw new Error("This store could not be loaded.");
     if (!data) return null;
     const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -66,7 +74,7 @@ export const productOptions = (productId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "product", productId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("products").select("id,name,description,image_url,shipping_cents,vendor_id,vendors(id,name),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
+    const { data, error } = await supabase.from("products").select("id,name,description,image_url,vendor_id,vendors(id,name,shipping_cents),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
     if (error) throw new Error("This listing could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.image_url]);
@@ -85,13 +93,13 @@ export const reviewsOptions = (productId: string) => queryOptions({
 
 export const cartOptions = queryOptions({
   queryKey: ["market", "cart"],
-  queryFn: async (): Promise<CartLine[]> => {
-    const { data, error } = await supabase.from("cart_items").select("id,quantity,product_options(id,label,price_cents,products(id,name,shipping_cents,vendors(id,name)))").order("created_at");
+  queryFn: async (): Promise<(CartLine & { paymentMethods: string[] })[]> => {
+    const { data, error } = await supabase.from("cart_items").select("id,quantity,product_options(id,label,price_cents,products(id,name,vendors(id,name,shipping_cents,payment_methods)))").order("created_at");
     if (error) throw new Error("Your cart could not be loaded.");
     return data.flatMap((row) => {
       const option = row.product_options; const product = option?.products; const vendor = product?.vendors;
       if (!option || !product || !vendor) return [];
-      return [{ id: row.id, quantity: row.quantity, optionLabel: option.label, priceCents: option.price_cents, productId: product.id, productName: product.name, shippingCents: product.shipping_cents, vendorId: vendor.id, vendorName: vendor.name }];
+      return [{ id: row.id, quantity: row.quantity, optionLabel: option.label, priceCents: option.price_cents, productId: product.id, productName: product.name, shippingCents: vendor.shipping_cents, vendorId: vendor.id, vendorName: vendor.name, paymentMethods: vendor.payment_methods }];
     });
   },
 });
@@ -102,7 +110,7 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,products(id,name,description,image_url,shipping_cents,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);
@@ -134,5 +142,21 @@ export const searchProductsOptions = (filters: SearchFilters) => queryOptions({
     }
     const urls = await signImages(rows.map((p) => p.image_url));
     return rows.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null }));
+  },
+});
+
+export type OrderItem = { product: string; option: string; quantity: number; price_cents: number };
+function toOrderItems(value: unknown): OrderItem[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((i) => i && typeof i === "object" && typeof i.product === "string" && typeof i.option === "string" && typeof i.quantity === "number" && typeof i.price_cents === "number" ? [{ product: i.product, option: i.option, quantity: i.quantity, price_cents: i.price_cents }] : []);
+}
+
+export const vendorOrdersOptions = (vendorId: string) => queryOptions({
+  queryKey: ["market", "vendor-orders", vendorId],
+  refetchInterval: 60 * 1000,
+  queryFn: async () => {
+    const { data, error } = await supabase.from("market_orders").select("id,buyer_username,items,items_cents,shipping_cents,total_cents,payment_method,payment_reference,recipient_name,shipping_address,personal_info_erased_at,created_at").eq("vendor_id", vendorId).order("created_at", { ascending: false });
+    if (error) throw new Error("Orders could not be loaded.");
+    return data.map((o) => ({ ...o, items: toOrderItems(o.items) }));
   },
 });

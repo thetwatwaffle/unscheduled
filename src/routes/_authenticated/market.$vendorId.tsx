@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/market/product-grid";
 import { MarketSelect } from "@/components/market/market-select";
 import { sortProducts, sortChoices, sortLabels, type ProductSort } from "@/lib/market-search";
 import { storeOptions } from "@/lib/market-queries";
+import { formatUsd } from "@/lib/market-math";
 
 export const Route = createFileRoute("/_authenticated/market/$vendorId")({
   head: () => ({ meta: [
@@ -40,10 +41,11 @@ function StorePage() {
         <section className="rounded-lg border border-border p-5">
           <h2 className="font-mono text-xs uppercase text-primary">Accepted payment methods</h2>
           {store.payment_methods.length ? <ul className="mt-3 flex flex-wrap gap-2">{store.payment_methods.map((m) => <li key={m} className="rounded-full border border-border px-3 py-1 text-sm">{m}</li>)}</ul> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
+          <p className="mt-4 text-sm text-muted-foreground">Shipping: {store.shipping_cents ? `${formatUsd(store.shipping_cents)} once per order` : "Free"}</p>
         </section>
         <section className="rounded-lg border border-border p-5">
-          <h2 className="font-mono text-xs uppercase text-primary">Contact</h2>
-          {store.contacts.length ? <dl className="mt-3 space-y-2 text-sm">{store.contacts.map((c, i) => <div key={i} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{c.type}</dt><dd className="break-words">{c.value}</dd></div>)}</dl> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
+          <h2 className="font-mono text-xs uppercase text-primary">Contact &amp; payment addresses</h2>
+          {store.contacts.length ? <dl className="mt-3 space-y-2 text-sm">{store.contacts.map((c, i) => <div key={i} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{c.type}</dt><dd className="break-all font-mono text-xs leading-5">{c.value}</dd></div>)}</dl> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
         </section>
       </div>
       <section className="mt-12">

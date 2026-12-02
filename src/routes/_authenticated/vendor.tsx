@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Pencil, Plus, Store, Trash2, X } from "lucide-react";
+import { ClipboardList, Pencil, Plus, Store, Trash2, X } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatUsd, parseCents } from "@/lib/market-math";
 import { MarketSelect } from "@/components/market/market-select";
 import { validCategoryPair } from "@/lib/market-search";
-import { categoriesOptions, contactTypeChoices, myStoreOptions, paymentMethodChoices, uploadMarketImage, type Contact } from "@/lib/market-queries";
+import { categoriesOptions, contactTypeChoices, myStoreOptions, paymentAddressChoices, paymentMethodChoices, uploadMarketImage, type Contact } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
   head: () => ({ meta: [
@@ -35,7 +35,7 @@ function VendorPage() {
     <main className="mx-auto max-w-4xl px-5 py-12">
       <p className="font-mono text-xs uppercase text-primary">TRS Markets · Vendor</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-4xl font-semibold">My store</h1>
-        <Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div>
+        <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/vendor-orders"><ClipboardList /> Orders</Link></Button><Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div></div>
       <StoreForm store={store} />
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
@@ -53,7 +53,10 @@ function StoreForm({ store }: { store: MyStore }) {
   const queryClient = useQueryClient();
   const [methods, setMethods] = useState<string[]>(store.payment_methods);
   const [customMethod, setCustomMethod] = useState("");
-  const [contacts, setContacts] = useState<Contact[]>(store.contacts.length ? store.contacts : [{ type: "Signal", value: "" }]);
+  const addressTypes: readonly string[] = paymentAddressChoices.map((a) => a.type);
+  const [addresses, setAddresses] = useState<Record<string, string>>(Object.fromEntries(store.contacts.filter((c) => addressTypes.includes(c.type)).map((c) => [c.type, c.value])));
+  const otherContacts = store.contacts.filter((c) => !addressTypes.includes(c.type));
+  const [contacts, setContacts] = useState<Contact[]>(otherContacts.length ? otherContacts : [{ type: "Signal", value: "" }]);
   const [status, setStatus] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   const allMethods = [...new Set([...paymentMethodChoices, ...methods])];
 
@@ -62,12 +65,15 @@ function StoreForm({ store }: { store: MyStore }) {
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
     if (!name) { setError("Enter a store name."); return; }
+    const shipping = parseCents(String(form.get("storeShipping") ?? "0") || "0");
+    if (shipping === null || shipping > 100000) { setError("Enter shipping as a dollar amount, like 5.00."); return; }
     setBusy(true);
     try {
       const file = form.get("avatar");
-      const update: { name: string; bio: string; payment_methods: string[]; contacts: Contact[]; avatar_url?: string } = {
+      const update: { name: string; bio: string; payment_methods: string[]; contacts: Contact[]; shipping_cents: number; avatar_url?: string } = {
         name: name.slice(0, 80), bio: String(form.get("bio") ?? "").trim().slice(0, 1000), payment_methods: methods,
-        contacts: contacts.map((c) => ({ type: c.type, value: c.value.trim() })).filter((c) => c.value),
+        shipping_cents: shipping,
+        contacts: [...paymentAddressChoices.map((a) => ({ type: a.type, value: (addresses[a.type] ?? "").trim().slice(0, 300) })), ...contacts.map((c) => ({ type: c.type, value: c.value.trim() }))].filter((c) => c.value),
       };
       if (file instanceof File && file.size > 0) update.avatar_url = await uploadMarketImage(file);
       const { error: saveError } = await supabase.from("vendors").update(update).eq("id", store.id);
@@ -90,6 +96,15 @@ function StoreForm({ store }: { store: MyStore }) {
         <input type="checkbox" checked={methods.includes(m)} onChange={(e) => setMethods(e.target.checked ? [...methods, m] : methods.filter((x) => x !== m))} />{m}</label>)}</div>
       <div className="mt-3 flex gap-2"><Input aria-label="Other payment method" placeholder="Other method" value={customMethod} maxLength={40} onChange={(e) => setCustomMethod(e.target.value)} className="max-w-xs" />
         <Button type="button" variant="outline" onClick={() => { const m = customMethod.trim(); if (m && !methods.includes(m)) setMethods([...methods, m]); setCustomMethod(""); }}>Add</Button></div>
+    </fieldset>
+    <div><label htmlFor="storeShipping" className="text-sm">Shipping cost per order (USD)</label><Input id="storeShipping" name="storeShipping" inputMode="decimal" defaultValue={(store.shipping_cents / 100).toFixed(2)} className="mt-2 max-w-40" />
+      <p className="mt-1 text-xs text-muted-foreground">Charged once per order from your store, no matter how many items.</p></div>
+    <fieldset><legend className="text-sm">Payment addresses</legend>
+      <p className="mt-1 text-xs text-muted-foreground">Shown on your store so buyers know where to send payment. Leave blank any you don't use.</p>
+      <div className="mt-2 space-y-2">{paymentAddressChoices.map((a) => <div key={a.type} className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-2">
+        <label htmlFor={`addr-${a.type}`} className="text-sm text-muted-foreground">{a.type}</label>
+        <Input id={`addr-${a.type}`} placeholder={a.placeholder} value={addresses[a.type] ?? ""} maxLength={300} className="font-mono text-xs" onChange={(e) => setAddresses({ ...addresses, [a.type]: e.target.value })} />
+      </div>)}</div>
     </fieldset>
     <fieldset><legend className="text-sm">Contact info</legend>
       <div className="mt-2 space-y-2">{contacts.map((c, i) => <div key={i} className="grid grid-cols-[8rem_minmax(0,1fr)_auto] gap-2">
@@ -120,16 +135,14 @@ function ProductForm({ vendorId, product, onDone }: { vendorId: string; product:
     event.preventDefault(); setError("");
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
-    const shipping = parseCents(String(form.get("shipping") ?? "0") || "0");
     const parsed = options.filter((o) => o.label.trim() || o.price.trim()).map((o) => ({ ...o, label: o.label.trim(), cents: parseCents(o.price) }));
     if (!name) { setError("Enter a product name."); return; }
     if (!validCategoryPair(category, subcategory, taxonomy.subcategories)) { setError("Choose a category and matching subcategory. Ask an admin if none are available."); return; }
-    if (shipping === null) { setError("Enter shipping as a dollar amount, like 5.00."); return; }
     if (!parsed.length || parsed.some((o) => !o.label || o.cents === null)) { setError("Each size needs a name and a price, like 10.00."); return; }
     setBusy(true);
     try {
       const file = form.get("image");
-      const fields: { name: string; description: string; shipping_cents: number; category_id: string; subcategory_id: string; image_url?: string } = { category_id: category, subcategory_id: subcategory, name: name.slice(0, 120), description: String(form.get("description") ?? "").trim().slice(0, 4000), shipping_cents: shipping };
+      const fields: { name: string; description: string; category_id: string; subcategory_id: string; image_url?: string } = { category_id: category, subcategory_id: subcategory, name: name.slice(0, 120), description: String(form.get("description") ?? "").trim().slice(0, 4000) };
       if (file instanceof File && file.size > 0) fields.image_url = await uploadMarketImage(file);
       let productId = product?.id;
       if (productId) { const { error: e } = await supabase.from("products").update(fields).eq("id", productId); if (e) throw e; }
@@ -154,7 +167,6 @@ function ProductForm({ vendorId, product, onDone }: { vendorId: string; product:
     <div className="grid gap-4 sm:grid-cols-2"><div><p className="mb-2 text-sm">Category</p><MarketSelect label="Product category" value={category} onChange={(value) => { setCategory(value); setSubcategory(""); }} options={[{ value: "", label: "Choose category" }, ...taxonomy.categories.map((c) => ({ value: c.id, label: c.name }))]} /></div><div><p className="mb-2 text-sm">Subcategory</p><MarketSelect label="Product subcategory" value={subcategory} disabled={!category} onChange={setSubcategory} options={[{ value: "", label: "Choose subcategory" }, ...taxonomy.subcategories.filter((s) => s.category_id === category).map((s) => ({ value: s.id, label: s.name }))]} /></div></div>
     <div><label htmlFor="productImage" className="text-sm">Picture</label><Input id="productImage" name="image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-2" /></div>
     <div><label htmlFor="description" className="text-sm">Description</label><Textarea id="description" name="description" defaultValue={product?.description ?? ""} maxLength={4000} rows={5} className="mt-2" /></div>
-    <div><label htmlFor="shipping" className="text-sm">Shipping cost (USD)</label><Input id="shipping" name="shipping" inputMode="decimal" defaultValue={product ? (product.shipping_cents / 100).toFixed(2) : "0.00"} className="mt-2 max-w-40" /></div>
     <fieldset><legend className="text-sm">Sizes / options and prices (USD)</legend>
       <div className="mt-2 space-y-2">{options.map((o, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] gap-2">
         <Input aria-label={`Size ${i + 1} name`} placeholder="e.g. 1g" value={o.label} maxLength={80} onChange={(e) => setOptions(options.map((x, j) => j === i ? { ...x, label: e.target.value } : x))} />
