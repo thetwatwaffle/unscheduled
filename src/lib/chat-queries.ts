@@ -59,3 +59,24 @@ export function useChatRoomRealtime(roomId: string, queryKey: readonly unknown[]
     };
   }, [client, roomId, queryKey]);
 }
+
+export type ChatCategory = { id: string; name: string; position: number };
+export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number };
+
+export const chatTreeOptions = queryOptions({
+  queryKey: ["chat-rooms", "tree"],
+  staleTime: 30_000,
+  queryFn: async (): Promise<{ categories: ChatCategory[]; rooms: ChatChannel[] }> => {
+    const [cats, rooms] = await Promise.all([
+      supabase.from("chat_categories").select("id,name,position").order("position").order("created_at"),
+      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position").order("position").order("created_at"),
+    ]);
+    if (cats.error || rooms.error) throw new Error("Chat rooms could not be loaded.");
+    return { categories: cats.data, rooms: rooms.data };
+  },
+});
+
+export function chatRoomSlug(name: string) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "room";
+  return `${base}-${Math.random().toString(36).slice(2, 8)}`;
+}

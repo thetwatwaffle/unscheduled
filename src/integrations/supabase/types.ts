@@ -168,6 +168,28 @@ export type Database = {
           },
         ]
       }
+      chat_categories: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          position: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
           author_id: string
@@ -242,36 +264,59 @@ export type Database = {
       }
       chat_rooms: {
         Row: {
+          category_id: string | null
           created_at: string
           created_by: string | null
           description: string
           id: string
           name: string
+          parent_id: string | null
+          position: number
           slug: string
         }
         ComputedFields: never
         Insert: {
+          category_id?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
           id?: string
           name: string
+          parent_id?: string | null
+          position?: number
           slug: string
         }
         Update: {
+          category_id?: string | null
           created_at?: string
           created_by?: string | null
           description?: string
           id?: string
           name?: string
+          parent_id?: string | null
+          position?: number
           slug?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_rooms_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "chat_categories"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "chat_rooms_created_by_fkey"
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_rooms_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
             referencedColumns: ["id"]
           },
         ]
