@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet } from "lucide-react";
+import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activity } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
@@ -66,6 +66,7 @@ function AccountPage() {
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
         {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}
         {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
+        {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/testnet"><Activity /> Node diagnostics</Link></Button>}
       </div>
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>

@@ -30,6 +30,7 @@ import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policie
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
 import { Route as PoliciesGovernanceRouteImport } from './routes/policies.governance'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
+import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
@@ -145,6 +146,12 @@ const AuthenticatedAdminAccountsRoute =
     path: '/admin/accounts',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminTestnetRoute =
+  AuthenticatedAdminTestnetRouteImport.update({
+    id: '/admin/testnet',
+    path: '/admin/testnet',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMarketIndexRoute =
   AuthenticatedMarketIndexRouteImport.update({
     id: '/market/',
@@ -214,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -244,6 +252,7 @@ export interface FileRoutesByTo {
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -276,6 +285,7 @@ export interface FileRoutesById {
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -308,6 +318,7 @@ export interface FileRouteTypes {
     | '/policies/governance'
     | '/policies/'
     | '/admin/accounts'
+    | '/admin/testnet'
     | '/market/$vendorId'
     | '/members/$userId'
     | '/api/public/site-access'
@@ -338,6 +349,7 @@ export interface FileRouteTypes {
     | '/policies/governance'
     | '/policies'
     | '/admin/accounts'
+    | '/admin/testnet'
     | '/market/$vendorId'
     | '/members/$userId'
     | '/api/public/site-access'
@@ -369,6 +381,7 @@ export interface FileRouteTypes {
     | '/policies/governance'
     | '/policies/'
     | '/_authenticated/admin/accounts'
+    | '/_authenticated/admin/testnet'
     | '/_authenticated/market/$vendorId'
     | '/_authenticated/members/$userId'
     | '/api/public/site-access'
@@ -546,6 +559,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminAccountsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/testnet': {
+      id: '/_authenticated/admin/testnet'
+      path: '/admin/testnet'
+      fullPath: '/admin/testnet'
+      preLoaderRoute: typeof AuthenticatedAdminTestnetRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/market/': {
       id: '/_authenticated/market/'
       path: '/market'
@@ -615,6 +635,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
+  AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
   AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
@@ -632,6 +653,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
+  AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
   AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,

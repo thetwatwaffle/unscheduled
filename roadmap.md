@@ -52,6 +52,7 @@
 - [ ] Verify the hosting-provided connecting-IP header after publishing (local IP enforcement verified; deployed header not yet verified).
 
 ## Monero testnet escrow prototype
+- [x] Add an admin-only pasted node probe AI checker with selectable allowed models; verified real streamed analysis, model selection, secret rejection, member denial, and desktop/mobile views with a disposable test account.
 - [x] Add private per-account testnet deposit addresses and confirmation tracking; no real funds or payouts.
 - [x] Verify exact amounts, testnet-only allocation, retry safety, confirmation/unlock rules, database access grants, and signed-in desktop/mobile disconnected screens using a disposable test member.
 - [ ] Connect a self-hosted testnet wallet and verify actual two-member deposits and confirmation read-back (owner has no running wallet yet; setup guide and deposit-only bridge provided). On the 1 GB server, either finish the local sync or point the wallet at a public testnet node with `MONERO_TESTNET_ALLOW_REMOTE_DAEMON=1`.
