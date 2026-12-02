@@ -169,6 +169,13 @@
       "when": 1796182413637,
       "tag": "0023_tighten_role_profile_image_access",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796182935035,
+      "tag": "0024_require_signed_in_member_reads",
+      "breakpoints": true
     }
   ]
 }

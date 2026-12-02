@@ -12,7 +12,7 @@ export const memberProfilesOptions = queryOptions({ queryKey: ["member-profiles"
   const paths=[...new Set(profiles.flatMap(p=>[p.avatar_path,p.banner_path]).filter((p):p is string=>Boolean(p)))];
   const urls=new Map<string,string>();
   for(let i=0;i<paths.length;i+=100) {
-    const {data}=await supabase.storage.from("member-profiles").createSignedUrls(paths.slice(i,i+100),3600);
+    const {data}=await supabase.storage.from("member-profiles").createSignedUrls(paths.slice(i,i+100),300);
     for(const item of data??[]) if(item.path&&item.signedUrl&&!item.error) urls.set(item.path,item.signedUrl);
   }
   return profiles.map(p=>({...p,online:(online??[]).some(o=>o.user_id===p.user_id),avatarUrl:p.avatar_path?urls.get(p.avatar_path)??null:null,bannerUrl:p.banner_path?urls.get(p.banner_path)??null:null}));
