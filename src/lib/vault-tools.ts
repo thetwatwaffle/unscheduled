@@ -1,0 +1,54 @@
+import { securityLevels, type SecurityLevel } from "./account-schema";
+
+/** Sections of the member hub, in the order they appear on the page. */
+export const vaultToolSections = ["admin", "mod", "staff"] as const;
+export type VaultToolSection = (typeof vaultToolSections)[number];
+
+/** Every tool reachable from the hub. */
+export const vaultToolKeys = [
+  "manage-accounts",
+  "security-levels",
+  "market-categories",
+  "node-diagnostics",
+  "ip-bans",
+  "mute-members",
+  "ban-members",
+] as const;
+export type VaultToolKey = (typeof vaultToolKeys)[number];
+
+export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: string }> = {
+  "manage-accounts": { label: "Manage accounts", detail: "Create members and set their passwords." },
+  "security-levels": { label: "Security levels", detail: "Assign admin, mod, or staff to another member." },
+  "market-categories": { label: "Market categories", detail: "Add and rename categories and subcategories." },
+  "node-diagnostics": { label: "Node diagnostics", detail: "Explain pasted testnet probe output." },
+  "ip-bans": { label: "IP bans", detail: "Block a member and every IP observed for them." },
+  "mute-members": { label: "Mute members", detail: "Sign a member out for 24 hours." },
+  "ban-members": { label: "Ban & delete", detail: "Permanently delete a member's account." },
+};
+
+/** The tools listed under each heading. */
+export const vaultSectionTools: Record<VaultToolSection, VaultToolKey[]> = {
+  admin: ["manage-accounts", "security-levels", "market-categories", "node-diagnostics", "ip-bans"],
+  mod: ["mute-members", "ban-members"],
+  staff: ["mute-members"],
+};
+
+/** Heading text shown above each section, exactly as the owner wrote it. */
+export const vaultSectionHeadings: Record<VaultToolSection, string> = {
+  admin: "Admin Tools:",
+  mod: "Mod Tools:",
+  staff: "Staff Tools:",
+};
+
+/** A section is visible to its own level and to every level above it. */
+const sectionMinimumLevel: Record<VaultToolSection, SecurityLevel> = {
+  admin: "admin",
+  mod: "moderator",
+  staff: "staff",
+};
+
+export function vaultSectionsFor(level: SecurityLevel): VaultToolSection[] {
+  return vaultToolSections.filter(
+    (section) => securityLevels.indexOf(level) <= securityLevels.indexOf(sectionMinimumLevel[section]),
+  );
+}

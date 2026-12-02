@@ -86,7 +86,7 @@ function Index() {
         <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild variant="ghost" size="sm" className="rounded-sm">
-            {user ? <Link to="/account">My account</Link> : <Link to="/auth">Log in</Link>}
+            {user ? <Link to="/vault">Enter the Vault</Link> : <Link to="/auth">Log in</Link>}
           </Button>
           <Button asChild variant="ghost" size="sm" className="rounded-sm">
             <Link to="/contact">Contact</Link>

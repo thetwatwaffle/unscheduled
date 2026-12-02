@@ -1,0 +1,89 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowUpRight, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
+import { AccountFrame } from "@/components/account-frame";
+import { myAccountOptions } from "@/lib/account-queries";
+import {
+  vaultSectionHeadings,
+  vaultSectionsFor,
+  vaultSectionTools,
+  vaultToolLabels,
+  type VaultToolKey,
+  type VaultToolSection,
+} from "@/lib/vault-tools";
+import emblem from "@/assets/trs-emblem.png.asset.json";
+
+export const Route = createFileRoute("/_authenticated/vault")({
+  head: () => ({ meta: [
+    { title: "The Reference Vault — The Reference Standard" },
+    { name: "description", content: "Private member access to TRS Markets, profiles, chat, and staff tools." },
+    { property: "og:title", content: "The Reference Vault" },
+    { property: "og:description", content: "Private members access — The Reference Standard." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+    { name: "robots", content: "noindex" },
+  ] }),
+  loader: ({ context }) => context.queryClient.ensureQueryData(myAccountOptions),
+  errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">The Vault could not be loaded. Please refresh.</p></AccountFrame>,
+  component: VaultPage,
+});
+
+const quickLinkClass = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
+
+function ToolAnchor({ tool }: { tool: VaultToolKey }) {
+  const label = vaultToolLabels[tool].label;
+  const className = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
+  const inner = <>{label}<ArrowUpRight aria-hidden className="h-3.5 w-3.5" /></>;
+  switch (tool) {
+    case "manage-accounts":
+    case "security-levels":
+    case "market-categories":
+      return <Link to="/admin/accounts" className={className}>{inner}</Link>;
+    case "node-diagnostics":
+      return <Link to="/admin/testnet" className={className}>{inner}</Link>;
+    case "ip-bans":
+    case "mute-members":
+    case "ban-members":
+      return <Link to="/moderation" className={className}>{inner}</Link>;
+  }
+}
+
+function ToolSection({ section }: { section: VaultToolSection }) {
+  return <section className="mt-8 border-t border-border pt-6">
+    <h2 className="font-mono text-xs uppercase tracking-widest text-primary">{vaultSectionHeadings[section]}</h2>
+    <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+      {vaultSectionTools[section].map((tool) => <li key={tool} className="border-l-2 border-primary/40 pl-4">
+        <ToolAnchor tool={tool} />
+        <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{vaultToolLabels[tool].detail}</p>
+      </li>)}
+    </ul>
+  </section>;
+}
+
+function VaultPage() {
+  const { data: account } = useSuspenseQuery(myAccountOptions);
+  const sections = vaultSectionsFor(account.level);
+  return <AccountFrame signedIn>
+    <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
+      <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Welcome to:</p>
+      <h1 className="mt-4 font-display text-4xl font-semibold leading-tight md:text-7xl">THE REFERENCE VAULT</h1>
+      <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">The most exclusive corner of the clear net.</p>
+      <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground md:text-xs">Private members access · The Reference Standard</p>
+
+      <nav aria-label="Vault" className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
+        <Link to="/market" className={quickLinkClass}><ShoppingBag aria-hidden className="h-4 w-4 text-primary" />Marketplace</Link>
+        <span aria-hidden className="text-border">¦</span>
+        <Link to="/profile" className={quickLinkClass}><User aria-hidden className="h-4 w-4 text-primary" />Your Profile</Link>
+        <span aria-hidden className="text-border">¦</span>
+        <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
+        <span aria-hidden className="text-border">¦</span>
+        <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
+      </nav>
+
+      {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/contact" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
+        sections.map((section) => <ToolSection key={section} section={section} />)}
+
+      <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
+    </main>
+  </AccountFrame>;
+}

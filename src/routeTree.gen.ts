@@ -24,6 +24,7 @@ import { Route as AuthenticatedEscrowRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
@@ -112,6 +113,11 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedVaultRoute = AuthenticatedVaultRouteImport.update({
+  id: '/vault',
+  path: '/vault',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
@@ -215,6 +221,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -246,6 +253,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -279,6 +287,7 @@ export interface FileRoutesById {
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/vault': typeof AuthenticatedVaultRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
@@ -312,6 +321,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/profile'
+    | '/vault'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -343,6 +353,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/profile'
+    | '/vault'
     | '/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -375,6 +386,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages'
     | '/_authenticated/moderation'
     | '/_authenticated/profile'
+    | '/_authenticated/vault'
     | '/_authenticated/vendor'
     | '/policies/community-standards'
     | '/policies/event-prize'
@@ -517,6 +529,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vault': {
+      id: '/_authenticated/vault'
+      path: '/vault'
+      fullPath: '/vault'
+      preLoaderRoute: typeof AuthenticatedVaultRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor': {
       id: '/_authenticated/vendor'
       path: '/vendor'
@@ -633,6 +652,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
@@ -651,6 +671,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedVaultRoute: AuthenticatedVaultRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,

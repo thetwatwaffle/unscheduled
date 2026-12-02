@@ -39,7 +39,7 @@ function LoginPage() {
       if (!result.success) { setError(result.message); return; }
       const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
       if (sessionError) { setError("Could not sign in. Please try again."); return; }
-      await navigate({ to: "/account" });
+      await navigate({ to: "/vault" });
     } catch { setError("Could not sign in. Please try again."); }
     finally { setBusy(false); }
   }
@@ -47,7 +47,7 @@ function LoginPage() {
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
-      {user ? <Button asChild className="mt-8"><Link to="/account">My account <ArrowRight /></Link></Button> : <>
+      {user ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
         <form onSubmit={submit} className="mt-8 space-y-5">
           <div><label htmlFor="username" className="text-sm">Display name or email</label>
             <Input id="username" name="username" autoComplete="username" required maxLength={254} className="mt-2 h-12" /></div>

@@ -26,4 +26,8 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/terms").at(-1)?.routeId).toBe("/terms");
   });
+  it("matches the member hub for /vault", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/vault").at(-1)?.routeId).toBe("/_authenticated/vault");
+  });
 });

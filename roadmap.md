@@ -54,6 +54,7 @@
 - [x] Build encrypted private messages: private conversation index (two members only), auto-provisioned chat identities, end-to-end encrypted rooms, private messages page.
 - [ ] Verify private-message delivery, ciphertext at rest, recovery, and mobile use with two member accounts (conversation creation verified; delivery not yet verified, repeated checks hit the external server's temporary sign-in rate limit).
 - [ ] Verify the hosting-provided connecting-IP header after publishing (local IP enforcement verified; deployed header not yet verified).
+- [x] Add The Reference Vault member hub as the sign-in destination with Marketplace/Profile/Chat links and role-gated Admin, Mod, and Staff tool sections; verified admin and plain-member views on desktop and mobile with a disposable test account.
 
 ## Monero testnet escrow prototype
 - [x] Add an admin-only pasted node probe AI checker with selectable allowed models; verified real streamed analysis, model selection, secret rejection, member denial, and desktop/mobile views with a disposable test account.
