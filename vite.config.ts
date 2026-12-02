@@ -8,6 +8,7 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { loadEnv } from 'vite';
 import path from 'node:path';
 
@@ -16,9 +17,9 @@ Object.assign(process.env, loadEnv(process.env['NODE_ENV'] === 'production' ? 'p
 
 export default defineConfig({
   vite: {
+    // Matrix's browser bundle needs a real EventEmitter constructor, not Vite's empty Node builtin shim.
+    plugins: [nodePolyfills({ include: ["events"] })],
     resolve: { alias: [
-      // Matrix's browser bundle needs a real EventEmitter constructor, not Vite's empty Node builtin shim.
-      { find: /^events$/, replacement: path.resolve(process.cwd(), 'node_modules/events/events.js') },
       { find: 'entities/lib/decode.js', replacement: path.resolve(process.cwd(), 'node_modules/entities/lib/decode.js') },
       { find: 'entities/lib/encode.js', replacement: path.resolve(process.cwd(), 'node_modules/entities/lib/encode.js') },
       { find: /^entities$/, replacement: path.resolve(process.cwd(), 'node_modules/entities') },

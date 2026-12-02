@@ -54,6 +54,7 @@ function MessagesPage() {
         setClient(started);
         setStatus("");
       } catch (cause) {
+        console.error("[chat] browser client initialization failed", cause);
         if (!cancelled) { setStatus(""); setError(cause instanceof Error ? cause.message : "Chat could not start."); }
       }
     })();
