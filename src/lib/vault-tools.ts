@@ -6,6 +6,7 @@ export type VaultToolSection = (typeof vaultToolSections)[number];
 
 /** Every tool reachable from the hub. */
 export const vaultToolKeys = [
+  "applications",
   "manage-accounts",
   "security-levels",
   "market-categories",
@@ -17,6 +18,7 @@ export const vaultToolKeys = [
 export type VaultToolKey = (typeof vaultToolKeys)[number];
 
 export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: string }> = {
+  "applications": { label: "Applications", detail: "Review member vendor applications and supporting evidence." },
   "manage-accounts": { label: "Manage accounts", detail: "Create members and set their passwords." },
   "security-levels": { label: "Security levels", detail: "Assign admin, mod, or staff to another member." },
   "market-categories": { label: "Market categories", detail: "Add and rename categories and subcategories." },
@@ -28,7 +30,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
 
 /** The tools listed under each heading. */
 export const vaultSectionTools: Record<VaultToolSection, VaultToolKey[]> = {
-  admin: ["manage-accounts", "security-levels", "market-categories", "node-diagnostics", "ip-bans"],
+  admin: ["applications", "manage-accounts", "security-levels", "market-categories", "node-diagnostics", "ip-bans"],
   mod: ["mute-members", "ban-members"],
   staff: ["mute-members"],
 };

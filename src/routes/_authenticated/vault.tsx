@@ -41,6 +41,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const className = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
   const inner = <>{label}<ArrowUpRight aria-hidden className="h-3.5 w-3.5" /></>;
   switch (tool) {
+    case "applications":
+      return <Link to="/admin/applications" className={className}>{inner}</Link>;
     case "manage-accounts":
     case "security-levels":
       return <Link to="/admin/accounts" className={className}>{inner}</Link>;
@@ -86,6 +88,8 @@ function VaultPage() {
         <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
+        <span aria-hidden className="text-border">¦</span>
+        <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
         {store && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor" className={quickLinkClass}><Store aria-hidden className="h-4 w-4 text-primary" />My Store</Link>

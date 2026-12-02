@@ -26,12 +26,14 @@ import { Route as AuthenticatedModerationRouteImport } from './routes/_authentic
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
+import { Route as AuthenticatedVendorApplyRouteImport } from './routes/_authenticated/vendor-apply'
 import { Route as AuthenticatedVendorOrdersRouteImport } from './routes/_authenticated/vendor-orders'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
 import { Route as PoliciesGovernanceRouteImport } from './routes/policies.governance'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
+import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
@@ -127,6 +129,12 @@ const AuthenticatedVendorRoute = AuthenticatedVendorRouteImport.update({
   path: '/vendor',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVendorApplyRoute =
+  AuthenticatedVendorApplyRouteImport.update({
+    id: '/vendor-apply',
+    path: '/vendor-apply',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVendorOrdersRoute =
   AuthenticatedVendorOrdersRouteImport.update({
     id: '/vendor-orders',
@@ -158,6 +166,12 @@ const AuthenticatedAdminAccountsRoute =
   AuthenticatedAdminAccountsRouteImport.update({
     id: '/admin/accounts',
     path: '/admin/accounts',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminApplicationsRoute =
+  AuthenticatedAdminApplicationsRouteImport.update({
+    id: '/admin/applications',
+    path: '/admin/applications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminMarketCategoriesRoute =
@@ -237,12 +251,14 @@ export interface FileRoutesByFullPath {
   '/profile': typeof AuthenticatedProfileRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/vendor-orders': typeof AuthenticatedVendorOrdersRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -271,12 +287,14 @@ export interface FileRoutesByTo {
   '/profile': typeof AuthenticatedProfileRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
+  '/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/vendor-orders': typeof AuthenticatedVendorOrdersRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies': typeof PoliciesIndexRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -307,12 +325,14 @@ export interface FileRoutesById {
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
+  '/_authenticated/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/_authenticated/vendor-orders': typeof AuthenticatedVendorOrdersRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
+  '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -343,12 +363,14 @@ export interface FileRouteTypes {
     | '/profile'
     | '/vault'
     | '/vendor'
+    | '/vendor-apply'
     | '/vendor-orders'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
     | '/admin/accounts'
+    | '/admin/applications'
     | '/admin/market-categories'
     | '/admin/testnet'
     | '/market/$vendorId'
@@ -377,12 +399,14 @@ export interface FileRouteTypes {
     | '/profile'
     | '/vault'
     | '/vendor'
+    | '/vendor-apply'
     | '/vendor-orders'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies'
     | '/admin/accounts'
+    | '/admin/applications'
     | '/admin/market-categories'
     | '/admin/testnet'
     | '/market/$vendorId'
@@ -412,12 +436,14 @@ export interface FileRouteTypes {
     | '/_authenticated/profile'
     | '/_authenticated/vault'
     | '/_authenticated/vendor'
+    | '/_authenticated/vendor-apply'
     | '/_authenticated/vendor-orders'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
     | '/_authenticated/admin/accounts'
+    | '/_authenticated/admin/applications'
     | '/_authenticated/admin/market-categories'
     | '/_authenticated/admin/testnet'
     | '/_authenticated/market/$vendorId'
@@ -569,6 +595,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVendorRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vendor-apply': {
+      id: '/_authenticated/vendor-apply'
+      path: '/vendor-apply'
+      fullPath: '/vendor-apply'
+      preLoaderRoute: typeof AuthenticatedVendorApplyRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vendor-orders': {
       id: '/_authenticated/vendor-orders'
       path: '/vendor-orders'
@@ -609,6 +642,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/accounts'
       fullPath: '/admin/accounts'
       preLoaderRoute: typeof AuthenticatedAdminAccountsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/applications': {
+      id: '/_authenticated/admin/applications'
+      path: '/admin/applications'
+      fullPath: '/admin/applications'
+      preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/market-categories': {
@@ -694,8 +734,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
+  AuthenticatedVendorApplyRoute: typeof AuthenticatedVendorApplyRoute
   AuthenticatedVendorOrdersRoute: typeof AuthenticatedVendorOrdersRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
+  AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
@@ -715,8 +757,10 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
+  AuthenticatedVendorApplyRoute: AuthenticatedVendorApplyRoute,
   AuthenticatedVendorOrdersRoute: AuthenticatedVendorOrdersRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
+  AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
   AuthenticatedAdminMarketCategoriesRoute:
     AuthenticatedAdminMarketCategoriesRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,

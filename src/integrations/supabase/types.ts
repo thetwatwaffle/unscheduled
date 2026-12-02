@@ -948,6 +948,34 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_applications: {
+        Row: {
+          answers: NonNullable<Json>
+          applicant_username: string
+          created_at: string
+          evidence_paths: string[]
+          id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers: NonNullable<Json>
+          applicant_username: string
+          created_at?: string
+          evidence_paths: string[]
+          id: string
+          user_id: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          applicant_username?: string
+          created_at?: string
+          evidence_paths?: string[]
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       vendors: {
         Row: {
           avatar_url: string | null
