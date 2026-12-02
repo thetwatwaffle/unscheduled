@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Let members change their own login username; verified persistence, duplicates, old-name rejection and new-name login with test members.
+- [x] Add password-protected exports of each member's own private-message keys; tested real Matrix key encryption/decryption and wrong-password rejection, plus live empty-backup rejection.
+- [ ] Verify nonempty key download through Messages (chat server temporarily rate-limits test sign-ins).
 - [x] Apply the uploaded TRS artwork and purple, black, and silver colors to the landing page.
 - [x] Verify the page on mobile and desktop.
 - [x] Add the official mission statement and member testimonials.

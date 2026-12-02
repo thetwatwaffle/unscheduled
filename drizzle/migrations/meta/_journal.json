@@ -190,6 +190,13 @@
       "when": 1796186533265,
       "tag": "0026_restrict_monero_testnet_default_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796203669044,
+      "tag": "0027_member_self_username_changes",
+      "breakpoints": true
     }
   ]
 }

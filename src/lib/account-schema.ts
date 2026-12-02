@@ -9,6 +9,12 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(256),
 });
 
+export const changeUsernameSchema = z.object({
+  username: z.string().trim().min(1, "Enter a login username.").max(80, "Use no more than 80 characters.")
+    .refine(value => !value.includes("@") && !/[\u0000-\u001f\u007f]/.test(value), "Login usernames cannot contain @ or control characters.")
+    .transform(normalizeUsername),
+});
+
 export const createMemberSchema = z.object({
   displayName: z.string().trim().min(1, "Enter a display name.").max(80),
   password: z.string().min(12, "Use at least 12 characters.").max(72),

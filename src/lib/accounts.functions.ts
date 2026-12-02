@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
-import { canChangeSecurityLevel, canCreateMember, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
+import { canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
@@ -55,6 +55,17 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   if (roleError) throw new Error("Account access unavailable.");
   const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
   return { profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), level, canModerate: level !== "member" };
+});
+
+export const changeMyUsername = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(changeUsernameSchema).handler(async ({ context, data }) => {
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
+  const active = await context.supabase.rpc("member_session_active");
+  if (active.error || !active.data) throw new Error("An active member session is required.");
+  // RLS and column grants allow only the caller's username; account IDs never change.
+  const { data: profile, error } = await context.supabase.from("profiles").update({ username: data.username }).eq("id", context.userId).select("username").single();
+  if (error || !profile) return { success: false as const, message: error?.code === "23505" ? "That login username is already in use. Choose another." : "Your login username could not be changed." };
+  return { success: true as const, message: "Login username updated.", username: profile.username };
 });
 
 export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

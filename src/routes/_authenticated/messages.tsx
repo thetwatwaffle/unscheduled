@@ -11,6 +11,7 @@ import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { privateChatsOptions, type PrivateChat } from "@/lib/private-chat-queries";
 import { getChatSession, resolveChatIdentity } from "@/lib/chat-matrix.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { ChatKeyExport } from "@/components/chat-key-export";
 
 export const Route = createFileRoute("/_authenticated/messages")({
   head: () => ({ meta: [
@@ -109,6 +110,7 @@ function MessagesPage() {
           {!chats.length && !status ? <li className="text-sm text-muted-foreground">No private conversations yet.</li> : null}
         </ul>
         <p className="mt-6 flex items-start gap-2 text-xs text-muted-foreground"><Lock aria-hidden />Private messages are encrypted end to end. Your chat keys live in this browser, so clearing its data can make older messages unreadable.</p>
+        <ChatKeyExport client={client} />
       </aside>
       <main className={`min-w-0 flex-1 ${open || picking ? "block" : "hidden md:block"}`}>
         <Button variant="ghost" size="sm" className="mb-3 md:hidden" onClick={() => { setOpenId(null); setPicking(false); }}><ArrowLeft aria-hidden />Conversations</Button>

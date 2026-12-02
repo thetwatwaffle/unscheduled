@@ -29,7 +29,7 @@ use the editor.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
 
-- Testnet AI diagnostics are admin-only authenticated server functions; allowlist workspace models, treat pasted output as untrusted data, and never execute commands or change wallet state.
+- AI diagnostics require active admins, workspace-allowed models, and untrusted-data prompts; never execute commands or change wallet state.
 
 - Store uploaded page artwork as Lovable Assets JSON pointers; only the derived favicon lives in public, keeping binary media out of the repository.
 - Membership applications use a public validated server function for insert-only submission; browser roles have no table access, so applicant details remain private and review happens in Lovable's Database view.
@@ -37,6 +37,8 @@ use the editor.
 - Keep the website membership agreement on its own public route; open application links to it in a new tab so reading it does not discard unsent answers.
 - Application notifications send synchronously through the managed email helper only after a new private submission is saved, with a fixed owner recipient and request-based idempotency; email failures must not discard applications or log their answers.
 - Member authentication resolves normalized display-name usernames only inside a rate-limited server login boundary; return sessions, never email lookups, so username login survives verified email changes without exposing member addresses.
+- Username edits are active-session, self-only and unique; retain all account and chat identities.
+- Chat backups encrypt local room keys with Matrix's standard passphrase format in-browser; never export server secrets.
 - Staff provision confirmed accounts with random non-deliverable email aliases and immutable profile identifiers; disable public signup and validate the caller's protected user_roles row before privileged account creation.
 - Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
 - Bootstrap owner access by explicitly assigning a protected user_roles row to the confirmed owner account; never grant privileges from email addresses, email changes, or user-editable metadata.

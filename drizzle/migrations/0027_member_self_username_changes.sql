@@ -1,0 +1,2 @@
+GRANT UPDATE (username) ON public.profiles TO authenticated;
+CREATE POLICY "Members update own login username" ON public.profiles FOR UPDATE TO authenticated USING (id = auth.uid() AND public.member_session_active()) WITH CHECK (id = auth.uid() AND public.member_session_active());

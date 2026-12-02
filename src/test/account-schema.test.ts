@@ -1,7 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { canCreateMember, changePasswordSchema, createMemberSchema, isRealEmail, normalizeUsername } from "@/lib/account-schema";
+import { canCreateMember, changePasswordSchema, changeUsernameSchema, createMemberSchema, isRealEmail, normalizeUsername } from "@/lib/account-schema";
 
 describe("staff-created accounts", () => {
+  it("allows members to choose a normalized login username", () => {
+    expect(changeUsernameSchema.parse({ username: " New Member 🧇 " }).username).toBe("new member 🧇");
+  });
+  it("rejects empty, email-shaped, oversized and control-character login usernames", () => {
+    for (const username of [" ", "user@example.com", "x".repeat(81), "a\nb"]) expect(changeUsernameSchema.safeParse({ username }).success).toBe(false);
+  });
+  it("does not accept a target account in username changes", () => {
+    expect(changeUsernameSchema.parse({ username: "new name", userId: "someone-else" })).toEqual({ username: "new name" });
+  });
   it("allows only admins to create accounts", () => {
     expect(canCreateMember(false)).toBe(false);
     expect(canCreateMember(true)).toBe(true);
