@@ -1,4 +1,7 @@
 # Roadmap
+- [x] Design a members-only Membership page with the four named tiers and a Vault link; no payments or account changes.
+- [x] Apply monthly tier pricing: free, $5, $15, $25; tested prices and verified member navigation and phone layout.
+- [ ] Set paid tier benefits (owner marked TBD; payments remain disabled).
 - [x] Add member vendor application form, private 1–5 evidence uploads, and admin-only Applications review; verified member submission, admin read-back, member denial, metadata stripping, and mobile layout.
 - [x] Add Back to every signed-in page, using the previous history entry with a Vault fallback; verified both paths and mobile layout with a disposable member.
 - [x] Add a vendor-only My Store link to the Vault and move market category/subcategory management to its own admin page; verified vendor/member visibility, admin access, category controls, and mobile layout with a disposable account.
