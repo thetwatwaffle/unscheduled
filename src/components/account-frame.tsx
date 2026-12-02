@@ -3,6 +3,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, MessageCircle, MessageSquare, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HistoryBackButton } from "@/components/history-back-button";
 import { supabase } from "@/integrations/supabase/client";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
@@ -21,7 +22,8 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
         <img src={emblem.url} alt="" className="h-9 w-12 shrink-0 object-contain" />
         <span className="hidden sm:inline">The Reference Standard</span>
       </Link>
-      {signedIn ? <nav aria-label="Member" className="flex items-center gap-1">
+      {signedIn ? <nav aria-label="Member" className="flex flex-wrap items-center justify-end gap-1">
+        <HistoryBackButton />
         <Button asChild variant="ghost" size="sm"><Link to="/vault"><Vault aria-hidden /><span className="hidden sm:inline">Vault</span><span className="sr-only sm:hidden">Vault</span></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/market"><Store aria-hidden /><span className="hidden sm:inline">Market</span><span className="sr-only sm:hidden">Market</span></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/cart"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Cart</span><span className="sr-only sm:hidden">Cart</span></Link></Button>

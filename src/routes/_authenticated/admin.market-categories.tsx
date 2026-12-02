@@ -1,8 +1,6 @@
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { AccountFrame } from "@/components/account-frame";
 import { CategoryManager } from "@/components/market/category-manager";
-import { Button } from "@/components/ui/button";
 import { myAccountOptions } from "@/lib/account-queries";
 import { categoriesOptions } from "@/lib/market-queries";
 
@@ -27,8 +25,7 @@ export const Route = createFileRoute("/_authenticated/admin/market-categories")(
 function MarketCategoriesPage() {
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-12 md:py-20">
-      <Button asChild variant="ghost" size="sm" className="-ml-3"><Link to="/vault"><ArrowLeft /> Back to the Vault</Link></Button>
-      <p className="mt-8 font-mono text-xs uppercase text-primary">Administration</p>
+      <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <CategoryManager />
     </main>
   </AccountFrame>;
