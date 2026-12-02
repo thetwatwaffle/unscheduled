@@ -38,8 +38,9 @@
 - [x] Compare low-cost advertised hosting: Xeron Standard (€10/month, 100 users) is a candidate; etke.cc cloud (€17/month) and Communick ($49/month) exceed the budget; no purchase made.
 - [x] Record conditional owner approval for Xeron Standard (€10/month), with a firm US$14.99 recurring total cap including conversion and payment fees.
 - [x] Review current Xeron Standard features and order page: advertised price/capacity confirmed; checkout requires customer sign-in and federation is enabled by default.
-- [ ] Validate Xeron Standard account provisioning/revocation, disabled registration and federation controls before subscribing (blocked: provider confirmation of admin API access and configuration controls).
-- [ ] Verify the final recurring USD total within $14.99 (blocked: owner-controlled Xeron customer account/checkout and payment conversion fees).
+- [x] Xeron ruled out: signup accepts EU countries only.
+- [x] Owner approved a $12/month DigitalOcean server running Matrix at chat.trshub.info.
+- [ ] Owner creates the DigitalOcean server and adds the chat.trshub.info DNS record (waiting on owner).
 - [x] Confirm hosting constraints: owner has no existing hosting and approves Xeron Standard only within US$14.99/month total; no subscription started.
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
 - [ ] Connect and validate private chat hosting (blocked: provider-control confirmation, owner checkout within the approved cap, and provisioned server credentials).
