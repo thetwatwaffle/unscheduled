@@ -17,6 +17,8 @@ Object.assign(process.env, loadEnv(process.env['NODE_ENV'] === 'production' ? 'p
 export default defineConfig({
   vite: {
     resolve: { alias: [
+      // Matrix's browser bundle needs a real EventEmitter constructor, not Vite's empty Node builtin shim.
+      { find: /^events$/, replacement: path.resolve(process.cwd(), 'node_modules/events/events.js') },
       { find: 'entities/lib/decode.js', replacement: path.resolve(process.cwd(), 'node_modules/entities/lib/decode.js') },
       { find: 'entities/lib/encode.js', replacement: path.resolve(process.cwd(), 'node_modules/entities/lib/encode.js') },
       { find: /^entities$/, replacement: path.resolve(process.cwd(), 'node_modules/entities') },
