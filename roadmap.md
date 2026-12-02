@@ -40,7 +40,8 @@
 - [x] Review current Xeron Standard features and order page: advertised price/capacity confirmed; checkout requires customer sign-in and federation is enabled by default.
 - [x] Xeron ruled out: signup accepts EU countries only.
 - [x] Owner approved a $12/month DigitalOcean server running Matrix at chat.trshub.info.
-- [ ] Owner creates the DigitalOcean server and adds the chat.trshub.info DNS record (waiting on owner).
+- [x] Owner created the DigitalOcean server and pointed chat.trshub.info at it.
+- [ ] Owner runs the Matrix install script in the DigitalOcean Console (agent sandbox cannot reach the server directly).
 - [x] Confirm hosting constraints: owner has no existing hosting and approves Xeron Standard only within US$14.99/month total; no subscription started.
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
 - [ ] Connect and validate private chat hosting (blocked: provider-control confirmation, owner checkout within the approved cap, and provisioned server credentials).
