@@ -21,12 +21,12 @@ function MarketPage() {
   const { data: vendors } = useSuspenseQuery(vendorsOptions);
   return <AccountFrame signedIn>
     <section className="border-b border-border bg-linear-to-b from-primary/20 to-background">
-      <div className="mx-auto max-w-6xl px-5 py-16 text-center md:py-24">
-        <h1 className="font-display text-4xl font-semibold md:text-6xl">Welcome to TRS Markets</h1>
+      <div className="mx-auto max-w-6xl px-5 py-8 text-left md:py-24 md:text-center">
+        <h1 className="font-display text-3xl font-semibold md:text-6xl">Welcome to TRS Markets</h1>
         <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary">Where the Community Connects</p>
       </div>
     </section>
-    <main className="mx-auto max-w-6xl px-5 py-12">
+    <main className="mx-auto max-w-6xl px-5 py-6 md:py-12">
       <ProductSearch />
       <h2 className="font-display text-2xl">Vendors <span className="text-muted-foreground">/ {vendors.length}</span></h2>
       {vendors.length === 0 ? <p className="mt-6 text-muted-foreground">No vendor stores are open yet.</p> :

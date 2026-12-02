@@ -158,3 +158,106 @@
     font-family: var(--font-sans);
   }
 }
+
+/* Android-sized member experience; desktop retains the editorial layout. */
+.member-bottom-nav {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.member-menu {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom, 0px));
+}
+.member-top-bar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+@media (max-width: 767px) {
+  .member-shell {
+    min-height: 100dvh;
+    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+    letter-spacing: 0;
+  }
+  .member-shell > main,
+  .member-shell > div:not(.member-bottom-nav) {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+  .member-shell :is(button, a[role="button"], [role="combobox"]) {
+    min-height: 44px;
+  }
+  .member-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+  .account-shell :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  .member-shell :is(input, textarea, select, button) {
+    border-radius: 8px;
+  }
+  .member-shell .mobile-tab {
+    border-radius: 0;
+  }
+  .member-shell footer {
+    gap: 1rem;
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+  .member-shell footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+  .vault-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    border: 0;
+    padding: 0;
+    margin-top: 1.5rem;
+  }
+  .vault-links > span {
+    display: none;
+  }
+  .vault-links > a {
+    min-height: 100px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    text-transform: none;
+  }
+  .vault-links > a svg {
+    width: 24px;
+    height: 24px;
+  }
+  .vault-links > a:active {
+    background: var(--accent);
+  }
+  .member-shell .chat-panel {
+    height: calc(100dvh - 240px - env(safe-area-inset-bottom, 0px));
+    min-height: 280px;
+    border-radius: 8px;
+  }
+  .chat-panel > header,
+  .chat-panel > div {
+    padding: 12px;
+  }
+  .chat-panel img,
+  .chat-people img {
+    width: 40px;
+    height: 40px;
+  }
+  .chat-people button {
+    height: auto;
+    min-height: 64px;
+    white-space: normal;
+    padding: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-shell *, .member-menu {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

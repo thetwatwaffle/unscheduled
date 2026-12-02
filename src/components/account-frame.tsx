@@ -1,23 +1,30 @@
 import type { ReactNode } from "react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, LogOut, MessageCircle, MessageSquare, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HistoryBackButton } from "@/components/history-back-button";
+import { MemberMobileNavigation, memberPageTitle } from "@/components/member-mobile-navigation";
 import { supabase } from "@/integrations/supabase/client";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
 export function AccountFrame({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
     await navigate({ to: "/auth", replace: true });
   }
-  return <div className="min-h-screen bg-background text-foreground">
-    <header className="mx-auto flex max-w-6xl items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6">
+  return <div className={`${signedIn ? "member-shell" : "account-shell"} min-h-screen bg-background text-foreground`}>
+    {signedIn && <header className="member-top-bar sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-background px-3 md:hidden">
+      <HistoryBackButton />
+      <div className="min-w-0 flex-1"><p className="text-[10px] font-mono uppercase text-muted-foreground">The Reference Standard</p><p className="truncate text-base font-semibold">{memberPageTitle(pathname)}</p></div>
+      <Button asChild variant="ghost" size="icon" className="size-11"><Link to="/cart" aria-label="Your cart" title="Your cart"><ShoppingCart aria-hidden /></Link></Button>
+    </header>}
+    <header className={`mx-auto max-w-6xl items-center justify-between gap-3 border-b border-border px-5 py-4 md:px-6 ${signedIn ? "hidden md:flex" : "flex"}`}>
       <Link to="/" className="flex min-w-0 items-center gap-3 font-mono text-xs uppercase">
         <img src={emblem.url} alt="" className="h-9 w-12 shrink-0 object-contain" />
         <span className="hidden sm:inline">The Reference Standard</span>
@@ -36,6 +43,7 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
         <Button asChild variant="ghost" size="icon"><Link to="/" aria-label="Back to home"><ArrowLeft /></Link></Button>}
     </header>
     {children}
+    {signedIn && <MemberMobileNavigation onSignOut={signOut} />}
     <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
       <Link to="/contact">Contact</Link><Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
     </footer>

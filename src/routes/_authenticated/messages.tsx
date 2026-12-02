@@ -97,7 +97,7 @@ function MessagesPage() {
         </div>
         {status ? <p className="mt-3 text-sm text-muted-foreground">{status}</p> : null}
         {error ? <p role="alert" className="mt-3 text-xs text-destructive">{error}</p> : null}
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="chat-people mt-3 flex flex-col gap-2">
           {chats.map((chat) => {
             const partner = byId.get(partners.get(chat.id) ?? "");
             return <li key={chat.id}>
@@ -126,7 +126,7 @@ function MemberPicker({ profiles, taken, busy, onStart }: { profiles: MemberProf
   return <section className="rounded-lg border border-border bg-card p-5">
     <h2 className="font-display text-2xl font-semibold">Start a private message</h2>
     <p className="mt-1 text-sm text-muted-foreground">Encrypted end to end — only you and the other member can read it.</p>
-    <ul className="mt-4 flex max-h-[52vh] flex-col gap-2 overflow-y-auto pr-1">
+    <ul className="chat-people mt-4 flex max-h-[52vh] flex-col gap-2 overflow-y-auto pr-1">
       {profiles.map((member) => <li key={member.user_id}>
         <Button variant="outline" className="w-full justify-start gap-3 text-left" disabled={busy} onClick={() => onStart(member)}>
           <MemberAvatar profile={member} />
@@ -172,7 +172,7 @@ function Conversation({ client, chat, byId, me }: { client: MatrixClient; chat: 
     finally { setBusy(false); }
   }
 
-  return <section className="flex h-[70vh] flex-col rounded-lg border border-border bg-card">
+  return <section className="chat-panel flex h-[70vh] flex-col rounded-lg border border-border bg-card">
     <header className="flex items-center gap-3 border-b border-border px-5 py-4">
       {partner ? <MemberAvatar profile={partner} /> : null}
       <div className="min-w-0">

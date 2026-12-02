@@ -39,7 +39,7 @@ function ChatPage() {
     <div className="mx-auto flex max-w-6xl gap-6 px-5 py-8 md:px-6">
       <aside className={`w-full shrink-0 md:w-60 ${openRoom ? "hidden md:block" : "block"}`}>
         <h2 className="font-mono text-xs uppercase text-muted-foreground">Rooms</h2>
-        <ul className="mt-3 flex flex-col gap-2">
+        <ul className="chat-people mt-3 flex flex-col gap-2">
           {rooms.map((r) => <li key={r.id}>
             <Button variant={room?.id === r.id ? "secondary" : "ghost"} className="w-full justify-start text-left" onClick={() => { setSelectedId(r.id); setOpenRoom(true); }}>
               <MessageSquare aria-hidden /><span className="min-w-0 break-words">{r.name}</span>
@@ -94,7 +94,7 @@ function RoomView({ room, profiles, me }: { room: ChatRoom; profiles: MemberProf
     finally { setBusy(false); }
   }
 
-  return <section className="flex h-[70vh] flex-col rounded-lg border border-border bg-card">
+  return <section className="chat-panel flex h-[70vh] flex-col rounded-lg border border-border bg-card">
     <header className="border-b border-border px-5 py-4">
       <h1 className="font-display text-2xl font-semibold">{room.name}</h1>
       {room.description ? <p className="mt-1 text-sm text-muted-foreground">{room.description}</p> : null}

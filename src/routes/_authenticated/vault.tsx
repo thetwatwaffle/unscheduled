@@ -76,12 +76,13 @@ function VaultPage() {
   const sections = vaultSectionsFor(account.level);
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
+      <img src={emblem.url} alt="TRS" className="mb-5 h-20 w-28 object-contain md:hidden" />
       <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Welcome to:</p>
-      <h1 className="mt-4 font-display text-4xl font-semibold leading-tight md:text-7xl">THE REFERENCE VAULT</h1>
+      <h1 className="mt-3 font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
       <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">The most exclusive corner of the clear net.</p>
       <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground md:text-xs">Private members access · The Reference Standard</p>
 
-      <nav aria-label="Vault" className="mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
+      <nav aria-label="Vault" className="vault-links mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
         <Link to="/market" className={quickLinkClass}><ShoppingBag aria-hidden className="h-4 w-4 text-primary" />Marketplace</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/profile" className={quickLinkClass}><User aria-hidden className="h-4 w-4 text-primary" />Your Profile</Link>
