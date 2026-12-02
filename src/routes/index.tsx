@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, FlaskConical, Sprout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
+import vaultBanner from "@/assets/trs-vault-banner.png.asset.json";
 import { useAccountSession } from "@/components/account-session";
 
 export const Route = createFileRoute("/")({
@@ -127,6 +128,36 @@ function Index() {
             </div>
           </div>
         </section>
+
+        {user && (
+          <section aria-labelledby="vault-heading" className="mx-auto max-w-6xl px-5 pb-12 md:px-6 md:pb-20">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Members only</p>
+            <h2 id="vault-heading" className="mt-3 font-display text-2xl font-semibold md:text-4xl">
+              The Reference Vault
+            </h2>
+            <Link
+              to="/vault"
+              className="group mt-5 block overflow-hidden rounded-sm border border-border bg-secondary"
+            >
+              <img
+                src={vaultBanner.url}
+                alt="The Reference Vault — the most exclusive corner of the clear net"
+                className="w-full"
+                loading="lazy"
+              />
+            </Link>
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+              <p className="max-w-xl text-sm text-muted-foreground">
+                Private members access · The Reference Standard.
+              </p>
+              <Button asChild size="sm" className="h-10 rounded-sm gap-2 px-5 font-mono text-xs uppercase">
+                <Link to="/vault">
+                  Enter the Vault <ArrowUpRight aria-hidden />
+                </Link>
+              </Button>
+            </div>
+          </section>
+        )}
 
         <section className="border-y border-border">
           <div className="mx-auto grid max-w-6xl md:grid-cols-4">
