@@ -467,6 +467,10 @@ export type Database = {
           avatar_path: string | null
           banner_path: string | null
           bio: string
+          discord_name: string | null
+          discord_user_id: string | null
+          discord_verified_at: string | null
+          discord_verified_by: string | null
           display_name: string
           favorite_product_id: string | null
           favorite_vendor_id: string | null
@@ -477,6 +481,10 @@ export type Database = {
           avatar_path?: string | null
           banner_path?: string | null
           bio?: string
+          discord_name?: string | null
+          discord_user_id?: string | null
+          discord_verified_at?: string | null
+          discord_verified_by?: string | null
           display_name: string
           favorite_product_id?: string | null
           favorite_vendor_id?: string | null
@@ -486,6 +494,10 @@ export type Database = {
           avatar_path?: string | null
           banner_path?: string | null
           bio?: string
+          discord_name?: string | null
+          discord_user_id?: string | null
+          discord_verified_at?: string | null
+          discord_verified_by?: string | null
           display_name?: string
           favorite_product_id?: string | null
           favorite_vendor_id?: string | null
@@ -1132,6 +1144,14 @@ export type Database = {
           vendor_id: string
           vendor_name: string
         }[]
+      }
+      set_member_discord_link: {
+        Args: {
+          _discord_name: string
+          _discord_user_id: string
+          _target: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
