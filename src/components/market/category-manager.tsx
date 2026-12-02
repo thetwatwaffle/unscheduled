@@ -24,8 +24,9 @@ export function CategoryManager() {
       form.reset(); await client.invalidateQueries({ queryKey: ["market", "categories"] });
     } catch { setError("Could not add this category. Names must be unique within their category."); } finally { setBusy(false); }
   }
-  return <section className="mt-12 border-t border-border pt-8" id="marketCategories">
-    <h2 className="font-display text-2xl">Market categories</h2>
+  return <section aria-labelledby="market-categories-heading">
+    <h1 id="market-categories-heading" className="mt-4 font-display text-4xl font-semibold">Market categories</h1>
+    <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">Add, rename, or remove marketplace categories and their matching subcategories. Items in use by a listing cannot be removed.</p>
     <div className="mt-5 grid gap-6 sm:grid-cols-2">
       <form onSubmit={(e) => add(e, false)}><label htmlFor="newCategory" className="text-sm">New category</label><div className="mt-2 flex gap-2"><Input id="newCategory" name="name" required maxLength={80} className="min-w-0" /><Button type="submit" size="icon" aria-label="Add category" title="Add category" disabled={busy}><Plus /></Button></div></form>
       <form onSubmit={(e) => add(e, true)} className="space-y-2"><label htmlFor="newSubcategory" className="text-sm">New subcategory</label><MarketSelect label="Parent category" value={parent} onChange={setParent} options={[{ value: "", label: "Choose category" }, ...data.categories.map((c) => ({ value: c.id, label: c.name }))]} /><div className="flex gap-2"><Input id="newSubcategory" name="name" required maxLength={80} className="min-w-0" /><Button type="submit" size="icon" aria-label="Add subcategory" title="Add subcategory" disabled={busy || !parent}><Plus /></Button></div></form>

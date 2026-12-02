@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowUpRight, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
+import { myStoreOptions } from "@/lib/market-queries";
 import {
   vaultSectionHeadings,
   vaultSectionsFor,
@@ -23,7 +24,12 @@ export const Route = createFileRoute("/_authenticated/vault")({
     { name: "twitter:card", content: "summary" },
     { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => context.queryClient.ensureQueryData(myAccountOptions),
+  loader: async ({ context }) => {
+    await Promise.all([
+      context.queryClient.ensureQueryData(myAccountOptions),
+      context.queryClient.ensureQueryData(myStoreOptions),
+    ]);
+  },
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">The Vault could not be loaded. Please refresh.</p></AccountFrame>,
   component: VaultPage,
 });
@@ -37,8 +43,9 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   switch (tool) {
     case "manage-accounts":
     case "security-levels":
-    case "market-categories":
       return <Link to="/admin/accounts" className={className}>{inner}</Link>;
+    case "market-categories":
+      return <Link to="/admin/market-categories" className={className}>{inner}</Link>;
     case "node-diagnostics":
       return <Link to="/admin/testnet" className={className}>{inner}</Link>;
     case "ip-bans":
@@ -62,6 +69,7 @@ function ToolSection({ section }: { section: VaultToolSection }) {
 
 function VaultPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
+  const { data: store } = useSuspenseQuery(myStoreOptions);
   const sections = vaultSectionsFor(account.level);
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
@@ -78,6 +86,10 @@ function VaultPage() {
         <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
+        {store && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/vendor" className={quickLinkClass}><Store aria-hidden className="h-4 w-4 text-primary" />My Store</Link>
+        </>}
       </nav>
 
       {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/contact" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :

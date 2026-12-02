@@ -30,4 +30,8 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/vault").at(-1)?.routeId).toBe("/_authenticated/vault");
   });
+  it("matches the separate market category manager", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/admin/market-categories").at(-1)?.routeId).toBe("/_authenticated/admin/market-categories");
+  });
 });

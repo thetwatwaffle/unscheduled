@@ -1,8 +1,7 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CategoryManager } from "@/components/market/category-manager";
-import { categoriesOptions, vendorsOptions } from "@/lib/market-queries";
+import { vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw } from "lucide-react";
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/_authenticated/admin/accounts")({
   loader: async ({ context }) => {
     const account = await context.queryClient.ensureQueryData(myAccountOptions);
     if (!account.isAdmin) throw redirect({ to: "/account" });
-    await Promise.all([context.queryClient.ensureQueryData(memberAccountsOptions), context.queryClient.ensureQueryData(categoriesOptions)]);
+    await context.queryClient.ensureQueryData(memberAccountsOptions);
   }, component: ManageAccountsPage,
 });
 
@@ -86,7 +85,6 @@ function ManageAccountsPage() {
           </li>)}
         </ul>
       </section>
-      <CategoryManager />
     </main>
   </AccountFrame>;
 }
