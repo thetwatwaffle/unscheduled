@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Enforce three login username changes per account with a red warning; verified three saved changes, unchanged-save allowance, blocked fourth direct update, protected counter, and mobile/desktop settings.
 - [x] Let members change their own login username; verified persistence, duplicates, old-name rejection and new-name login with test members.
 - [x] Add password-protected exports of each member's own private-message keys; tested real Matrix key encryption/decryption and wrong-password rejection, plus live empty-backup rejection.
 - [ ] Verify nonempty key download through Messages (chat server temporarily rate-limits test sign-ins).

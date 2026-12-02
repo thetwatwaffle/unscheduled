@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { canCreateMember, changePasswordSchema, changeUsernameSchema, createMemberSchema, isRealEmail, normalizeUsername } from "@/lib/account-schema";
+import { canCreateMember, changePasswordSchema, changeUsernameSchema, createMemberSchema, isRealEmail, normalizeUsername, remainingUsernameChanges } from "@/lib/account-schema";
 
 describe("staff-created accounts", () => {
+  it("allows three username changes per account and none after the third", () => {
+    expect([0, 1, 2, 3, 4].map(remainingUsernameChanges)).toEqual([3, 2, 1, 0, 0]);
+  });
   it("allows members to choose a normalized login username", () => {
     expect(changeUsernameSchema.parse({ username: " New Member 🧇 " }).username).toBe("new member 🧇");
   });

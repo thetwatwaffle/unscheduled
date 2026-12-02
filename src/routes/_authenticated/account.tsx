@@ -2,13 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activity } from "lucide-react";
+import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activity, TriangleAlert } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { myAccountOptions } from "@/lib/account-queries";
-import { changePasswordSchema, changeUsernameSchema, isRealEmail } from "@/lib/account-schema";
+import { changePasswordSchema, changeUsernameSchema, isRealEmail, remainingUsernameChanges, USERNAME_CHANGE_LIMIT } from "@/lib/account-schema";
 import { changeMyUsername } from "@/lib/accounts.functions";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -34,6 +34,7 @@ function AccountPage() {
   const [usernameError, setUsernameError] = useState("");
   const [usernameStatus, setUsernameStatus] = useState("");
   const changeUsername = useServerFn(changeMyUsername);
+  const usernameChangesLeft = remainingUsernameChanges(account.profile.username_change_count);
   async function updateUsername(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setUsernameError(""); setUsernameStatus("");
     const parsed = changeUsernameSchema.safeParse({ username: String(new FormData(event.currentTarget).get("username") ?? "") });
@@ -90,13 +91,14 @@ function AccountPage() {
       </div>
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Users className="text-primary" />Login username</h2>
+        <p role="note" className="mt-4 flex items-start gap-2 text-sm leading-6 text-destructive"><TriangleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>You can change your login username only {USERNAME_CHANGE_LIMIT} times per account to prevent abuse. {usernameChangesLeft > 0 ? `${usernameChangesLeft} ${usernameChangesLeft === 1 ? "change remains" : "changes remain"}.` : "You have used all 3 changes. Your login username can no longer be changed."}</span></p>
         <form onSubmit={updateUsername} className="mt-5 max-w-lg space-y-4">
           <label htmlFor="login-username" className="block text-sm">New login username</label>
-          <Input key={account.profile.username} id="login-username" name="username" autoComplete="username" defaultValue={account.profile.username} required maxLength={80} disabled={usernameBusy} className="h-12" />
+          <Input key={account.profile.username} id="login-username" name="username" autoComplete="username" defaultValue={account.profile.username} required maxLength={80} disabled={usernameBusy || usernameChangesLeft === 0} className="h-12" />
           <p className="text-xs leading-5 text-muted-foreground">Your display name, password, profile, and private messages stay unchanged.</p>
           {usernameError && <p role="alert" className="text-sm text-destructive">{usernameError}</p>}
           {usernameStatus && <p role="status" className="break-words text-sm text-primary">{usernameStatus}</p>}
-          <Button disabled={usernameBusy} type="submit"><Check />{usernameBusy ? "Saving…" : "Save login username"}</Button>
+          <Button disabled={usernameBusy || usernameChangesLeft === 0} type="submit"><Check />{usernameBusy ? "Saving…" : "Save login username"}</Button>
         </form>
       </section>
       <section className="mt-10 border-t border-border pt-8">

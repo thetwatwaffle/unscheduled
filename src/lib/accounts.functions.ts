@@ -48,7 +48,7 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   setResponseHeader("Cache-Control", "no-store");
   const { data: auth, error: authError } = await context.supabase.auth.getUser();
   if (authError || !auth.user) throw new Error("Please sign in again.");
-  const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username").eq("id", context.userId).single();
+  const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username,username_change_count").eq("id", context.userId).single();
   if (error || !profile) throw new Error("Your account could not be loaded.");
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
@@ -62,9 +62,9 @@ export const changeMyUsername = createServerFn({ method: "POST" }).middleware([r
   setResponseHeader("Cache-Control", "no-store");
   const active = await context.supabase.rpc("member_session_active");
   if (active.error || !active.data) throw new Error("An active member session is required.");
-  // RLS and column grants allow only the caller's username; account IDs never change.
+  // RLS scopes the caller; the database trigger atomically counts successful changes.
   const { data: profile, error } = await context.supabase.from("profiles").update({ username: data.username }).eq("id", context.userId).select("username").single();
-  if (error || !profile) return { success: false as const, message: error?.code === "23505" ? "That login username is already in use. Choose another." : "Your login username could not be changed." };
+  if (error || !profile) return { success: false as const, message: error?.code === "23505" ? "That login username is already in use. Choose another." : error?.code === "P0001" && error.message === "You have used all 3 login username changes." ? error.message : "Your login username could not be changed." };
   return { success: true as const, message: "Login username updated.", username: profile.username };
 });
 

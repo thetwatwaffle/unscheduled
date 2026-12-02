@@ -4,6 +4,11 @@ export function normalizeUsername(name: string) {
   return name.trim().toLowerCase();
 }
 
+export const USERNAME_CHANGE_LIMIT = 3;
+export function remainingUsernameChanges(used: number) {
+  return Math.max(0, USERNAME_CHANGE_LIMIT - used);
+}
+
 export const loginSchema = z.object({
   username: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(256),

@@ -845,6 +845,7 @@ export type Database = {
           display_name: string
           id: string
           username: string
+          username_change_count: number
         }
         ComputedFields: never
         Insert: {
@@ -853,6 +854,7 @@ export type Database = {
           display_name: string
           id: string
           username: string
+          username_change_count?: number
         }
         Update: {
           created_at?: string
@@ -860,6 +862,7 @@ export type Database = {
           display_name?: string
           id?: string
           username?: string
+          username_change_count?: number
         }
         Relationships: []
       }
