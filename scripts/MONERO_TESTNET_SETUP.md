@@ -25,6 +25,28 @@ escrow-testnet.trshub.info {
 
 Keep bridge and wallet ports closed to external traffic; only the HTTPS proxy is public. Avoid request-body/header logs. Restrict service filesystem access and keep backups encrypted.
 
+## Verified CLI package (v0.18.5.4, checked 2026-12-02)
+
+Official download (x86_64 Linux):
+
+```text
+https://downloads.getmonero.org/cli/monero-linux-x64-v0.18.5.4.tar.bz2
+```
+
+Published checksum (from getmonero.org/downloads/hashes.txt, confirmed against the downloaded file):
+
+```text
+ba2928962c101b609434bf8c1b43ad59ebe96c5525977284ca599d8bf0f02d10  monero-linux-x64-v0.18.5.4.tar.bz2
+```
+
+Check it after downloading:
+
+```text
+echo "ba2928962c101b609434bf8c1b43ad59ebe96c5525977284ca599d8bf0f02d10  monero-linux-x64-v0.18.5.4.tar.bz2" | sha256sum -c
+```
+
+The archive extracts to `monero-x86_64-linux-gnu-v0.18.5.4/` and contains `monerod`, `monero-wallet-cli`, and `monero-wallet-rpc`, all reporting `Monero 'Fluorine Fermi' (v0.18.5.4-release)`. On an ARM (aarch64) server use that package instead and its matching published hash; do not run the x86_64 build there.
+
 ## Website connection
 
 Once HTTPS works, use the secure secret form to store:
