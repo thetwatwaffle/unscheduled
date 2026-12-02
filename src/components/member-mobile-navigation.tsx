@@ -17,7 +17,7 @@ const moreDestinations = [
   { to: "/cart", label: "Your cart", icon: ShoppingCart },
   { to: "/membership", label: "Membership", icon: Crown },
   { to: "/account", label: "Account settings", icon: Settings },
-  { to: "/contact", label: "Contact TRS", icon: Contact },
+  { to: "/support", label: "Contact Us", icon: Contact },
 ] as const;
 
 export function memberPageTitle(path: string) {
@@ -25,6 +25,7 @@ export function memberPageTitle(path: string) {
   if (path.startsWith("/market")) return "TRS Markets";
   if (path === "/chat") return "Group chat";
   if (path === "/messages") return "Private messages";
+  if (path === "/support") return "Contact Us";
   if (path.startsWith("/members")) return "Members & friends";
   if (path.startsWith("/admin/")) return "Admin tools";
   if (path === "/vendor-orders") return "Store orders";

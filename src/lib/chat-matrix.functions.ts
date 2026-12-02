@@ -38,6 +38,40 @@ async function registerChatAccount(localPart: string, password: string, secret: 
   return { ok: false, taken: false, message: "A chat account could not be created." };
 }
 
+type ChatAdmin = typeof import("@/integrations/supabase/client.server")["supabaseAdmin"];
+
+/** Returns the server-held identity, provisioning it once when a member first needs private chat. */
+async function ensureChatAccount(supabaseAdmin: ChatAdmin, userId: string, displayName: string, registrationSecret: string | undefined) {
+  const stored = await supabaseAdmin.from("chat_accounts").select("matrix_user_id,matrix_password").eq("user_id", userId).maybeSingle();
+  if (stored.error) throw new Error("The chat account could not be loaded.");
+  if (stored.data) return stored.data;
+
+  const base = chatLocalPart(displayName);
+  let matrixUserId = "";
+  let matrixPassword = "";
+  for (let attempt = 0; attempt < 8 && !matrixUserId; attempt += 1) {
+    const candidate = attempt ? `${base}_${attempt}` : base;
+    const candidatePassword = randomChatPassword();
+    const registered = await registerChatAccount(candidate, candidatePassword, registrationSecret);
+    if (registered.ok) { matrixUserId = registered.userId; matrixPassword = candidatePassword; break; }
+    if (!registered.taken) throw new Error(registered.message);
+  }
+  if (!matrixUserId) throw new Error("The chat name could not be reserved.");
+  const saved = await supabaseAdmin.from("chat_accounts").insert({ user_id: userId, matrix_user_id: matrixUserId, matrix_password: matrixPassword });
+  if (saved.error) {
+    // Another request may have provisioned this member while registration was in flight.
+    const winner = saved.error.code === "23505"
+      ? await supabaseAdmin.from("chat_accounts").select("matrix_user_id,matrix_password").eq("user_id", userId).single()
+      : null;
+    if (!winner?.data) {
+      console.error("[chat] identity save rejected", saved.error.code);
+      throw new Error("The chat account could not be saved.");
+    }
+    return winner.data;
+  }
+  return { matrix_user_id: matrixUserId, matrix_password: matrixPassword };
+}
+
 async function loginChatAccount(localPart: string, password: string, deviceId: string) {
   const response = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
     method: "POST",
@@ -68,34 +102,9 @@ export const getChatSession = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: allowed, error: limitError } = await supabaseAdmin.rpc("allow_chat_session", { _bucket_key: `chat:${context.userId}` });
     if (limitError || !allowed) throw new Error("Too many chat sign-in attempts. Please wait a few minutes.");
-    const stored = await supabaseAdmin.from("chat_accounts").select("matrix_user_id,matrix_password").eq("user_id", context.userId).maybeSingle();
-    if (stored.error) throw new Error("Your chat account could not be loaded.");
-    let matrixUserId = stored.data?.matrix_user_id ?? "";
-    let matrixPassword = stored.data?.matrix_password ?? "";
-    if (!matrixUserId) {
-      const base = chatLocalPart(profile.display_name);
-      for (let attempt = 0; attempt < 8 && !matrixUserId; attempt += 1) {
-        const candidate = attempt ? `${base}_${attempt}` : base;
-        const candidatePassword = randomChatPassword();
-        const registered = await registerChatAccount(candidate, candidatePassword, process.env["MATRIX_REGISTRATION_SECRET"]);
-        if (registered.ok) { matrixUserId = registered.userId; matrixPassword = candidatePassword; break; }
-        if (!registered.taken) throw new Error(registered.message);
-      }
-      if (!matrixUserId) throw new Error("Your chat name could not be reserved.");
-      const saved = await supabaseAdmin.from("chat_accounts").insert({ user_id: context.userId, matrix_user_id: matrixUserId, matrix_password: matrixPassword });
-      if (saved.error) {
-        // Another tab may have provisioned this member while registration was in flight.
-        const winner = saved.error.code === "23505"
-          ? await supabaseAdmin.from("chat_accounts").select("matrix_user_id,matrix_password").eq("user_id", context.userId).single()
-          : null;
-        if (!winner?.data) {
-          console.error("[chat] identity save rejected", saved.error.code);
-          throw new Error("Your chat account could not be saved.");
-        }
-        matrixUserId = winner.data.matrix_user_id;
-        matrixPassword = winner.data.matrix_password;
-      }
-    }
+    const { matrix_user_id: matrixUserId, matrix_password: matrixPassword } = await ensureChatAccount(
+      supabaseAdmin, context.userId, profile.display_name, process.env["MATRIX_REGISTRATION_SECRET"],
+    );
     const localPart = matrixUserId.replace(/^@/, "").split(":")[0] ?? "";
     const session = await loginChatAccount(localPart, matrixPassword, data.deviceId);
     const savedRestrictionSession = await supabaseAdmin.from("chat_accounts").update({ restriction_access_token: session.accessToken }).eq("user_id", context.userId);
@@ -128,14 +137,33 @@ export const resolveChatIdentity = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("Your session is no longer active.");
+    const { data: targetProfile, error: targetProfileError } = await context.supabase.from("member_profiles").select("display_name").eq("user_id", data.memberId).single();
+    if (targetProfileError || !targetProfile) throw new Error("That member could not be found.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [target, restriction] = await Promise.all([
       supabaseAdmin.from("chat_accounts").select("matrix_user_id").eq("user_id", data.memberId).maybeSingle(),
       supabaseAdmin.from("account_restrictions").select("banned_at,ip_banned_at,muted_until").eq("user_id", data.memberId).maybeSingle(),
     ]);
     if (restriction.error) throw new Error("Member access could not be checked.");
+    const isRestricted = () => supabaseAdmin.from("account_restrictions").select("banned_at,ip_banned_at,muted_until").eq("user_id", data.memberId).maybeSingle();
     const restricted = restriction.data && (restriction.data.banned_at || restriction.data.ip_banned_at || (restriction.data.muted_until && new Date(restriction.data.muted_until) > new Date()));
     if (restricted) throw new Error("This member cannot be messaged right now.");
     if (target.error) throw new Error("That member's chat identity could not be loaded.");
-    return { matrixUserId: target.data?.matrix_user_id ?? "" };
+    if (target.data) return { matrixUserId: target.data.matrix_user_id };
+
+    const { data: allowed, error: limitError } = await supabaseAdmin.rpc("allow_chat_session", { _bucket_key: `chat-provision:${context.userId}` });
+    if (limitError || !allowed) throw new Error("Too many chat setup attempts. Please wait a few minutes.");
+    const account = await ensureChatAccount(supabaseAdmin, data.memberId, targetProfile.display_name, process.env["MATRIX_REGISTRATION_SECRET"]);
+
+    // A restriction can begin while the external chat account is being created.
+    const currentRestriction = await isRestricted();
+    if (currentRestriction.error) throw new Error("Member access could not be rechecked.");
+    const nowRestricted = currentRestriction.data;
+    if (nowRestricted?.banned_at || nowRestricted?.ip_banned_at) {
+      const { revokeMemberPrivateChat } = await import("./chat-ban.server");
+      await revokeMemberPrivateChat(data.memberId);
+      throw new Error("This member cannot be messaged right now.");
+    }
+    if (nowRestricted?.muted_until && new Date(nowRestricted.muted_until) > new Date()) throw new Error("This member cannot be messaged right now.");
+    return { matrixUserId: account.matrix_user_id };
   });

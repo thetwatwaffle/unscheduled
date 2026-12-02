@@ -26,6 +26,10 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/terms").at(-1)?.routeId).toBe("/terms");
   });
+  it("keeps member contact inside the authenticated area at /support", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/support").at(-1)?.routeId).toBe("/_authenticated/support");
+  });
   it("matches the member hub for /vault", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/vault").at(-1)?.routeId).toBe("/_authenticated/vault");

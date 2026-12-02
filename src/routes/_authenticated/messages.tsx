@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { MatrixClient } from "matrix-js-sdk";
 import { ArrowLeft, Lock, Plus, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { ChatKeyExport } from "@/components/chat-key-export";
 
 export const Route = createFileRoute("/_authenticated/messages")({
+  validateSearch: (search: Record<string, unknown>): { member?: string } => {
+    const member = typeof search["member"] === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(search["member"]) ? search["member"] : undefined;
+    return member ? { member } : {};
+  },
   head: () => ({ meta: [
     { title: "Private messages — The Reference Standard" }, { name: "description", content: "Encrypted one-to-one messages between TRS members." },
     { property: "og:title", content: "TRS private messages" }, { property: "og:description", content: "Encrypted member-to-member messaging." },
@@ -37,6 +41,8 @@ function MessagesPage() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const { member: requestedMemberId } = Route.useSearch();
+  const autoStartedFor = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,7 +80,6 @@ function MessagesPage() {
     setBusy(true); setError("");
     try {
       const { matrixUserId } = await resolveChatIdentity({ data: { memberId: member.user_id } });
-      if (!matrixUserId) { setError(`${member.display_name} has not opened private messages yet. Ask them to visit Messages first.`); return; }
       const mod = await import("@/lib/chat-e2ee");
       const roomId = await mod.createPrivateRoom(client, matrixUserId);
       const { error: dbError } = await supabase.from("private_chats").insert({ room_id: roomId, member_a: me, member_b: member.user_id });
@@ -87,6 +92,17 @@ function MessagesPage() {
       setError(cause instanceof Error ? cause.message : "The conversation could not be started.");
     } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (!requestedMemberId || requestedMemberId === me) return;
+    const member = profiles.find((profile) => profile.user_id === requestedMemberId);
+    if (!member) { setError("That member could not be found."); return; }
+    const existing = chats.find((chat) => partners.get(chat.id) === member.user_id);
+    if (existing) { setOpenId(existing.id); setPicking(false); return; }
+    if (!client || autoStartedFor.current === requestedMemberId) return;
+    autoStartedFor.current = requestedMemberId;
+    void startConversation(member);
+  }, [requestedMemberId, client, profiles, chats, partners, me]);
 
   return <AccountFrame signedIn>
     <div className="mx-auto flex max-w-6xl gap-6 px-5 py-8 md:px-6">
@@ -116,7 +132,7 @@ function MessagesPage() {
         <Button variant="ghost" size="sm" className="mb-3 md:hidden" onClick={() => { setOpenId(null); setPicking(false); }}><ArrowLeft aria-hidden />Conversations</Button>
         {picking ? <MemberPicker profiles={profiles.filter((p) => p.user_id !== me)} taken={taken} busy={busy} onStart={startConversation} /> : null}
         {open && client ? <Conversation key={open.id} client={client} chat={open} byId={byId} me={me} /> : null}
-        {!picking && !open && client ? <p className="text-sm text-muted-foreground">Pick a conversation, or start a new one.</p> : null}
+        {!picking && !open && client ? <p className="text-sm text-muted-foreground">{busy && requestedMemberId ? "Opening your private conversation…" : "Pick a conversation, or start a new one."}</p> : null}
       </main>
     </div>
   </AccountFrame>;

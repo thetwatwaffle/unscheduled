@@ -45,7 +45,7 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
     {children}
     {signedIn && <MemberMobileNavigation onSignOut={signOut} />}
     <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
-      <Link to="/contact">Contact</Link><Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
+      {signedIn ? <Link to="/support">Contact Us</Link> : <Link to="/contact">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
     </footer>
   </div>;
 }

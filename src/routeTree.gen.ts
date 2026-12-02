@@ -25,6 +25,7 @@ import { Route as AuthenticatedMembershipRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedVendorApplyRouteImport } from './routes/_authenticated/vendor-apply'
@@ -123,6 +124,11 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedVaultRoute = AuthenticatedVaultRouteImport.update({
@@ -256,6 +262,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/profile': typeof AuthenticatedProfileRoute
+  '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -332,6 +340,7 @@ export interface FileRoutesById {
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/_authenticated/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -371,6 +380,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/profile'
+    | '/support'
     | '/vault'
     | '/vendor'
     | '/vendor-apply'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/profile'
+    | '/support'
     | '/vault'
     | '/vendor'
     | '/vendor-apply'
@@ -446,6 +457,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages'
     | '/_authenticated/moderation'
     | '/_authenticated/profile'
+    | '/_authenticated/support'
     | '/_authenticated/vault'
     | '/_authenticated/vendor'
     | '/_authenticated/vendor-apply'
@@ -600,6 +612,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProfileRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/support': {
+      id: '/_authenticated/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AuthenticatedSupportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vault': {
       id: '/_authenticated/vault'
       path: '/vault'
@@ -752,6 +771,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+  AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedVendorApplyRoute: typeof AuthenticatedVendorApplyRoute
@@ -776,6 +796,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+  AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedVendorApplyRoute: AuthenticatedVendorApplyRoute,

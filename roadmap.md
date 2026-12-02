@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add a members-only Contact Us page with admin email, direct private chat with TheTwatWaffler (including automatic first-time chat setup), and the supplied staff directory; verified first open and repeat open with a temporary member, one conversation only, plus phone/desktop layouts and 21 related tests.
 - [x] Android-focused member interface: bottom navigation, More menu, touch-friendly Vault, forms, market and chat; verified as a temporary signed-in member at 384×681 and desktop, including menu-to-profile navigation, active market tab, and unobstructed chat composer. Existing access/order tests: 19 passed. APK device testing and publication remain owner actions.
 - [x] Staff-verified Discord account links on member profiles, visible to all signed-in members.
 - [ ] Fingerprint/face sign-in (waits on Lovable Cloud supporting passkeys as a sign-in method).

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ClipboardList, Crown, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Contact, Crown, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
@@ -92,6 +92,8 @@ function VaultPage() {
         <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/membership" className={quickLinkClass}><Crown aria-hidden className="h-4 w-4 text-primary" />Membership</Link>
+        <span aria-hidden className="text-border">¦</span>
+        <Link to="/support" className={quickLinkClass}><Contact aria-hidden className="h-4 w-4 text-primary" />Contact Us</Link>
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
@@ -104,7 +106,7 @@ function VaultPage() {
         </>}
       </nav>
 
-      {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/contact" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
+      {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
         sections.map((section) => <ToolSection key={section} section={section} />)}
 
       <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
