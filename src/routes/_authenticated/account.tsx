@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield } from "lucide-react";
+import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
@@ -61,6 +61,7 @@ function AccountPage() {
       {account.profile.discord_username && <p className="mt-2 break-words text-sm text-muted-foreground">Discord: {account.profile.discord_username}</p>}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
+        <Button asChild variant="outline"><Link to="/escrow"><Wallet /> Testnet escrow</Link></Button>
         <Button asChild variant="outline"><Link to="/profile"><Users /> My profile</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
         {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}

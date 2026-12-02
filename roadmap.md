@@ -50,3 +50,8 @@
 - [x] Build encrypted private messages: private conversation index (two members only), auto-provisioned chat identities, end-to-end encrypted rooms, private messages page.
 - [ ] Verify private-message delivery, ciphertext at rest, recovery, and mobile use with two member accounts (conversation creation verified; delivery not yet verified, repeated checks hit the external server's temporary sign-in rate limit).
 - [ ] Verify the hosting-provided connecting-IP header after publishing (local IP enforcement verified; deployed header not yet verified).
+
+## Monero testnet escrow prototype
+- [x] Add private per-account testnet deposit addresses and confirmation tracking; no real funds or payouts.
+- [x] Verify exact amounts, testnet-only allocation, retry safety, confirmation/unlock rules, database access grants, and signed-in desktop/mobile disconnected screens using a disposable test member.
+- [ ] Connect a self-hosted testnet wallet and verify actual two-member deposits and confirmation read-back (owner has no running wallet yet; setup guide and deposit-only bridge provided).

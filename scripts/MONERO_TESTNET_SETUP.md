@@ -1,0 +1,48 @@
+# TRS Monero testnet deposit prototype
+
+This is deposit/confirmation tracking only, not a funded order escrow or production custody system. No transfers, refunds, vendor payouts, countdown releases, or dispute decisions are implemented. Nothing uses mainnet. Existing marketplace prices and carts are unchanged.
+
+## Required owner-operated services
+
+Use a dedicated server or VM; do not install this on the chat server without reviewing its resources and backups. The website cannot run Monero daemons itself. There is no outside escrow/payment business.
+
+1. Install verified official Monero CLI binaries from getmonero.org; verify their published hashes/signatures.
+2. Run `monerod --testnet --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28081`. Use a dedicated synced testnet chain. Do not expose unrestricted daemon RPC publicly.
+3. Create a NEW testnet wallet with `monero-wallet-cli --testnet`. Prefer a view-only copy for the tracking service. Back up the wallet file, labels, restore height, and recovery material offline. Never use an existing real-money wallet or put seeds/spending keys in the website's secrets.
+4. Run `monero-wallet-rpc --testnet --wallet-file /secure/path/to/testnet-wallet --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28083 --rpc-login <username>:<password> --daemon-address 127.0.0.1:28081 --trusted-daemon`. Supply wallet passwords securely using Monero's password-file option; restrict files to the service owner. Keep wallet RPC reachable only locally. Do not use `--disable-rpc-login` or `--confirm-external-bind`.
+5. Configure server environment variables `MONERO_RPC_USERNAME`, `MONERO_RPC_PASSWORD`, and `MONERO_TESTNET_BRIDGE_TOKEN` in a root/service-owner-readable environment file, not in source. Generate the shared token through Lovable's secure secret form when connecting; copy the same value into this server's environment file. Minimum 32 characters.
+6. Run exactly ONE copy of `python3 scripts/trs_monero_testnet_bridge.py` as a dedicated unprivileged service with automatic restart. It binds only to `127.0.0.1:28084`. Multiple bridge instances are not supported: wallet allocation depends on a process-wide lock and durable labels.
+7. Put an HTTPS reverse proxy in front of that loopback bridge. A suggested NEW hostname is `escrow-testnet.trshub.info` (not configured automatically). With Caddy:
+
+```text
+escrow-testnet.trshub.info {
+    request_body {
+        max_size 2KB
+    }
+    reverse_proxy 127.0.0.1:28084
+}
+```
+
+Keep bridge and wallet ports closed to external traffic; only the HTTPS proxy is public. Avoid request-body/header logs. Restrict service filesystem access and keep backups encrypted.
+
+## Website connection
+
+Once HTTPS works, use the secure secret form to store:
+- `MONERO_TESTNET_BRIDGE_URL`: full HTTPS root endpoint ending in `/`.
+- `MONERO_TESTNET_BRIDGE_TOKEN`: the same shared token as the bridge server.
+
+Until these are configured, members see "Wallet not connected" and cannot create addresses. No synthetic addresses or fake deposits are displayed.
+
+## Verification before use
+
+- Sign in as two disposable members. Open Account → Testnet escrow. Create an address for each, and retry: addresses must differ between accounts and stay the same on retries.
+- Send only valueless TESTNET XMR from a separately controlled testnet wallet. Check confirmations after mining/refreshing. The target is ten confirmations; additional unlock conditions remain visible as locked. Confirmed does not mean spendable through this prototype.
+- Check again: the same transaction must update, not duplicate. A missing transaction becomes orphaned after a complete synced snapshot. Network failures preserve prior records. The UI only summarizes the latest 100 deposits; it is not an authoritative wallet balance.
+- Verify another member cannot read these records and an inactive/muted session cannot use the deposit service.
+- Test a mainnet or stagenet configuration: it must refuse to allocate or track deposits.
+
+Checks are manual using "Check confirmations"; the page refreshes saved records every 30 seconds. No permanent background job or recurring server expense is introduced by this prototype.
+
+## Limits
+
+Live testnet confirmation testing requires the owner's running wallet. This implementation has no order allocation or accounting ledger and must never be treated as production escrow. Wallet replacement is refused for existing allocations. Back up labels and address indices; a restored wallet without them needs deliberate recovery before reconnecting. Outgoing/spent outputs are outside this deposit-only prototype; do not spend from this dedicated wallet while interpreting its receipt history.

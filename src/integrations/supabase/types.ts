@@ -569,6 +569,104 @@ export type Database = {
         }
         Relationships: []
       }
+      monero_testnet_accounts: {
+        Row: {
+          address: string
+          address_index: number
+          chain_height: number | null
+          created_at: string
+          last_checked_at: string | null
+          network: string
+          user_id: string
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          address_index: number
+          chain_height?: number | null
+          created_at?: string
+          last_checked_at?: string | null
+          network?: string
+          user_id: string
+          wallet_address: string
+        }
+        Update: {
+          address?: string
+          address_index?: number
+          chain_height?: number | null
+          created_at?: string
+          last_checked_at?: string | null
+          network?: string
+          user_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      monero_testnet_deposits: {
+        Row: {
+          amount_atomic: string
+          block_height: number
+          confirmations: number
+          id: string
+          observed_at: string
+          status: string
+          txid: string
+          unlock_time: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_atomic: string
+          block_height?: number
+          confirmations?: number
+          id?: string
+          observed_at?: string
+          status: string
+          txid: string
+          unlock_time?: string
+          user_id: string
+        }
+        Update: {
+          amount_atomic?: string
+          block_height?: number
+          confirmations?: number
+          id?: string
+          observed_at?: string
+          status?: string
+          txid?: string
+          unlock_time?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monero_testnet_deposits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "monero_testnet_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      monero_testnet_request_limits: {
+        Row: {
+          attempts: number
+          user_id: string
+          window_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          user_id: string
+          window_at?: string
+        }
+        Update: {
+          attempts?: number
+          user_id?: string
+          window_at?: string
+        }
+        Relationships: []
+      }
       private_chats: {
         Row: {
           created_at: string
@@ -825,6 +923,10 @@ export type Database = {
     Functions: {
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
+      allow_monero_testnet_request: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -850,6 +952,16 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      reconcile_monero_testnet_deposits: {
+        Args: {
+          _deposits: Json
+          _height: number
+          _observed_at: string
+          _user_id: string
+          _wallet_address: string
+        }
+        Returns: boolean
+      }
       record_member_presence: {
         Args: { _active: boolean; _session_id: string }
         Returns: undefined
