@@ -44,7 +44,9 @@
 - [x] Matrix server installed at chat.trshub.info: open sign-up disabled, federation off, account creation via private code verified (test account created and removed).
 - [x] Confirm hosting constraints: owner has no existing hosting and approves Xeron Standard only within US$14.99/month total; no subscription started.
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
-- [ ] Link each TRS member to a chat account automatically and build the Chat page (next).
-- [ ] Add moderated member-only community chat rooms using existing Lovable Cloud (no separate chat server required; pending revised chat implementation plan).
-- [ ] Add end-to-end encrypted private member messages with device verification and recovery (blocked by chat hosting setup).
-- [ ] Verify chat privacy, live delivery, role enforcement, recovery, and mobile use with separate member accounts after hosting is connected.
+- [x] Build the community Chat page: one General room, live delivery to open pages, staff removal, message limits; verified signed-in with two pages.
+- [x] Add moderated member-only community chat rooms on existing Lovable Cloud (no separate chat server): rooms, messages, rate limits, private live-update pings.
+- [ ] Fix chat account creation: the website's account-creation code does not match the code stored on chat.trshub.info, so private-message accounts cannot be created yet (owner action needed).
+- [x] Build encrypted private messages: private conversation index (two members only), auto-provisioned chat identities, end-to-end encrypted rooms, private messages page.
+- [ ] Verify private-message delivery, ciphertext at rest, recovery, and mobile use with two member accounts (blocked by chat account creation above).
+- [ ] Verify the hosting-provided connecting-IP header after publishing (local IP enforcement verified; deployed header not yet verified).

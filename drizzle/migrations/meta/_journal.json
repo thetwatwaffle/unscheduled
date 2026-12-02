@@ -134,6 +134,34 @@
       "when": 1796159935534,
       "tag": "0018_protect_member_profile_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796171899339,
+      "tag": "0019_community_chat_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796171915896,
+      "tag": "0020_member_chat_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796172006006,
+      "tag": "0021_private_chat_conversations",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796172099822,
+      "tag": "0022_fix_chat_room_ring_payload",
+      "breakpoints": true
     }
   ]
 }

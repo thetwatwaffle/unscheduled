@@ -135,6 +135,125 @@ export type Database = {
           },
         ]
       }
+      chat_accounts: {
+        Row: {
+          created_at: string
+          matrix_password: string
+          matrix_user_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          matrix_password: string
+          matrix_user_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          matrix_password?: string
+          matrix_user_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_accounts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_messages: {
+        Row: {
+          author_id: string
+          body: string
+          created_at: string
+          id: string
+          removed_at: string | null
+          removed_by: string | null
+          room_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          body: string
+          created_at?: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          room_id: string
+        }
+        Update: {
+          author_id?: string
+          body?: string
+          created_at?: string
+          id?: string
+          removed_at?: string | null
+          removed_by?: string | null
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_removed_by_fkey"
+            columns: ["removed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_rooms: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          description: string
+          id: string
+          name: string
+          slug: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name: string
+          slug: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          id?: string
+          name?: string
+          slug?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_rooms_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_categories: {
         Row: {
           id: string
@@ -450,6 +569,46 @@ export type Database = {
         }
         Relationships: []
       }
+      private_chats: {
+        Row: {
+          created_at: string
+          id: string
+          member_a: string
+          member_b: string
+          room_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          member_a: string
+          member_b: string
+          room_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          member_a?: string
+          member_b?: string
+          room_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "private_chats_member_a_fkey"
+            columns: ["member_a"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "private_chats_member_b_fkey"
+            columns: ["member_b"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       product_options: {
         Row: {
           id: string
@@ -665,6 +824,7 @@ export type Database = {
     }
     Functions: {
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
+      allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {

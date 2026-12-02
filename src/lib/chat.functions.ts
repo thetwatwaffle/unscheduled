@@ -1,0 +1,36 @@
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { chatMessageSchema, chatRemovalSchema } from "./chat-schema";
+
+export const sendChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(chatMessageSchema)
+  .handler(async ({ context, data }) => {
+    const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body });
+    if (error) return { success: false, message: error.code === "P0001" ? error.message : "Your message could not be sent." };
+    return { success: true, message: "" };
+  });
+
+export const removeChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(chatRemovalSchema)
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.from("chat_messages")
+      .update({ removed_at: new Date().toISOString(), removed_by: context.userId })
+      .eq("id", data.messageId).is("removed_at", null).select("id");
+    if (error) return { success: false, message: "The message could not be removed." };
+    if (!rows?.length) return { success: false, message: "You can't remove that message." };
+    return { success: true, message: "Message removed." };
+  });
+
+export const restoreChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(chatRemovalSchema)
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.from("chat_messages")
+      .update({ removed_at: null, removed_by: null })
+      .eq("id", data.messageId).not("removed_at", "is", null).eq("removed_by", context.userId).select("id");
+    if (error) return { success: false, message: "The message could not be restored." };
+    if (!rows?.length) return { success: false, message: "Only the person who removed a message can put it back." };
+    return { success: true, message: "Message restored." };
+  });

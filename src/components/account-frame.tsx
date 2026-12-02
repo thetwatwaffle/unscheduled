@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, LogOut, ShoppingCart, Store, User, Users } from "lucide-react";
+import { ArrowLeft, LogOut, MessageCircle, MessageSquare, ShoppingCart, Store, User, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import emblem from "@/assets/trs-emblem.png.asset.json";
@@ -25,6 +25,8 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
         <Button asChild variant="ghost" size="sm"><Link to="/market"><Store aria-hidden /><span className="hidden sm:inline">Market</span><span className="sr-only sm:hidden">Market</span></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/cart"><ShoppingCart aria-hidden /><span className="hidden sm:inline">Cart</span><span className="sr-only sm:hidden">Cart</span></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/members"><Users aria-hidden /><span className="hidden sm:inline">Members</span><span className="sr-only sm:hidden">Members</span></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/chat"><MessageSquare aria-hidden /><span className="hidden sm:inline">Chat</span><span className="sr-only sm:hidden">Chat</span></Link></Button>
+        <Button asChild variant="ghost" size="sm"><Link to="/messages"><MessageCircle aria-hidden /><span className="hidden sm:inline">Messages</span><span className="sr-only sm:hidden">Messages</span></Link></Button>
         <Button asChild variant="ghost" size="sm"><Link to="/account"><User aria-hidden /><span className="hidden sm:inline">Account</span><span className="sr-only sm:hidden">Account</span></Link></Button>
         <Button variant="ghost" size="sm" onClick={signOut}><LogOut aria-hidden /><span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span></Button>
       </nav> :
