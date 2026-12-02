@@ -55,3 +55,5 @@ use the editor.
 - Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.
 - Member-visible profile fields live separately from login profiles; owner-column grants protect edits, friends are private unilateral lists, and per-tab visible-session heartbeats expire presence after one minute.
 - Private chat runs on a self-managed Matrix (Synapse) server at chat.trshub.info; open registration and federation are off, and only server code creates chat accounts using MATRIX_REGISTRATION_SECRET, so members never sign up separately.
+- Keep Synapse registration signing in a tested pure helper: HMAC-SHA1 hex over nonce, username, password, and notadmin separated by NULs, because field order and encoding must match Synapse exactly.
+- Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.

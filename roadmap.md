@@ -46,7 +46,7 @@
 - [x] Revise the chat plan with a budget-hosting candidate; defer integrated encrypted private messaging until a suitable provider is approved and connected.
 - [x] Build the community Chat page: one General room, live delivery to open pages, staff removal, message limits; verified signed-in with two pages.
 - [x] Add moderated member-only community chat rooms on existing Lovable Cloud (no separate chat server): rooms, messages, rate limits, private live-update pings.
-- [ ] Fix chat account creation: the website's account-creation code does not match the code stored on chat.trshub.info, so private-message accounts cannot be created yet (owner action needed).
+- [x] Correct Synapse registration signing, handle concurrent identity saves, keep browser device IDs stable, and verify test-member connection and private conversation creation through the UI.
 - [x] Build encrypted private messages: private conversation index (two members only), auto-provisioned chat identities, end-to-end encrypted rooms, private messages page.
-- [ ] Verify private-message delivery, ciphertext at rest, recovery, and mobile use with two member accounts (blocked by chat account creation above).
+- [ ] Verify private-message delivery, ciphertext at rest, recovery, and mobile use with two member accounts (conversation creation verified; delivery not yet verified, repeated checks hit the external server's temporary sign-in rate limit).
 - [ ] Verify the hosting-provided connecting-IP header after publishing (local IP enforcement verified; deployed header not yet verified).

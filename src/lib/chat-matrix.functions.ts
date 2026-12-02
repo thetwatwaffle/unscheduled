@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { registrationMac } from "@/lib/chat-registration";
 
 const HOMESERVER = "https://chat.trshub.info";
 
@@ -16,50 +17,19 @@ function randomChatPassword() {
   return Array.from(bytes, (byte) => byte.toString(36).padStart(2, "0")).join("").slice(0, 32);
 }
 
-function bytes(text: string): Uint8Array<ArrayBuffer> {
-  const encoded = new TextEncoder().encode(text);
-  const buffer = new ArrayBuffer(encoded.byteLength);
-  new Uint8Array(buffer).set(encoded);
-  return new Uint8Array(buffer);
-}
-
-function joinedArgs(args: string[]): Uint8Array<ArrayBuffer> {
-  const parts = args.map((arg) => bytes(arg));
-  const total = parts.reduce((sum, part) => sum + part.length, args.length - 1);
-  const buffer = new ArrayBuffer(total);
-  const out = new Uint8Array(buffer);
-  let offset = 0;
-  parts.forEach((part, index) => {
-    out.set(part, offset);
-    offset += part.length;
-    if (index < parts.length - 1) { out[offset] = 0; offset += 1; }
-  });
-  return out;
-}
-
-/** Synapse signs shared-secret registrations with HMAC-SHA1; the digest is sent as base64 `mac`. */
-async function hmacSha1Base64(secret: string, message: Uint8Array<ArrayBuffer>) {
-  const key = await crypto.subtle.importKey("raw", bytes(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, message));
-  let binary = "";
-  for (const byte of signature) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
 type Registration = { ok: true; userId: string } | { ok: false; taken: boolean; message: string };
 
-async function registerChatAccount(localPart: string, password: string): Promise<Registration> {
-  const secret = process.env["MATRIX_REGISTRATION_SECRET"];
+async function registerChatAccount(localPart: string, password: string, secret: string | undefined): Promise<Registration> {
   if (!secret) return { ok: false, taken: false, message: "Chat provisioning is unavailable." };
   const challenge = await fetch(`${HOMESERVER}/_synapse/admin/v1/register`, { headers: { accept: "application/json" } });
   if (!challenge.ok) return { ok: false, taken: false, message: "The chat server could not be reached." };
   const { nonce } = (await challenge.json().catch(() => ({}))) as { nonce?: string };
   if (!nonce) return { ok: false, taken: false, message: "The chat server did not supply a registration code." };
-  const mac = await hmacSha1Base64(secret, joinedArgs([nonce, localPart, "not_admin", password]));
+  const mac = await registrationMac(secret, nonce, localPart, password);
   const response = await fetch(`${HOMESERVER}/_synapse/admin/v1/register`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ username: localPart, password, nonce, admin: false, shared_secret: secret, mac }),
+    body: JSON.stringify({ username: localPart, password, nonce, admin: false, mac }),
   });
   const body = (await response.json().catch(() => ({}))) as { user_id?: string; errcode?: string; error?: string };
   if (response.ok && body.user_id) return { ok: true, userId: body.user_id };
@@ -68,21 +38,29 @@ async function registerChatAccount(localPart: string, password: string): Promise
   return { ok: false, taken: false, message: "A chat account could not be created." };
 }
 
-async function loginChatAccount(localPart: string, password: string) {
+async function loginChatAccount(localPart: string, password: string, deviceId: string) {
   const response = await fetch(`${HOMESERVER}/_matrix/client/v3/login`, {
     method: "POST",
     headers: { "content-type": "application/json", accept: "application/json" },
-    body: JSON.stringify({ type: "m.login.password", identifier: { type: "m.id.user", user: localPart }, password, initial_device_display_name: "TRS website" }),
+    body: JSON.stringify({ type: "m.login.password", identifier: { type: "m.id.user", user: localPart }, password, device_id: deviceId, initial_device_display_name: "TRS website" }),
   });
-  const body = (await response.json().catch(() => ({}))) as { user_id?: string; access_token?: string; device_id?: string };
-  if (!response.ok || !body.access_token || !body.user_id) throw new Error("Chat sign-in failed. Please try again.");
+  const body = (await response.json().catch(() => ({}))) as { user_id?: string; access_token?: string; device_id?: string; errcode?: string; retry_after_ms?: number };
+  if (!response.ok || !body.access_token || !body.user_id) {
+    console.error("[chat] sign-in rejected", response.status, body.errcode ?? "");
+    if (response.status === 429) {
+      const minutes = Math.max(1, Math.ceil((body.retry_after_ms ?? 60000) / 60000));
+      throw new Error(`The chat server is limiting sign-ins. Please wait ${minutes} minute${minutes === 1 ? "" : "s"}, then refresh.`);
+    }
+    throw new Error("Chat sign-in failed. Please try again.");
+  }
   return { userId: body.user_id, accessToken: body.access_token, deviceId: body.device_id ?? "" };
 }
 
 /** Provisions the member's private chat identity on first use, then signs the browser in. Credentials never reach the browser beyond one chat session. */
 export const getChatSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .inputValidator(z.object({ deviceId: z.uuid() }))
+  .handler(async ({ context, data }) => {
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("Your session is no longer active.");
     const { data: profile, error: profileError } = await context.supabase.from("profiles").select("display_name").eq("id", context.userId).single();
@@ -99,16 +77,27 @@ export const getChatSession = createServerFn({ method: "POST" })
       for (let attempt = 0; attempt < 8 && !matrixUserId; attempt += 1) {
         const candidate = attempt ? `${base}_${attempt}` : base;
         const candidatePassword = randomChatPassword();
-        const registered = await registerChatAccount(candidate, candidatePassword);
+        const registered = await registerChatAccount(candidate, candidatePassword, process.env["MATRIX_REGISTRATION_SECRET"]);
         if (registered.ok) { matrixUserId = registered.userId; matrixPassword = candidatePassword; break; }
         if (!registered.taken) throw new Error(registered.message);
       }
       if (!matrixUserId) throw new Error("Your chat name could not be reserved.");
       const saved = await supabaseAdmin.from("chat_accounts").insert({ user_id: context.userId, matrix_user_id: matrixUserId, matrix_password: matrixPassword });
-      if (saved.error) throw new Error("Your chat account could not be saved.");
+      if (saved.error) {
+        // Another tab may have provisioned this member while registration was in flight.
+        const winner = saved.error.code === "23505"
+          ? await supabaseAdmin.from("chat_accounts").select("matrix_user_id,matrix_password").eq("user_id", context.userId).single()
+          : null;
+        if (!winner?.data) {
+          console.error("[chat] identity save rejected", saved.error.code);
+          throw new Error("Your chat account could not be saved.");
+        }
+        matrixUserId = winner.data.matrix_user_id;
+        matrixPassword = winner.data.matrix_password;
+      }
     }
     const localPart = matrixUserId.replace(/^@/, "").split(":")[0] ?? "";
-    const session = await loginChatAccount(localPart, matrixPassword);
+    const session = await loginChatAccount(localPart, matrixPassword, data.deviceId);
     return { homeserver: HOMESERVER, ...session };
   });
 

@@ -6,7 +6,7 @@ export type ChatMessage = { id: string; sender: string; body: string; timestamp:
 /** Browser-only: connect to the member's chat server with end-to-end encryption enabled. */
 export async function startChatClient(session: ChatSession): Promise<sdk.MatrixClient> {
   const client = sdk.createClient({ baseUrl: session.homeserver, userId: session.userId, accessToken: session.accessToken, deviceId: session.deviceId });
-  await client.initRustCrypto();
+  await client.initRustCrypto({ cryptoDatabasePrefix: `trs-chat:${session.userId}:${session.deviceId}` });
   await new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("The chat server took too long to respond.")), 40000);
     const onSync = (state: string) => { if (state === "PREPARED") { clearTimeout(timer); resolve(); } };

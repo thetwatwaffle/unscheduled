@@ -42,7 +42,12 @@ function MessagesPage() {
     let started: MatrixClient | null = null;
     (async () => {
       try {
-        const session = await getChatSession();
+        const deviceKey = `trs-chat-device:${me}`;
+        const existingDevice = localStorage.getItem(deviceKey);
+        const deviceId = existingDevice ?? crypto.randomUUID();
+        if (!existingDevice) localStorage.setItem(deviceKey, deviceId);
+        const session = await getChatSession({ data: { deviceId } });
+        if (cancelled) return;
         const mod = await import("@/lib/chat-e2ee");
         started = await mod.startChatClient(session);
         if (cancelled) { started.stopClient(); return; }
@@ -53,7 +58,7 @@ function MessagesPage() {
       }
     })();
     return () => { cancelled = true; try { started?.stopClient(); } catch { /* already stopped */ } };
-  }, []);
+  }, [me]);
 
   const byId = useMemo(() => new Map(profiles.map((p) => [p.user_id, p])), [profiles]);
   const partners = useMemo(() => new Map(chats.map((c) => [c.id, c.member_a === me ? c.member_b : c.member_a])), [chats, me]);
@@ -67,7 +72,7 @@ function MessagesPage() {
     setBusy(true); setError("");
     try {
       const { matrixUserId } = await resolveChatIdentity({ data: { memberId: member.user_id } });
-      if (!matrixUserId) { setError(`${member.display_name} has not opened chat yet. Ask them to visit Chat first.`); return; }
+      if (!matrixUserId) { setError(`${member.display_name} has not opened private messages yet. Ask them to visit Messages first.`); return; }
       const mod = await import("@/lib/chat-e2ee");
       const roomId = await mod.createPrivateRoom(client, matrixUserId);
       const { error: dbError } = await supabase.from("private_chats").insert({ room_id: roomId, member_a: me, member_b: member.user_id });
