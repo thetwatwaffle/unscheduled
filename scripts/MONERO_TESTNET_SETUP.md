@@ -43,6 +43,36 @@ Until these are configured, members see "Wallet not connected" and cannot create
 
 Checks are manual using "Check confirmations"; the page refreshes saved records every 30 seconds. No permanent background job or recurring server expense is introduced by this prototype.
 
+## Low-memory servers (about 1 GB RAM)
+
+The testnet chain needs several GB of free disk, so confirm capacity with `df -h /` before starting. A 1 GB server without swap will not finish syncing reliably: add swap first, then run the daemon with memory-conserving settings.
+
+Add a 2 GB swap file (Ubuntu, one time):
+
+```text
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+```
+
+Confirm it is active with `free -h` (the Swap row should show about 2 GB).
+
+Start the daemon with smaller sync batches, an async database sync mode, no UPnP attempts, and a low log level:
+
+```text
+monerod --testnet \
+  --rpc-bind-ip 127.0.0.1 --rpc-bind-port 28081 \
+  --block-sync-size 10 \
+  --db-sync-mode safe:async \
+  --no-igd \
+  --limit-rate 1000 \
+  --log-level 0
+```
+
+Keep the wallet service stopped until the daemon has finished synchronizing, then start `monero-wallet-rpc` as described above. Watch `free -h` and `df -h /` during the first sync. If the daemon is killed (out of memory), it can be restarted and will resume from its saved chain; do not delete the data directory.
+
 ## Limits
 
 Live testnet confirmation testing requires the owner's running wallet. This implementation has no order allocation or accounting ledger and must never be treated as production escrow. Wallet replacement is refused for existing allocations. Back up labels and address indices; a restored wallet without them needs deliberate recovery before reconnecting. Outgoing/spent outputs are outside this deposit-only prototype; do not spend from this dedicated wallet while interpreting its receipt history.
