@@ -267,10 +267,18 @@
     padding: 12px;
   }
 }
-.member-text-editing .member-shell :is(h1, h2, h3, p, a, button, li, summary, label, span):not([data-member-text-editor] *):hover {
+.member-text-editing :is(h1, h2, h3, p, a, button, li, summary, label, span):not([data-member-text-editor] *):hover {
   outline: 2px dashed var(--primary);
   outline-offset: 3px;
   cursor: text;
+}
+.member-mark-editing body,
+.member-mark-editing :not([data-member-text-editor], [data-member-text-editor] *) {
+  cursor: crosshair;
+}
+.member-mark-editing :is(main, section, div, p, h1, h2, h3, img, button, a):not([data-member-text-editor] *):hover {
+  outline: 2px dashed var(--primary);
+  outline-offset: 3px;
 }
 
 @media (prefers-reduced-motion: reduce) {

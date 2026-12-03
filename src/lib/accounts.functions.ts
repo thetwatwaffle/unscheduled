@@ -50,11 +50,14 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   if (authError || !auth.user) throw new Error("Please sign in again.");
   const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username,username_change_count").eq("id", context.userId).single();
   if (error || !profile) throw new Error("Your account could not be loaded.");
-  const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+  const [{ data: isAdmin }, { data: canEditContent }] = await Promise.all([
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    context.supabase.rpc("can_manage_site_content"),
+  ]);
   const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
   if (roleError) throw new Error("Account access unavailable.");
   const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
-  return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), level, canModerate: level !== "member" };
+  return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), level, canModerate: level !== "member" };
 });
 
 export const changeMyUsername = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(changeUsernameSchema).handler(async ({ context, data }) => {

@@ -75,3 +75,60 @@ export const allMemberTextOptions = queryOptions({
     return data;
   },
 });
+
+export type SitePageMark = {
+  id: string;
+  routePath: string;
+  selector: string;
+  anchorText: string;
+  note: string;
+  offsetX: number;
+  offsetY: number;
+  pageX: number;
+  pageY: number;
+};
+
+type SitePageMarkRow = {
+  id: string;
+  route_path: string;
+  selector: string;
+  anchor_text: string;
+  note: string;
+  offset_x: number;
+  offset_y: number;
+  page_x: number;
+  page_y: number;
+};
+
+function pageMark(row: SitePageMarkRow): SitePageMark {
+  return {
+    id: row.id, routePath: row.route_path, selector: row.selector, anchorText: row.anchor_text,
+    note: row.note, offsetX: row.offset_x, offsetY: row.offset_y, pageX: row.page_x, pageY: row.page_y,
+  };
+}
+
+const markColumns = "id,route_path,selector,anchor_text,note,offset_x,offset_y,page_x,page_y";
+
+export function sitePageMarksOptions(routePath: string) {
+  return queryOptions({
+    queryKey: ["site-page-marks", routePath],
+    staleTime: 30_000,
+    queryFn: async (): Promise<SitePageMark[]> => {
+      const { data, error } = await supabase.from("site_page_marks").select(markColumns)
+        .eq("route_path", routePath).order("created_at", { ascending: true });
+      if (error) throw new Error("Page marks could not be loaded.");
+      return (data ?? []).map(pageMark);
+    },
+  });
+}
+
+export const allSitePageMarksOptions = queryOptions({
+  queryKey: ["site-page-marks", "all"],
+  staleTime: 15_000,
+  queryFn: async (): Promise<SitePageMark[]> => {
+    const { data, error } = await supabase.from("site_page_marks").select(markColumns)
+      .order("updated_at", { ascending: false });
+    if (error) throw new Error("Page marks could not be loaded.");
+    return (data ?? []).map(pageMark);
+  },
+});

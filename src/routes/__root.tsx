@@ -1,5 +1,6 @@
 import { SessionEnforcement } from "@/components/session-enforcement";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
+import { MemberTextManager } from "@/components/member-text-editor";
 import { checkSiteAccess } from "@/lib/moderation.functions";
 import { Toaster } from "@/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -173,6 +174,7 @@ function RootComponent() {
       <SessionEnforcement />
       <MemberTimeTracker />
       <Outlet />
+      <MemberTextManager />
       <Toaster />
       </RecoverySessionContext.Provider>
       </AccountSessionContext.Provider>

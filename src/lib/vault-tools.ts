@@ -27,7 +27,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
   "manage-accounts": { label: "Manage accounts", detail: "Create members and set their passwords." },
   "security-levels": { label: "Security levels", detail: "Assign admin, mod, or staff to another member." },
   "member-access": { label: "Membership access", detail: "Grant tiers and control areas, channels, and member exceptions." },
-  "page-text": { label: "Member-page text", detail: "Edit and restore static wording throughout the member portal." },
+  "page-text": { label: "Website content", detail: "Edit public and member wording and review private placement marks." },
   "market-categories": { label: "Market categories", detail: "Add and rename categories and subcategories." },
   "featured-vendors": { label: "Featured vendors", detail: "Choose the three monthly promoted store positions." },
   "node-diagnostics": { label: "Node diagnostics", detail: "Explain pasted testnet probe output." },

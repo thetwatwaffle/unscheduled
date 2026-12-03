@@ -1533,6 +1533,70 @@ export type Database = {
         }
         Relationships: []
       }
+      site_page_marks: {
+        Row: {
+          anchor_text: string
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string
+          offset_x: number
+          offset_y: number
+          page_x: number
+          page_y: number
+          route_path: string
+          selector: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          anchor_text?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          offset_x: number
+          offset_y: number
+          page_x: number
+          page_y: number
+          route_path: string
+          selector: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          anchor_text?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string
+          offset_x?: number
+          offset_y?: number
+          page_x?: number
+          page_y?: number
+          route_path?: string
+          selector?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_page_marks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "site_page_marks_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -1629,6 +1693,10 @@ export type Database = {
         Returns: boolean
       }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
+      can_manage_site_content: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
