@@ -11,18 +11,20 @@ import { refreshTestnetDeposits } from "@/lib/monero-testnet.functions";
 import { formatTestXmr, TESTNET_CONFIRMATIONS } from "@/lib/monero-testnet";
 import { myAccountOptions } from "@/lib/account-queries";
 import { guardMemberFeatureAccess } from "@/lib/member-route-access";
+import { MainnetWalletPanel } from "@/components/mainnet-wallet-panel";
+import { mainnetWalletOptions, mainnetXmrBalanceOptions } from "@/lib/monero-mainnet-queries";
 
 export const Route = createFileRoute("/_authenticated/escrow")({
   beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
   head: () => ({ meta: [
-    { title: "Monero Testnet Escrow — The Reference Standard" },
-    { name: "description", content: "Private TRS Monero testnet deposit addresses and confirmation tracking. No real funds or payouts." },
-    { property: "og:title", content: "TRS Monero Testnet Escrow" },
-    { property: "og:description", content: "Member-only testnet deposit tracking for The Reference Standard." },
+    { title: "Monero Escrow — The Reference Standard" },
+    { name: "description", content: "Private TRS real-XMR mainnet wallet, escrow balances, and separate testnet deposit tracking." },
+    { property: "og:title", content: "TRS Monero Escrow" },
+    { property: "og:description", content: "Member-only real-XMR wallet and escrow tracking for The Reference Standard." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
-  component: TestnetEscrowPage,
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(mainnetWalletOptions), context.queryClient.ensureQueryData(mainnetXmrBalanceOptions), context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
+  component: EscrowPage,
   errorComponent: EscrowError,
 });
 
@@ -37,7 +39,7 @@ function EscrowError() {
   );
 }
 
-function TestnetEscrowPage() {
+function EscrowPage() {
   const { data } = useSuspenseQuery(testnetWalletOptions);
   const { data: balance } = useSuspenseQuery(testXmrBalanceOptions);
   const { data: account } = useSuspenseQuery(myAccountOptions);
@@ -62,11 +64,12 @@ function TestnetEscrowPage() {
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-5xl px-5 py-12 md:px-6 md:py-16">
       <div className="flex flex-wrap items-start justify-between gap-5">
-        <div><p className="font-mono text-xs uppercase text-primary">TRS Markets / Testnet</p><h1 className="mt-3 font-display text-3xl font-semibold md:text-4xl">Monero escrow</h1></div>
-        <span className="flex items-center gap-2 border border-primary px-3 py-2 font-mono text-xs text-primary"><ShieldCheck className="h-4 w-4" />TESTNET ONLY</span>
+        <div><p className="font-mono text-xs uppercase text-primary">TRS Markets / Monero</p><h1 className="mt-3 font-display text-3xl font-semibold md:text-4xl">Monero escrow</h1></div>
+        <span className="flex items-center gap-2 border border-primary px-3 py-2 font-mono text-xs text-primary"><ShieldCheck className="h-4 w-4" />XMR ESCROW</span>
       </div>
-      <p className="mt-5 border-l-2 border-primary pl-4 text-sm text-muted-foreground">Test XMR only. Do not send real funds. Withdrawals, vendor payouts, and automatic releases are disabled.</p>
       <div className="mt-5 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/orders"><Wallet /> My orders</Link></Button>{account.isAdmin && <Button asChild variant="outline"><Link to="/admin/testnet"><ShieldCheck /> Node diagnostics</Link></Button>}</div>
+      <MainnetWalletPanel />
+      <div className="mt-14 border-t border-border pt-8"><p className="font-mono text-xs uppercase text-primary">Separate prototype</p><h2 className="mt-2 font-display text-2xl">Testnet wallet</h2><p className="mt-4 border-l-2 border-primary pl-4 text-sm text-muted-foreground">Test XMR only. Do not send real funds to the testnet address below. Testnet withdrawals, vendor payouts, and automatic releases remain disabled.</p></div>
       <section className="mt-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3" aria-label="Test-XMR order balances">
         <div><p className="text-xs text-muted-foreground">Available to spend</p><p className="mt-2 break-all font-mono text-xl text-primary">{formatTestXmr(balance.available_atomic)} <span className="text-sm">test XMR</span></p></div>
         <div><p className="text-xs text-muted-foreground">Market hold</p><p className="mt-2 break-all font-mono text-xl">{formatTestXmr(balance.market_hold_atomic)} <span className="text-sm">test XMR</span></p></div>

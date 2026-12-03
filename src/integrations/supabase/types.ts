@@ -431,6 +431,37 @@ export type Database = {
           },
         ]
       }
+      mainnet_xmr_ledger: {
+        Row: {
+          created_at: string
+          delta_atomic: string
+          id: string
+          kind: string
+          operation_id: string | null
+          order_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delta_atomic: string
+          id?: string
+          kind: string
+          operation_id?: string | null
+          order_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta_atomic?: string
+          id?: string
+          kind?: string
+          operation_id?: string | null
+          order_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       market_categories: {
         Row: {
           id: string
@@ -635,6 +666,7 @@ export type Database = {
           accept_deadline: string | null
           accepted_at: string | null
           buyer_id: string
+          buyer_refund_address: string | null
           buyer_username: string
           close_reason: string | null
           closed_at: string | null
@@ -653,6 +685,7 @@ export type Database = {
           items_cents: number
           last_extended_at: string | null
           manual_acknowledgement_at: string | null
+          network_fee_policy: string | null
           payment_method: string
           payment_reference: string
           personal_info_erased_at: string | null
@@ -664,6 +697,7 @@ export type Database = {
           status: string
           total_cents: number
           vendor_id: string
+          vendor_payout_address: string | null
           workflow: string
           xmr_atomic: string | null
           xmr_rate_usd_cents: number | null
@@ -673,6 +707,7 @@ export type Database = {
           accept_deadline?: string | null
           accepted_at?: string | null
           buyer_id: string
+          buyer_refund_address?: string | null
           buyer_username: string
           close_reason?: string | null
           closed_at?: string | null
@@ -691,6 +726,7 @@ export type Database = {
           items_cents: number
           last_extended_at?: string | null
           manual_acknowledgement_at?: string | null
+          network_fee_policy?: string | null
           payment_method: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -702,6 +738,7 @@ export type Database = {
           status?: string
           total_cents: number
           vendor_id: string
+          vendor_payout_address?: string | null
           workflow?: string
           xmr_atomic?: string | null
           xmr_rate_usd_cents?: number | null
@@ -710,6 +747,7 @@ export type Database = {
           accept_deadline?: string | null
           accepted_at?: string | null
           buyer_id?: string
+          buyer_refund_address?: string | null
           buyer_username?: string
           close_reason?: string | null
           closed_at?: string | null
@@ -728,6 +766,7 @@ export type Database = {
           items_cents?: number
           last_extended_at?: string | null
           manual_acknowledgement_at?: string | null
+          network_fee_policy?: string | null
           payment_method?: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -739,6 +778,7 @@ export type Database = {
           status?: string
           total_cents?: number
           vendor_id?: string
+          vendor_payout_address?: string | null
           workflow?: string
           xmr_atomic?: string | null
           xmr_rate_usd_cents?: number | null
@@ -815,6 +855,64 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      market_xmr_transfers: {
+        Row: {
+          amount_atomic: string
+          created_at: string
+          destination_address: string
+          fee_atomic: string | null
+          fee_policy: string
+          kind: string
+          operation_id: string
+          order_id: string
+          recipient_amount_atomic: string | null
+          relayed_at: string | null
+          source_user_id: string | null
+          source_wallet: string
+          state: string
+          subtract_fee_from_output: boolean
+          txid: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_atomic: string
+          created_at?: string
+          destination_address: string
+          fee_atomic?: string | null
+          fee_policy: string
+          kind: string
+          operation_id: string
+          order_id: string
+          recipient_amount_atomic?: string | null
+          relayed_at?: string | null
+          source_user_id?: string | null
+          source_wallet: string
+          state?: string
+          subtract_fee_from_output: boolean
+          txid?: string | null
+          updated_at?: string
+        }
+        Update: {
+          amount_atomic?: string
+          created_at?: string
+          destination_address?: string
+          fee_atomic?: string | null
+          fee_policy?: string
+          kind?: string
+          operation_id?: string
+          order_id?: string
+          recipient_amount_atomic?: string | null
+          relayed_at?: string | null
+          source_user_id?: string | null
+          source_wallet?: string
+          state?: string
+          subtract_fee_from_output?: boolean
+          txid?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       member_feature_overrides: {
         Row: {
@@ -1233,6 +1331,104 @@ export type Database = {
           staff_authority_understanding?: string | null
           three_warn_policy_agreement?: string | null
           vendor_affiliation?: string | null
+        }
+        Relationships: []
+      }
+      monero_mainnet_accounts: {
+        Row: {
+          address: string
+          address_index: number
+          chain_height: number | null
+          created_at: string
+          last_checked_at: string | null
+          network: string
+          user_id: string
+          wallet_address: string
+        }
+        ComputedFields: never
+        Insert: {
+          address: string
+          address_index: number
+          chain_height?: number | null
+          created_at?: string
+          last_checked_at?: string | null
+          network?: string
+          user_id: string
+          wallet_address: string
+        }
+        Update: {
+          address?: string
+          address_index?: number
+          chain_height?: number | null
+          created_at?: string
+          last_checked_at?: string | null
+          network?: string
+          user_id?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      monero_mainnet_deposits: {
+        Row: {
+          amount_atomic: string
+          block_height: number
+          confirmations: number
+          id: string
+          observed_at: string
+          status: string
+          txid: string
+          unlock_time: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_atomic: string
+          block_height?: number
+          confirmations?: number
+          id?: string
+          observed_at?: string
+          status: string
+          txid: string
+          unlock_time?: string
+          user_id: string
+        }
+        Update: {
+          amount_atomic?: string
+          block_height?: number
+          confirmations?: number
+          id?: string
+          observed_at?: string
+          status?: string
+          txid?: string
+          unlock_time?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "monero_mainnet_deposits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "monero_mainnet_accounts"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      monero_mainnet_request_limits: {
+        Row: {
+          attempts: number
+          user_id: string
+          window_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          user_id: string
+          window_at?: string
+        }
+        Update: {
+          attempts?: number
+          user_id?: string
+          window_at?: string
         }
         Relationships: []
       }
@@ -1688,6 +1884,10 @@ export type Database = {
     Functions: {
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
+      allow_monero_mainnet_request: {
+        Args: { _user_id: string }
+        Returns: boolean
+      }
       allow_monero_testnet_request: {
         Args: { _user_id: string }
         Returns: boolean
@@ -1711,6 +1911,14 @@ export type Database = {
       finalize_test_xmr_order: {
         Args: { _order_id: string }
         Returns: undefined
+      }
+      get_mainnet_xmr_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_atomic: string
+          escrow_hold_atomic: string
+          market_hold_atomic: string
+        }[]
       }
       get_market_featured_vendors: {
         Args: Record<PropertyKey, never>
@@ -1801,6 +2009,16 @@ export type Database = {
       process_test_xmr_order_deadlines: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      reconcile_monero_mainnet_deposits: {
+        Args: {
+          _deposits: Json
+          _height: number
+          _observed_at: string
+          _user_id: string
+          _wallet_address: string
+        }
+        Returns: boolean
       }
       reconcile_monero_testnet_deposits: {
         Args: {

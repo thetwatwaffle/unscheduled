@@ -10,7 +10,7 @@ type EventRow = Database["public"]["Tables"]["market_order_events"]["Row"];
 export type MarketOrderView = Omit<OrderRow, "items"> & { items: OrderItem[]; vendorName: string };
 export type ShipmentView = ShipmentRow & { evidenceUrl: string | null };
 
-const orderColumns = "id,request_id,buyer_id,vendor_id,buyer_username,items,items_cents,shipping_cents,total_cents,payment_method,payment_reference,manual_acknowledgement_at,recipient_name,shipping_address,personal_info_erased_at,created_at,workflow,status,xmr_atomic,xmr_rate_usd_cents,accept_deadline,accepted_at,shipping_deadline,escrow_at,finalize_at,extension_count,last_extended_at,completed_at,closed_at,close_reason,disputed_at,dispute_reason,dispute_resolved_at,dispute_resolved_by,dispute_winner,vendors(name)";
+const orderColumns = "id,request_id,buyer_id,vendor_id,buyer_username,items,items_cents,shipping_cents,total_cents,payment_method,payment_reference,manual_acknowledgement_at,recipient_name,shipping_address,personal_info_erased_at,created_at,workflow,status,xmr_atomic,xmr_rate_usd_cents,accept_deadline,accepted_at,shipping_deadline,escrow_at,finalize_at,extension_count,last_extended_at,completed_at,closed_at,close_reason,disputed_at,dispute_reason,dispute_resolved_at,dispute_resolved_by,dispute_winner,buyer_refund_address,vendor_payout_address,network_fee_policy,vendors(name)";
 
 function toOrderItems(value: unknown): OrderItem[] {
   if (!Array.isArray(value)) return [];

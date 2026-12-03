@@ -86,7 +86,7 @@ function AccountPage() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
         <Button asChild variant="outline"><Link to="/orders"><ShoppingBag /> My orders</Link></Button>
-        <Button asChild variant="outline"><Link to="/escrow"><Wallet /> Testnet escrow</Link></Button>
+        <Button asChild variant="outline"><Link to="/escrow"><Wallet /> XMR escrow</Link></Button>
         <Button asChild variant="outline"><Link to="/profile"><Users /> My profile</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
         {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}
