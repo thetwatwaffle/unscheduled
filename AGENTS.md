@@ -62,9 +62,9 @@ use the editor.
 - Private chat runs on a self-managed Matrix (Synapse) server at chat.trshub.info; open registration and federation are off, and only server code creates chat accounts using MATRIX_REGISTRATION_SECRET, so members never sign up separately.
 - Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
 - Keep testnet and mainnet Monero separate. Mainnet escrow requires a dedicated owner-operated server, synchronized local daemon, loopback wallet RPC, durable two-phase transfer intents, exact atomic accounting, and no exposed keys. Reject incomplete snapshots, wrong wallets, duplicate operations, unconfirmed funds, and ambiguous relay outcomes; never credit twice or blindly rebroadcast. Remote daemons are testnet-only.
-- Discord links: staff-only set_member_discord_link RPC, never a login credential.
+- Discord links: staff-only set_member_discord_link; never a login.
 - Group chat: category > channel > thread, trigger-enforced; admin-only writes.
-- Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
-- Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
-- Store policies save via save_vendor_store_policies RPC; admin Inbox derives tasks from live rows.
+- Cancel orders only via cancel_market_order RPC (atomic refunds).
+- Agreement rule ids/version mirror accept_member_agreement; bump together.
+- Store policies save via save_vendor_store_policies; Inbox derives from live rows.
 - Admin renames: service-role edits skip the username-change counter.
