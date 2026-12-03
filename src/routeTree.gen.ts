@@ -41,6 +41,7 @@ import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
+import { Route as AuthenticatedAdminDiscordRouteImport } from './routes/_authenticated/admin.discord'
 import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/_authenticated/admin.featured-vendors'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
@@ -225,6 +226,12 @@ const AuthenticatedAdminContentRoute =
     path: '/admin/content',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminDiscordRoute =
+  AuthenticatedAdminDiscordRouteImport.update({
+    id: '/admin/discord',
+    path: '/admin/discord',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminFeaturedVendorsRoute =
   AuthenticatedAdminFeaturedVendorsRouteImport.update({
     id: '/admin/featured-vendors',
@@ -347,6 +354,7 @@ export interface FileRoutesByFullPath {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -395,6 +403,7 @@ export interface FileRoutesByTo {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -445,6 +454,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
+  '/_authenticated/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/_authenticated/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -495,6 +505,7 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/content'
+    | '/admin/discord'
     | '/admin/featured-vendors'
     | '/admin/market-categories'
     | '/admin/orders'
@@ -543,6 +554,7 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/content'
+    | '/admin/discord'
     | '/admin/featured-vendors'
     | '/admin/market-categories'
     | '/admin/orders'
@@ -592,6 +604,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/content'
+    | '/_authenticated/admin/discord'
     | '/_authenticated/admin/featured-vendors'
     | '/_authenticated/admin/market-categories'
     | '/_authenticated/admin/orders'
@@ -854,6 +867,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminContentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/discord': {
+      id: '/_authenticated/admin/discord'
+      path: '/admin/discord'
+      fullPath: '/admin/discord'
+      preLoaderRoute: typeof AuthenticatedAdminDiscordRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/featured-vendors': {
       id: '/_authenticated/admin/featured-vendors'
       path: '/admin/featured-vendors'
@@ -983,6 +1003,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
+  AuthenticatedAdminDiscordRoute: typeof AuthenticatedAdminDiscordRoute
   AuthenticatedAdminFeaturedVendorsRoute: typeof AuthenticatedAdminFeaturedVendorsRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
@@ -1017,6 +1038,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
+  AuthenticatedAdminDiscordRoute: AuthenticatedAdminDiscordRoute,
   AuthenticatedAdminFeaturedVendorsRoute:
     AuthenticatedAdminFeaturedVendorsRoute,
   AuthenticatedAdminMarketCategoriesRoute:
