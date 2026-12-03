@@ -947,6 +947,36 @@ export type Database = {
         }
         Relationships: []
       }
+      member_agreement_acceptances: {
+        Row: {
+          accepted_at: string
+          acknowledgements: NonNullable<Json>
+          user_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string
+          acknowledgements: NonNullable<Json>
+          user_id: string
+          version: string
+        }
+        Update: {
+          accepted_at?: string
+          acknowledgements?: NonNullable<Json>
+          user_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_agreement_acceptances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_feature_overrides: {
         Row: {
           access: string
@@ -1915,6 +1945,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_member_agreement: {
+        Args: { _acks: Json; _version: string }
+        Returns: undefined
+      }
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
       allow_monero_mainnet_request: {

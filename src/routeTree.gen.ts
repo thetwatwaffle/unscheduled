@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedAccessDeniedRouteImport } from './routes/_authenticated/access-denied'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAgreementRouteImport } from './routes/_authenticated/agreement'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedEscrowRouteImport } from './routes/_authenticated/escrow'
@@ -106,6 +107,11 @@ const AuthenticatedAccessDeniedRoute =
 const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
   id: '/account',
   path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAgreementRoute = AuthenticatedAgreementRouteImport.update({
+  id: '/agreement',
+  path: '/agreement',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
@@ -332,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/agreement': typeof AuthenticatedAgreementRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/escrow': typeof AuthenticatedEscrowRoute
@@ -381,6 +388,7 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
+  '/agreement': typeof AuthenticatedAgreementRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/escrow': typeof AuthenticatedEscrowRoute
@@ -432,6 +440,7 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/_authenticated/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/agreement': typeof AuthenticatedAgreementRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/escrow': typeof AuthenticatedEscrowRoute
@@ -483,6 +492,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/access-denied'
     | '/account'
+    | '/agreement'
     | '/cart'
     | '/chat'
     | '/escrow'
@@ -532,6 +542,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/access-denied'
     | '/account'
+    | '/agreement'
     | '/cart'
     | '/chat'
     | '/escrow'
@@ -582,6 +593,7 @@ export interface FileRouteTypes {
     | '/terms'
     | '/_authenticated/access-denied'
     | '/_authenticated/account'
+    | '/_authenticated/agreement'
     | '/_authenticated/cart'
     | '/_authenticated/chat'
     | '/_authenticated/escrow'
@@ -711,6 +723,13 @@ declare module '@tanstack/react-router' {
       path: '/account'
       fullPath: '/account'
       preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/agreement': {
+      id: '/_authenticated/agreement'
+      path: '/agreement'
+      fullPath: '/agreement'
+      preLoaderRoute: typeof AuthenticatedAgreementRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cart': {
@@ -985,6 +1004,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccessDeniedRoute: typeof AuthenticatedAccessDeniedRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAgreementRoute: typeof AuthenticatedAgreementRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedEscrowRoute: typeof AuthenticatedEscrowRoute
@@ -1020,6 +1040,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccessDeniedRoute: AuthenticatedAccessDeniedRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAgreementRoute: AuthenticatedAgreementRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedEscrowRoute: AuthenticatedEscrowRoute,

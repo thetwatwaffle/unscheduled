@@ -66,3 +66,4 @@ use the editor.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
 - Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
 - Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
+- Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
