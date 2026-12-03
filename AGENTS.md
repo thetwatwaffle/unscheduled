@@ -60,11 +60,10 @@ use the editor.
 - Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.
 - Member-visible profile fields live separately from login profiles; owner-column grants protect edits, friends are private unilateral lists, and per-tab visible-session heartbeats expire presence after one minute.
 - Private chat runs on a self-managed Matrix (Synapse) server at chat.trshub.info; open registration and federation are off, and only server code creates chat accounts using MATRIX_REGISTRATION_SECRET, so members never sign up separately.
-- Synapse registration HMAC stays in a tested pure helper (exact field order).
 - Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
 - Keep testnet and mainnet Monero separate. Mainnet escrow requires a dedicated owner-operated server, synchronized local daemon, loopback wallet RPC, durable two-phase transfer intents, exact atomic accounting, and no exposed keys. Reject incomplete snapshots, wrong wallets, duplicate operations, unconfirmed funds, and ambiguous relay outcomes; never credit twice or blindly rebroadcast. Remote daemons are testnet-only.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
 - Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
 - Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
 - Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
-- Vendor harm reduction/terms save only via save_vendor_store_policies; "doesn't apply" needs admin review_harm_reduction_exemption, surfaced in /admin/inbox (pending tasks are derived from live rows, not a separate notification table).
+- Store policies save via save_vendor_store_policies RPC; admin Inbox derives tasks from live rows.
