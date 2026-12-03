@@ -65,4 +65,4 @@ use the editor.
 - Keep testnet and mainnet Monero separate. Mainnet escrow requires a dedicated owner-operated server, synchronized local daemon, loopback wallet RPC, durable two-phase transfer intents, exact atomic accounting, and no exposed keys. Reject incomplete snapshots, wrong wallets, duplicate operations, unconfirmed funds, and ambiguous relay outcomes; never credit twice or blindly rebroadcast. Remote daemons are testnet-only.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
 - Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
-- Order cancellation goes only through the cancel_market_order RPC (buyer or admin/moderator, reason required); it refunds held XMR in the same transaction so a cancelled order can never keep buyer funds.
+- Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
