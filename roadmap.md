@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] Expand live static-text editing to every public and member page for only the Admin, TRS and TheTwatWaffler accounts; add Save/Discard drafts and private exact-location page marks, then verify permissions, persistence, restoration and mobile/desktop use.
+- [x] Expanded live static-text editing to every public and member page for only Admin, TRS and TheTwatWaffler; added Save/Discard drafts and private exact-location page marks. Verified all three accounts, unapproved-admin denial, signed-out public wording, immediate save/restoration, mark lifecycle, mobile/desktop layouts, and 201 tests.
 - [x] Add three monthly featured market cards, admin assignments, and paid/TRS labels; every slot is admin-selected with no automatic fallback. Verified all three assignments, neon glows, disclosures, mobile layout, member visibility, admin denial, and restoration to empty.
 - [x] Add admin-controlled membership tiers, website-area minimums, per-member allow/deny overrides, and chat channel/thread access controls without changing current defaults; verified as admin and regular member, including individual Allow grants and hidden channels.
 - [x] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls; verified save, display, restore, and phone layout with no browser errors.
