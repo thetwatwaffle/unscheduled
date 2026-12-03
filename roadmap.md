@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Configure Discord server membership checks, announcements-only notifications to Announcements and website-to-Discord role sync. Bot server access and channel verified; announcement sender and membership checker in progress, role mapping awaits owner choice. No application/order alerts; Discord never changes website permissions.
+- [x] Configure announcements-only Discord sender and linked membership checker; verified as a temporary admin, sent/removed a test announcement, confirmed linked founder membership, checked mobile/desktop and 15 tests.
+- [ ] Configure website-to-Discord role sync, excluding vendor status entirely; awaits owner's non-vendor role mappings. No application/order alerts; Discord never changes website permissions.
 - [x] Rechecked Discord sign-in: current Lovable Cloud documentation still excludes Discord; bot connection does not authenticate members. Existing staff-created sign-in and bans unchanged.
 - [x] Set vendor Priority Support to the owner's starting price of $50/month; price test passed and build is clean. Payment and phone provisioning unchanged; signed-in visual check unavailable without a matching owner account.
 - [x] Expanded live static-text editing to every public and member page for only Admin, TRS and TheTwatWaffler; added Save/Discard drafts and private exact-location page marks. Verified all three accounts, unapproved-admin denial, signed-out public wording, immediate save/restoration, mark lifecycle, mobile/desktop layouts, and 201 tests.
