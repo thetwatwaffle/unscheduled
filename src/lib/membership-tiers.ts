@@ -42,6 +42,7 @@ export function memberFeatureForPath(pathname: string): MemberFeature | null {
   if (pathname === "/escrow") return "escrow";
   if (pathname === "/members" || pathname.startsWith("/members/")) return "members";
   if (pathname.startsWith("/orders") || pathname === "/vendor-orders") return "orders";
+  if (pathname === "/vendor-premium") return "market";
   if (pathname.startsWith("/market") || pathname === "/cart" || pathname === "/vendor" || pathname === "/vendor-apply") return "market";
   return null;
 }

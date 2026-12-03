@@ -32,6 +32,7 @@ import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedVendorApplyRouteImport } from './routes/_authenticated/vendor-apply'
 import { Route as AuthenticatedVendorOrdersRouteImport } from './routes/_authenticated/vendor-orders'
+import { Route as AuthenticatedVendorPremiumRouteImport } from './routes/_authenticated/vendor-premium'
 import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
@@ -171,6 +172,12 @@ const AuthenticatedVendorOrdersRoute =
   AuthenticatedVendorOrdersRouteImport.update({
     id: '/vendor-orders',
     path: '/vendor-orders',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedVendorPremiumRoute =
+  AuthenticatedVendorPremiumRouteImport.update({
+    id: '/vendor-premium',
+    path: '/vendor-premium',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const PoliciesIndexRoute = PoliciesIndexRouteImport.update({
@@ -331,6 +338,7 @@ export interface FileRoutesByFullPath {
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/vendor-orders': typeof AuthenticatedVendorOrdersRoute
+  '/vendor-premium': typeof AuthenticatedVendorPremiumRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
@@ -378,6 +386,7 @@ export interface FileRoutesByTo {
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/vendor-orders': typeof AuthenticatedVendorOrdersRoute
+  '/vendor-premium': typeof AuthenticatedVendorPremiumRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
@@ -427,6 +436,7 @@ export interface FileRoutesById {
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/_authenticated/vendor-apply': typeof AuthenticatedVendorApplyRoute
   '/_authenticated/vendor-orders': typeof AuthenticatedVendorOrdersRoute
+  '/_authenticated/vendor-premium': typeof AuthenticatedVendorPremiumRoute
   '/policies/community-standards': typeof PoliciesCommunityStandardsRoute
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/vendor-apply'
     | '/vendor-orders'
+    | '/vendor-premium'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
@@ -523,6 +534,7 @@ export interface FileRouteTypes {
     | '/vendor'
     | '/vendor-apply'
     | '/vendor-orders'
+    | '/vendor-premium'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
@@ -571,6 +583,7 @@ export interface FileRouteTypes {
     | '/_authenticated/vendor'
     | '/_authenticated/vendor-apply'
     | '/_authenticated/vendor-orders'
+    | '/_authenticated/vendor-premium'
     | '/policies/community-standards'
     | '/policies/event-prize'
     | '/policies/governance'
@@ -778,6 +791,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVendorOrdersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vendor-premium': {
+      id: '/_authenticated/vendor-premium'
+      path: '/vendor-premium'
+      fullPath: '/vendor-premium'
+      preLoaderRoute: typeof AuthenticatedVendorPremiumRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/policies/': {
       id: '/policies/'
       path: '/policies'
@@ -958,6 +978,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedVendorApplyRoute: typeof AuthenticatedVendorApplyRoute
   AuthenticatedVendorOrdersRoute: typeof AuthenticatedVendorOrdersRoute
+  AuthenticatedVendorPremiumRoute: typeof AuthenticatedVendorPremiumRoute
   AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
@@ -991,6 +1012,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedVendorApplyRoute: AuthenticatedVendorApplyRoute,
   AuthenticatedVendorOrdersRoute: AuthenticatedVendorOrdersRoute,
+  AuthenticatedVendorPremiumRoute: AuthenticatedVendorPremiumRoute,
   AuthenticatedAdminAccessRoute: AuthenticatedAdminAccessRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,

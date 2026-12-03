@@ -1931,6 +1931,10 @@ export type Database = {
         Returns: boolean
       }
       cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
+      cancel_market_order: {
+        Args: { _order_id: string; _reason: string }
+        Returns: string
+      }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -3,6 +3,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { TestXmrOrderActions } from "@/components/test-xmr-order-actions";
+import { CancelOrderControl } from "@/components/cancel-order-control";
 import { MainnetXmrOrderActions } from "@/components/mainnet-xmr-order-actions";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
@@ -50,6 +51,8 @@ const eventLabels: Record<string, string> = {
   mainnet_transfer_relayed: "Real-XMR transaction broadcast; waiting for confirmations",
   mainnet_transfer_confirmed: "Real-XMR transaction reached ten confirmations and unlocked",
   buyer_finalization_started: "Buyer confirmed delivery; vendor payout and reserve return started",
+  buyer_cancelled: "Buyer cancelled the order",
+  staff_cancelled: "Staff cancelled the order",
   auto_finalization_started: "Automatic vendor payout and buyer reserve return started",
 };
 
@@ -95,6 +98,7 @@ function OrderDetailPage() {
 
     <TestXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />
     <MainnetXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />
+    <CancelOrderControl orderId={order.id} workflow={order.workflow} status={order.status} isBuyer={isBuyer} isStaff={canReviewShipping} />
 
     {events.length > 0 && <section className="mt-10 border-t border-border pt-6"><h2 className="font-display text-2xl">Order history</h2><ol className="mt-5 space-y-4">{events.map((event) => <li key={event.id} className="border-l-2 border-primary/40 pl-4"><p className="text-sm">{eventLabels[event.kind] ?? event.kind.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString()}</p></li>)}</ol></section>}
   </main></AccountFrame>;
