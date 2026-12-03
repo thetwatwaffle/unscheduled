@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -21,7 +21,19 @@ export const Route = createFileRoute("/_authenticated/escrow")({
   ] }),
   loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
   component: TestnetEscrowPage,
+  errorComponent: EscrowError,
 });
+
+function EscrowError() {
+  const router = useRouter();
+  return (
+    <div className="mx-auto max-w-md px-4 py-16 text-center">
+      <h1 className="text-xl font-semibold">Escrow couldn't load</h1>
+      <p className="mt-2 text-sm text-muted-foreground">The connection dropped while loading your test wallet. Your balance and deposits are safe.</p>
+      <button type="button" className="mt-6 rounded-md border px-4 py-2 text-sm" onClick={() => { void router.invalidate(); }}>Try again</button>
+    </div>
+  );
+}
 
 function TestnetEscrowPage() {
   const { data } = useSuspenseQuery(testnetWalletOptions);
