@@ -46,14 +46,16 @@ describe("Vault tool access", () => {
     expect(vaultSectionTools.staff).toEqual(["mute-members"]);
   });
 
-  it("lists mod tools as mute and ban", () => {
-    expect(vaultSectionTools.mod).toEqual(["mute-members", "ban-members"]);
+  it("lists mod tools as shipping review, mute and ban", () => {
+    expect(vaultSectionTools.mod).toEqual(["shipping-review", "mute-members", "ban-members"]);
   });
 
   it("lists admin tools including ip bans and the separate market category page", () => {
     expect(vaultSectionTools.admin).toContain("ip-bans");
     expect(vaultSectionTools.admin).toContain("manage-accounts");
     expect(vaultSectionTools.admin).toContain("market-categories");
+    expect(vaultSectionTools.admin).toContain("all-orders");
+    expect(vaultSectionTools.admin).toContain("shipping-review");
   });
 
   it("names every tool and section heading", () => {

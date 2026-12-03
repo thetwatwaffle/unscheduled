@@ -51,6 +51,10 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/market-categories" className={className}>{inner}</Link>;
     case "node-diagnostics":
       return <Link to="/admin/testnet" className={className}>{inner}</Link>;
+    case "all-orders":
+      return <Link to="/admin/orders" className={className}>{inner}</Link>;
+    case "shipping-review":
+      return <Link to="/admin/shipping" className={className}>{inner}</Link>;
     case "ip-bans":
     case "mute-members":
     case "ban-members":
@@ -85,6 +89,8 @@ function VaultPage() {
       <nav aria-label="Vault" className="vault-links mt-10 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
         <Link to="/market" className={quickLinkClass}><ShoppingBag aria-hidden className="h-4 w-4 text-primary" />Marketplace</Link>
         <span aria-hidden className="text-border">¦</span>
+        <Link to="/orders" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />My Orders</Link>
+        <span aria-hidden className="text-border">¦</span>
         <Link to="/profile" className={quickLinkClass}><User aria-hidden className="h-4 w-4 text-primary" />Your Profile</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
@@ -102,7 +108,7 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor" className={quickLinkClass}><Store aria-hidden className="h-4 w-4 text-primary" />My Store</Link>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-orders" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Orders</Link>
+          <Link to="/vendor-orders" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Store Orders</Link>
         </>}
       </nav>
 

@@ -11,6 +11,8 @@ import { myAccountOptions } from "@/lib/account-queries";
 import { changePasswordSchema, changeUsernameSchema, isRealEmail, remainingUsernameChanges, USERNAME_CHANGE_LIMIT } from "@/lib/account-schema";
 import { changeMyUsername } from "@/lib/accounts.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { myDisputeLossesOptions } from "@/lib/market-order-queries";
+import { DISPUTE_LOSS_BAN_THRESHOLD } from "@/lib/market-orders";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [
@@ -23,6 +25,7 @@ export const Route = createFileRoute("/_authenticated/account")({
 function AccountPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data: myStore } = useQuery(myStoreOptions);
+  const { data: disputeLosses } = useQuery(myDisputeLossesOptions);
   const queryClient = useQueryClient();
   const [emailStatus, setEmailStatus] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -82,6 +85,7 @@ function AccountPage() {
       {account.profile.discord_username && <p className="mt-2 break-words text-sm text-muted-foreground">Discord: {account.profile.discord_username}</p>}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
+        <Button asChild variant="outline"><Link to="/orders"><ShoppingBag /> My orders</Link></Button>
         <Button asChild variant="outline"><Link to="/escrow"><Wallet /> Testnet escrow</Link></Button>
         <Button asChild variant="outline"><Link to="/profile"><Users /> My profile</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
@@ -89,6 +93,7 @@ function AccountPage() {
         {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/accounts"><Users /> Manage accounts</Link></Button>}
         {account.isAdmin && <Button asChild variant="outline"><Link to="/admin/testnet"><Activity /> Node diagnostics</Link></Button>}
       </div>
+      {disputeLosses && <section className="mt-8 border border-border p-5"><h2 className="flex items-center gap-2 font-display text-xl"><TriangleAlert className="text-primary" />Market dispute record</h2><p className={`mt-3 text-sm ${disputeLosses.length ? "text-destructive" : "text-muted-foreground"}`}>{disputeLosses.length} lost {disputeLosses.length === 1 ? "dispute" : "disputes"}. {DISPUTE_LOSS_BAN_THRESHOLD} lost disputes result in a permanent ban.</p>{disputeLosses.length > 0 && <ul className="mt-4 space-y-3">{disputeLosses.map((loss) => <li key={loss.id} className="border-l-2 border-destructive pl-3"><p className="break-all font-mono text-xs text-muted-foreground">{loss.order_id}</p><p className="mt-1 text-sm">Awarded to the {loss.winner_side} · {new Date(loss.created_at).toLocaleDateString()}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">{loss.reason}</p></li>)}</ul>}</section>}
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Users className="text-primary" />Login username</h2>
         <p role="note" className="mt-4 flex items-start gap-2 text-sm leading-6 text-destructive"><TriangleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>You can change your login username only {USERNAME_CHANGE_LIMIT} times per account to prevent abuse. {usernameChangesLeft > 0 ? `${usernameChangesLeft} ${usernameChangesLeft === 1 ? "change remains" : "changes remain"}.` : "You have used all 3 changes. Your login username can no longer be changed."}</span></p>

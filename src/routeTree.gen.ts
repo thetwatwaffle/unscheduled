@@ -24,6 +24,7 @@ import { Route as AuthenticatedEscrowRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
+import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
@@ -37,11 +38,14 @@ import { Route as PoliciesGovernanceRouteImport } from './routes/policies.govern
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
+import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
+import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authenticated/admin.shipping'
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
 import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members.$userId'
+import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders_.$orderId'
 import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/site-access'
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
@@ -121,6 +125,11 @@ const AuthenticatedModerationRoute = AuthenticatedModerationRouteImport.update({
   path: '/moderation',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOrdersRoute = AuthenticatedOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -192,6 +201,18 @@ const AuthenticatedAdminMarketCategoriesRoute =
     path: '/admin/market-categories',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminOrdersRoute =
+  AuthenticatedAdminOrdersRouteImport.update({
+    id: '/admin/orders',
+    path: '/admin/orders',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminShippingRoute =
+  AuthenticatedAdminShippingRouteImport.update({
+    id: '/admin/shipping',
+    path: '/admin/shipping',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminTestnetRoute =
   AuthenticatedAdminTestnetRouteImport.update({
     id: '/admin/testnet',
@@ -220,6 +241,12 @@ const AuthenticatedMembersUserIdRoute =
   AuthenticatedMembersUserIdRouteImport.update({
     id: '/members/$userId',
     path: '/members/$userId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedOrdersOrderIdRoute =
+  AuthenticatedOrdersOrderIdRouteImport.update({
+    id: '/orders_/$orderId',
+    path: '/orders/$orderId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const ApiPublicSiteAccessRoute = ApiPublicSiteAccessRouteImport.update({
@@ -261,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/orders': typeof AuthenticatedOrdersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -274,9 +302,12 @@ export interface FileRoutesByFullPath {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/admin/orders': typeof AuthenticatedAdminOrdersRoute
+  '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
@@ -299,6 +330,7 @@ export interface FileRoutesByTo {
   '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
+  '/orders': typeof AuthenticatedOrdersRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -312,9 +344,12 @@ export interface FileRoutesByTo {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/admin/orders': typeof AuthenticatedAdminOrdersRoute
+  '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/market': typeof AuthenticatedMarketIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
@@ -339,6 +374,7 @@ export interface FileRoutesById {
   '/_authenticated/membership': typeof AuthenticatedMembershipRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
+  '/_authenticated/orders': typeof AuthenticatedOrdersRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
@@ -352,9 +388,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
+  '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
+  '/_authenticated/orders_/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
@@ -379,6 +418,7 @@ export interface FileRouteTypes {
     | '/membership'
     | '/messages'
     | '/moderation'
+    | '/orders'
     | '/profile'
     | '/support'
     | '/vault'
@@ -392,9 +432,12 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/market-categories'
+    | '/admin/orders'
+    | '/admin/shipping'
     | '/admin/testnet'
     | '/market/$vendorId'
     | '/members/$userId'
+    | '/orders/$orderId'
     | '/api/public/site-access'
     | '/market/'
     | '/members/'
@@ -417,6 +460,7 @@ export interface FileRouteTypes {
     | '/membership'
     | '/messages'
     | '/moderation'
+    | '/orders'
     | '/profile'
     | '/support'
     | '/vault'
@@ -430,9 +474,12 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/market-categories'
+    | '/admin/orders'
+    | '/admin/shipping'
     | '/admin/testnet'
     | '/market/$vendorId'
     | '/members/$userId'
+    | '/orders/$orderId'
     | '/api/public/site-access'
     | '/market'
     | '/members'
@@ -456,6 +503,7 @@ export interface FileRouteTypes {
     | '/_authenticated/membership'
     | '/_authenticated/messages'
     | '/_authenticated/moderation'
+    | '/_authenticated/orders'
     | '/_authenticated/profile'
     | '/_authenticated/support'
     | '/_authenticated/vault'
@@ -469,9 +517,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/market-categories'
+    | '/_authenticated/admin/orders'
+    | '/_authenticated/admin/shipping'
     | '/_authenticated/admin/testnet'
     | '/_authenticated/market/$vendorId'
     | '/_authenticated/members/$userId'
+    | '/_authenticated/orders_/$orderId'
     | '/api/public/site-access'
     | '/_authenticated/market/'
     | '/_authenticated/members/'
@@ -605,6 +656,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedModerationRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/orders': {
+      id: '/_authenticated/orders'
+      path: '/orders'
+      fullPath: '/orders'
+      preLoaderRoute: typeof AuthenticatedOrdersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/profile': {
       id: '/_authenticated/profile'
       path: '/profile'
@@ -696,6 +754,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminMarketCategoriesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/orders': {
+      id: '/_authenticated/admin/orders'
+      path: '/admin/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AuthenticatedAdminOrdersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/shipping': {
+      id: '/_authenticated/admin/shipping'
+      path: '/admin/shipping'
+      fullPath: '/admin/shipping'
+      preLoaderRoute: typeof AuthenticatedAdminShippingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/testnet': {
       id: '/_authenticated/admin/testnet'
       path: '/admin/testnet'
@@ -729,6 +801,13 @@ declare module '@tanstack/react-router' {
       path: '/members/$userId'
       fullPath: '/members/$userId'
       preLoaderRoute: typeof AuthenticatedMembersUserIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/orders_/$orderId': {
+      id: '/_authenticated/orders_/$orderId'
+      path: '/orders/$orderId'
+      fullPath: '/orders/$orderId'
+      preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/api/public/site-access': {
@@ -770,6 +849,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
+  AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
@@ -779,9 +859,12 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
+  AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
+  AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
   AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
+  AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
   AuthenticatedMarketProductProductIdRoute: typeof AuthenticatedMarketProductProductIdRoute
@@ -795,6 +878,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
+  AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,
@@ -805,9 +889,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
   AuthenticatedAdminMarketCategoriesRoute:
     AuthenticatedAdminMarketCategoriesRoute,
+  AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
+  AuthenticatedAdminShippingRoute: AuthenticatedAdminShippingRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
   AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,
+  AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
   AuthenticatedMarketProductProductIdRoute:

@@ -6,6 +6,7 @@ import { Copy, RefreshCw, ShieldCheck, Wallet } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { testnetWalletOptions } from "@/lib/monero-testnet-queries";
+import { testXmrBalanceOptions } from "@/lib/market-order-queries";
 import { refreshTestnetDeposits } from "@/lib/monero-testnet.functions";
 import { formatTestXmr, TESTNET_CONFIRMATIONS } from "@/lib/monero-testnet";
 import { myAccountOptions } from "@/lib/account-queries";
@@ -18,12 +19,13 @@ export const Route = createFileRoute("/_authenticated/escrow")({
     { property: "og:description", content: "Member-only testnet deposit tracking for The Reference Standard." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
+  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
   component: TestnetEscrowPage,
 });
 
 function TestnetEscrowPage() {
   const { data } = useSuspenseQuery(testnetWalletOptions);
+  const { data: balance } = useSuspenseQuery(testXmrBalanceOptions);
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const queryClient = useQueryClient();
   const refresh = useServerFn(refreshTestnetDeposits);
@@ -50,7 +52,12 @@ function TestnetEscrowPage() {
         <span className="flex items-center gap-2 border border-primary px-3 py-2 font-mono text-xs text-primary"><ShieldCheck className="h-4 w-4" />TESTNET ONLY</span>
       </div>
       <p className="mt-5 border-l-2 border-primary pl-4 text-sm text-muted-foreground">Test XMR only. Do not send real funds. Withdrawals, vendor payouts, and automatic releases are disabled.</p>
-      {account.isAdmin && <Button asChild variant="outline" className="mt-5"><Link to="/admin/testnet"><ShieldCheck /> Node diagnostics</Link></Button>}
+      <div className="mt-5 flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/orders"><Wallet /> My orders</Link></Button>{account.isAdmin && <Button asChild variant="outline"><Link to="/admin/testnet"><ShieldCheck /> Node diagnostics</Link></Button>}</div>
+      <section className="mt-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3" aria-label="Test-XMR order balances">
+        <div><p className="text-xs text-muted-foreground">Available to spend</p><p className="mt-2 break-all font-mono text-xl text-primary">{formatTestXmr(balance.available_atomic)} <span className="text-sm">test XMR</span></p></div>
+        <div><p className="text-xs text-muted-foreground">Market hold</p><p className="mt-2 break-all font-mono text-xl">{formatTestXmr(balance.market_hold_atomic)} <span className="text-sm">test XMR</span></p></div>
+        <div><p className="text-xs text-muted-foreground">Escrow hold</p><p className="mt-2 break-all font-mono text-xl">{formatTestXmr(balance.escrow_hold_atomic)} <span className="text-sm">test XMR</span></p></div>
+      </section>
       <section className="mt-10 border-y border-border py-6">
         <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="flex items-center gap-2 font-display text-xl"><Wallet className="h-5 w-5 text-primary" />Your deposit address</h2><span className="text-sm text-muted-foreground">{data.configured ? "Wallet connection configured" : "Wallet not connected"}</span></div>
         {data.account ? <div className="mt-5 flex items-start gap-3"><code className="min-w-0 flex-1 break-all font-mono text-sm leading-6">{data.account.address}</code><Button size="icon" variant="outline" aria-label={copied ? "Address copied" : "Copy deposit address"} title={copied ? "Address copied" : "Copy deposit address"} onClick={copyAddress}><Copy className="h-4 w-4" /></Button></div> : <p className="mt-5 text-sm text-muted-foreground">{data.configured ? "No testnet deposit address assigned yet." : "Awaiting the TRS self-hosted testnet wallet."}</p>}

@@ -253,6 +253,34 @@
       "when": 1796247881070,
       "tag": "0035_chat_categories_threads",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796292043647,
+      "tag": "0036_market_order_lifecycle_test_xmr",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796292165132,
+      "tag": "0037_market_order_disputes",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796292670219,
+      "tag": "0038_fix_dispute_loss_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796292844805,
+      "tag": "0039_dispute_after_deadline_guard",
+      "breakpoints": true
     }
   ]
 }

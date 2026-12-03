@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useLocation } from "@tanstack/react-router";
-import { ChevronRight, Contact, Crown, LogOut, Menu, MessageCircle, MessageSquare, Settings, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
+import { ChevronRight, ClipboardList, Contact, Crown, LogOut, Menu, MessageCircle, MessageSquare, Settings, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
@@ -15,6 +15,7 @@ const moreDestinations = [
   { to: "/profile", label: "Your profile", icon: User },
   { to: "/members", label: "Members & friends", icon: Users },
   { to: "/cart", label: "Your cart", icon: ShoppingCart },
+  { to: "/orders", label: "My orders", icon: ClipboardList },
   { to: "/membership", label: "Membership", icon: Crown },
   { to: "/account", label: "Account settings", icon: Settings },
   { to: "/support", label: "Contact Us", icon: Contact },
@@ -28,6 +29,7 @@ export function memberPageTitle(path: string) {
   if (path === "/support") return "Contact Us";
   if (path.startsWith("/members")) return "Members & friends";
   if (path.startsWith("/admin/")) return "Admin tools";
+  if (path.startsWith("/orders")) return "My orders";
   if (path === "/vendor-orders") return "Store orders";
   if (path === "/vendor-apply") return "Vendor application";
   if (path === "/vendor") return "My store";

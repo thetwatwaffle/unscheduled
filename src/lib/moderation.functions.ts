@@ -40,7 +40,6 @@ export const moderateMember = createServerFn({ method: "POST" }).middleware([req
   const target = resolveSecurityLevel((targetRoles.data ?? []).map((r) => r.role));
   if (!canModerate(actor, target, data.action)) throw new Error("You can only moderate accounts below your security level.");
   const now = Date.now();
-  const { removeAccountImages } = await import("./moderation.server");
   async function revokePrivateChat() {
     const { revokeMemberPrivateChat } = await import("./chat-ban.server");
     await revokeMemberPrivateChat(data.userId);
@@ -64,22 +63,6 @@ export const moderateMember = createServerFn({ method: "POST" }).middleware([req
     const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "24h" });
     return { success: !authError, message: authError ? "Access is muted, but sign-in restriction needs retrying." : "Member muted for 24 hours." };
   }
-  // A tombstone denies already issued JWTs even if cleanup fails and must be retried.
-  const { error } = await supabaseAdmin.from("account_restrictions").upsert({ user_id: data.userId, banned_at: new Date(now).toISOString(), invalid_before: new Date(now).toISOString(), acted_by: context.userId });
-  if (error) return { success: false, message: "Ban could not be saved." };
-  const { error: authBanError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "876000h" });
-  if (authBanError) return { success: false, message: "Member access is blocked. Retry to finish deleting the account." };
-  try {
-    // Keep the stored chat identity and website account available for retry until revocation is verified.
-    await revokePrivateChat();
-    await removeAccountImages(data.userId);
-    for (const table of ["cart_items", "product_reviews", "vendors"] as const) {
-      const { error: cleanupError } = await supabaseAdmin.from(table).delete().eq("user_id", data.userId);
-      if (cleanupError) throw cleanupError;
-    }
-    const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(data.userId, false);
-    if (deleteError) throw deleteError;
-    await supabaseAdmin.from("account_observed_ips").delete().eq("user_id", data.userId);
-    return { success: true, message: "Account permanently deleted and private chat access revoked. The old username and password no longer work." };
-  } catch { return { success: false, message: "Website access is blocked. Retry Ban to complete private chat restriction and account deletion." }; }
+  const { permanentlyBanMember } = await import("./account-ban.server");
+  return permanentlyBanMember(data.userId, context.userId);
 });

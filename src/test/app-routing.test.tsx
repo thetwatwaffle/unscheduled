@@ -34,6 +34,13 @@ describe("App routing", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/vault").at(-1)?.routeId).toBe("/_authenticated/vault");
   });
+  it("matches buyer and admin order pages inside the authenticated area", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+    expect(router.matchRoutes("/orders").at(-1)?.routeId).toBe("/_authenticated/orders");
+    expect(router.matchRoutes("/orders/00000000-0000-4000-8000-000000000000").at(-1)?.routeId).toBe("/_authenticated/orders_/$orderId");
+    expect(router.matchRoutes("/admin/orders").at(-1)?.routeId).toBe("/_authenticated/admin/orders");
+    expect(router.matchRoutes("/admin/shipping").at(-1)?.routeId).toBe("/_authenticated/admin/shipping");
+  });
   it("matches the separate market category manager", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
     expect(router.matchRoutes("/admin/market-categories").at(-1)?.routeId).toBe("/_authenticated/admin/market-categories");

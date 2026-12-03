@@ -1,7 +1,8 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { Minus, Plus, Send, ShieldAlert, Trash2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { Minus, Plus, Send, ShieldAlert, Trash2, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AccountFrame } from "@/components/account-frame";
@@ -9,6 +10,10 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
 import { cartOptions, ratesOptions } from "@/lib/market-queries";
+import { testXmrBalanceOptions } from "@/lib/market-order-queries";
+import { placeTestXmrOrder } from "@/lib/market-orders.functions";
+import { quoteTestXmrAtomic } from "@/lib/market-orders";
+import { formatTestXmr } from "@/lib/monero-testnet";
 
 export const Route = createFileRoute("/_authenticated/cart")({
   head: () => ({ meta: [
@@ -71,6 +76,7 @@ function CartPage() {
               <div className="flex justify-between"><dt className="text-muted-foreground">Shipping</dt><dd className="font-mono">{price(store.shippingCents)}</dd></div>
               <div className="flex justify-between pt-2 text-base font-semibold"><dt>Total</dt><dd className="font-mono">{price(store.totalCents)}</dd></div>
             </dl>
+            <TestXmrCheckout store={store} />
             <CheckoutForm store={store} methods={lines.find((l) => l.vendorId === store.vendorId)?.paymentMethods ?? []} />
           </section>)}
         </div>}
@@ -78,8 +84,49 @@ function CartPage() {
   </AccountFrame>;
 }
 
+function TestXmrCheckout({ store }: { store: StoreCart }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const placeOrder = useServerFn(placeTestXmrOrder);
+  const { data: rateData } = useQuery(ratesOptions);
+  const { data: balance } = useQuery(testXmrBalanceOptions);
+  const [open, setOpen] = useState(false);
+  const [requestId] = useState(() => crypto.randomUUID());
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const rate = rateData?.rates?.XMR;
+  const quote = rate ? quoteTestXmrAtomic(store.totalCents, Math.round(rate * 100)) : null;
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    const form = new FormData(event.currentTarget);
+    setBusy(true);
+    try {
+      const result = await placeOrder({ data: { requestId, vendorId: store.vendorId, recipientName: String(form.get("xmrRecipient") ?? ""), shippingAddress: String(form.get("xmrAddress") ?? "") } });
+      await queryClient.invalidateQueries({ queryKey: ["market"] });
+      await navigate({ to: "/orders/$orderId", params: { orderId: result.orderId } });
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your order could not be placed. Your cart and balance were not changed."); }
+    finally { setBusy(false); }
+  }
+
+  return <div className="mt-5 border-t border-border pt-5">
+    <h3 className="flex items-center gap-2 font-display text-xl"><Wallet className="text-primary" />Website test XMR</h3>
+    <p className="mt-2 text-xs leading-5 text-muted-foreground">Testnet only. Enough confirmed test XMR must be available; the exact quoted amount is held when you submit. No real funds move.</p>
+    {balance && <p className="mt-2 break-all font-mono text-xs text-primary">Available: {formatTestXmr(balance.available_atomic)} test XMR</p>}
+    {!open ? <Button className="mt-4" onClick={() => setOpen(true)} disabled={!quote}><Wallet />{quote ? `Pay ${formatTestXmr(quote)} test XMR` : "XMR quote unavailable"}</Button> : <form onSubmit={submit} aria-label={`Pay ${store.vendorName} with website test XMR`} className="mt-4 space-y-4">
+      {quote && <p className="text-sm">Current quote: <span className="font-mono text-primary">{formatTestXmr(quote)} test XMR</span>. The server refreshes the quote at submission.</p>}
+      <div><label htmlFor={`xmr-name-${store.vendorId}`} className="text-sm">Name for shipping label</label><Input id={`xmr-name-${store.vendorId}`} name="xmrRecipient" required maxLength={120} autoComplete="off" className="mt-2" /></div>
+      <div><label htmlFor={`xmr-address-${store.vendorId}`} className="text-sm">Shipping address</label><Textarea id={`xmr-address-${store.vendorId}`} name="xmrAddress" required minLength={5} maxLength={600} rows={3} autoComplete="off" className="mt-2" /></div>
+      <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-primary" />Personal information is permanently erased {ORDER_PERSONAL_INFO_DAYS} days after submission.</p>
+      {error && <p role="alert" className="text-sm leading-5 text-destructive">{error}</p>}
+      <div className="flex flex-wrap gap-2"><Button type="submit" disabled={busy}>{busy ? "Placing order…" : "Submit test-XMR order"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
+    </form>}
+  </div>;
+}
+
 function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] }) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState(methods[0] ?? "");
   const [requestId] = useState(() => crypto.randomUUID());
@@ -97,16 +144,17 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
     if (!name) { setError("Enter the name for the shipping label."); return; }
     if (address.length < 5) { setError("Enter the full shipping address."); return; }
     setBusy(true);
-    const { error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address });
+    const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address });
     setBusy(false);
-    if (rpcError) { setError(rpcError.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); return; }
-    await queryClient.invalidateQueries({ queryKey: ["market", "cart"] });
+    if (rpcError || !orderId) { setError(rpcError?.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); return; }
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
+    await navigate({ to: "/orders/$orderId", params: { orderId } });
   }
 
   if (!methods.length) return <p className="mt-5 text-sm text-muted-foreground">This vendor hasn't listed payment methods yet, so orders can't be sent.</p>;
-  if (!open) return <Button className="mt-5" onClick={() => setOpen(true)}><Send /> Send shipping info to {store.vendorName}</Button>;
-  return <form onSubmit={submit} aria-label={`Send order to ${store.vendorName}`} className="mt-5 space-y-4 border-t border-border pt-5">
-    <h3 className="font-display text-xl">Shipping info</h3>
+  if (!open) return <Button className="mt-5" variant="outline" onClick={() => setOpen(true)}><Send /> Use a manual payment method</Button>;
+  return <form onSubmit={submit} aria-label={`Send manual payment order to ${store.vendorName}`} className="mt-5 space-y-4 border-t border-border pt-5">
+    <h3 className="font-display text-xl">Manual payment & shipping info</h3>
     <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-primary" />Only {store.vendorName} can see this. Your name and address are permanently erased from the website {ORDER_PERSONAL_INFO_DAYS} days after you send it; the rest of the order is kept as a record.</p>
     <div><label htmlFor={`method-${store.vendorId}`} className="text-sm">Payment method used</label>
       <select id={`method-${store.vendorId}`} value={method} onChange={(e) => setMethod(e.target.value)} required className="mt-2 h-10 w-full rounded-md border border-border bg-background px-2 text-sm sm:max-w-xs">

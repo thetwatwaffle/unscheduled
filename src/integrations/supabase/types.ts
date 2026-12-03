@@ -337,6 +337,37 @@ export type Database = {
         }
         Relationships: []
       }
+      market_dispute_losses: {
+        Row: {
+          created_at: string
+          decided_by: string
+          id: string
+          loser_id: string
+          order_id: string
+          reason: string
+          winner_side: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          decided_by: string
+          id?: string
+          loser_id: string
+          order_id: string
+          reason: string
+          winner_side: string
+        }
+        Update: {
+          created_at?: string
+          decided_by?: string
+          id?: string
+          loser_id?: string
+          order_id?: string
+          reason?: string
+          winner_side?: string
+        }
+        Relationships: []
+      }
       market_images: {
         Row: {
           deleting_at: string | null
@@ -356,14 +387,118 @@ export type Database = {
         }
         Relationships: []
       }
+      market_order_events: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          details: NonNullable<Json>
+          from_status: string | null
+          id: string
+          kind: string
+          order_id: string
+          to_status: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          from_status?: string | null
+          id?: string
+          kind: string
+          order_id: string
+          to_status: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          details?: NonNullable<Json>
+          from_status?: string | null
+          id?: string
+          kind?: string
+          order_id?: string
+          to_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "market_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      market_order_shipments: {
+        Row: {
+          evidence_path: string | null
+          evidence_text: string
+          late_submission: boolean
+          order_id: string
+          review_note: string
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          submitted_at: string
+          submitted_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          evidence_path?: string | null
+          evidence_text: string
+          late_submission?: boolean
+          order_id: string
+          review_note?: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+          submitted_by: string
+        }
+        Update: {
+          evidence_path?: string | null
+          evidence_text?: string
+          late_submission?: boolean
+          order_id?: string
+          review_note?: string
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+          submitted_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_order_shipments_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "market_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_orders: {
         Row: {
+          accept_deadline: string | null
+          accepted_at: string | null
           buyer_id: string
           buyer_username: string
+          close_reason: string | null
+          closed_at: string | null
+          completed_at: string | null
           created_at: string
+          dispute_reason: string | null
+          dispute_resolved_at: string | null
+          dispute_resolved_by: string | null
+          dispute_winner: string | null
+          disputed_at: string | null
+          escrow_at: string | null
+          extension_count: number
+          finalize_at: string | null
           id: string
           items: NonNullable<Json>
           items_cents: number
+          last_extended_at: string | null
           payment_method: string
           payment_reference: string
           personal_info_erased_at: string | null
@@ -371,17 +506,36 @@ export type Database = {
           request_id: string
           shipping_address: string | null
           shipping_cents: number
+          shipping_deadline: string | null
+          status: string
           total_cents: number
           vendor_id: string
+          workflow: string
+          xmr_atomic: string | null
+          xmr_rate_usd_cents: number | null
         }
         ComputedFields: never
         Insert: {
+          accept_deadline?: string | null
+          accepted_at?: string | null
           buyer_id: string
           buyer_username: string
+          close_reason?: string | null
+          closed_at?: string | null
+          completed_at?: string | null
           created_at?: string
+          dispute_reason?: string | null
+          dispute_resolved_at?: string | null
+          dispute_resolved_by?: string | null
+          dispute_winner?: string | null
+          disputed_at?: string | null
+          escrow_at?: string | null
+          extension_count?: number
+          finalize_at?: string | null
           id?: string
           items: NonNullable<Json>
           items_cents: number
+          last_extended_at?: string | null
           payment_method: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -389,16 +543,35 @@ export type Database = {
           request_id: string
           shipping_address?: string | null
           shipping_cents: number
+          shipping_deadline?: string | null
+          status?: string
           total_cents: number
           vendor_id: string
+          workflow?: string
+          xmr_atomic?: string | null
+          xmr_rate_usd_cents?: number | null
         }
         Update: {
+          accept_deadline?: string | null
+          accepted_at?: string | null
           buyer_id?: string
           buyer_username?: string
+          close_reason?: string | null
+          closed_at?: string | null
+          completed_at?: string | null
           created_at?: string
+          dispute_reason?: string | null
+          dispute_resolved_at?: string | null
+          dispute_resolved_by?: string | null
+          dispute_winner?: string | null
+          disputed_at?: string | null
+          escrow_at?: string | null
+          extension_count?: number
+          finalize_at?: string | null
           id?: string
           items?: NonNullable<Json>
           items_cents?: number
+          last_extended_at?: string | null
           payment_method?: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -406,8 +579,13 @@ export type Database = {
           request_id?: string
           shipping_address?: string | null
           shipping_cents?: number
+          shipping_deadline?: string | null
+          status?: string
           total_cents?: number
           vendor_id?: string
+          workflow?: string
+          xmr_atomic?: string | null
+          xmr_rate_usd_cents?: number | null
         }
         Relationships: [
           {
@@ -442,6 +620,42 @@ export type Database = {
             columns: ["category_id"]
             isOneToOne: false
             referencedRelation: "market_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      market_xmr_ledger: {
+        Row: {
+          created_at: string
+          delta_atomic: string
+          id: string
+          kind: string
+          order_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          delta_atomic: string
+          id?: string
+          kind: string
+          order_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          delta_atomic?: string
+          id?: string
+          kind?: string
+          order_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_xmr_ledger_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "market_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -1113,6 +1327,19 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      extend_test_xmr_order: { Args: { _order_id: string }; Returns: string }
+      finalize_test_xmr_order: {
+        Args: { _order_id: string }
+        Returns: undefined
+      }
+      get_test_xmr_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          available_atomic: string
+          escrow_hold_atomic: string
+          market_hold_atomic: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1130,6 +1357,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      open_test_xmr_dispute: {
+        Args: { _order_id: string; _reason: string }
+        Returns: undefined
+      }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
       place_market_order: {
@@ -1142,6 +1373,21 @@ export type Database = {
           _vendor_id: string
         }
         Returns: string
+      }
+      place_test_xmr_order: {
+        Args: {
+          _buyer_id: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+          _xmr_rate_usd_cents: number
+        }
+        Returns: string
+      }
+      process_test_xmr_order_deadlines: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       reconcile_monero_testnet_deposits: {
         Args: {
@@ -1169,6 +1415,26 @@ export type Database = {
           user_id: string
         }[]
       }
+      resolve_test_xmr_dispute: {
+        Args: {
+          _admin_id: string
+          _order_id: string
+          _resolution: string
+          _winner: string
+        }
+        Returns: {
+          loser_id: string
+          loss_count: number
+        }[]
+      }
+      respond_test_xmr_order: {
+        Args: { _accept: boolean; _order_id: string }
+        Returns: string
+      }
+      review_test_xmr_shipment: {
+        Args: { _approve: boolean; _order_id: string; _review_note: string }
+        Returns: undefined
+      }
       search_market_products: {
         Args: {
           minimum_rating?: number
@@ -1195,6 +1461,14 @@ export type Database = {
           _discord_name: string
           _discord_user_id: string
           _target: string
+        }
+        Returns: undefined
+      }
+      submit_test_xmr_shipment: {
+        Args: {
+          _evidence_path: string
+          _evidence_text: string
+          _order_id: string
         }
         Returns: undefined
       }

@@ -39,7 +39,7 @@
 - [x] Enforce staff-only account creation; replace the paused Discord ownership verification flow.
 - [x] Verify account creation, duplicate rejection, username login, wrong-old-password rejection, password change, new-password login, member admin denial, and logout using disposable test accounts.
 - [x] TRS Markets: vendor accounts (admin toggle), vendor store editor, market home, stores, listings with sizes, reviews, per-vendor cart with USD/BTC/LTC/XMR totals.
-- [ ] Checkout / placing orders with vendors (not requested yet).
+- [x] Checkout / placing orders with vendors, including manual payment history and an additional website test-XMR checkout.
 - [x] Add all-vendor product search (3-character minimum), category/subcategory/rating filters, and storefront sorting.
 - [x] Add admin-managed categories and required vendor category selection; verify permissions and member flows.
 - [x] Add Staff mute, Mod mute/ban, Admin mute/ban/IP-ban controls with server-checked permissions.
@@ -78,4 +78,5 @@
 - [ ] Owner runs the GitHub setup (repository trs-fdroid, one passphrase secret, APK upload, build) and confirms the F-Droid address loads; blocked on their phone.
 
 ## Market order lifecycle
-- [ ] Build the members-only Orders pages and guarded test-XMR order lifecycle: pending, accepted, shipping review/escrow, two 10-day extensions, completion and cancellation with full refunds for rejected/expired orders; awaiting owner choice on checkout method. Real XMR transfers remain disabled.
+- [x] Build the members-only Orders pages and guarded test-XMR order lifecycle: pending, accepted, shipping review/escrow, two 10-day extensions, completion and cancellation with full refunds for rejected/expired orders. Website XMR is an additional checkout choice beside manual payment methods. Real XMR transfers remain disabled. Verified real checkout, insufficient balance, vendor acceptance, shipping approval, both extensions, manual and automatic completion, 48-hour refund, admin oversight, desktop/mobile layouts, and 158 tests with disposable accounts.
+- [x] Add buyer disputes after two extensions, admin-only resolution with test-XMR awarded to one side, dispute-loss blemishes, permanent bans on the third loss, and admin visibility into every ongoing order. Verified dispute pause, buyer award, three recorded losses, permanent vendor deletion, and cleanup with disposable accounts.
