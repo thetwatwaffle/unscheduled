@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add versioned website-update notes to the Discord admin page, prepared 1.0.0.6 notes covering changes since the first testnet announcement, automatic next-version numbering and private posted history. Verified review/editing, real temporary Discord delivery and deletion, history recording, next-version advancement, phone layout, no console errors, and 234 tests; the real 1.0.0.6 announcement remains unposted and no real-XMR activation is claimed.
 - [x] Configure announcements-only Discord sender and linked membership checker; verified as a temporary admin, sent/removed a test announcement, confirmed linked founder membership, checked mobile/desktop and 15 tests.
 - [x] Cancel user and role syncing at the owner's request; keep website and Discord separate. Announcements and the manual membership checker remain unchanged.
 - [x] Rechecked Discord sign-in: current Lovable Cloud documentation still excludes Discord; bot connection does not authenticate members. If supported later, restrict Discord sign-in to TRS server members. Existing staff-created sign-in and bans unchanged.

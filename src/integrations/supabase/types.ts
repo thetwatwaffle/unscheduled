@@ -371,6 +371,37 @@ export type Database = {
           },
         ]
       }
+      discord_update_posts: {
+        Row: {
+          id: string
+          message_url: string
+          notes: string
+          posted_at: string
+          posted_by: string
+          request_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          message_url: string
+          notes: string
+          posted_at?: string
+          posted_by: string
+          request_id: string
+          version: string
+        }
+        Update: {
+          id?: string
+          message_url?: string
+          notes?: string
+          posted_at?: string
+          posted_by?: string
+          request_id?: string
+          version?: string
+        }
+        Relationships: []
+      }
       founding_settings: {
         Row: {
           launch_date: string | null

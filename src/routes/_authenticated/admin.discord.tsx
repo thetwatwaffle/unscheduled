@@ -4,6 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { CheckCircle2, ExternalLink, Megaphone, Search, Send } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
+import { DiscordUpdateComposer } from "@/components/discord-update-composer";
 import { Button } from "@/components/ui/button";
 import { myAccountOptions } from "@/lib/account-queries";
 import { discordAdminOptions } from "@/lib/discord-queries";
@@ -71,8 +72,10 @@ function DiscordAdminPage() {
     <h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Discord</h1>
     <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><CheckCircle2 className="h-4 w-4 shrink-0 text-primary" aria-hidden /><span className="min-w-0 break-words">{status.guildName} · #{status.channelName}</span></p>
 
+    <DiscordUpdateComposer channelName={status.channelName} updates={status.updates} />
+
     <section className="mt-10 border-t border-border pt-7">
-      <h2 className="flex items-center gap-2 font-display text-2xl"><Megaphone className="h-5 w-5 text-primary" aria-hidden />Announcement</h2>
+      <h2 className="flex items-center gap-2 font-display text-2xl"><Megaphone className="h-5 w-5 text-primary" aria-hidden />Custom announcement</h2>
       <form className="mt-5 space-y-4" onSubmit={(event) => { event.preventDefault(); if (!content.trim()) return; setRequestId(crypto.randomUUID()); setPreview(true); setSendError(""); setMessageUrl(""); }}>
         <label htmlFor="discord-announcement" className="block text-sm">Message to #{status.channelName}</label>
         <textarea id="discord-announcement" value={content} disabled={preview || sending} onChange={(event) => setContent(event.target.value)} maxLength={2000} required rows={7} className="w-full resize-y rounded-md border border-input bg-background px-4 py-3 text-base leading-6 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60" />
