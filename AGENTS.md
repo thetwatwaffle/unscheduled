@@ -47,7 +47,7 @@ use the editor.
 - Market images live in the private "market" bucket under each vendor's user-id folder and are shown via short-lived signed URLs, because the workspace blocks public buckets.
 - Qualify storage.objects.name inside policy subqueries to avoid vendor-name shadowing; refresh signed photo URLs before expiry.
 - Track market image references with database triggers and private inventory; managed daily cleanup claims unused paths before Storage API removal, preventing reattachment races.
-- Prices in USD cents; coin totals display-only; one order per vendor with vendor-level shipping once per order (market-math.ts, tested).
+- USD-cent prices; coins display-only; shipping once per vendor order (market-math.ts).
 - Orders only via place_market_order RPC; hourly cron erases buyer PII after 10 days.
 
 - Market taxonomy uses admin-managed category/subcategory tables with a composite product foreign key and write validation; existing uncategorized listings stay readable while all new saves require a matching pair.
@@ -63,8 +63,8 @@ use the editor.
 - Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
 - Keep testnet and mainnet Monero separate. Mainnet escrow requires a dedicated owner-operated server, synchronized local daemon, loopback wallet RPC, durable two-phase transfer intents, exact atomic accounting, and no exposed keys. Reject incomplete snapshots, wrong wallets, duplicate operations, unconfirmed funds, and ambiguous relay outcomes; never credit twice or blindly rebroadcast. Remote daemons are testnet-only.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
-- Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
+- Group chat: category > channel > thread, trigger-enforced; admin-only writes.
 - Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
 - Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
 - Store policies save via save_vendor_store_policies RPC; admin Inbox derives tasks from live rows.
-- Admin renames use the adminRenameMember server fn (service role); the username trigger skips counting service_role edits so admin renames never consume a member's 3 self-changes.
+- Admin renames: service-role edits skip the username-change counter.
