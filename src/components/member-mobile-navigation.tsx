@@ -3,22 +3,23 @@ import { Link, useLocation } from "@tanstack/react-router";
 import { ChevronRight, ClipboardList, Contact, Crown, LogOut, Menu, MessageCircle, MessageSquare, Settings, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import type { MemberFeature } from "@/lib/membership-tiers";
 
 const destinations = [
-  { to: "/vault", label: "Vault", icon: Vault },
-  { to: "/market", label: "Market", icon: Store },
-  { to: "/chat", label: "Chat", icon: MessageSquare },
-  { to: "/messages", label: "Messages", icon: MessageCircle },
+  { to: "/vault", label: "Vault", icon: Vault, feature: null },
+  { to: "/market", label: "Market", icon: Store, feature: "market" },
+  { to: "/chat", label: "Chat", icon: MessageSquare, feature: "chat" },
+  { to: "/messages", label: "Messages", icon: MessageCircle, feature: "messages" },
 ] as const;
 
 const moreDestinations = [
-  { to: "/profile", label: "Your profile", icon: User },
-  { to: "/members", label: "Members & friends", icon: Users },
-  { to: "/cart", label: "Your cart", icon: ShoppingCart },
-  { to: "/orders", label: "My orders", icon: ClipboardList },
-  { to: "/membership", label: "Membership", icon: Crown },
-  { to: "/account", label: "Account settings", icon: Settings },
-  { to: "/support", label: "Contact Us", icon: Contact },
+  { to: "/profile", label: "Your profile", icon: User, feature: null },
+  { to: "/members", label: "Members & friends", icon: Users, feature: "members" },
+  { to: "/cart", label: "Your cart", icon: ShoppingCart, feature: "market" },
+  { to: "/orders", label: "My orders", icon: ClipboardList, feature: "orders" },
+  { to: "/membership", label: "Membership", icon: Crown, feature: null },
+  { to: "/account", label: "Account settings", icon: Settings, feature: null },
+  { to: "/support", label: "Contact Us", icon: Contact, feature: null },
 ] as const;
 
 export function memberPageTitle(path: string) {
@@ -41,12 +42,14 @@ export function memberPageTitle(path: string) {
   return "The Reference Standard";
 }
 
-export function MemberMobileNavigation({ onSignOut }: { onSignOut: () => Promise<void> }) {
+export function MemberMobileNavigation({ onSignOut, canAccess }: { onSignOut: () => Promise<void>; canAccess: (feature: MemberFeature) => boolean }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const visibleDestinations = destinations.filter((item) => !item.feature || canAccess(item.feature));
+  const visibleMore = moreDestinations.filter((item) => !item.feature || canAccess(item.feature));
   return <>
-    <nav aria-label="Mobile member navigation" className="member-bottom-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-border bg-background md:hidden">
-      {destinations.map(({ to, label, icon: Icon }) => {
+    <nav aria-label="Mobile member navigation" className="member-bottom-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-border bg-background md:hidden" style={{ gridTemplateColumns: `repeat(${visibleDestinations.length + 1}, minmax(0, 1fr))` }}>
+      {visibleDestinations.map(({ to, label, icon: Icon }) => {
         const active = pathname === to || pathname.startsWith(`${to}/`);
         return <Button key={to} asChild variant="ghost" className={`mobile-tab h-16 min-w-0 flex-col gap-1 rounded-none px-0 text-[11px] ${active ? "text-primary" : "text-muted-foreground"}`}>
           <Link to={to} aria-current={active ? "page" : undefined}>
@@ -63,7 +66,7 @@ export function MemberMobileNavigation({ onSignOut }: { onSignOut: () => Promise
       <SheetContent side="bottom" className="member-menu max-h-[85dvh] overflow-y-auto rounded-t-lg px-5 pt-6">
         <SheetTitle className="text-left text-xl">Your TRS</SheetTitle>
         <nav aria-label="More member destinations" className="mt-5 divide-y divide-border">
-          {moreDestinations.map(({ to, label, icon: Icon }) => <SheetClose asChild key={to}>
+          {visibleMore.map(({ to, label, icon: Icon }) => <SheetClose asChild key={to}>
             <Button asChild variant="ghost" className="h-14 w-full justify-start rounded-none px-1 text-sm">
               <Link to={to} aria-current={pathname === to ? "page" : undefined}><Icon aria-hidden className="mr-2 size-5 text-primary" /><span>{label}</span><ChevronRight aria-hidden className="ml-auto size-4 text-muted-foreground" /></Link>
             </Button>

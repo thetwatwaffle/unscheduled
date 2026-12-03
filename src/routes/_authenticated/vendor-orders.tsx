@@ -6,8 +6,10 @@ import { MarketOrderCard } from "@/components/market-order-card";
 import { ORDER_PERSONAL_INFO_DAYS } from "@/lib/market-math";
 import { myStoreOptions } from "@/lib/market-queries";
 import { vendorWorkflowOrdersOptions } from "@/lib/market-order-queries";
+import { guardMemberFeatureAccess } from "@/lib/member-route-access";
 
 export const Route = createFileRoute("/_authenticated/vendor-orders")({
+  beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
   head: () => ({ meta: [
     { title: "Store Orders — TRS Markets" }, { name: "description", content: "Private vendor order acceptance, shipping evidence and order history." },
     { property: "og:title", content: "TRS Markets store orders" }, { property: "og:description", content: "Vendor-only store order management." },

@@ -10,8 +10,10 @@ import { testXmrBalanceOptions } from "@/lib/market-order-queries";
 import { refreshTestnetDeposits } from "@/lib/monero-testnet.functions";
 import { formatTestXmr, TESTNET_CONFIRMATIONS } from "@/lib/monero-testnet";
 import { myAccountOptions } from "@/lib/account-queries";
+import { guardMemberFeatureAccess } from "@/lib/member-route-access";
 
 export const Route = createFileRoute("/_authenticated/escrow")({
+  beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
   head: () => ({ meta: [
     { title: "Monero Testnet Escrow — The Reference Standard" },
     { name: "description", content: "Private TRS Monero testnet deposit addresses and confirmation tracking. No real funds or payouts." },

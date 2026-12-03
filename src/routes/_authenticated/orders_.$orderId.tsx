@@ -9,8 +9,10 @@ import { orderDetailOptions } from "@/lib/market-order-queries";
 import { orderDeadline, orderStatusLabels } from "@/lib/market-orders";
 import { formatUsd, ORDER_PERSONAL_INFO_DAYS } from "@/lib/market-math";
 import { formatTestXmr } from "@/lib/monero-testnet";
+import { guardMemberFeatureAccess } from "@/lib/member-route-access";
 
 export const Route = createFileRoute("/_authenticated/orders_/$orderId")({
+  beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
   head: () => ({ meta: [
     { title: "Order Details — TRS Markets" },
     { name: "description", content: "Private TRS market order products, totals, status, deadlines and history." },

@@ -4,8 +4,10 @@ import { FlaskConical } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { MarketOrderCard } from "@/components/market-order-card";
 import { buyerOrdersOptions } from "@/lib/market-order-queries";
+import { guardMemberFeatureAccess } from "@/lib/member-route-access";
 
 export const Route = createFileRoute("/_authenticated/orders")({
+  beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
   head: () => ({ meta: [
     { title: "My Orders — TRS Markets" },
     { name: "description", content: "Private buyer order status, deadlines, escrow and history for TRS Markets." },

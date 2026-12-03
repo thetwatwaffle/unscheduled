@@ -1,7 +1,7 @@
 # Roadmap
-- [ ] Add admin-controlled membership tiers, website-area minimums, per-member allow/deny overrides, and chat channel/thread access controls without changing current defaults.
-- [ ] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls.
-- [ ] Add the 50-hour permanent Privileged founding reward, activated by an admin-set public-launch date and ending three months later.
+- [x] Add admin-controlled membership tiers, website-area minimums, per-member allow/deny overrides, and chat channel/thread access controls without changing current defaults; verified as admin and regular member, including individual Allow grants and hidden channels.
+- [x] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls; verified save, display, restore, and phone layout with no browser errors.
+- [x] Add the 50-hour permanent Privileged founding reward, activated by an admin-set public-launch date and ending three months later; verified pre-launch time is excluded, exact-threshold upgrade, and permanence after the window closes. Launch date remains unset.
 - [ ] Decide paid benefits, escrow fee (1–3%), and new-vendor fee; no charges or priority entitlements yet.
 - [ ] Real-wallet/mainnet escrow remains disabled pending a separately audited wallet, transfer, security, operations, and legal implementation.
 - [x] Add a members-only Contact Us page with admin email, direct private chat with TheTwatWaffler (including automatic first-time chat setup), and the supplied staff directory; verified first open and repeat open with a temporary member, one conversation only, plus phone/desktop layouts and 21 related tests.
