@@ -281,6 +281,13 @@
       "when": 1796292844805,
       "tag": "0039_dispute_after_deadline_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796293323954,
+      "tag": "0040_extension_dispute_window_and_manual_acknowledgement",
+      "breakpoints": true
     }
   ]
 }

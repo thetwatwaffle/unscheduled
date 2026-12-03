@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import { currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
+import { assertManualPaymentAcknowledged, currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
 import { cartOptions, ratesOptions } from "@/lib/market-queries";
 import { testXmrBalanceOptions } from "@/lib/market-order-queries";
 import { placeTestXmrOrder } from "@/lib/market-orders.functions";
@@ -53,6 +53,14 @@ function CartPage() {
       </div>
       {currency !== "USD" && rates && <p className="mt-3 text-xs text-muted-foreground">Approximate, at 1 {currency} = {formatPrice(Math.round(rates[currency] * 100), "USD", null)}. Confirm the exact amount with the vendor.</p>}
       {isError || (rateData && !rates) ? <p className="mt-3 text-xs text-muted-foreground">Coin prices are unavailable right now, so totals show in USD.</p> : null}
+      <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-destructive/40 bg-destructive/5 p-5">
+        <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Escrow & payment protection</h2>
+        <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">
+          <li><strong>Only website-XMR purchases can qualify for escrow protection and admin dispute review.</strong> Every other payment method—including cryptocurrency sent directly to a vendor—is outside escrow.</li>
+          <li>For manual-payment orders, market staff cannot and will not help with disputes. The buyer and vendor must resolve any issue entirely through their own means. TRS makes no guarantee or claim that it can help and will refuse dispute assistance. Proceed with caution; use the website-XMR escrow system if you want the opportunity to dispute a transaction.</li>
+          <li>TRS solely provides a platform for two individuals to buy and sell items, whether candy, tools, or anything else, and does not limit or restrict item categories. TRS is not responsible or liable for negative transactions or what a buyer and vendor do with their own money or relationship. Buyers and vendors must comply with all applicable federal and state laws.</li>
+        </ul>
+      </section>
       {stores.length === 0 ? <div className="mt-10"><p className="text-muted-foreground">Your cart is empty.</p><Button asChild className="mt-4"><Link to="/market">Browse TRS Markets</Link></Button></div> :
         <div className="mt-10 space-y-8">
           <p className="text-sm text-muted-foreground">Sent orders are removed from your cart. Each vendor is a separate order. Items from different stores can't be combined.</p>
@@ -139,12 +147,15 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
     const reference = String(form.get("reference") ?? "").trim();
     const name = String(form.get("recipient") ?? "").trim();
     const address = String(form.get("address") ?? "").trim();
+    const acknowledged = form.get("acknowledgeNoEscrow") === "yes";
+    try { assertManualPaymentAcknowledged(acknowledged); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Acknowledge the manual-payment terms."); return; }
     if (!method) { setError("Choose a payment method."); return; }
     if (rule.required && reference.length < rule.minLength) { setError(`Enter the ${rule.label}.`); return; }
     if (!name) { setError("Enter the name for the shipping label."); return; }
     if (address.length < 5) { setError("Enter the full shipping address."); return; }
     setBusy(true);
-    const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address });
+    const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address, _acknowledge_no_escrow: acknowledged });
     setBusy(false);
     if (rpcError || !orderId) { setError(rpcError?.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); return; }
     await queryClient.invalidateQueries({ queryKey: ["market"] });
@@ -165,6 +176,10 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
       <Input id={`name-${store.vendorId}`} name="recipient" required maxLength={120} autoComplete="off" className="mt-2" /></div>
     <div><label htmlFor={`addr-${store.vendorId}`} className="text-sm">Shipping address</label>
       <Textarea id={`addr-${store.vendorId}`} name="address" required maxLength={600} rows={3} autoComplete="off" className="mt-2" /></div>
+    <label htmlFor={`acknowledge-${store.vendorId}`} className="flex items-start gap-3 rounded-md border border-destructive/40 p-4 text-sm leading-6">
+      <input id={`acknowledge-${store.vendorId}`} name="acknowledgeNoEscrow" type="checkbox" value="yes" required className="mt-1.5 size-4 shrink-0 accent-primary" />
+      <span>I understand this manual-payment order has no escrow or staff dispute support. TRS will refuse dispute assistance, and the vendor and I accept sole responsibility for resolving any issue and complying with applicable federal and state laws.</span>
+    </label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send order"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
   </form>;

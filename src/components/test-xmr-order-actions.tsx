@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import type { MarketOrderView, ShipmentView } from "@/lib/market-order-queries";
-import { canExtendTestXmrOrder, canOpenTestXmrDispute, nextExtensionAvailableAt, ORDER_EXTENSION_LIMIT } from "@/lib/market-orders";
+import { canExtendTestXmrOrder, canOpenTestXmrDispute, disputeAvailableAt, nextExtensionAvailableAt, ORDER_EXTENSION_LIMIT } from "@/lib/market-orders";
 import { uploadShippingEvidence } from "@/lib/market-order-queries";
 import { resolveTestXmrDispute } from "@/lib/market-disputes.functions";
 
@@ -114,6 +114,7 @@ export function TestXmrOrderActions({ order, shipment, isBuyer, isVendor, isAdmi
 
   if (order.workflow !== "test_xmr") return null;
   const nextExtension = order.escrow_at && order.extension_count < ORDER_EXTENSION_LIMIT ? nextExtensionAvailableAt(order.escrow_at, order.last_extended_at) : null;
+  const nextDispute = order.last_extended_at ? disputeAvailableAt(order.last_extended_at) : null;
 
   return <section className="mt-8 border-t border-border pt-6" aria-label="Order actions">
     <h2 className="font-display text-2xl">Order actions</h2>
@@ -135,8 +136,8 @@ export function TestXmrOrderActions({ order, shipment, isBuyer, isVendor, isAdmi
 
     {isBuyer && order.status === "escrow" && <div className="mt-5 space-y-5">
       <div><h3 className="font-display text-xl">Received your package?</h3><p className="mt-2 text-sm text-muted-foreground">Finalize to complete the order and credit the vendor's test-XMR ledger balance.</p><Button className="mt-4" disabled={busy} onClick={() => void finalize()}><PackageCheck />Finalize order</Button></div>
-      <div className="border-t border-border pt-5"><h3 className="font-display text-xl">Need more time?</h3><p className="mt-2 text-sm text-muted-foreground">Two extensions are allowed, 10 days each. Extension {Math.min(order.extension_count + 1, ORDER_EXTENSION_LIMIT)} of {ORDER_EXTENSION_LIMIT}{nextExtension && !canExtendTestXmrOrder(order) ? ` becomes available ${new Date(nextExtension).toLocaleString()}` : " is available now"}.</p>{canExtendTestXmrOrder(order) && <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void extend()}>Extend auto-finalization by 10 days</Button>}</div>
-      {canOpenTestXmrDispute(order) && <div className="border-t border-border pt-5"><h3 className="flex items-center gap-2 font-display text-xl"><Scale className="text-primary" />Package never arrived?</h3><p className="mt-2 text-sm text-muted-foreground">Both extensions are used. You can pause finalization and ask an admin to decide based on the evidence.</p>{!showDispute ? <Button className="mt-4" variant="outline" disabled={busy} onClick={() => setShowDispute(true)}>Open a dispute</Button> : <form onSubmit={openDispute} className="mt-4 space-y-3"><label htmlFor={`reason-${order.id}`} className="text-sm">Explain the non-delivery</label><Textarea id={`reason-${order.id}`} name="reason" required minLength={10} maxLength={2000} rows={4} /><Button type="submit" disabled={busy}>Pause order for admin review</Button></form>}</div>}
+      <div className="border-t border-border pt-5"><h3 className="font-display text-xl">Need more time?</h3><p className="mt-2 text-sm text-muted-foreground">Two extensions are allowed, 10 days each. Extension {Math.min(order.extension_count + 1, ORDER_EXTENSION_LIMIT)} of {ORDER_EXTENSION_LIMIT}{nextExtension && !canExtendTestXmrOrder(order) ? ` becomes available ${new Date(nextExtension).toLocaleString()}` : " is available now"}. A dispute becomes available 48 hours after each extension.</p>{canExtendTestXmrOrder(order) && <Button className="mt-4" variant="outline" disabled={busy} onClick={() => void extend()}>Extend auto-finalization by 10 days</Button>}</div>
+      {order.extension_count > 0 && order.last_extended_at && <div className="border-t border-border pt-5"><h3 className="flex items-center gap-2 font-display text-xl"><Scale className="text-primary" />Problem with your order?</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Dispute a package that never arrived, rocks or other wrong items, or an out-of-stock item replaced without an equal-product, equal-value replacement. An admin will review the evidence.</p>{canOpenTestXmrDispute(order) ? (!showDispute ? <Button className="mt-4" variant="outline" disabled={busy} onClick={() => setShowDispute(true)}>Open a dispute</Button> : <form onSubmit={openDispute} className="mt-4 space-y-3"><label htmlFor={`reason-${order.id}`} className="text-sm">Explain the delivery or item problem</label><Textarea id={`reason-${order.id}`} name="reason" required minLength={10} maxLength={2000} rows={4} placeholder="Describe what happened, including tracking, wrong items, or replacement details." /><Button type="submit" disabled={busy}>Pause order for admin review</Button></form>) : nextDispute && <p className="mt-3 text-sm text-primary">Dispute available {new Date(nextDispute).toLocaleString()}.</p>}</div>}
     </div>}
 
     {isAdmin && order.status === "disputed" && <form onSubmit={decideDispute} className="mt-5 space-y-4">

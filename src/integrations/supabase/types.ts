@@ -499,6 +499,7 @@ export type Database = {
           items: NonNullable<Json>
           items_cents: number
           last_extended_at: string | null
+          manual_acknowledgement_at: string | null
           payment_method: string
           payment_reference: string
           personal_info_erased_at: string | null
@@ -536,6 +537,7 @@ export type Database = {
           items: NonNullable<Json>
           items_cents: number
           last_extended_at?: string | null
+          manual_acknowledgement_at?: string | null
           payment_method: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -572,6 +574,7 @@ export type Database = {
           items?: NonNullable<Json>
           items_cents?: number
           last_extended_at?: string | null
+          manual_acknowledgement_at?: string | null
           payment_method?: string
           payment_reference?: string
           personal_info_erased_at?: string | null
@@ -1363,17 +1366,30 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
-      place_market_order: {
-        Args: {
-          _payment_method: string
-          _payment_reference: string
-          _recipient_name: string
-          _request_id: string
-          _shipping_address: string
-          _vendor_id: string
-        }
-        Returns: string
-      }
+      place_market_order:
+        | {
+            Args: {
+              _payment_method: string
+              _payment_reference: string
+              _recipient_name: string
+              _request_id: string
+              _shipping_address: string
+              _vendor_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              _acknowledge_no_escrow: boolean
+              _payment_method: string
+              _payment_reference: string
+              _recipient_name: string
+              _request_id: string
+              _shipping_address: string
+              _vendor_id: string
+            }
+            Returns: string
+          }
       place_test_xmr_order: {
         Args: {
           _buyer_id: string

@@ -4,6 +4,8 @@ import {
   canOpenTestXmrDispute,
   nextExtensionAvailableAt,
   DISPUTE_LOSS_BAN_THRESHOLD,
+  DISPUTE_AFTER_EXTENSION_HOURS,
+  disputeAvailableAt,
   orderDeadline,
   quoteTestXmrAtomic,
   ORDER_ACCEPT_HOURS,
@@ -71,10 +73,27 @@ describe("finalization extensions", () => {
 });
 
 describe("order disputes", () => {
-  it("opens only after both extensions while the order is still in escrow", () => {
-    expect(canOpenTestXmrDispute({ status: "escrow", extension_count: 2 })).toBe(true);
-    expect(canOpenTestXmrDispute({ status: "escrow", extension_count: 1 })).toBe(false);
-    expect(canOpenTestXmrDispute({ status: "completed", extension_count: 2 })).toBe(false);
+  const order = {
+    status: "escrow",
+    extension_count: 1,
+    last_extended_at: "2026-12-04T00:00:00.000Z",
+    finalize_at: "2026-12-16T00:00:00.000Z",
+  };
+  it("opens 48 hours after the first extension", () => {
+    expect(DISPUTE_AFTER_EXTENSION_HOURS).toBe(48);
+    expect(disputeAvailableAt(order.last_extended_at)).toBe(Date.parse("2026-12-06T00:00:00.000Z"));
+    expect(canOpenTestXmrDispute(order, Date.parse("2026-12-05T23:59:59.000Z"))).toBe(false);
+    expect(canOpenTestXmrDispute(order, Date.parse("2026-12-06T00:00:00.000Z"))).toBe(true);
+  });
+  it("starts a fresh 48-hour dispute wait after the second extension", () => {
+    const extended = { ...order, extension_count: 2, last_extended_at: "2026-12-07T00:00:00.000Z", finalize_at: "2026-12-26T00:00:00.000Z" };
+    expect(canOpenTestXmrDispute(extended, Date.parse("2026-12-08T23:59:59.000Z"))).toBe(false);
+    expect(canOpenTestXmrDispute(extended, Date.parse("2026-12-09T00:00:00.000Z"))).toBe(true);
+  });
+  it("requires an extension, an escrow status, and time before finalization", () => {
+    expect(canOpenTestXmrDispute({ ...order, extension_count: 0, last_extended_at: null }, Date.parse("2026-12-06T00:00:00.000Z"))).toBe(false);
+    expect(canOpenTestXmrDispute({ ...order, status: "completed" }, Date.parse("2026-12-06T00:00:00.000Z"))).toBe(false);
+    expect(canOpenTestXmrDispute(order, Date.parse("2026-12-16T00:00:00.000Z"))).toBe(false);
   });
   it("permanently bans on the third lost dispute", () => {
     expect(DISPUTE_LOSS_BAN_THRESHOLD).toBe(3);

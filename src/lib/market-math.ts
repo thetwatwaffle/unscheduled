@@ -53,4 +53,8 @@ export function paymentReferenceRule(method: string): { label: string; required:
   return { label: "Payment reference (optional)", required: false, minLength: 0 };
 }
 
+export function assertManualPaymentAcknowledged(acknowledged: boolean): void {
+  if (!acknowledged) throw new Error("Acknowledge that this manual-payment order has no escrow or staff dispute support.");
+}
+
 export const ORDER_PERSONAL_INFO_DAYS = 10;

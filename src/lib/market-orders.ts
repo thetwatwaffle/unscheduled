@@ -4,6 +4,7 @@ export const ORDER_FINALIZE_DAYS = 5;
 export const ORDER_EXTENSION_DAYS = 10;
 export const ORDER_EXTENSION_LIMIT = 2;
 export const ORDER_EXTENSION_WAIT_HOURS = 72;
+export const DISPUTE_AFTER_EXTENSION_HOURS = 48;
 export const DISPUTE_LOSS_BAN_THRESHOLD = 3;
 
 export const testXmrOrderStatuses = ["pending", "accepted", "escrow", "disputed", "completed", "cancelled", "rejected"] as const;
@@ -49,8 +50,19 @@ export function canExtendTestXmrOrder(order: {
   return now >= nextExtensionAvailableAt(order.escrow_at, order.last_extended_at);
 }
 
-export function canOpenTestXmrDispute(order: { status: string; extension_count: number }): boolean {
-  return order.status === "escrow" && order.extension_count === ORDER_EXTENSION_LIMIT;
+export function disputeAvailableAt(lastExtendedAt: string): number {
+  return new Date(lastExtendedAt).getTime() + DISPUTE_AFTER_EXTENSION_HOURS * 60 * 60 * 1000;
+}
+
+export function canOpenTestXmrDispute(order: {
+  status: string;
+  extension_count: number;
+  last_extended_at: string | null;
+  finalize_at: string | null;
+}, now = Date.now()): boolean {
+  if (order.status !== "escrow" || order.extension_count < 1 || order.extension_count > ORDER_EXTENSION_LIMIT) return false;
+  if (!order.last_extended_at || !order.finalize_at || now >= new Date(order.finalize_at).getTime()) return false;
+  return now >= disputeAvailableAt(order.last_extended_at);
 }
 
 export function orderDeadline(order: {

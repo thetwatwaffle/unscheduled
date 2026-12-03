@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatPrice, groupCartByVendor, parseCents, paymentReferenceRule, type CartLine } from "@/lib/market-math";
+import { assertManualPaymentAcknowledged, formatPrice, groupCartByVendor, parseCents, paymentReferenceRule, type CartLine } from "@/lib/market-math";
 
 const line = (o: Partial<CartLine>): CartLine => ({ id: "x", quantity: 1, optionLabel: "1g", priceCents: 1000, productId: "p1", productName: "P", shippingCents: 500, vendorId: "v1", vendorName: "A", ...o });
 
@@ -31,6 +31,13 @@ describe("payment proof", () => {
   });
   it("leaves other methods optional", () => {
     expect(paymentReferenceRule("Zelle").required).toBe(false);
+  });
+});
+
+describe("manual-payment acknowledgement", () => {
+  it("blocks an order until the buyer acknowledges there is no escrow or staff dispute support", () => {
+    expect(() => assertManualPaymentAcknowledged(false)).toThrow();
+    expect(() => assertManualPaymentAcknowledged(true)).not.toThrow();
   });
 });
 
