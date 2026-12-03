@@ -404,6 +404,33 @@ export type Database = {
           },
         ]
       }
+      founding_time_baselines: {
+        Row: {
+          baseline_ms: number
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          baseline_ms: number
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          baseline_ms?: number
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founding_time_baselines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_categories: {
         Row: {
           id: string
