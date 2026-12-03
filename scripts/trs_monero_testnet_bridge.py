@@ -5,7 +5,9 @@ setting MONERO_TESTNET_DAEMON_URL together with MONERO_TESTNET_ALLOW_REMOTE_DAEM
 and that is refused without the opt-in. This bridge never accepts RPC URLs or
 arbitrary wallet methods from callers and implements no spend operation.
 """
+import hashlib
 import hmac
+import http.client
 import json
 import os
 import re
@@ -13,7 +15,7 @@ import threading
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, urlunsplit
-from urllib.request import Request, build_opener, HTTPDigestAuthHandler, HTTPPasswordMgrWithDefaultRealm
+from urllib.request import Request, build_opener
 
 LOCK = threading.Lock()
 WALLET_URL = 'http://127.0.0.1:28083/json_rpc'
@@ -40,15 +42,59 @@ def daemon_url():
     return urlunsplit((parsed.scheme, parsed.netloc, parsed.path or '/json_rpc', '', ''))
 
 
+def _md5(text):
+    return hashlib.md5(text.encode()).hexdigest()
+
+
+def digest_post(url, body, username, password, timeout=12):
+    """POST with HTTP Digest (MD5, qop=auth) on ONE connection.
+
+    monero-wallet-rpc binds each nonce to the TCP connection that received the
+    challenge, so urllib's handler (which reconnects) is always rejected.
+    """
+    parsed = urlsplit(url)
+    path = parsed.path or '/'
+    headers = {'Content-Type': 'application/json'}
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port or 80, timeout=timeout)
+    try:
+        conn.request('POST', path, body, headers)
+        response = conn.getresponse()
+        payload = response.read()
+        if response.status != 401:
+            if response.status != 200:
+                raise ValueError('Wallet RPC failed')
+            return payload
+        challenge = next((v for k, v in response.getheaders() if k.lower() == 'www-authenticate'
+                          and re.search(r'algorithm="?MD5"?\s*(,|$)', v)), None)
+        if not challenge:
+            raise ValueError('Wallet RPC auth unsupported')
+        fields = dict(re.findall(r'(\w+)="?([^",]*)"?', challenge))
+        cnonce, nc = os.urandom(8).hex(), '00000001'
+        ha1 = _md5(f"{username}:{fields['realm']}:{password}")
+        ha2 = _md5(f'POST:{path}')
+        digest = _md5(f"{ha1}:{fields['nonce']}:{nc}:{cnonce}:auth:{ha2}")
+        headers['Authorization'] = (
+            f'Digest username="{username}", realm="{fields["realm"]}", nonce="{fields["nonce"]}", '
+            f'uri="{path}", cnonce="{cnonce}", nc={nc}, qop=auth, response="{digest}", algorithm=MD5')
+        conn.request('POST', path, body, headers)
+        response = conn.getresponse()
+        payload = response.read()
+        if response.status != 200:
+            raise ValueError('Wallet RPC authentication failed')
+        return payload
+    finally:
+        conn.close()
+
+
 def rpc(method, params=None, daemon=False):
-    url = daemon_url() if daemon else WALLET_URL
-    manager = HTTPPasswordMgrWithDefaultRealm()
-    if not daemon:
-        manager.add_password(None, url, os.environ.get('MONERO_RPC_USERNAME', ''), os.environ.get('MONERO_RPC_PASSWORD', ''))
-    opener = build_opener(HTTPDigestAuthHandler(manager))
-    req = Request(url, json.dumps({'jsonrpc': '2.0', 'id': 'trs', 'method': method, 'params': params or {}}).encode(), {'Content-Type': 'application/json'})
-    with opener.open(req, timeout=12) as response:
-        data = json.load(response)
+    body = json.dumps({'jsonrpc': '2.0', 'id': 'trs', 'method': method, 'params': params or {}}).encode()
+    if daemon:
+        req = Request(daemon_url(), body, {'Content-Type': 'application/json'})
+        with build_opener().open(req, timeout=12) as response:
+            data = json.load(response)
+    else:
+        data = json.loads(digest_post(WALLET_URL, body, os.environ.get('MONERO_RPC_USERNAME', ''),
+                                      os.environ.get('MONERO_RPC_PASSWORD', '')))
     if 'error' in data or not isinstance(data.get('result'), dict):
         raise ValueError('Wallet RPC failed')
     return data['result']
