@@ -42,6 +42,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const className = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
   const inner = <>{label}<ArrowUpRight aria-hidden className="h-3.5 w-3.5" /></>;
   switch (tool) {
+    case "inbox":
+      return <Link to="/admin/inbox" className={className}>{inner}</Link>;
     case "applications":
       return <Link to="/admin/applications" className={className}>{inner}</Link>;
     case "manage-accounts":

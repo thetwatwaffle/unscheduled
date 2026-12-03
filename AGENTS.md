@@ -67,3 +67,4 @@ use the editor.
 - Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
 - Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
 - Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
+- Vendor harm reduction/terms save only via save_vendor_store_policies; "doesn't apply" needs admin review_harm_reduction_exemption, surfaced in /admin/inbox (pending tasks are derived from live rows, not a separate notification table).

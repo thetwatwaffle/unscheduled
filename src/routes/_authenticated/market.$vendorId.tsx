@@ -7,6 +7,8 @@ import { ProductGrid } from "@/components/market/product-grid";
 import { MarketSelect } from "@/components/market/market-select";
 import { sortProducts, sortChoices, sortLabels, type ProductSort } from "@/lib/market-search";
 import { storeOptions } from "@/lib/market-queries";
+import { StorePoliciesView } from "@/components/market/store-policies-form";
+import { storePoliciesOptions } from "@/lib/store-policies";
 import { formatUsd } from "@/lib/market-math";
 
 export const Route = createFileRoute("/_authenticated/market/$vendorId")({
@@ -18,6 +20,7 @@ export const Route = createFileRoute("/_authenticated/market/$vendorId")({
   loader: async ({ context, params }) => {
     const store = await context.queryClient.ensureQueryData(storeOptions(params.vendorId));
     if (!store) throw notFound();
+    await context.queryClient.ensureQueryData(storePoliciesOptions(params.vendorId));
   },
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">This store could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><div className="mx-auto max-w-6xl px-5 py-16"><p>This store doesn't exist.</p><Link to="/market" className="mt-4 inline-block text-primary">Back to TRS Markets</Link></div></AccountFrame>,
@@ -48,6 +51,7 @@ function StorePage() {
           {store.contacts.length ? <dl className="mt-3 space-y-2 text-sm">{store.contacts.map((c, i) => <div key={i} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-2"><dt className="text-muted-foreground">{c.type}</dt><dd className="break-all font-mono text-xs leading-5">{c.value}</dd></div>)}</dl> : <p className="mt-3 text-sm text-muted-foreground">Not listed yet.</p>}
         </section>
       </div>
+      <StorePoliciesView vendorId={vendorId} />
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2><div className="w-full sm:w-60"><MarketSelect label="Sort listings" value={sort} onChange={(value) => { if (sortChoices.some((s) => s === value)) setSort(value as ProductSort); }} options={sortChoices.map((value) => ({ value, label: sortLabels[value] }))} /></div></div>
         {store.products.length === 0 ? <p className="mt-6 text-muted-foreground">No listings yet.</p> : <ProductGrid products={sortProducts(store.products, sort)} />}

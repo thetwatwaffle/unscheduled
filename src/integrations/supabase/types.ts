@@ -1903,6 +1903,54 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_store_policies: {
+        Row: {
+          exemption_note: string
+          harm_reduction: NonNullable<Json>
+          harm_reduction_status: string
+          requested_at: string | null
+          review_note: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          terms: NonNullable<Json>
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          exemption_note?: string
+          harm_reduction?: NonNullable<Json>
+          harm_reduction_status?: string
+          requested_at?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          terms?: NonNullable<Json>
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          exemption_note?: string
+          harm_reduction?: NonNullable<Json>
+          harm_reduction_status?: string
+          requested_at?: string | null
+          review_note?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          terms?: NonNullable<Json>
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_store_policies_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           avatar_url: string | null
@@ -2222,6 +2270,10 @@ export type Database = {
         Args: { _accept: boolean; _order_id: string }
         Returns: string
       }
+      review_harm_reduction_exemption: {
+        Args: { _approve: boolean; _note: string; _vendor_id: string }
+        Returns: undefined
+      }
       review_mainnet_xmr_shipment: {
         Args: {
           _approve: boolean
@@ -2234,6 +2286,15 @@ export type Database = {
       review_test_xmr_shipment: {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
+      }
+      save_vendor_store_policies: {
+        Args: {
+          _exemption_note: string
+          _harm: Json
+          _request_exemption: boolean
+          _terms: Json
+        }
+        Returns: string
       }
       search_market_products: {
         Args: {

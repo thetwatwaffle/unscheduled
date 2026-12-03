@@ -386,6 +386,13 @@
       "when": 1796317680385,
       "tag": "0054_member_agreement",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1796318770571,
+      "tag": "0055_vendor_store_policies",
+      "breakpoints": true
     }
   ]
 }

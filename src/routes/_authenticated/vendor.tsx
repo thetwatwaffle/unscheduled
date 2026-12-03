@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { formatUsd, parseCents } from "@/lib/market-math";
+import { StorePoliciesForm } from "@/components/market/store-policies-form";
+import { storePoliciesOptions } from "@/lib/store-policies";
 import { MarketSelect } from "@/components/market/market-select";
 import { validCategoryPair } from "@/lib/market-search";
 import { categoriesOptions, contactTypeChoices, myStoreOptions, paymentAddressChoices, paymentMethodChoices, uploadMarketImage, type Contact } from "@/lib/market-queries";
@@ -18,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/vendor")({
     { property: "og:title", content: "TRS Markets vendor store" }, { property: "og:description", content: "Vendor store management." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(myStoreOptions), context.queryClient.ensureQueryData(categoriesOptions)]),
+  loader: async ({ context }) => { const [store] = await Promise.all([context.queryClient.ensureQueryData(myStoreOptions), context.queryClient.ensureQueryData(categoriesOptions)]); if (store) await context.queryClient.ensureQueryData(storePoliciesOptions(store.id)); },
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Your store could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Not found.</p></AccountFrame>,
   component: VendorPage,
@@ -37,6 +39,7 @@ function VendorPage() {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-4xl font-semibold">My store</h1>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/vendor-orders"><ClipboardList /> Orders</Link></Button><Button asChild variant="outline"><Link to="/vendor-premium"><Sparkles /> Premium features</Link></Button><Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div></div>
       <StoreForm store={store} />
+      <StorePoliciesForm vendorId={store.id} />
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>

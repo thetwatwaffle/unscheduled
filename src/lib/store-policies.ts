@@ -1,0 +1,65 @@
+import { queryOptions } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+
+export const harmReductionFields = [
+  { key: "products", label: "Which of your products does this guide cover?", placeholder: "e.g. All listings, or just the ones in Category X" },
+  { key: "safe_use", label: "How can customers use these products more safely?", placeholder: "Start low, go slow, measuring, testing, setting…", required: true },
+  { key: "risks", label: "Known risks, interactions or who should avoid them", placeholder: "Combinations to avoid, health conditions, warning signs…" },
+  { key: "emergency", label: "What should someone do if something goes wrong?", placeholder: "Call emergency services, stop use, stay with someone…", required: true },
+] as const;
+
+export const termsFields = [
+  { key: "requirements", label: "What you ask of customers", placeholder: "e.g. Double-check your address, pay within 24 hours" },
+  { key: "processing", label: "Processing and shipping times", placeholder: "e.g. Ships within 2 business days" },
+  { key: "problems", label: "Refunds, reships and problems", placeholder: "e.g. Message me within 3 days of delivery with photos" },
+  { key: "commitment", label: "Your commitment to customers", placeholder: "e.g. Honest descriptions, fair prices, replies within a day" },
+] as const;
+
+export type PolicyText = Record<string, string>;
+export type HarmStatus = "missing" | "completed" | "exemption_pending" | "exempt" | "exemption_denied";
+
+export const harmStatusLabels: Record<HarmStatus, string> = {
+  missing: "Not filled in yet",
+  completed: "Published",
+  exemption_pending: "\"Doesn't apply\" — waiting for Admin Team review",
+  exempt: "Approved by the Admin Team as not applicable",
+  exemption_denied: "Sent back by the Admin Team — please fill in the guide",
+};
+
+/** Mirrors save_vendor_store_policies: a guide is published only with safe use and emergency answers. */
+export function harmStatusAfterSave(harm: PolicyText, requestExemption: boolean, previous: HarmStatus | null): HarmStatus {
+  if (requestExemption) return previous === "exempt" || previous === "exemption_pending" ? previous : "exemption_pending";
+  return harm["safe_use"]?.trim() && harm["emergency"]?.trim() ? "completed" : "missing";
+}
+
+function toText(value: unknown): PolicyText {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((e): e is [string, string] => typeof e[1] === "string"));
+}
+
+export const storePoliciesOptions = (vendorId: string) => queryOptions({
+  queryKey: ["market", "store-policies", vendorId],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("vendor_store_policies").select("harm_reduction,harm_reduction_status,terms,review_note,exemption_note").eq("vendor_id", vendorId).maybeSingle();
+    if (error) throw new Error("Store policies could not be loaded.");
+    return { harm: toText(data?.harm_reduction), terms: toText(data?.terms), status: (data?.harm_reduction_status ?? "missing") as HarmStatus, reviewNote: data?.review_note ?? "", exemptionNote: data?.exemption_note ?? "" };
+  },
+});
+
+export const adminInboxOptions = queryOptions({
+  queryKey: ["admin", "inbox"],
+  refetchInterval: 60_000,
+  queryFn: async () => {
+    const [exemptions, shipments, disputes] = await Promise.all([
+      supabase.from("vendor_store_policies").select("vendor_id,exemption_note,requested_at,vendors(name)").eq("harm_reduction_status", "exemption_pending").order("requested_at"),
+      supabase.from("market_order_shipments").select("order_id", { count: "exact", head: true }).eq("review_status", "pending"),
+      supabase.from("market_orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
+    ]);
+    if (exemptions.error) throw new Error("The inbox could not be loaded.");
+    return {
+      exemptions: (exemptions.data ?? []).map((e) => ({ vendorId: e.vendor_id, vendorName: e.vendors?.name ?? "Vendor", note: e.exemption_note, requestedAt: e.requested_at })),
+      pendingShipments: shipments.count ?? 0,
+      openDisputes: disputes.count ?? 0,
+    };
+  },
+});
