@@ -12,10 +12,12 @@ export const memberAccessOptions = queryOptions({
   queryKey: ["member-access"],
   staleTime: 30_000,
   queryFn: async (): Promise<MemberAccessData> => {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError || !auth.user) throw new Error("Please sign in again.");
     const [tierResult, policyResult, overrideResult] = await Promise.all([
-      supabase.from("member_tiers").select("tier").maybeSingle(),
+      supabase.from("member_tiers").select("tier").eq("user_id", auth.user.id).maybeSingle(),
       supabase.from("member_feature_policies").select("feature,minimum_tier"),
-      supabase.from("member_feature_overrides").select("feature,access"),
+      supabase.from("member_feature_overrides").select("feature,access").eq("user_id", auth.user.id),
     ]);
     if (tierResult.error || policyResult.error || overrideResult.error) throw new Error("Membership access could not be checked.");
     return {

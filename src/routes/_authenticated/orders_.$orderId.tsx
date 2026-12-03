@@ -46,7 +46,7 @@ const eventLabels: Record<string, string> = {
   buyer_finalized: "Buyer confirmed delivery and finalized",
   auto_finalized: "Order auto-finalized",
   dispute_opened: "Buyer opened a dispute; finalization paused",
-  dispute_resolved: "Admin resolved the dispute; real-XMR settlement is processing",
+  dispute_resolved: "Admin resolved the dispute",
   mainnet_order_placed: "Order placed; real-XMR funding started with buyer-paid fee reserve",
   mainnet_transfer_relayed: "Real-XMR transaction broadcast; waiting for confirmations",
   mainnet_transfer_confirmed: "Real-XMR transaction reached ten confirmations and unlocked",
