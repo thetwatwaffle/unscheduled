@@ -65,3 +65,4 @@ use the editor.
 - Keep Monero prototype deposits testnet-only behind a self-hosted allowlisted bridge; persist exact atomic amounts and owner-only records, and never enable transfers or expose wallet keys. Reject incomplete, unsynced, or wrong-wallet snapshots before atomic reconciliation so retries and reorgs cannot silently double-credit deposits. Keep the key-holding wallet service on loopback; a remote network daemon is allowed only for the testnet prototype with the owner's explicit opt-in, never for real funds.
 - Discord links: staff-only set_member_discord_link RPC, never a login credential.
 - Group chat: category > channel > thread (one level, trigger-enforced); admin-only RLS writes.
+- Bridge wallet RPC digest auth must stay on one TCP connection (monero-wallet-rpc binds nonces per connection; urllib's handler always 401s).
