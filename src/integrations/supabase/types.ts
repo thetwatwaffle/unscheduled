@@ -685,9 +685,12 @@ export type Database = {
           items_cents: number
           last_extended_at: string | null
           manual_acknowledgement_at: string | null
+          network_fee_cap_atomic: string | null
           network_fee_policy: string | null
+          network_fee_reserve_atomic: string | null
           payment_method: string
           payment_reference: string
+          pending_close_status: string | null
           personal_info_erased_at: string | null
           recipient_name: string | null
           request_id: string
@@ -726,9 +729,12 @@ export type Database = {
           items_cents: number
           last_extended_at?: string | null
           manual_acknowledgement_at?: string | null
+          network_fee_cap_atomic?: string | null
           network_fee_policy?: string | null
+          network_fee_reserve_atomic?: string | null
           payment_method: string
           payment_reference?: string
+          pending_close_status?: string | null
           personal_info_erased_at?: string | null
           recipient_name?: string | null
           request_id: string
@@ -766,9 +772,12 @@ export type Database = {
           items_cents?: number
           last_extended_at?: string | null
           manual_acknowledgement_at?: string | null
+          network_fee_cap_atomic?: string | null
           network_fee_policy?: string | null
+          network_fee_reserve_atomic?: string | null
           payment_method?: string
           payment_reference?: string
+          pending_close_status?: string | null
           personal_info_erased_at?: string | null
           recipient_name?: string | null
           request_id?: string
@@ -859,57 +868,81 @@ export type Database = {
       market_xmr_transfers: {
         Row: {
           amount_atomic: string
+          confirmations: number
           created_at: string
           destination_address: string
+          destination_user_id: string | null
           fee_atomic: string | null
           fee_policy: string
           kind: string
+          max_fee_atomic: string | null
           operation_id: string
           order_id: string
           recipient_amount_atomic: string | null
           relayed_at: string | null
+          reserve_recipient_amount_atomic: string | null
+          reserve_return_address: string | null
+          reserve_return_amount_atomic: string | null
+          reserve_return_user_id: string | null
           source_user_id: string | null
           source_wallet: string
           state: string
           subtract_fee_from_output: boolean
           txid: string | null
+          unlocked: boolean
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           amount_atomic: string
+          confirmations?: number
           created_at?: string
           destination_address: string
+          destination_user_id?: string | null
           fee_atomic?: string | null
           fee_policy: string
           kind: string
+          max_fee_atomic?: string | null
           operation_id: string
           order_id: string
           recipient_amount_atomic?: string | null
           relayed_at?: string | null
+          reserve_recipient_amount_atomic?: string | null
+          reserve_return_address?: string | null
+          reserve_return_amount_atomic?: string | null
+          reserve_return_user_id?: string | null
           source_user_id?: string | null
           source_wallet: string
           state?: string
           subtract_fee_from_output: boolean
           txid?: string | null
+          unlocked?: boolean
           updated_at?: string
         }
         Update: {
           amount_atomic?: string
+          confirmations?: number
           created_at?: string
           destination_address?: string
+          destination_user_id?: string | null
           fee_atomic?: string | null
           fee_policy?: string
           kind?: string
+          max_fee_atomic?: string | null
           operation_id?: string
           order_id?: string
           recipient_amount_atomic?: string | null
           relayed_at?: string | null
+          reserve_recipient_amount_atomic?: string | null
+          reserve_return_address?: string | null
+          reserve_return_amount_atomic?: string | null
+          reserve_return_user_id?: string | null
           source_user_id?: string | null
           source_wallet?: string
           state?: string
           subtract_fee_from_output?: boolean
           txid?: string | null
+          unlocked?: boolean
           updated_at?: string
         }
         Relationships: []
@@ -1897,17 +1930,45 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
           path: string
         }[]
       }
+      confirm_mainnet_transfer: {
+        Args: {
+          _confirmations: number
+          _operation_id: string
+          _unlocked: boolean
+        }
+        Returns: undefined
+      }
+      create_mainnet_transfer_intent: {
+        Args: {
+          _destination_address: string
+          _destination_user_id: string
+          _kind: string
+          _operation_id: string
+          _order_id: string
+          _reserve_return_address?: string
+          _reserve_return_user_id?: string
+          _source_user_id: string
+          _source_wallet: string
+        }
+        Returns: string
+      }
       erase_expired_order_personal_info: {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      extend_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       extend_test_xmr_order: { Args: { _order_id: string }; Returns: string }
+      finalize_mainnet_xmr_order: {
+        Args: { _actor_id: string; _automatic: boolean; _order_id: string }
+        Returns: string
+      }
       finalize_test_xmr_order: {
         Args: { _order_id: string }
         Returns: undefined
@@ -1947,6 +2008,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      mainnet_remaining_fee_reserve: {
+        Args: { _order_id: string }
+        Returns: number
+      }
       member_has_feature_access: {
         Args: { _feature: string; _user_id: string }
         Returns: boolean
@@ -1965,12 +2030,29 @@ export type Database = {
           user_id: string
         }[]
       }
+      open_mainnet_xmr_dispute: {
+        Args: { _order_id: string; _reason: string }
+        Returns: undefined
+      }
       open_test_xmr_dispute: {
         Args: { _order_id: string; _reason: string }
         Returns: undefined
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      place_mainnet_xmr_order: {
+        Args: {
+          _buyer_id: string
+          _fee_cap_atomic: string
+          _market_address: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+          _xmr_rate_usd_cents: number
+        }
+        Returns: string
+      }
       place_market_order:
         | {
             Args: {
@@ -2010,6 +2092,20 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      quote_mainnet_xmr_order: {
+        Args: {
+          _fee_cap_atomic: string
+          _vendor_id: string
+          _xmr_rate_usd_cents: number
+        }
+        Returns: {
+          available_atomic: string
+          fee_reserve_atomic: string
+          total_cents: number
+          total_debit_atomic: string
+          xmr_atomic: string
+        }[]
+      }
       reconcile_monero_mainnet_deposits: {
         Args: {
           _deposits: Json
@@ -2030,6 +2126,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      record_mainnet_transfer: {
+        Args: {
+          _fee_atomic: string
+          _operation_id: string
+          _relayed: boolean
+          _txid: string
+        }
+        Returns: undefined
+      }
       record_member_presence: {
         Args: { _active: boolean; _session_id: string }
         Returns: undefined
@@ -2039,6 +2144,19 @@ export type Database = {
         Returns: undefined
       }
       register_market_image: { Args: { _path: string }; Returns: undefined }
+      resolve_mainnet_xmr_dispute: {
+        Args: {
+          _admin_id: string
+          _order_id: string
+          _resolution: string
+          _winner: string
+        }
+        Returns: {
+          loser_id: string
+          loss_count: number
+          operation_id: string
+        }[]
+      }
       resolve_member_login: {
         Args: { login_name: string }
         Returns: {
@@ -2058,8 +2176,21 @@ export type Database = {
           loss_count: number
         }[]
       }
+      respond_mainnet_xmr_order: {
+        Args: { _accept: boolean; _order_id: string }
+        Returns: string
+      }
       respond_test_xmr_order: {
         Args: { _accept: boolean; _order_id: string }
+        Returns: string
+      }
+      review_mainnet_xmr_shipment: {
+        Args: {
+          _approve: boolean
+          _escrow_address: string
+          _order_id: string
+          _review_note: string
+        }
         Returns: string
       }
       review_test_xmr_shipment: {
@@ -2092,6 +2223,14 @@ export type Database = {
           _discord_name: string
           _discord_user_id: string
           _target: string
+        }
+        Returns: undefined
+      }
+      submit_mainnet_xmr_shipment: {
+        Args: {
+          _evidence_path: string
+          _evidence_text: string
+          _order_id: string
         }
         Returns: undefined
       }

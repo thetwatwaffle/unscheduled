@@ -27,20 +27,21 @@ const groups = [
   { title: "Escrow", statuses: ["escrow"] },
   { title: "Accepted / awaiting shipping review", statuses: ["accepted"] },
   { title: "Pending vendor acceptance", statuses: ["pending"] },
+  { title: "Funding / refunds / payouts processing", statuses: ["funding", "refunding", "finalizing"] },
   { title: "Completed", statuses: ["completed"] },
   { title: "Cancelled / rejected", statuses: ["cancelled", "rejected"] },
 ] as const;
 
 function AdminOrdersPage() {
   const { data: orders } = useSuspenseQuery(adminOrdersOptions);
-  const testOrders = orders.filter((order) => order.workflow === "test_xmr");
+  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
   return <AccountFrame signedIn><main className="mx-auto max-w-6xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">Administration · Market oversight</p>
     <h1 className="mt-3 font-display text-4xl font-semibold">All ongoing orders</h1>
     <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">Follow every website-XMR order from submission through completion. Only admins decide disputes; moderators can review shipping evidence from their own queue.</p>
-    {!testOrders.length && <p className="mt-10 text-muted-foreground">No website-XMR orders yet.</p>}
+    {!websiteOrders.length && <p className="mt-10 text-muted-foreground">No website-XMR orders yet.</p>}
     {groups.map((group) => {
-      const matching = testOrders.filter((order) => (group.statuses as readonly string[]).includes(order.status));
+      const matching = websiteOrders.filter((order) => (group.statuses as readonly string[]).includes(order.status));
       if (!matching.length) return null;
       return <section key={group.title} className="mt-10 border-t border-border pt-6"><h2 className="font-display text-2xl">{group.title}</h2><div className="mt-5 grid gap-4 lg:grid-cols-2">{matching.map((order) => <MarketOrderCard key={order.id} order={order} showBuyer />)}</div></section>;
     })}

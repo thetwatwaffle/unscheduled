@@ -3,12 +3,14 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { TestXmrOrderActions } from "@/components/test-xmr-order-actions";
+import { MainnetXmrOrderActions } from "@/components/mainnet-xmr-order-actions";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
 import { orderDetailOptions } from "@/lib/market-order-queries";
 import { orderDeadline, orderStatusLabels } from "@/lib/market-orders";
 import { formatUsd, ORDER_PERSONAL_INFO_DAYS } from "@/lib/market-math";
-import { formatTestXmr } from "@/lib/monero-testnet";
+import { formatOrderXmr, orderWorkflowLabel } from "@/lib/order-xmr";
+import { formatMainnetXmr, MAINNET_CONFIRMATIONS } from "@/lib/monero-mainnet";
 import { guardMemberFeatureAccess } from "@/lib/member-route-access";
 
 export const Route = createFileRoute("/_authenticated/orders_/$orderId")({
@@ -43,7 +45,12 @@ const eventLabels: Record<string, string> = {
   buyer_finalized: "Buyer confirmed delivery and finalized",
   auto_finalized: "Order auto-finalized",
   dispute_opened: "Buyer opened a dispute; finalization paused",
-  dispute_resolved: "Admin resolved the dispute",
+  dispute_resolved: "Admin resolved the dispute; real-XMR settlement is processing",
+  mainnet_order_placed: "Order placed; real-XMR funding started with buyer-paid fee reserve",
+  mainnet_transfer_relayed: "Real-XMR transaction broadcast; waiting for confirmations",
+  mainnet_transfer_confirmed: "Real-XMR transaction reached ten confirmations and unlocked",
+  buyer_finalization_started: "Buyer confirmed delivery; vendor payout and reserve return started",
+  auto_finalization_started: "Automatic vendor payout and buyer reserve return started",
 };
 
 function OrderDetailPage() {
@@ -52,14 +59,14 @@ function OrderDetailPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data: store } = useSuspenseQuery(myStoreOptions);
   if (!data) return <AccountFrame signedIn><main className="mx-auto max-w-4xl px-5 py-16"><h1 className="font-display text-3xl">Order unavailable</h1><p className="mt-4 text-muted-foreground">This order does not exist or your account cannot view it.</p><Link to="/orders" className="mt-6 inline-flex min-h-11 items-center text-primary">Back to my orders</Link></main></AccountFrame>;
-  const { order, events, shipment } = data;
+  const { order, events, shipment, transfers } = data;
   const deadline = orderDeadline(order);
   const isBuyer = account.id === order.buyer_id;
   const isVendor = store?.id === order.vendor_id;
   const canReviewShipping = account.isAdmin || account.level === "moderator";
   return <AccountFrame signedIn><main className="mx-auto max-w-4xl px-5 py-12">
     <Link to={account.isAdmin ? "/admin/orders" : isVendor && !isBuyer ? "/vendor-orders" : "/orders"} className="text-sm text-primary">Back to orders</Link>
-    <div className="mt-5 flex flex-wrap items-start justify-between gap-4"><div><p className="font-mono text-xs uppercase text-primary">TRS Markets · {order.workflow === "test_xmr" ? "Test XMR" : "Manual payment"}</p><h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Order details</h1></div><span className="border border-primary/50 px-3 py-2 font-mono text-xs uppercase text-primary">{orderStatusLabels[order.status] ?? order.status}</span></div>
+    <div className="mt-5 flex flex-wrap items-start justify-between gap-4"><div><p className="font-mono text-xs uppercase text-primary">TRS Markets · {orderWorkflowLabel(order.workflow)}</p><h1 className="mt-3 font-display text-3xl font-semibold sm:text-4xl">Order details</h1></div><span className="border border-primary/50 px-3 py-2 font-mono text-xs uppercase text-primary">{orderStatusLabels[order.status] ?? order.status}</span></div>
     <p className="mt-4 break-all font-mono text-xs text-muted-foreground">{order.id}</p>
     <dl className="mt-7 grid gap-4 border-y border-border py-6 text-sm sm:grid-cols-2">
       <div><dt className="text-muted-foreground">Vendor</dt><dd className="mt-1 break-words">{order.vendorName}</dd></div>
@@ -71,8 +78,12 @@ function OrderDetailPage() {
     </dl>
 
     <section className="mt-8"><h2 className="font-display text-2xl">Products</h2><ul className="mt-4 divide-y divide-border border-y border-border">{order.items.map((item, index) => <li key={`${item.product}-${index}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-4"><div className="min-w-0"><p className="break-words font-medium">{item.quantity} × {item.product}</p><p className="mt-1 break-words text-sm text-muted-foreground">{item.option} · {formatUsd(item.price_cents)} each</p></div><p className="font-mono text-sm">{formatUsd(item.price_cents * item.quantity)}</p></li>)}</ul>
-      <dl className="mt-5 space-y-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Items</dt><dd className="font-mono">{formatUsd(order.items_cents)}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Vendor shipping</dt><dd className="font-mono">{formatUsd(order.shipping_cents)}</dd></div><div className="flex justify-between gap-4 border-t border-border pt-3 text-base"><dt>Total</dt><dd className="text-right font-mono">{formatUsd(order.total_cents)}{order.xmr_atomic && <span className="mt-1 block text-primary">{formatTestXmr(order.xmr_atomic)} test XMR</span>}</dd></div></dl>
+      <dl className="mt-5 space-y-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Items</dt><dd className="font-mono">{formatUsd(order.items_cents)}</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Vendor shipping</dt><dd className="font-mono">{formatUsd(order.shipping_cents)}</dd></div><div className="flex justify-between gap-4 border-t border-border pt-3 text-base"><dt>Total</dt><dd className="text-right font-mono">{formatUsd(order.total_cents)}{formatOrderXmr(order) && <span className="mt-1 block text-primary">{formatOrderXmr(order)}</span>}</dd></div></dl>
     </section>
+
+    {order.workflow === "mainnet_xmr" && order.network_fee_reserve_atomic && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">Buyer-paid network fees</h2><dl className="mt-4 space-y-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Maximum fee reserve</dt><dd className="font-mono">{formatMainnetXmr(order.network_fee_reserve_atomic)} XMR</dd></div><div className="flex justify-between gap-4"><dt className="text-muted-foreground">Actual fees recorded</dt><dd className="font-mono">{formatMainnetXmr(transfers.reduce((sum, transfer) => sum + BigInt(transfer.fee_atomic ?? "0"), 0n).toString())} XMR</dd></div></dl><p className="mt-3 text-xs leading-5 text-muted-foreground">The vendor's order principal is never reduced by network fees. Final vendor payout returns the unused reserve to the buyer.</p></section>}
+
+    {transfers.length > 0 && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">On-chain transfers</h2><ul className="mt-4 divide-y divide-border border-y border-border">{transfers.map(transfer => <li key={transfer.operation_id} className="py-4"><div className="flex flex-wrap justify-between gap-3"><span className="font-mono text-sm capitalize">{transfer.kind.replaceAll("_", " ")}</span><span className="text-sm capitalize text-primary">{transfer.state}{transfer.state === "relayed" ? ` · ${transfer.confirmations}/${MAINNET_CONFIRMATIONS}` : ""}</span></div><p className="mt-2 break-all font-mono text-xs text-muted-foreground">{transfer.txid ?? `Operation ${transfer.operation_id}`}</p><div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">{transfer.fee_atomic && <span>Fee: {formatMainnetXmr(transfer.fee_atomic)} XMR</span>}{transfer.recipient_amount_atomic && <span>Recipient: {formatMainnetXmr(transfer.recipient_amount_atomic)} XMR</span>}{transfer.reserve_recipient_amount_atomic && <span>Buyer reserve return: {formatMainnetXmr(transfer.reserve_recipient_amount_atomic)} XMR</span>}</div></li>)}</ul></section>}
 
     {(order.recipient_name || order.shipping_address || order.personal_info_erased_at) && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">Delivery information</h2>{order.personal_info_erased_at ? <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck aria-hidden className="mt-0.5 size-4 text-primary" />Personal information was permanently erased on {new Date(order.personal_info_erased_at).toLocaleDateString()}.</p> : <dl className="mt-4 space-y-3 text-sm"><div><dt className="text-muted-foreground">Name</dt><dd className="mt-1 break-words">{order.recipient_name}</dd></div><div><dt className="text-muted-foreground">Shipping address</dt><dd className="mt-1 whitespace-pre-line break-words">{order.shipping_address}</dd></div><p className="text-xs text-muted-foreground">Permanently erased {ORDER_PERSONAL_INFO_DAYS} days after submission.</p></dl>}</section>}
 
@@ -83,6 +94,7 @@ function OrderDetailPage() {
     {shipment && <section className="mt-8 border-t border-border pt-6"><h2 className="flex items-center gap-2 font-display text-2xl"><FileCheck2 className="text-primary" />Shipping evidence</h2><p className="mt-3 text-sm capitalize text-primary">{shipment.review_status}{shipment.late_submission ? " · submitted after the 72-hour target" : ""}</p><p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{shipment.evidence_text}</p>{shipment.evidence_path && (shipment.evidenceUrl ? <a href={shipment.evidenceUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary">Open private evidence <ExternalLink className="size-4" /></a> : <p className="mt-3 text-sm text-destructive">The evidence file could not be signed. Refresh to try again.</p>)}{shipment.review_note && <p className="mt-4 text-sm text-muted-foreground">Review note: {shipment.review_note}</p>}</section>}
 
     <TestXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />
+    <MainnetXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />
 
     {events.length > 0 && <section className="mt-10 border-t border-border pt-6"><h2 className="font-display text-2xl">Order history</h2><ol className="mt-5 space-y-4">{events.map((event) => <li key={event.id} className="border-l-2 border-primary/40 pl-4"><p className="text-sm">{eventLabels[event.kind] ?? event.kind.replaceAll("_", " ")}</p><p className="mt-1 text-xs text-muted-foreground">{new Date(event.created_at).toLocaleString()}</p></li>)}</ol></section>}
   </main></AccountFrame>;

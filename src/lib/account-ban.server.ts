@@ -10,6 +10,13 @@ export async function permanentlyBanMember(userId: string, actorId: string) {
     const { revokeMemberPrivateChat } = await import("./chat-ban.server");
     const { removeAccountImages } = await import("./moderation.server");
     await revokeMemberPrivateChat(userId);
+    const { data: vendor, error: vendorError } = await supabaseAdmin.from("vendors").select("id").eq("user_id", userId).maybeSingle();
+    if (vendorError) throw vendorError;
+    if (vendor) {
+      const { data: unsettled, error: ordersError } = await supabaseAdmin.from("market_orders").select("id").eq("vendor_id", vendor.id).in("status", ["funding", "pending", "accepted", "escrow", "disputed", "refunding", "finalizing"]).limit(1);
+      if (ordersError) throw ordersError;
+      if (unsettled.length) return { success: false, message: "Website and private chat access are blocked. Account deletion is paused until the vendor's unsettled orders finish; retry Ban afterward." };
+    }
     await removeAccountImages(userId);
     for (const table of ["cart_items", "product_reviews", "vendors"] as const) {
       const { error: cleanupError } = await supabaseAdmin.from(table).delete().eq("user_id", userId);

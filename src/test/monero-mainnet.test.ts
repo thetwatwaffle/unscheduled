@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeMainnetSnapshot, recipientAfterOutputFee, sourceDebit, validMainnetAddress, validateMainnetIdentity } from "@/lib/monero-mainnet";
+import { mainnetPayoutAmounts, normalizeMainnetSnapshot, recipientAfterOutputFee, remainingMainnetFeeReserve, sourceDebit, validMainnetAddress, validateMainnetFeeQuote, validateMainnetIdentity } from "@/lib/monero-mainnet";
 
 const wallet = "4" + "A".repeat(94);
 const address = "8" + "B".repeat(94);
@@ -50,5 +50,25 @@ describe("exact network-fee accounting", () => {
 
   it("rejects a fee that consumes the whole output", () => {
     expect(() => recipientAfterOutputFee("100", "100", true)).toThrow("exceeds");
+  });
+
+  it("collects three buyer-paid transfer reserves in addition to the order", () => {
+    expect(validateMainnetFeeQuote({ network: "mainnet", per_transfer_atomic: "1000", order_reserve_atomic: "3000", transfer_count: 3 })).toEqual({ per_transfer_atomic: "1000", order_reserve_atomic: "3000", transfer_count: 3 });
+    expect(recipientAfterOutputFee("5003000", "1000", true)).toBe("5002000");
+  });
+
+  it("subtracts funding, escrow, refund and payout fees from the buyer reserve only", () => {
+    const afterFunding = remainingMainnetFeeReserve("3000", ["1000"]);
+    const afterEscrow = remainingMainnetFeeReserve("3000", ["1000", "900"]);
+    expect(afterFunding).toBe("2000");
+    expect(afterEscrow).toBe("1100");
+    expect(recipientAfterOutputFee("5001100", "800", true)).toBe("5000300");
+    expect(mainnetPayoutAmounts("5000000", afterEscrow, "700")).toEqual({ vendor_atomic: "5000000", buyer_reserve_return_atomic: "400", buyer_fee_atomic: "700" });
+  });
+
+  it("never reduces the vendor principal or returns a negative reserve", () => {
+    expect(mainnetPayoutAmounts("5000000", "1100", "700").vendor_atomic).toBe("5000000");
+    expect(() => mainnetPayoutAmounts("5000000", "700", "700")).toThrow("reserve");
+    expect(() => remainingMainnetFeeReserve("1000", ["1001"])).toThrow("exceed");
   });
 });

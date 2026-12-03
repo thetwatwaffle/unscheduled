@@ -12,10 +12,13 @@ export type TestXmrOrderStatus = (typeof testXmrOrderStatuses)[number];
 
 export const orderStatusLabels: Record<string, string> = {
   manual: "Manual payment",
+  funding: "Funding confirmations",
   pending: "Pending",
   accepted: "Accepted",
   escrow: "Escrow",
   disputed: "Admin dispute review",
+  finalizing: "Payout processing",
+  refunding: "Refund processing",
   completed: "Completed",
   cancelled: "Cancelled",
   rejected: "Rejected",

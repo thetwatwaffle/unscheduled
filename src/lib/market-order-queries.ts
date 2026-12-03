@@ -6,11 +6,12 @@ import type { OrderItem } from "./market-queries";
 type OrderRow = Database["public"]["Tables"]["market_orders"]["Row"];
 type ShipmentRow = Database["public"]["Tables"]["market_order_shipments"]["Row"];
 type EventRow = Database["public"]["Tables"]["market_order_events"]["Row"];
+export type MainnetTransferView = Database["public"]["Tables"]["market_xmr_transfers"]["Row"];
 
 export type MarketOrderView = Omit<OrderRow, "items"> & { items: OrderItem[]; vendorName: string };
 export type ShipmentView = ShipmentRow & { evidenceUrl: string | null };
 
-const orderColumns = "id,request_id,buyer_id,vendor_id,buyer_username,items,items_cents,shipping_cents,total_cents,payment_method,payment_reference,manual_acknowledgement_at,recipient_name,shipping_address,personal_info_erased_at,created_at,workflow,status,xmr_atomic,xmr_rate_usd_cents,accept_deadline,accepted_at,shipping_deadline,escrow_at,finalize_at,extension_count,last_extended_at,completed_at,closed_at,close_reason,disputed_at,dispute_reason,dispute_resolved_at,dispute_resolved_by,dispute_winner,buyer_refund_address,vendor_payout_address,network_fee_policy,vendors(name)";
+const orderColumns = "id,request_id,buyer_id,vendor_id,buyer_username,items,items_cents,shipping_cents,total_cents,payment_method,payment_reference,manual_acknowledgement_at,recipient_name,shipping_address,personal_info_erased_at,created_at,workflow,status,xmr_atomic,xmr_rate_usd_cents,accept_deadline,accepted_at,shipping_deadline,escrow_at,finalize_at,extension_count,last_extended_at,completed_at,closed_at,close_reason,disputed_at,dispute_reason,dispute_resolved_at,dispute_resolved_by,dispute_winner,buyer_refund_address,vendor_payout_address,network_fee_policy,network_fee_reserve_atomic,network_fee_cap_atomic,pending_close_status,vendors(name)";
 
 function toOrderItems(value: unknown): OrderItem[] {
   if (!Array.isArray(value)) return [];
@@ -74,17 +75,18 @@ export const adminOrdersOptions = queryOptions({
 export const orderDetailOptions = (orderId: string) => queryOptions({
   queryKey: ["market", "order", orderId],
   refetchInterval: 60 * 1000,
-  queryFn: async (): Promise<{ order: MarketOrderView; events: EventRow[]; shipment: ShipmentView | null } | null> => {
+  queryFn: async (): Promise<{ order: MarketOrderView; events: EventRow[]; shipment: ShipmentView | null; transfers: MainnetTransferView[] } | null> => {
     await processDeadlines();
     const { data, error } = await supabase.from("market_orders").select(orderColumns).eq("id", orderId).maybeSingle();
     if (error) throw new Error("This order could not be loaded.");
     if (!data) return null;
-    const [eventsResult, shipmentResult] = await Promise.all([
+    const [eventsResult, shipmentResult, transfersResult] = await Promise.all([
       supabase.from("market_order_events").select("id,order_id,actor_id,kind,from_status,to_status,details,created_at").eq("order_id", orderId).order("created_at"),
       supabase.from("market_order_shipments").select("*").eq("order_id", orderId).maybeSingle(),
+      data.workflow === "mainnet_xmr" ? supabase.from("market_xmr_transfers").select("*").eq("order_id", orderId).order("created_at") : Promise.resolve({ data: [], error: null }),
     ]);
-    if (eventsResult.error || shipmentResult.error) throw new Error("Order history could not be loaded.");
-    return { order: orderView(data), events: eventsResult.data, shipment: await withEvidenceUrl(shipmentResult.data) };
+    if (eventsResult.error || shipmentResult.error || transfersResult.error) throw new Error("Order history could not be loaded.");
+    return { order: orderView(data), events: eventsResult.data, shipment: await withEvidenceUrl(shipmentResult.data), transfers: transfersResult.data };
   },
 });
 
@@ -93,7 +95,7 @@ export const shippingReviewOptions = queryOptions({
   refetchInterval: 60 * 1000,
   queryFn: async () => {
     await processDeadlines();
-    const { data, error } = await supabase.from("market_order_shipments").select("*,market_orders!inner(id,buyer_username,vendor_id,total_cents,xmr_atomic,created_at,status,vendors(name))").eq("review_status", "pending").order("submitted_at");
+    const { data, error } = await supabase.from("market_order_shipments").select("*,market_orders!inner(id,buyer_username,vendor_id,total_cents,xmr_atomic,workflow,created_at,status,vendors(name))").eq("review_status", "pending").order("submitted_at");
     if (error) throw new Error("Shipping reviews could not be loaded.");
     return Promise.all(data.map(async (row) => ({
       ...row,

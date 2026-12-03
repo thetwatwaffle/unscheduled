@@ -45,8 +45,10 @@ class FakeMonero:
             address = params['address']
             return {'valid': address.startswith(('4', '8')) and self.net == 'mainnet', 'nettype': self.net,
                     'subaddress': address.startswith('8')}
+        if wallet == 'daemon' and method == 'get_fee_estimate':
+            return {'fee': 20000, 'quantization_mask': 10000}
         if method == 'transfer':
-            return {'tx_hash_list': [TXID], 'tx_key_list': ['private-tx-key'], 'amount_list': [params['destinations'][0]['amount']],
+            return {'tx_hash_list': [TXID], 'tx_key_list': ['private-tx-key'], 'amount_list': [sum(item['amount'] for item in params['destinations'])],
                     'fee_list': [12345], 'tx_metadata_list': ['relay-metadata']}
         if method == 'relay_tx':
             if self.relay_fails:
@@ -82,7 +84,7 @@ class MainnetBridgeTests(unittest.TestCase):
     def request(self, source='market'):
         return {'operation_id': OPERATION, 'source': source, 'source_user_id': USER,
                 'destination': {'kind': 'address', 'address': EXTERNAL}, 'amount_atomic': '5000000000000',
-                'subtract_fee_from_output': True}
+                'subtract_fee_from_output': True, 'max_fee_atomic': '12345'}
 
     def test_mainnet_is_required_before_address_creation(self):
         self.fake.net = 'testnet'
@@ -158,6 +160,33 @@ class MainnetBridgeTests(unittest.TestCase):
         self.assertEqual(set(result['transfers']), {'in', 'pool', 'failed', 'out', 'pending'})
         self.assertEqual(result['network'], 'mainnet')
         self.assertEqual(result['chain_height'], 100)
+
+    def test_buyer_fee_reserve_covers_three_transfers(self):
+        quote = bridge.handle_action({'method': 'quote_network_fee'})
+        self.assertEqual(quote['per_transfer_atomic'], str(20000 * 64 * 4))
+        self.assertEqual(quote['order_reserve_atomic'], str(20000 * 64 * 4 * 3))
+
+    def test_payout_fee_is_subtracted_from_buyers_reserve_return(self):
+        request = self.request(source='escrow')
+        request['reserve_return'] = {'address': SUBADDRESS, 'amount_atomic': '100000'}
+        bridge.handle_action({'method': 'prepare_transfer', **request})
+        transfer = next(call for call in self.fake.calls if call[1] == 'transfer')
+        self.assertEqual(transfer[2]['destinations'], [
+            {'amount': 5000000000000, 'address': EXTERNAL},
+            {'amount': 100000, 'address': SUBADDRESS},
+        ])
+        self.assertEqual(transfer[2]['subtract_fee_from_outputs'], [1])
+
+    def test_prepared_fee_above_the_reserve_cap_is_refused(self):
+        request = self.request()
+        request['max_fee_atomic'] = '12344'
+        with self.assertRaisesRegex(ValueError, 'reserve cap'):
+            bridge.handle_action({'method': 'prepare_transfer', **request})
+        self.assertFalse(self.fake.relayed)
+
+    def test_service_addresses_are_mainnet_wallets(self):
+        result = bridge.handle_action({'method': 'service_address', 'wallet': 'market'})
+        self.assertEqual(result, {'network': 'mainnet', 'wallet': 'market', 'address': PRIMARY})
 
     def test_arbitrary_wallet_method_is_refused(self):
         with self.assertRaisesRegex(ValueError, 'Method not allowed'):

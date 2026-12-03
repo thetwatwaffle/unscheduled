@@ -6,6 +6,7 @@ import { Minus, Plus, Send, ShieldAlert, Trash2, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AccountFrame } from "@/components/account-frame";
+import { MainnetCheckout } from "@/components/mainnet-checkout";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { assertManualPaymentAcknowledged, currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
@@ -84,6 +85,7 @@ function CartPage() {
               <div className="flex justify-between"><dt className="text-muted-foreground">Shipping</dt><dd className="font-mono">{price(store.shippingCents)}</dd></div>
               <div className="flex justify-between pt-2 text-base font-semibold"><dt>Total</dt><dd className="font-mono">{price(store.totalCents)}</dd></div>
             </dl>
+            <MainnetCheckout store={store} />
             <TestXmrCheckout store={store} />
             <CheckoutForm store={store} methods={lines.find((l) => l.vendorId === store.vendorId)?.paymentMethods ?? []} />
           </section>)}

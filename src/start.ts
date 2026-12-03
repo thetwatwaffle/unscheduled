@@ -10,7 +10,7 @@ const moderationAccessMiddleware = createMiddleware().server(async ({ next, requ
   if (path === "/api/public/site-access") return next();
   // Managed cleanup authenticates its scheduler credential inside the handler;
   // it is not a member JWT and must not be subjected to member session checks.
-  if (path === "/api/public/jobs/cleanup-market-images") return next();
+  if (path === "/api/public/jobs/cleanup-market-images" || path === "/api/public/jobs/process-mainnet-orders") return next();
   const ipBanned = await ipIsBanned(request);
   if (ipBanned && path !== "/") {
     if (request.headers.get("accept")?.includes("text/html")) return new Response(null, { status: 302, headers: { Location: "/", "Cache-Control": "no-store" } });

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { FlaskConical } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { MarketOrderCard } from "@/components/market-order-card";
 import { buyerOrdersOptions } from "@/lib/market-order-queries";
@@ -21,25 +21,28 @@ export const Route = createFileRoute("/_authenticated/orders")({
 });
 
 const sections = [
-  { status: "pending", title: "Pending orders", detail: "Waiting for the vendor to accept. Expired orders are cancelled and fully refunded." },
+  { status: "funding", title: "Funding confirmations", detail: "Real-XMR funding needs ten confirmations before vendor acceptance." },
+  { status: "pending", title: "Pending orders", detail: "Waiting for the vendor to accept. Expired orders start an on-chain buyer refund." },
   { status: "accepted", title: "Accepted orders", detail: "The vendor is preparing shipping evidence." },
   { status: "escrow", title: "Escrow orders", detail: "Shipping was verified. Finalize when your package arrives." },
   { status: "disputed", title: "Admin dispute review", detail: "Automatic finalization is paused while an admin decides." },
+  { status: "refunding", title: "Refunds processing", detail: "Real-XMR buyer refunds are confirming on-chain." },
+  { status: "finalizing", title: "Payouts processing", detail: "Vendor payouts and unused buyer reserves are confirming on-chain." },
   { status: "completed", title: "Completed orders", detail: "Finalized orders and resolved disputes." },
   { status: "closed", title: "Cancelled / rejected", detail: "These website-XMR orders were fully refunded." },
 ] as const;
 
 function BuyerOrdersPage() {
   const { data: orders } = useSuspenseQuery(buyerOrdersOptions);
-  const testOrders = orders.filter((order) => order.workflow === "test_xmr");
+  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
   const manualOrders = orders.filter((order) => order.workflow === "manual");
   return <AccountFrame signedIn><main className="mx-auto max-w-5xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">TRS Markets · Buyer</p>
     <h1 className="mt-3 font-display text-4xl font-semibold">My orders</h1>
-    <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><FlaskConical aria-hidden className="mt-1 size-4 shrink-0 text-primary" />Website-wallet orders use test XMR only. No real funds, withdrawals, or on-chain vendor payouts are enabled.</p>
+    <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-primary" />Each order is clearly labeled test XMR or real mainnet XMR. Real-XMR orders show on-chain transfer status, actual network fees, and unused reserve returns.</p>
     {!orders.length && <div className="mt-10 border-y border-border py-8"><p className="text-muted-foreground">You have no orders yet.</p><Link to="/market" className="mt-4 inline-flex min-h-11 items-center text-primary">Browse TRS Markets</Link></div>}
     {sections.map((section) => {
-      const matching = testOrders.filter((order) => section.status === "closed" ? ["cancelled", "rejected"].includes(order.status) : order.status === section.status);
+      const matching = websiteOrders.filter((order) => section.status === "closed" ? ["cancelled", "rejected"].includes(order.status) : order.status === section.status);
       if (!matching.length) return null;
       return <section key={section.status} className="mt-10 border-t border-border pt-6">
         <h2 className="font-display text-2xl">{section.title}</h2><p className="mt-2 text-sm text-muted-foreground">{section.detail}</p>

@@ -31,7 +31,10 @@ LOOPBACK_HOSTS = {'localhost', '::1'}
 IPV4_LOOPBACK = re.compile(r'127\.\d{1,3}\.\d{1,3}\.\d{1,3}\Z')
 TXID = re.compile(r'[0-9a-f]{64}\Z')
 ATOMIC = re.compile(r'[0-9]{1,30}\Z')
-METHODS = {'ensure_member_address', 'member_snapshot', 'prepare_transfer', 'relay_transfer', 'transfer_status'}
+METHODS = {'ensure_member_address', 'member_snapshot', 'service_address', 'quote_network_fee', 'prepare_transfer', 'relay_transfer', 'transfer_status'}
+ORDER_TRANSFER_COUNT = 3
+FEE_ESTIMATE_BYTES = 65536
+FEE_ESTIMATE_MULTIPLIER = 4
 
 
 def _loopback_url(raw, default_path='/json_rpc'):
@@ -152,6 +155,29 @@ def _atomic(value):
     return value
 
 
+def service_address(wallet):
+    if wallet not in ('market', 'escrow'):
+        raise ValueError('Invalid service wallet')
+    _, _, primary = sync_wallet(wallet)
+    return {'network': 'mainnet', 'wallet': wallet, 'address': primary}
+
+
+def quote_network_fee():
+    daemon_identity()
+    estimate = rpc('daemon', 'get_fee_estimate')
+    fee_per_kib = estimate.get('fee')
+    if type(fee_per_kib) is not int or fee_per_kib <= 0:
+        raise ValueError('Invalid daemon fee estimate')
+    # Conservative reserve for one transfer; the prepared transaction is rejected above this cap.
+    per_transfer = (fee_per_kib * FEE_ESTIMATE_BYTES * FEE_ESTIMATE_MULTIPLIER + 1023) // 1024
+    return {
+        'network': 'mainnet',
+        'per_transfer_atomic': str(per_transfer),
+        'order_reserve_atomic': str(per_transfer * ORDER_TRANSFER_COUNT),
+        'transfer_count': ORDER_TRANSFER_COUNT,
+    }
+
+
 def member_address(user_id, create=False):
     user_id = _user_id(user_id)
     _, addresses, primary = sync_wallet('member')
@@ -194,13 +220,20 @@ def _journal():
         tx_key TEXT,
         created_at TEXT NOT NULL,
         relayed_at TEXT,
-        subtract_fee INTEGER NOT NULL CHECK (subtract_fee IN (0,1))
+        subtract_fee INTEGER NOT NULL CHECK (subtract_fee IN (0,1)),
+        max_fee_atomic TEXT,
+        reserve_address TEXT,
+        reserve_amount_atomic TEXT
     )''')
+    columns = {row[1] for row in connection.execute('PRAGMA table_info(transfers)')}
+    for name in ('max_fee_atomic', 'reserve_address', 'reserve_amount_atomic'):
+        if name not in columns:
+            connection.execute('ALTER TABLE transfers ADD COLUMN ' + name + ' TEXT')
     return connection
 
 
-def _request_hash(source, source_user, destination, amount, subtract_fee):
-    canonical = json.dumps({'source': source, 'source_user_id': source_user, 'destination': destination, 'amount_atomic': amount, 'subtract_fee_from_output': subtract_fee}, sort_keys=True, separators=(',', ':'))
+def _request_hash(source, source_user, destination, amount, subtract_fee, max_fee, reserve_return):
+    canonical = json.dumps({'source': source, 'source_user_id': source_user, 'destination': destination, 'amount_atomic': amount, 'subtract_fee_from_output': subtract_fee, 'max_fee_atomic': max_fee, 'reserve_return': reserve_return}, sort_keys=True, separators=(',', ':'))
     return hashlib.sha256(canonical.encode()).hexdigest()
 
 
@@ -209,6 +242,7 @@ def _public_transfer(row):
         'network': 'mainnet', 'operation_id': row[0], 'source': row[2],
         'destination': json.loads(row[3]), 'amount_atomic': row[4], 'state': row[5],
         'txid': row[6], 'fee_atomic': row[7], 'subtract_fee_from_output': bool(row[12]),
+        'max_fee_atomic': row[13], 'reserve_return': ({'address': row[14], 'amount_atomic': row[15]} if row[14] and row[15] else None),
     }
 
 
@@ -236,8 +270,17 @@ def prepare_transfer(data):
     subtract_fee = data.get('subtract_fee_from_output')
     if type(subtract_fee) is not bool:
         raise ValueError('Fee deduction choice is required')
+    max_fee = _atomic(data.get('max_fee_atomic'))
+    reserve_return = data.get('reserve_return')
+    if reserve_return is not None:
+        if source != 'escrow' or not isinstance(reserve_return, dict):
+            raise ValueError('Invalid reserve return')
+        reserve_return = {
+            'address': _destination({'kind': 'address', 'address': reserve_return.get('address')})['address'],
+            'amount_atomic': _atomic(reserve_return.get('amount_atomic')),
+        }
     source_user = _user_id(data.get('source_user_id')) if source == 'member' else None
-    request_hash = _request_hash(source, source_user, destination, amount, subtract_fee)
+    request_hash = _request_hash(source, source_user, destination, amount, subtract_fee, max_fee, reserve_return)
     connection = _journal()
     try:
         existing = connection.execute('SELECT * FROM transfers WHERE operation_id=?', (operation_id,)).fetchone()
@@ -254,15 +297,18 @@ def prepare_transfer(data):
         else:
             sync_wallet('member')
         now = datetime.now(timezone.utc).isoformat()
-        connection.execute('INSERT INTO transfers(operation_id,request_hash,source,destination,amount_atomic,state,created_at,subtract_fee) VALUES(?,?,?,?,?,\'preparing\',?,?)',
-                           (operation_id, request_hash, source, json.dumps(destination_record, sort_keys=True), amount, now, int(subtract_fee)))
+        connection.execute('INSERT INTO transfers(operation_id,request_hash,source,destination,amount_atomic,state,created_at,subtract_fee,max_fee_atomic,reserve_address,reserve_amount_atomic) VALUES(?,?,?,?,?,\'preparing\',?,?,?,?,?)',
+                           (operation_id, request_hash, source, json.dumps(destination_record, sort_keys=True), amount, now, int(subtract_fee), max_fee, reserve_return['address'] if reserve_return else None, reserve_return['amount_atomic'] if reserve_return else None))
         connection.commit()
         sync_wallet(source)
+        destinations = [{'amount': int(amount), 'address': destination_record['address']}]
+        if reserve_return:
+            destinations.append({'amount': int(reserve_return['amount_atomic']), 'address': reserve_return['address']})
         params = {
-            'destinations': [{'amount': int(amount), 'address': destination_record['address']}],
+            'destinations': destinations,
             'account_index': 0, 'do_not_relay': True, 'get_tx_key': True,
             'get_tx_hex': False, 'get_tx_metadata': True,
-            'subtract_fee_from_outputs': [0] if subtract_fee else [],
+            'subtract_fee_from_outputs': ([1 if reserve_return else 0] if subtract_fee else []),
         }
         if source == 'member':
             params['subaddr_indices'] = [member_address(source_user)['address_index']]
@@ -274,8 +320,11 @@ def prepare_transfer(data):
         metadata = prepared.get('tx_metadata_list')
         if not all(isinstance(items, list) and len(items) == 1 for items in (txids, keys, amounts, fees, metadata)):
             raise ValueError('Unexpected transfer construction response')
-        if not TXID.fullmatch(txids[0]) or int(amounts[0]) != int(amount) or int(fees[0]) <= 0 or not metadata[0]:
+        total_amount = int(amount) + (int(reserve_return['amount_atomic']) if reserve_return else 0)
+        if not TXID.fullmatch(txids[0]) or int(amounts[0]) != total_amount or int(fees[0]) <= 0 or not metadata[0]:
             raise ValueError('Invalid transfer construction')
+        if int(fees[0]) > int(max_fee):
+            raise ValueError('Prepared network fee exceeds this order reserve cap')
         connection.execute('UPDATE transfers SET state=\'prepared\',txid=?,fee_atomic=?,tx_metadata=?,tx_key=? WHERE operation_id=? AND state=\'preparing\'',
                            (txids[0], str(fees[0]), metadata[0], keys[0], operation_id))
         connection.commit()
@@ -340,6 +389,13 @@ def transfer_status(data):
             result['transfer'] = {key: transfer.get(key) for key in (
                 'txid', 'amount', 'fee', 'confirmations', 'height', 'timestamp', 'unlock_time', 'type', 'pending', 'failed'
             )}
+            info = daemon_identity()
+            unlock_time = transfer.get('unlock_time', 0)
+            if type(unlock_time) is not int:
+                raise ValueError('Invalid transfer unlock time')
+            locked = unlock_time > int(datetime.now(timezone.utc).timestamp()) if unlock_time >= 500000000 else unlock_time > info['height'] - 1
+            result['transfer']['chain_height'] = info['height']
+            result['transfer']['unlocked'] = not locked
         return result
     finally:
         connection.close()
@@ -374,6 +430,10 @@ def handle_action(data):
         return member_address(_user_id(data.get('user_id')), create=True)
     if method == 'member_snapshot':
         return member_snapshot(_user_id(data.get('user_id')))
+    if method == 'service_address':
+        return service_address(data.get('wallet'))
+    if method == 'quote_network_fee':
+        return quote_network_fee()
     if method == 'prepare_transfer':
         return prepare_transfer(data)
     if method == 'relay_transfer':

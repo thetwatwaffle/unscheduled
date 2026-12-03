@@ -39,7 +39,7 @@ export function MainnetWalletPanel() {
       <div><p className="font-mono text-xs uppercase text-primary">Mainnet · Real funds</p><h2 className="mt-2 flex items-center gap-2 font-display text-2xl"><Wallet className="text-primary" />Your real-XMR wallet</h2></div>
       <span className="flex items-center gap-2 border border-primary px-3 py-2 font-mono text-xs text-primary"><ShieldCheck className="size-4" />REAL XMR</span>
     </div>
-    <p className="mt-4 border-l-2 border-destructive pl-4 text-sm leading-6 text-muted-foreground"><strong className="text-foreground">Use Monero mainnet only.</strong> Send only real XMR you intend to use on TRS. This address is separate from the testnet wallet below.</p>
+    <p className="mt-4 border-l-2 border-destructive pl-4 text-sm leading-6 text-muted-foreground"><strong className="text-foreground">Use Monero mainnet only.</strong> Send only real XMR you intend to use on TRS. This address is separate from the testnet wallet below. Buyers pay all network fees through the checkout reserve; unused reserve returns with final settlement.</p>
     <div className="mt-6 grid gap-5 border-y border-border py-6 sm:grid-cols-3" aria-label="Real-XMR order balances">
       <div><p className="text-xs text-muted-foreground">Available to spend</p><p className="mt-2 break-all font-mono text-xl text-primary">{formatMainnetXmr(balance.available_atomic)} <span className="text-sm">XMR</span></p></div>
       <div><p className="text-xs text-muted-foreground">Market hold</p><p className="mt-2 break-all font-mono text-xl">{formatMainnetXmr(balance.market_hold_atomic)} <span className="text-sm">XMR</span></p></div>

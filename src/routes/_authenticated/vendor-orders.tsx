@@ -21,10 +21,12 @@ export const Route = createFileRoute("/_authenticated/vendor-orders")({
 });
 
 const sections = [
+  { title: "Funding confirmations", statuses: ["funding"] },
   { title: "Pending — accept or reject", statuses: ["pending"] },
   { title: "Accepted — submit shipping evidence", statuses: ["accepted"] },
   { title: "Escrow", statuses: ["escrow"] },
   { title: "Admin dispute review", statuses: ["disputed"] },
+  { title: "Refunds / payouts processing", statuses: ["refunding", "finalizing"] },
   { title: "Completed", statuses: ["completed"] },
   { title: "Cancelled / rejected", statuses: ["cancelled", "rejected"] },
 ] as const;
@@ -37,7 +39,7 @@ function VendorOrdersPage() {
 
 function OrdersList({ vendorId }: { vendorId: string }) {
   const { data: orders } = useSuspenseQuery(vendorWorkflowOrdersOptions(vendorId));
-  const testOrders = orders.filter((order) => order.workflow === "test_xmr");
+  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
   const manualOrders = orders.filter((order) => order.workflow === "manual");
   return <main className="mx-auto max-w-5xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">TRS Markets · Vendor</p>
@@ -45,7 +47,7 @@ function OrdersList({ vendorId }: { vendorId: string }) {
     <p className="mt-4 flex gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck aria-hidden className="mt-1 h-4 w-4 shrink-0 text-primary" />Buyer names and addresses are permanently erased {ORDER_PERSONAL_INFO_DAYS} days after submission. Products, totals, status history and non-personal transaction evidence remain.</p>
     {!orders.length && <p className="mt-10 text-muted-foreground">No orders yet.</p>}
     {sections.map((section) => {
-      const matching = testOrders.filter((order) => (section.statuses as readonly string[]).includes(order.status));
+      const matching = websiteOrders.filter((order) => (section.statuses as readonly string[]).includes(order.status));
       if (!matching.length) return null;
       return <section key={section.title} className="mt-10 border-t border-border pt-6"><h2 className="font-display text-2xl">{section.title}</h2><div className="mt-5 grid gap-4 lg:grid-cols-2">{matching.map((order) => <MarketOrderCard key={order.id} order={order} showBuyer />)}</div></section>;
     })}

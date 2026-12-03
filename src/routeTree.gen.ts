@@ -53,6 +53,7 @@ import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authen
 import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/site-access'
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
+import { Route as ApiPublicJobsProcessMainnetOrdersRouteImport } from './routes/api/public/jobs/process-mainnet-orders'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
 const IndexRoute = IndexRouteImport.update({
@@ -294,6 +295,12 @@ const ApiPublicJobsCleanupMarketImagesRoute =
     path: '/api/public/jobs/cleanup-market-images',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsProcessMainnetOrdersRoute =
+  ApiPublicJobsProcessMainnetOrdersRouteImport.update({
+    id: '/api/public/jobs/process-mainnet-orders',
+    path: '/api/public/jobs/process-mainnet-orders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailTransactionalPreviewRoute =
   LovableEmailTransactionalPreviewRouteImport.update({
     id: '/lovable/email/transactional/preview',
@@ -345,6 +352,7 @@ export interface FileRoutesByFullPath {
   '/members/': typeof AuthenticatedMembersIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
+  '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesByTo {
@@ -391,6 +399,7 @@ export interface FileRoutesByTo {
   '/members': typeof AuthenticatedMembersIndexRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
+  '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRoutesById {
@@ -439,6 +448,7 @@ export interface FileRoutesById {
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
   '/_authenticated/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
+  '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
 export interface FileRouteTypes {
@@ -487,6 +497,7 @@ export interface FileRouteTypes {
     | '/members/'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
+    | '/api/public/jobs/process-mainnet-orders'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -533,6 +544,7 @@ export interface FileRouteTypes {
     | '/members'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
+    | '/api/public/jobs/process-mainnet-orders'
     | '/lovable/email/transactional/preview'
   id:
     | '__root__'
@@ -580,6 +592,7 @@ export interface FileRouteTypes {
     | '/_authenticated/members/'
     | '/_authenticated/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
+    | '/api/public/jobs/process-mainnet-orders'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
 }
@@ -598,6 +611,7 @@ export interface RootRouteChildren {
   PoliciesIndexRoute: typeof PoliciesIndexRoute
   ApiPublicSiteAccessRoute: typeof ApiPublicSiteAccessRoute
   ApiPublicJobsCleanupMarketImagesRoute: typeof ApiPublicJobsCleanupMarketImagesRoute
+  ApiPublicJobsProcessMainnetOrdersRoute: typeof ApiPublicJobsProcessMainnetOrdersRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
 
@@ -911,6 +925,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsCleanupMarketImagesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/process-mainnet-orders': {
+      id: '/api/public/jobs/process-mainnet-orders'
+      path: '/api/public/jobs/process-mainnet-orders'
+      fullPath: '/api/public/jobs/process-mainnet-orders'
+      preLoaderRoute: typeof ApiPublicJobsProcessMainnetOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/transactional/preview': {
       id: '/lovable/email/transactional/preview'
       path: '/lovable/email/transactional/preview'
@@ -1008,6 +1029,8 @@ const rootRouteChildren: RootRouteChildren = {
   PoliciesIndexRoute: PoliciesIndexRoute,
   ApiPublicSiteAccessRoute: ApiPublicSiteAccessRoute,
   ApiPublicJobsCleanupMarketImagesRoute: ApiPublicJobsCleanupMarketImagesRoute,
+  ApiPublicJobsProcessMainnetOrdersRoute:
+    ApiPublicJobsProcessMainnetOrdersRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }
 export const routeTree = rootRouteImport

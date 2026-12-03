@@ -1,6 +1,6 @@
 import { parse } from "lossless-json";
 
-export type MainnetBridgeMethod = "ensure_member_address" | "member_snapshot" | "prepare_transfer" | "relay_transfer" | "transfer_status";
+export type MainnetBridgeMethod = "ensure_member_address" | "member_snapshot" | "service_address" | "quote_network_fee" | "prepare_transfer" | "relay_transfer" | "transfer_status";
 
 export function mainnetBridgeConfigured() {
   return Boolean(process.env["MONERO_MAINNET_BRIDGE_URL"] && process.env["MONERO_MAINNET_BRIDGE_TOKEN"]);

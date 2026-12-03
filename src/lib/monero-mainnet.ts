@@ -3,6 +3,7 @@ import { isLosslessNumber } from "lossless-json";
 export const MAINNET_CONFIRMATIONS = 10;
 export const MAINNET_NETWORK = "mainnet";
 export type MainnetFeePolicy = "buyer" | "vendor" | "split";
+export const MAINNET_ORDER_TRANSFER_COUNT = 3;
 export type MainnetTransferState = "preparing" | "prepared" | "relayed" | "confirmed";
 
 export function atomicMainnetInteger(value: unknown): string {
@@ -92,9 +93,34 @@ export type MainnetTransfer = {
   destination: { kind: "member" | "address"; address?: string; user_id?: string };
   amount_atomic: string;
   fee_atomic: string;
+  max_fee_atomic: string;
+  subtract_fee_from_output: boolean;
+  reserve_return: { address: string; amount_atomic: string } | null;
   txid: string;
   state: "prepared" | "relayed";
 };
+
+export type MainnetTransferStatus = MainnetTransfer & {
+  transfer?: {
+    txid: string; confirmations: number; unlock_time: string; chain_height: number;
+    unlocked: boolean; pending: boolean; failed: boolean;
+  };
+};
+
+export function validateMainnetFeeQuote(raw: unknown) {
+  const data = object(raw);
+  if (data["network"] !== MAINNET_NETWORK) throw new Error("Mainnet fee quote network mismatch.");
+  const perTransfer = BigInt(atomicMainnetInteger(data["per_transfer_atomic"]));
+  const reserve = BigInt(atomicMainnetInteger(data["order_reserve_atomic"]));
+  if (perTransfer <= 0n || reserve !== perTransfer * BigInt(MAINNET_ORDER_TRANSFER_COUNT) || data["transfer_count"] !== MAINNET_ORDER_TRANSFER_COUNT) throw new Error("Invalid mainnet fee reserve quote.");
+  return { per_transfer_atomic: perTransfer.toString(), order_reserve_atomic: reserve.toString(), transfer_count: MAINNET_ORDER_TRANSFER_COUNT };
+}
+
+export function validateMainnetServiceAddress(raw: unknown, wallet: "market" | "escrow") {
+  const data = object(raw);
+  if (data["network"] !== MAINNET_NETWORK || data["wallet"] !== wallet || !validMainnetAddress(data["address"], false)) throw new Error("Invalid mainnet service wallet.");
+  return { network: MAINNET_NETWORK, wallet, address: data["address"] as string };
+}
 
 export function validateMainnetTransfer(raw: unknown): MainnetTransfer {
   const data = object(raw);
@@ -109,11 +135,49 @@ export function validateMainnetTransfer(raw: unknown): MainnetTransfer {
   if (!["prepared", "relayed"].includes(String(state))) throw new Error("Invalid transfer state.");
   const destination = object(data["destination"]);
   if (!["member", "address"].includes(String(destination["kind"]))) throw new Error("Invalid transfer destination.");
+  const fee = BigInt(atomicMainnetInteger(data["fee_atomic"]));
+  const maxFee = BigInt(atomicMainnetInteger(data["max_fee_atomic"]));
+  if (fee <= 0n || maxFee <= 0n || fee > maxFee) throw new Error("Prepared fee exceeds the reserve cap.");
+  if (typeof data["subtract_fee_from_output"] !== "boolean") throw new Error("Missing fee deduction rule.");
+  const rawReserve = data["reserve_return"];
+  const reserveReturn = rawReserve === null ? null : object(rawReserve);
+  if (reserveReturn && (!validMainnetAddress(reserveReturn["address"]) || BigInt(atomicMainnetInteger(reserveReturn["amount_atomic"])) <= fee)) throw new Error("Invalid buyer reserve return.");
+  if (destination["kind"] === "address" && !validMainnetAddress(destination["address"])) throw new Error("Invalid mainnet destination.");
   return {
     network: "mainnet", operation_id: operationId, source: source as MainnetTransfer["source"],
     destination: destination as MainnetTransfer["destination"], amount_atomic: atomicMainnetInteger(data["amount_atomic"]),
-    fee_atomic: atomicMainnetInteger(data["fee_atomic"]), txid, state: state as MainnetTransfer["state"],
+    fee_atomic: fee.toString(), max_fee_atomic: maxFee.toString(), subtract_fee_from_output: data["subtract_fee_from_output"],
+    reserve_return: reserveReturn ? { address: reserveReturn["address"] as string, amount_atomic: atomicMainnetInteger(reserveReturn["amount_atomic"]) } : null,
+    txid, state: state as MainnetTransfer["state"],
   };
+}
+
+export function validateMainnetTransferStatus(raw: unknown): MainnetTransferStatus {
+  const transfer = validateMainnetTransfer(raw);
+  const rawStatus = object(raw)["transfer"];
+  if (rawStatus === undefined) return transfer;
+  const status = object(rawStatus);
+  if (status["txid"] !== transfer.txid || typeof status["pending"] !== "boolean" || typeof status["failed"] !== "boolean" || typeof status["unlocked"] !== "boolean") throw new Error("Invalid mainnet transfer status.");
+  const confirmations = safeInteger(status["confirmations"]);
+  if (confirmations < 0 || status["pending"] === true && confirmations !== 0) throw new Error("Invalid mainnet confirmations.");
+  return { ...transfer, transfer: {
+    txid: transfer.txid, confirmations, unlock_time: atomicMainnetInteger(status["unlock_time"] ?? 0),
+    chain_height: safeInteger(status["chain_height"]), unlocked: status["unlocked"], pending: status["pending"], failed: status["failed"],
+  } };
+}
+
+export function remainingMainnetFeeReserve(reserveAtomic: string, feeAtomics: string[]): string {
+  const remaining = feeAtomics.reduce((sum, fee) => sum - BigInt(atomicMainnetInteger(fee)), BigInt(atomicMainnetInteger(reserveAtomic)));
+  if (remaining < 0n) throw new Error("Network fees exceed the buyer reserve.");
+  return remaining.toString();
+}
+
+export function mainnetPayoutAmounts(orderAtomic: string, reserveAtomic: string, feeAtomic: string) {
+  const vendor = BigInt(atomicMainnetInteger(orderAtomic));
+  const reserve = BigInt(atomicMainnetInteger(reserveAtomic));
+  const fee = BigInt(atomicMainnetInteger(feeAtomic));
+  if (vendor <= 0n || fee <= 0n || reserve <= fee) throw new Error("The buyer reserve cannot cover the payout fee.");
+  return { vendor_atomic: vendor.toString(), buyer_reserve_return_atomic: (reserve - fee).toString(), buyer_fee_atomic: fee.toString() };
 }
 
 export function recipientAfterOutputFee(amountAtomic: string, feeAtomic: string, subtractFee: boolean): string {

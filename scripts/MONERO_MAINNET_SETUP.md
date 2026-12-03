@@ -59,5 +59,7 @@ The owner must perform and record these checks before opening checkout. Use only
 - Never manually spend from the three service wallets. Manual spends break accounting and input reservation.
 - Keep the daemon synchronized and wallet processes monitored. Do not silently switch daemon or wallet files.
 - Do not delete or reuse operation IDs. An ambiguous relay is not a failed transfer; retry status and relay the original prepared transaction only.
-- Actual network fees are recorded per operation. The selected buyer/vendor/split policy must be displayed before checkout; no marketplace fee is charged until separately chosen by the owner.
-- Real checkout and automated deadlines require the deployed mainnet bridge and schedule. Repository tests do not prove the owner's server deployment or broadcast real XMR.
+- The buyer pays every network fee. Checkout collects three per-transfer reserve caps in addition to the order principal. Funding, escrow, refund, and payout fees are deducted from that reserve, never from the vendor's order principal. A vendor payout returns the remaining reserve to the buyer in the same transaction, with its fee subtracted only from the buyer's reserve output.
+- The bridge estimates each per-transfer cap from the synchronized daemon using a 64 KiB transaction allowance at four times the current fee estimate. Preparation refuses any actual fee above that cap. Do not lower the cap or manually broadcast a replacement; pause and investigate instead.
+- Actual network fees are recorded per operation. The buyer-paid reserve and maximum total debit are displayed before checkout; no marketplace fee is charged until separately chosen by the owner.
+- Real checkout and automated deadlines require the deployed mainnet bridge and the managed five-minute `/api/public/jobs/process-mainnet-orders` schedule. Repository tests do not prove the owner's server deployment or broadcast real XMR.
