@@ -24,6 +24,8 @@ export const placeTestXmrOrder = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("An active member session is required.");
+    const accessChecks = await Promise.all((["market", "orders", "escrow"] as const).map((feature) => context.supabase.rpc("member_has_feature_access", { _user_id: context.userId, _feature: feature })));
+    if (accessChecks.some((result) => result.error || !result.data)) throw new Error("Your membership does not include website-XMR checkout.");
     const rateData = await fetchCryptoRates();
     const xmrRate = rateData.rates?.XMR;
     if (!xmrRate) throw new Error("The current XMR quote is unavailable. Please try again.");

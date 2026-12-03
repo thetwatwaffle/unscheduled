@@ -1,15 +1,19 @@
 import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, LogOut, MessageCircle, MessageSquare, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { HistoryBackButton } from "@/components/history-back-button";
 import { MemberMobileNavigation, memberPageTitle } from "@/components/member-mobile-navigation";
 import { supabase } from "@/integrations/supabase/client";
+import { myAccountOptions } from "@/lib/account-queries";
+import { MemberAccessGate } from "@/components/member-access-gate";
+import { MemberTextManager } from "@/components/member-text-editor";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 
 export function AccountFrame({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
   const queryClient = useQueryClient();
+  const account = useQuery({ ...myAccountOptions, enabled: signedIn });
   const navigate = useNavigate();
   const { pathname } = useLocation();
   async function signOut() {
@@ -43,7 +47,8 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
       </nav> :
         <Button asChild variant="ghost" size="icon"><Link to="/" aria-label="Back to home"><ArrowLeft /></Link></Button>}
     </header>
-    {children}
+    {signedIn ? <MemberAccessGate>{children}</MemberAccessGate> : children}
+    {signedIn && account.data?.isAdmin ? <MemberTextManager /> : null}
     {signedIn && <MemberMobileNavigation onSignOut={signOut} />}
     <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
       {signedIn ? <Link to="/support">Contact Us</Link> : <Link to="/contact">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>

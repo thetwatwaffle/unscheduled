@@ -255,6 +255,12 @@
     padding: 12px;
   }
 }
+.member-text-editing .member-shell :is(h1, h2, h3, p, a, button, li, summary, label, span):not([data-member-text-editor] *):hover {
+  outline: 2px dashed var(--primary);
+  outline-offset: 3px;
+  cursor: text;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .member-shell *, .member-menu {
     animation-duration: 0.01ms !important;

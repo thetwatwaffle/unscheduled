@@ -48,6 +48,7 @@ function MembershipPage() {
           </article>;
         })}
       </section>
+      <section className="border border-primary/40 bg-card p-6"><p className="font-mono text-xs uppercase tracking-widest text-primary">Founding-member reward</p><h2 className="mt-3 font-display text-2xl">50 hours. Permanent Privileged.</h2><p className="mt-3 max-w-3xl text-sm leading-6 text-muted-foreground">Members who record 50 hours on the website during the shared three-month founding window receive The Privileged without a membership payment. The window begins on the first public member launch date; it is not active until that date is announced.</p></section>
     </main>
   </AccountFrame>;
 }

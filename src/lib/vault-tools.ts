@@ -9,6 +9,8 @@ export const vaultToolKeys = [
   "applications",
   "manage-accounts",
   "security-levels",
+  "member-access",
+  "page-text",
   "market-categories",
   "node-diagnostics",
   "all-orders",
@@ -23,6 +25,8 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
   "applications": { label: "Applications", detail: "Review member vendor applications and supporting evidence." },
   "manage-accounts": { label: "Manage accounts", detail: "Create members and set their passwords." },
   "security-levels": { label: "Security levels", detail: "Assign admin, mod, or staff to another member." },
+  "member-access": { label: "Membership access", detail: "Grant tiers and control areas, channels, and member exceptions." },
+  "page-text": { label: "Member-page text", detail: "Edit and restore static wording throughout the member portal." },
   "market-categories": { label: "Market categories", detail: "Add and rename categories and subcategories." },
   "node-diagnostics": { label: "Node diagnostics", detail: "Explain pasted testnet probe output." },
   "all-orders": { label: "All market orders", detail: "Oversee every ongoing order and decide disputes." },
@@ -34,7 +38,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
 
 /** The tools listed under each heading. */
 export const vaultSectionTools: Record<VaultToolSection, VaultToolKey[]> = {
-  admin: ["applications", "manage-accounts", "security-levels", "market-categories", "node-diagnostics", "all-orders", "shipping-review", "ip-bans"],
+  admin: ["applications", "manage-accounts", "security-levels", "member-access", "page-text", "market-categories", "node-diagnostics", "all-orders", "shipping-review", "ip-bans"],
   mod: ["shipping-review", "mute-members", "ban-members"],
   staff: ["mute-members"],
 };

@@ -1,4 +1,9 @@
 # Roadmap
+- [ ] Add admin-controlled membership tiers, website-area minimums, per-member allow/deny overrides, and chat channel/thread access controls without changing current defaults.
+- [ ] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls.
+- [ ] Add the 50-hour permanent Privileged founding reward, activated by an admin-set public-launch date and ending three months later.
+- [ ] Decide paid benefits, escrow fee (1–3%), and new-vendor fee; no charges or priority entitlements yet.
+- [ ] Real-wallet/mainnet escrow remains disabled pending a separately audited wallet, transfer, security, operations, and legal implementation.
 - [x] Add a members-only Contact Us page with admin email, direct private chat with TheTwatWaffler (including automatic first-time chat setup), and the supplied staff directory; verified first open and repeat open with a temporary member, one conversation only, plus phone/desktop layouts and 21 related tests.
 - [x] Android-focused member interface: bottom navigation, More menu, touch-friendly Vault, forms, market and chat; verified as a temporary signed-in member at 384×681 and desktop, including menu-to-profile navigation, active market tab, and unobstructed chat composer. Existing access/order tests: 19 passed. APK device testing and publication remain owner actions.
 - [x] Staff-verified Discord account links on member profiles, visible to all signed-in members.

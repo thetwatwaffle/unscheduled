@@ -10,6 +10,8 @@ export const getTestnetWallet = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("An active member session is required.");
+    const { data: escrowAllowed, error: escrowAccessError } = await context.supabase.rpc("member_has_feature_access", { _user_id: context.userId, _feature: "escrow" });
+    if (escrowAccessError || !escrowAllowed) throw new Error("Your membership does not include testnet deposits.");
     const [account, deposits] = await Promise.all([
       context.supabase.from("monero_testnet_accounts").select("address,wallet_address,address_index,last_checked_at,chain_height").eq("user_id", context.userId).maybeSingle(),
       context.supabase.from("monero_testnet_deposits").select("txid,amount_atomic,confirmations,status,block_height,observed_at").eq("user_id", context.userId).order("observed_at", { ascending: false }).limit(100),
@@ -24,6 +26,8 @@ export const refreshTestnetDeposits = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("An active member session is required.");
+    const { data: escrowAllowed, error: escrowAccessError } = await context.supabase.rpc("member_has_feature_access", { _user_id: context.userId, _feature: "escrow" });
+    if (escrowAccessError || !escrowAllowed) throw new Error("Your membership does not include testnet deposits.");
     if (!testnetBridgeConfigured()) throw new Error("The self-hosted testnet wallet is not connected yet.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: allowed, error: limitError } = await supabaseAdmin.rpc("allow_monero_testnet_request", { _user_id: context.userId });

@@ -262,6 +262,53 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_room_access: {
+        Row: {
+          access: string
+          room_id: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access: string
+          room_id: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          access?: string
+          room_id?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_room_access_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_room_access_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_room_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_rooms: {
         Row: {
           category_id: string | null
@@ -269,6 +316,7 @@ export type Database = {
           created_by: string | null
           description: string
           id: string
+          minimum_tier: Database["public"]["Enums"]["membership_tier"]
           name: string
           parent_id: string | null
           position: number
@@ -281,6 +329,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name: string
           parent_id?: string | null
           position?: number
@@ -292,6 +341,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name?: string
           parent_id?: string | null
           position?: number
@@ -317,6 +367,39 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founding_settings: {
+        Row: {
+          launch_date: string | null
+          required_ms: number
+          singleton: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          launch_date?: string | null
+          required_ms?: number
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          launch_date?: string | null
+          required_ms?: number
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founding_settings_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -663,6 +746,76 @@ export type Database = {
           },
         ]
       }
+      member_feature_overrides: {
+        Row: {
+          access: string
+          feature: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          access: string
+          feature: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+        }
+        Update: {
+          access?: string
+          feature?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_feature_overrides_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_feature_overrides_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_feature_policies: {
+        Row: {
+          feature: string
+          minimum_tier: Database["public"]["Enums"]["membership_tier"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          feature: string
+          minimum_tier?: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          feature?: string
+          minimum_tier?: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_feature_policies_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_friends: {
         Row: {
           friend_id: string
@@ -782,6 +935,91 @@ export type Database = {
           },
           {
             foreignKeyName: "member_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_text_overrides: {
+        Row: {
+          created_at: string
+          id: string
+          replacement_text: string
+          route_path: string
+          source_hash: string
+          source_text: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          replacement_text: string
+          route_path: string
+          source_hash: string
+          source_text: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          replacement_text?: string
+          route_path?: string
+          source_hash?: string
+          source_text?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_text_overrides_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_tiers: {
+        Row: {
+          created_at: string
+          grant_kind: string
+          granted_by: string | null
+          tier: Database["public"]["Enums"]["membership_tier"]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          grant_kind?: string
+          granted_by?: string | null
+          tier?: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          grant_kind?: string
+          granted_by?: string | null
+          tier?: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_tiers_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_tiers_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
             referencedRelation: "profiles"
@@ -1320,6 +1558,7 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -1343,6 +1582,7 @@ export type Database = {
           market_hold_atomic: string
         }[]
       }
+      grant_founding_tier: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1350,9 +1590,17 @@ export type Database = {
         }
         Returns: boolean
       }
+      member_has_feature_access: {
+        Args: { _feature: string; _user_id: string }
+        Returns: boolean
+      }
       member_session_active: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      membership_tier_rank: {
+        Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
+        Returns: number
       }
       online_members: {
         Args: Record<PropertyKey, never>
@@ -1491,6 +1739,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"
+      membership_tier: "disciple" | "privileged" | "honored" | "exalted"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1619,6 +1868,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "member", "moderator", "staff"],
+      membership_tier: ["disciple", "privileged", "honored", "exalted"],
     },
   },
 } as const
