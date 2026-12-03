@@ -5,7 +5,7 @@
 - [x] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls; verified save, display, restore, and phone layout with no browser errors.
 - [x] Add the 50-hour permanent Privileged founding reward, activated by an admin-set public-launch date and ending three months later; verified pre-launch time is excluded, exact-threshold upgrade, and permanence after the window closes. Launch date remains unset.
 - [ ] Decide paid benefits, escrow fee (1–3%), and new-vendor fee; no charges or priority entitlements yet.
-- [ ] Real-wallet/mainnet escrow remains disabled pending a separately audited wallet, transfer, security, operations, and legal implementation.
+- [ ] Enable real-wallet/mainnet XMR escrow with actual buyer deposits, market/escrow holdings, vendor payouts, refunds, and dispute awards; live funds remain disabled pending an independent security audit and resolution of its critical findings. Legal review remains declined by the owner.
 - [x] Add a members-only Contact Us page with admin email, direct private chat with TheTwatWaffler (including automatic first-time chat setup), and the supplied staff directory; verified first open and repeat open with a temporary member, one conversation only, plus phone/desktop layouts and 21 related tests.
 - [x] Android-focused member interface: bottom navigation, More menu, touch-friendly Vault, forms, market and chat; verified as a temporary signed-in member at 384×681 and desktop, including menu-to-profile navigation, active market tab, and unobstructed chat composer. Existing access/order tests: 19 passed. APK device testing and publication remain owner actions.
 - [x] Staff-verified Discord account links on member profiles, visible to all signed-in members.
