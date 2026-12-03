@@ -5,10 +5,11 @@ import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { myStoreOptions } from "@/lib/market-queries";
 import { guardMemberFeatureAccess } from "@/lib/member-route-access";
+import { PRIORITY_SUPPORT_MONTHLY_CENTS } from "@/lib/vendor-premium";
 
 export const Route = createFileRoute("/_authenticated/vendor-premium")({
   beforeLoad: ({ context, location }) => guardMemberFeatureAccess(context.queryClient, location.pathname),
-  head: () => ({ meta: [{ title: "Vendor Premium Features — TRS Markets" }, { name: "description", content: "Vendor-only premium placement and priority support." }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Vendor Premium Features — TRS Markets" }, { name: "description", content: "Vendor-only premium placement and priority support." }, { property: "og:title", content: "Vendor Premium Features — TRS Markets" }, { property: "og:description", content: "Vendor-only premium placement and priority support." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(myStoreOptions),
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-4xl px-5 py-16">This page could not be loaded. Please refresh.</p></AccountFrame>,
   component: VendorPremiumPage,
@@ -37,7 +38,7 @@ function VendorPremiumPage() {
     <h2 className="mt-12 flex items-center gap-2 font-display text-2xl"><Phone className="text-primary" /> Priority Support</h2>
     <div className="mt-5 border border-border bg-card p-6">
       <p className="text-sm leading-6">Get your own unique phone number to call or text the founder directly whenever you need help with your store or orders.</p>
-      <p className="mt-2 text-sm text-muted-foreground">Price will be announced soon.</p>
+      <p className="mt-3 font-display text-4xl">${PRIORITY_SUPPORT_MONTHLY_CENTS / 100}<span className="text-base text-muted-foreground"> / month</span></p>
     </div>
 
     <div className="mt-10 flex flex-wrap items-center gap-3"><Button asChild className="min-h-11"><Link to="/support"><Star /> Request a premium feature</Link></Button><p className="text-sm text-muted-foreground">Message TheTwatWaffler to sign up and arrange payment.</p></div>
