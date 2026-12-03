@@ -323,6 +323,20 @@
       "when": 1796298463526,
       "tag": "0045_separate_order_access_from_market",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796298844753,
+      "tag": "0046_monthly_featured_market_vendors",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796298861363,
+      "tag": "0047_admin_only_featured_vendor_slots",
+      "breakpoints": true
     }
   ]
 }

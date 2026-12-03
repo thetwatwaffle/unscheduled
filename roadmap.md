@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Add three monthly featured market cards, admin assignments, and paid/TRS labels; every slot is admin-selected with no automatic fallback. Verified all three assignments, neon glows, disclosures, mobile layout, member visibility, admin denial, and restoration to empty.
 - [x] Add admin-controlled membership tiers, website-area minimums, per-member allow/deny overrides, and chat channel/thread access controls without changing current defaults; verified as admin and regular member, including individual Allow grants and hidden channels.
 - [x] Add admin on-the-fly editing for static text throughout the member portal, with restore-original controls; verified save, display, restore, and phone layout with no browser errors.
 - [x] Add the 50-hour permanent Privileged founding reward, activated by an admin-set public-launch date and ending three months later; verified pre-launch time is excluded, exact-threshold upgrade, and permanence after the window closes. Launch date remains unset.

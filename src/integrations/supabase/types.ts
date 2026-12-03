@@ -478,6 +478,49 @@ export type Database = {
         }
         Relationships: []
       }
+      market_featured_vendors: {
+        Row: {
+          month: string
+          promotion_kind: string
+          slot: number
+          updated_at: string
+          updated_by: string | null
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          month?: string
+          promotion_kind: string
+          slot: number
+          updated_at?: string
+          updated_by?: string | null
+          vendor_id: string
+        }
+        Update: {
+          month?: string
+          promotion_kind?: string
+          slot?: number
+          updated_at?: string
+          updated_by?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_featured_vendors_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_featured_vendors_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_images: {
         Row: {
           deleting_at: string | null
@@ -1600,6 +1643,17 @@ export type Database = {
       finalize_test_xmr_order: {
         Args: { _order_id: string }
         Returns: undefined
+      }
+      get_market_featured_vendors: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          completed_sales: number
+          promotion_kind: string
+          slot: number
+          vendor_id: string
+          vendor_name: string
+        }[]
       }
       get_test_xmr_balance: {
         Args: Record<PropertyKey, never>

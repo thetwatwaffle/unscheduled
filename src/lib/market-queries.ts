@@ -56,6 +56,26 @@ export const vendorsOptions = queryOptions({
   },
 });
 
+export const featuredVendorsOptions = queryOptions({
+  staleTime: 60 * 1000,
+  queryKey: ["market", "featured"],
+  queryFn: async (): Promise<import("./market-featured").FeaturedVendor[]> => {
+    const { data, error } = await supabase.rpc("get_market_featured_vendors");
+    if (error) throw new Error("Featured vendors could not be loaded.");
+    const urls = await signImages(data.map((row) => row.avatar_url));
+    return data.map((row) => ({ ...row, imageUrl: row.avatar_url ? urls.get(row.avatar_url) ?? null : null }));
+  },
+});
+
+export const featuredAssignmentsOptions = (month: string) => queryOptions({
+  queryKey: ["market", "featured-assignments", month],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("market_featured_vendors").select("slot,vendor_id,promotion_kind").eq("month", month).order("slot");
+    if (error) throw new Error("Monthly featured positions could not be loaded.");
+    return data;
+  },
+});
+
 export const storeOptions = (vendorId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "store", vendorId],

@@ -40,6 +40,7 @@ import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
+import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/_authenticated/admin.featured-vendors'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
 import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authenticated/admin.shipping'
@@ -216,6 +217,12 @@ const AuthenticatedAdminContentRoute =
     path: '/admin/content',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminFeaturedVendorsRoute =
+  AuthenticatedAdminFeaturedVendorsRouteImport.update({
+    id: '/admin/featured-vendors',
+    path: '/admin/featured-vendors',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminMarketCategoriesRoute =
   AuthenticatedAdminMarketCategoriesRouteImport.update({
     id: '/admin/market-categories',
@@ -325,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
@@ -370,6 +378,7 @@ export interface FileRoutesByTo {
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
+  '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
@@ -417,6 +426,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
+  '/_authenticated/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
@@ -464,6 +474,7 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/content'
+    | '/admin/featured-vendors'
     | '/admin/market-categories'
     | '/admin/orders'
     | '/admin/shipping'
@@ -509,6 +520,7 @@ export interface FileRouteTypes {
     | '/admin/accounts'
     | '/admin/applications'
     | '/admin/content'
+    | '/admin/featured-vendors'
     | '/admin/market-categories'
     | '/admin/orders'
     | '/admin/shipping'
@@ -555,6 +567,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
     | '/_authenticated/admin/content'
+    | '/_authenticated/admin/featured-vendors'
     | '/_authenticated/admin/market-categories'
     | '/_authenticated/admin/orders'
     | '/_authenticated/admin/shipping'
@@ -807,6 +820,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminContentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/featured-vendors': {
+      id: '/_authenticated/admin/featured-vendors'
+      path: '/admin/featured-vendors'
+      fullPath: '/admin/featured-vendors'
+      preLoaderRoute: typeof AuthenticatedAdminFeaturedVendorsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/market-categories': {
       id: '/_authenticated/admin/market-categories'
       path: '/admin/market-categories'
@@ -921,6 +941,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
+  AuthenticatedAdminFeaturedVendorsRoute: typeof AuthenticatedAdminFeaturedVendorsRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
   AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
@@ -953,6 +974,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
+  AuthenticatedAdminFeaturedVendorsRoute:
+    AuthenticatedAdminFeaturedVendorsRoute,
   AuthenticatedAdminMarketCategoriesRoute:
     AuthenticatedAdminMarketCategoriesRoute,
   AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,

@@ -53,6 +53,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/content" className={className}>{inner}</Link>;
     case "market-categories":
       return <Link to="/admin/market-categories" className={className}>{inner}</Link>;
+    case "featured-vendors":
+      return <Link to="/admin/featured-vendors" className={className}>{inner}</Link>;
     case "node-diagnostics":
       return <Link to="/admin/testnet" className={className}>{inner}</Link>;
     case "all-orders":
