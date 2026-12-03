@@ -1,43 +1,41 @@
-# TRS Live Chat — Budget Hosting Review
+# TRS Market orders and test-XMR lifecycle
 
-## Community chat foundation
-- Add a **Chat** page inside the members-only website using existing Lovable Cloud.
-- Provide moderated community rooms, live message delivery, saved history, and a mobile conversation layout.
-- Show existing member names and profile pictures beside messages.
-- Provide message removal for authorized moderators and admins, with server-enforced permissions.
-- Apply existing account restrictions to reading and sending chat messages, including stale signed-in sessions.
-- Keep loading bounded, handle reconnects and failed sends, and prevent duplicate messages on retries.
+## What you will get
 
-## Privacy and costs
-- Community messages are **not end-to-end encrypted**. Authorized staff can review them; access is restricted to active members.
-- The owner approved Xeron Standard at €10/month only if the final recurring total, including currency conversion and payment fees, stays within US$14.99/month. No subscription has been started. Community chat also consumes existing Lovable Cloud usage; this is not a promise of zero operating costs.
-- Update website disclosures to accurately describe saved community messages and staff access without rewriting the supplied agreement.
+- A members-only **Orders** page with **Pending**, **Accepted**, **Escrow**, **Completed**, and **Cancelled/Rejected** sections.
+- Each order row shows its unique identifier, vendor, submission date/time, USD total, and exact test-XMR total. **View order** opens a private detail page containing every purchased product, option, quantity, price, shipping charge, status, deadline, and allowed action.
+- Buyers see their own orders; vendors see orders for their store; admins and moderators see only the shipping-verification work they are authorized to handle.
 
-## Encrypted private messages — hosting pending
-The owner wants both moderated community chat and encrypted private messages, has no existing hosting, and will consider a low-cost monthly subscription.
+## Order flow
 
-**Candidate:** Xeron Standard advertises €10/month including VAT, managed Matrix hosting, up to 100 users, 20 GB storage, hosted Element Web, weekly backups, and security updates. The €5 Starter plan only supports 20 users and does not cover the previously provisioned 53 member accounts. Source: https://xeron.be/en/matrix-hosting (checked December 1, 2026).
+1. **Submit:** Checkout creates one unique order per vendor. The buyer must have enough confirmed test XMR; otherwise the order is rejected without changing the cart or balance. A successful order moves the exact amount from available test-XMR balance into a market hold.
+2. **Pending:** The vendor can accept or reject for 48 hours. An expired acceptance window automatically cancels the order.
+3. **Accepted:** The order moves to Accepted. The vendor has 72 hours to submit shipment evidence privately to admins/moderators. An overdue order is clearly flagged for review rather than silently completed.
+4. **Escrow:** Admin/moderator approval records who verified the evidence and when, moves the held test-XMR accounting entry from market hold to escrow hold, and starts the five-day finalization countdown.
+5. **Extension:** The buyer can extend twice per order, adding 10 days each time. The first becomes available after 72 hours in escrow; the second becomes available 72 hours after the first. This allows a maximum of 25 days before automatic finalization.
+6. **Completed:** The buyer can finalize after receiving the package; otherwise the order finalizes at the deadline. Completion credits the vendor’s test-XMR ledger balance and moves the order to Completed.
+7. **Cancellation:** Rejected and expired orders return the full held test-XMR amount to the buyer’s available balance, with no vendor payout. Every balance change has a reason and an auditable event record.
 
-Before subscribing, confirm the final USD charge including currency/card fees is within $14.99, and validate administrative provisioning, disabled public signup, browser access, device verification/recovery, federation controls, and durable session revocation for TRS account restrictions. Advertised hosting features do not prove those integration controls. Conditional provider approval does not authorize an over-budget purchase or sharing account data with the provider before these checks pass.
+The existing rule permanently erasing the buyer’s real name and shipping address after 10 days remains intact; products, totals, status history, and non-personal transaction evidence remain.
 
-Public-page review (December 1, 2026): Standard still advertises €10/month including VAT, 100 users, hosted Element Web, and user/room management. Federation is enabled on every plan; whether it can be disabled is not documented. API provisioning, disabling public registration, and programmatic session revocation are not confirmed. The Standard order page requires a customer sign-in, so the final checkout total cannot be inspected without an owner-controlled Xeron account. Ask the provider to confirm these controls before purchase; do not treat generic Synapse capabilities as proof that this hosting plan exposes them.
+## Safety and access rules
 
-- **XMPP with Converse.js** supports OMEMO encryption but still requires an XMPP server.
-- **Matrix** also requires a chat server and remains the preferred option for integrated encrypted private messages with device verification and recovery.
-- Free public accounts are an alternative for separate external conversations, not an equivalent to TRS-managed accounts: TRS cannot revoke those accounts or guarantee website bans stop external messaging.
-- Do not substitute custom encryption or label ordinary private database messages as end-to-end encrypted.
-- Integrated encrypted private messages remain blocked until a suitable provider is approved and connected. Do not add a nonfunctional private-message view.
+- This extends the **testnet-only prototype**. It does not send real XMR, enable withdrawals, expose wallet keys, or add mainnet support. “Market,” “escrow,” and “vendor wallet” are explicitly labeled test-XMR accounting balances, not claims of an on-chain transfer.
+- Only server-side database operations can change status, deadlines, shipping review, or balances. Browser buttons cannot grant themselves permission.
+- Repeating a click or retrying a request cannot debit, refund, extend, or pay an order twice.
+- Shipping evidence stays private to the order’s vendor and authorized admins/moderators.
+- Manual checkout remains unchanged or is replaced only according to your answer to the open checkout question.
 
-## Technical details
-- Keep chat under the existing protected TanStack layout and use existing design tokens and controls.
-- Store community rooms and messages in application tables with RLS, explicit grants, and restrictive active-session policies.
-- Use existing protected roles for moderation; do not introduce a separate source of account privileges.
-- Use authorized live notifications without leaking message content or deleted-row data to unauthorized subscribers; tear down subscriptions and reconcile after reconnects.
-- Add bounded message validation and send-rate limits enforced at the database/server boundary, not only in the browser.
-- Clear private chat caches before sign-out and avoid message content in logs, analytics, or email.
+## Technical work
+
+- Add order status/deadline fields, exact atomic test-XMR amounts and quoted rate, shipping-review records, and an append-only order/balance event ledger.
+- Add guarded database functions for placing, accepting/rejecting, submitting/approving evidence, extending, finalizing, cancelling, and processing expired deadlines.
+- Run deadline processing hourly and when orders are read or acted on, so countdowns do not depend on a buyer leaving a page open.
+- Build `/orders` and `/orders/$orderId`, expand the vendor Orders page, add an admin/moderator shipping-review queue, and add buyer Orders navigation on desktop and Android layouts.
+- Preserve existing orders as historical manual-payment records without inventing test-XMR balances for them.
 
 ## Verification
-Test with separate real member and staff sessions: live delivery, saved-history reload, unauthorized access denial, message removal, role enforcement, muted/banned session denial, retry deduplication, sign-out isolation, and mobile/desktop layouts.
 
-## Not included in this stage
-Encrypted private messages, external chat accounts, attachments, voice/video calls, public rooms, and public signup.
+- Test each concrete rule: insufficient balance, exact debit, 48-hour cancellation, vendor-only acceptance, 72-hour shipping deadline, admin/moderator-only approval, extension timing, five-day finalization, manual completion, and duplicate-action prevention.
+- Exercise buyer, vendor, moderator, and unauthorized-member paths with disposable accounts.
+- Verify the complete flow and order read-back on desktop and phone-sized screens, including that no real-wallet transfer method is called.

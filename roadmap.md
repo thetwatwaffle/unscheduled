@@ -76,3 +76,6 @@
 ## Android app distribution (F-Droid)
 - [x] Write and locally verify the files that build an F-Droid app list from uploaded APKs, then give the owner tap-by-tap phone steps for GitHub (username: thetwatwaffle). Verified end to end here: signing key created once and encrypted with the owner's passphrase, reused on the next run, app listed in the signed index with icon and category, no secret written into the published folder.
 - [ ] Owner runs the GitHub setup (repository trs-fdroid, one passphrase secret, APK upload, build) and confirms the F-Droid address loads; blocked on their phone.
+
+## Market order lifecycle
+- [ ] Build the members-only Orders pages and guarded test-XMR order lifecycle: pending, accepted, shipping review/escrow, two 10-day extensions, completion and cancellation with full refunds for rejected/expired orders; awaiting owner choice on checkout method. Real XMR transfers remain disabled.
