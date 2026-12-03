@@ -4,14 +4,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil } from "lucide-react";
 import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
-import { createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
-import { createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
+import { adminRenameMember, createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
+import { adminRenameMemberSchema, createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
   head: () => ({ meta: [
@@ -82,6 +82,7 @@ function ManageAccountsPage() {
               <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />
               <VendorToggle userId={member.id} name={member.display_name} />
             </div>
+            <RenameMember userId={member.id} displayName={member.display_name} username={member.username} />
           </li>)}
         </ul>
       </section>
@@ -133,4 +134,34 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
     </label>
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
+}
+
+function RenameMember({ userId, displayName, username }: { userId: string; displayName: string; username: string }) {
+  const queryClient = useQueryClient();
+  const rename = useServerFn(adminRenameMember);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setError("");
+    const form = new FormData(event.currentTarget);
+    const parsed = adminRenameMemberSchema.safeParse({ userId, displayName: String(form.get("displayName") ?? ""), username: String(form.get("username") ?? "") });
+    if (!parsed.success) { setError(parsed.error.issues[0]?.message ?? "Check the names."); return; }
+    setBusy(true);
+    try {
+      const result = await rename({ data: parsed.data });
+      if (!result.success) { setError(result.message); return; }
+      setOpen(false);
+      await Promise.all([queryClient.invalidateQueries({ queryKey: ["member-accounts"] }), queryClient.invalidateQueries({ queryKey: ["my-account"] })]);
+    } catch { setError("The names could not be changed."); }
+    finally { setBusy(false); }
+  }
+  if (!open) return <div className="w-full"><Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)} aria-label={`Edit names for ${displayName}`}><Pencil /> Edit names</Button></div>;
+  return <form onSubmit={submit} className="grid w-full gap-3 rounded-md border border-border p-4 sm:grid-cols-2">
+    <div className="min-w-0"><label htmlFor={`dn-${userId}`} className="text-sm">Display name</label><Input id={`dn-${userId}`} name="displayName" defaultValue={displayName} required maxLength={80} className="mt-1" /></div>
+    <div className="min-w-0"><label htmlFor={`un-${userId}`} className="text-sm">Login username</label><Input id={`un-${userId}`} name="username" defaultValue={username} required maxLength={80} autoComplete="off" className="mt-1" /></div>
+    <p className="text-xs text-muted-foreground sm:col-span-2">Changes made here don't use up the member's own 3 username changes. Let them know their new login username.</p>
+    {error && <p role="alert" className="text-sm text-destructive sm:col-span-2">{error}</p>}
+    <div className="flex gap-2 sm:col-span-2"><Button type="submit" size="sm" disabled={busy}>{busy ? "Saving…" : "Save names"}</Button><Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => { setOpen(false); setError(""); }}>Cancel</Button></div>
+  </form>;
 }

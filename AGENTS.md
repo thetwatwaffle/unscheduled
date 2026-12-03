@@ -67,3 +67,4 @@ use the editor.
 - Cancel orders only via cancel_market_order RPC; it refunds held XMR atomically.
 - Member Agreement rule ids/version mirror accept_member_agreement RPC; bump both together.
 - Store policies save via save_vendor_store_policies RPC; admin Inbox derives tasks from live rows.
+- Admin renames use the adminRenameMember server fn (service role); the username trigger skips counting service_role edits so admin renames never consume a member's 3 self-changes.

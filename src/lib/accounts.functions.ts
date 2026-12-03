@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
-import { canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
+import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
@@ -130,4 +130,18 @@ export const setSecurityLevel = createServerFn({ method: "POST" }).middleware([r
   const { error: clearError } = await supabaseAdmin.from("user_roles").delete().eq("user_id", data.userId).not("role", "in", `(member,${data.level})`);
   if (clearError) return { success: false, message: "The security level could not be changed." };
   return { success: true, message: "Security level updated." };
+});
+
+export const adminRenameMember = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(adminRenameMemberSchema).handler(async ({ context, data }) => {
+  const [{ data: isAdmin }, active] = await Promise.all([
+    context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
+    context.supabase.rpc("member_session_active"),
+  ]);
+  if (!canRenameMember(Boolean(isAdmin)) || active.error || !active.data) return { success: false as const, message: "Only admins can change member names." };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Service-role edits are not counted against the member's own 3 username changes.
+  const { data: profile, error } = await supabaseAdmin.from("profiles").update({ display_name: data.displayName, username: data.username }).eq("id", data.userId).select("display_name,username").maybeSingle();
+  if (error?.code === "23505") return { success: false as const, message: "That login username is already in use. Choose another." };
+  if (error || !profile) return { success: false as const, message: "The names could not be changed." };
+  return { success: true as const, message: "Names updated.", ...profile };
 });

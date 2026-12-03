@@ -55,3 +55,13 @@ describe("security levels", () => {
   it("only admins change levels", () => { expect(canChangeSecurityLevel(false, "a", "b")).toBe(false); expect(canChangeSecurityLevel(true, "a", "b")).toBe(true); });
   it("admins cannot change their own level", () => { expect(canChangeSecurityLevel(true, "a", "a")).toBe(false); });
 });
+
+import { adminRenameMemberSchema as renameSchema, canRenameMember } from "@/lib/account-schema";
+describe("admin member renames", () => {
+  it("only admins can rename members", () => { expect(canRenameMember(true)).toBe(true); expect(canRenameMember(false)).toBe(false); });
+  it("normalizes the login username and rejects @ in display names", () => {
+    const id = "00000000-0000-4000-8000-000000000000";
+    expect(renameSchema.parse({ userId: id, displayName: "New Name", username: " NewLogin " }).username).toBe("newlogin");
+    expect(renameSchema.safeParse({ userId: id, displayName: "a@b", username: "x" }).success).toBe(false);
+  });
+});

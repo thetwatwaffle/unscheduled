@@ -57,3 +57,11 @@ export function resolveSecurityLevel(roles: readonly string[]): SecurityLevel {
 export function canChangeSecurityLevel(isAdmin: boolean, actorId: string, targetId: string) {
   return isAdmin === true && actorId !== targetId;
 }
+
+export const adminRenameMemberSchema = z.object({
+  userId: z.string().uuid(),
+  displayName: z.string().trim().min(1, "Enter a display name.").max(80, "Use no more than 80 characters.")
+    .refine((value) => !value.includes("@"), "Display names cannot contain @."),
+  username: changeUsernameSchema.shape.username,
+});
+export function canRenameMember(isAdmin: boolean) { return isAdmin; }
