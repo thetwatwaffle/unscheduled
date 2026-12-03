@@ -322,11 +322,15 @@ export function MemberTextManager() {
           if (!result.success) { setError(result.message); return; }
         }
       }
-      discard();
       await Promise.all([
-        client.invalidateQueries({ queryKey: ["member-text"] }),
-        client.invalidateQueries({ queryKey: ["site-page-marks"] }),
+        client.refetchQueries({ queryKey: ["member-text", routePath] }),
+        client.refetchQueries({ queryKey: ["site-page-marks", routePath] }),
       ]);
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["member-text", "all"] }),
+        client.invalidateQueries({ queryKey: ["site-page-marks", "all"] }),
+      ]);
+      discard();
     } catch { setError("Changes could not be saved. Your drafts are still here; please try again."); }
     finally { setBusy(false); }
   }
