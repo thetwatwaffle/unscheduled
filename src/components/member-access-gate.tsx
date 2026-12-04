@@ -14,6 +14,8 @@ export function MemberAccessGate({ children }: { children: ReactNode }) {
   const access = useQuery({ ...memberAccessOptions, enabled: Boolean(feature) });
   const client = useQueryClient();
   if (!feature) return children;
+  // Operational access comes from the security role, not a paid tier lookup.
+  if (account.data && account.data.level !== "member") return children;
   if (account.isPending || access.isPending) return <main className="mx-auto max-w-3xl px-5 py-20 text-sm text-muted-foreground">Checking membership access…</main>;
   if (account.isError || access.isError || !account.data || !access.data) return <main className="mx-auto max-w-3xl px-5 py-20">
     <h1 className="font-display text-3xl font-semibold">Access couldn't be checked.</h1>

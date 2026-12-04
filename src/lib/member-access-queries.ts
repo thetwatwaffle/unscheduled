@@ -11,6 +11,8 @@ export type MemberAccessData = {
 export const memberAccessOptions = queryOptions({
   queryKey: ["member-access"],
   staleTime: 30_000,
+  refetchInterval: 10_000,
+  refetchOnWindowFocus: "always",
   queryFn: async (): Promise<MemberAccessData> => {
     const { data: auth, error: authError } = await supabase.auth.getUser();
     if (authError || !auth.user) throw new Error("Please sign in again.");

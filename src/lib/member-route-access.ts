@@ -10,7 +10,9 @@ export async function guardMemberFeatureAccess(queryClient: QueryClient, pathnam
   if (!feature) return;
   const [account, access] = await Promise.all([
     queryClient.ensureQueryData(myAccountOptions),
-    queryClient.ensureQueryData(memberAccessOptions),
+    // ensureQueryData returns cached permissions even when stale. Recheck before
+    // protected loaders so upgrades and downgrades from another session apply.
+    queryClient.fetchQuery({ ...memberAccessOptions, staleTime: 0 }),
   ]);
   if (!hasFeatureAccess(account.level, access.tier, access.minimums[feature] ?? "disciple", access.overrides[feature])) {
     throw redirect({ to: "/access-denied", search: { feature } });
