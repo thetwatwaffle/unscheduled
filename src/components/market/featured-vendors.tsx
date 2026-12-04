@@ -5,12 +5,12 @@ import { featuredSlotsWithEmpty, promotionLabel, type FeaturedVendor } from "@/l
 
 export function FeaturedVendors({ rows, vendors }: { rows: FeaturedVendor[]; vendors: (VendorCardDetails & { id: string })[] }) {
   const slots = featuredSlotsWithEmpty(rows);
-  return <section aria-labelledby="featured-vendors-heading" className="mb-10 border-b border-border pb-8">
+  return <section aria-labelledby="featured-vendors-heading" className="mb-6">
     <div className="flex flex-wrap items-end justify-between gap-2">
-      <h2 id="featured-vendors-heading" className="font-display text-2xl">Featured vendors</h2>
+      <h2 id="featured-vendors-heading" className="font-display text-xl">Featured vendors</h2>
       <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Monthly selections</p>
     </div>
-    <ul className="mt-5 grid grid-cols-2 gap-4">
+    <ul className="mt-4 grid grid-cols-2 gap-4">
       {slots.map(({ slot, vendor }) => <li key={slot} className={`min-w-0 featured-market-glow featured-slot-${slot}`}>
         {vendor ? <Link to="/market/$vendorId" params={{ vendorId: vendor.vendor_id }} className="block h-full" aria-label={`Visit ${vendor.vendor_name}, featured vendor ${slot}`}>
           <VendorCard vendor={vendors.find((store) => store.id === vendor.vendor_id) ?? { name: vendor.vendor_name, imageUrl: vendor.imageUrl, slogan: "", lowest_price: null }} promotion={promotionLabel(vendor.promotion_kind)} />

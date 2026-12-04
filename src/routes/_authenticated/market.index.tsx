@@ -31,8 +31,8 @@ function MarketPage() {
       </div>
     </section>
     <main className="mx-auto max-w-6xl px-5 py-6 md:py-12">
-      <FeaturedVendors rows={featured} vendors={vendors} />
       <ProductSearch />
+      <FeaturedVendors rows={featured} vendors={vendors} />
       <h2 className="font-display text-2xl">All vendors <span className="text-muted-foreground">/ {vendors.length}</span></h2>
       {vendors.length === 0 ? <p className="mt-6 text-muted-foreground">No vendor stores are open yet.</p> : remainingVendors.length === 0 ? <p className="mt-6 text-muted-foreground">Every open store is featured above.</p> :
         <ul className="mt-6 grid grid-cols-2 gap-4">
