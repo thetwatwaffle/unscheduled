@@ -65,6 +65,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/orders" className={className}>{inner}</Link>;
     case "shipping-review":
       return <Link to="/admin/shipping" className={className}>{inner}</Link>;
+    case "login-security":
+      return <Link to="/admin/security" className={className}>{inner}</Link>;
     case "ip-bans":
     case "mute-members":
     case "ban-members":
@@ -72,11 +74,11 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   }
 }
 
-function ToolSection({ section, canEditContent }: { section: VaultToolSection; canEditContent: boolean }) {
+function ToolSection({ section, canEditContent, canReviewSecurity }: { section: VaultToolSection; canEditContent: boolean; canReviewSecurity: boolean }) {
   return <section className="mt-8 border-t border-border pt-6">
     <h2 className="font-mono text-xs uppercase tracking-widest text-primary">{vaultSectionHeadings[section]}</h2>
     <ul className="mt-4 grid gap-4 sm:grid-cols-2">
-      {vaultSectionTools[section].filter((tool) => tool !== "page-text" || canEditContent).map((tool) => <li key={tool} className="border-l-2 border-primary/40 pl-4">
+      {vaultSectionTools[section].filter((tool) => (tool !== "page-text" || canEditContent) && (tool !== "login-security" || canReviewSecurity)).map((tool) => <li key={tool} className="border-l-2 border-primary/40 pl-4">
         <ToolAnchor tool={tool} />
         <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">{vaultToolLabels[tool].detail}</p>
       </li>)}
@@ -123,7 +125,7 @@ function VaultPage() {
       </nav>
 
       {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
-        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} />)}
+        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} />)}
 
       <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
     </main>

@@ -31,7 +31,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
     } },
   });
   const { data: result, error } = await client.auth.signInWithPassword({ email, password: data.password });
-  const { accountRestriction, recordVisitorIp } = await import("./moderation.server");
+  const { accountRestriction, recordVisitorIp, recordLoginHistory } = await import("./moderation.server");
   const restriction = identity ? await accountRestriction(identity.user_id) : null;
   if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { success: false as const, message: muteMessage };
   if (error || !result.session) return { success: false as const, message: "Username or password is incorrect." };
@@ -40,6 +40,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
     return { success: false as const, message: isMuted(restriction?.muted_until, Date.now()) ? muteMessage : "Account access restricted." };
   }
   await recordVisitorIp(result.user.id, getRequest());
+  await recordLoginHistory(result.user.id, getRequest());
   return { success: true as const, accessToken: result.session.access_token, refreshToken: result.session.refresh_token };
 });
 
@@ -50,14 +51,16 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   if (authError || !auth.user) throw new Error("Please sign in again.");
   const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username,username_change_count").eq("id", context.userId).single();
   if (error || !profile) throw new Error("Your account could not be loaded.");
-  const [{ data: isAdmin }, { data: canEditContent }] = await Promise.all([
+  const [{ data: isAdmin }, { data: canEditContent }, { data: canReviewSecurity }, { data: isOwner }] = await Promise.all([
     context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     context.supabase.rpc("can_manage_site_content"),
+    context.supabase.rpc("can_review_login_security"),
+    context.supabase.rpc("is_site_owner"),
   ]);
   const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
   if (roleError) throw new Error("Account access unavailable.");
   const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
-  return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), level, canModerate: level !== "member" };
+  return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), canReviewSecurity: Boolean(canReviewSecurity), isOwner: Boolean(isOwner), level, canModerate: level !== "member" };
 });
 
 export const changeMyUsername = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(changeUsernameSchema).handler(async ({ context, data }) => {

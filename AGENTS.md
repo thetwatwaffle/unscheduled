@@ -67,3 +67,4 @@ use the editor.
 - Agreement rule ids/version mirror accept_member_agreement; bump together.
 - Store policies save via save_vendor_store_policies; Inbox derives from live rows.
 - Admin renames: service-role edits skip the username-change counter.
+- Sign-in IP history: loginMember records via service-only record_member_login (prunes >180 days on each insert, no cron); RLS lets members read their own rows and only is_site_owner()/the single officer in login_security_settings read all. New-address flags are advisory and computed in login-history.ts.

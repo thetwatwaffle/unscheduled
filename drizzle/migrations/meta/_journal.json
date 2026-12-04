@@ -421,6 +421,13 @@
       "when": 1796384380960,
       "tag": "0059_editable_tier_benefits_and_weekly_feedback",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1796397738801,
+      "tag": "0060_login_history",
+      "breakpoints": true
     }
   ]
 }

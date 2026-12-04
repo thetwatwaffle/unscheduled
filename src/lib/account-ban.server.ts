@@ -25,6 +25,7 @@ export async function permanentlyBanMember(userId: string, actorId: string) {
     const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(userId, false);
     if (deleteError) throw deleteError;
     await supabaseAdmin.from("account_observed_ips").delete().eq("user_id", userId);
+    await supabaseAdmin.from("account_login_history").delete().eq("user_id", userId);
     return { success: true, message: "Account permanently deleted and private chat access revoked. The old username and password no longer work." };
   } catch {
     return { success: false, message: "Website access is blocked. Retry Ban to complete private chat restriction and account deletion." };

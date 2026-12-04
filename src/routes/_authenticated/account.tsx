@@ -13,6 +13,7 @@ import { changeMyUsername } from "@/lib/accounts.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { myDisputeLossesOptions } from "@/lib/market-order-queries";
 import { DISPUTE_LOSS_BAN_THRESHOLD } from "@/lib/market-orders";
+import { LOGIN_HISTORY_RETENTION_DAYS, myLoginHistoryOptions } from "@/lib/login-history";
 
 export const Route = createFileRoute("/_authenticated/account")({
   head: () => ({ meta: [
@@ -26,6 +27,7 @@ function AccountPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data: myStore } = useQuery(myStoreOptions);
   const { data: disputeLosses } = useQuery(myDisputeLossesOptions);
+  const { data: signIns } = useQuery(myLoginHistoryOptions(account.id));
   const queryClient = useQueryClient();
   const [emailStatus, setEmailStatus] = useState("");
   const [emailError, setEmailError] = useState("");
@@ -117,6 +119,12 @@ function AccountPage() {
           {emailStatus && <p role="status" className="text-sm text-primary">{emailStatus}</p>}
           <Button disabled={emailBusy} type="submit"><Mail /> {emailBusy ? "Sending…" : "Confirm email address"}</Button>
         </form>
+      </section>
+      <section className="mt-12 border-t border-border pt-8">
+        <h2 className="flex items-center gap-3 font-display text-2xl"><Shield className="text-primary" /> My sign-ins</h2>
+        <p className="mt-3 text-sm leading-6 text-muted-foreground">Addresses your account signed in from over the last {LOGIN_HISTORY_RETENTION_DAYS} days. Only you, the owner and the security officer can see these. If you don't recognise one, change your password and contact the team.</p>
+        <ul className="mt-5 space-y-2 text-sm">{(signIns ?? []).slice(0, 20).map((r) => <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-l-2 border-border pl-3"><span className="min-w-0 break-words"><span className="font-mono">{r.ip}</span><span className="block text-xs text-muted-foreground">{r.device}</span></span><time className="shrink-0 text-xs text-muted-foreground">{new Date(r.signed_in_at).toLocaleString()}</time></li>)}</ul>
+        {signIns && signIns.length === 0 && <p className="mt-4 text-sm text-muted-foreground">No sign-ins recorded yet. Your next sign-in will appear here.</p>}
       </section>
       <section className="mt-12 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><KeyRound className="text-primary" /> Change password</h2>

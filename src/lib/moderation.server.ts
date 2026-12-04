@@ -33,6 +33,14 @@ export async function recordVisitorIp(userId: string, request: Request) {
   const { error } = await supabaseAdmin.from("account_observed_ips").upsert({ user_id: userId, ip, last_seen_at: new Date().toISOString() }, { onConflict: "user_id,ip" });
   if (error) throw new Error("Account access tracking unavailable.");
 }
+export async function recordLoginHistory(userId: string, request: Request) {
+  const ip = normalizedVisitorIp(request.headers);
+  if (!ip) return;
+  const { describeDevice } = await import("./login-history");
+  // Sign-in must still succeed if the history write fails.
+  const { error } = await supabaseAdmin.rpc("record_member_login", { _user_id: userId, _ip: ip, _device: describeDevice(request.headers.get("user-agent")) });
+  if (error) console.error("Sign-in history unavailable");
+}
 export async function removeAccountImages(userId: string) {
   for (const name of ["market", "member-profiles"]) {
     const bucket = supabaseAdmin.storage.from(name);

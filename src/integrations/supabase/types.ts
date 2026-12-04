@@ -36,6 +36,31 @@ export type Database = {
         }
         Relationships: []
       }
+      account_login_history: {
+        Row: {
+          device: string
+          id: string
+          ip: unknown
+          signed_in_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          device?: string
+          id?: string
+          ip: unknown
+          signed_in_at?: string
+          user_id: string
+        }
+        Update: {
+          device?: string
+          id?: string
+          ip?: unknown
+          signed_in_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       account_login_limits: {
         Row: {
           attempts: number
@@ -461,6 +486,28 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      login_security_settings: {
+        Row: {
+          officer_user_id: string | null
+          singleton: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          officer_user_id?: string | null
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          officer_user_id?: string | null
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       mainnet_xmr_ledger: {
         Row: {
@@ -2122,6 +2169,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_review_login_security: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       cancel_market_order: {
         Args: { _order_id: string; _reason: string }
@@ -2204,6 +2255,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       mainnet_remaining_fee_reserve: {
         Args: { _order_id: string }
         Returns: number
@@ -2338,6 +2390,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      record_member_login: {
+        Args: { _device: string; _ip: unknown; _user_id: string }
+        Returns: undefined
+      }
       record_member_presence: {
         Args: { _active: boolean; _session_id: string }
         Returns: undefined
@@ -2443,6 +2499,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_security_officer: { Args: { _user_id: string }; Returns: undefined }
       submit_mainnet_xmr_shipment: {
         Args: {
           _evidence_path: string
