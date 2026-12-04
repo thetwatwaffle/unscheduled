@@ -29,13 +29,13 @@ describe("Discord administration", () => {
     expect(payload.enforce_nonce).toBe(true);
     expect(payload.allowed_mentions.parse).toEqual([]);
   });
-  it("suggests 1.0.0.7 after the current 1.0.0.6 update", () => {
+  it("suggests the next version after 1.0.0.6", () => {
     expect(nextUpdateVersion("1.0.0.6")).toBe("1.0.0.7");
     expect(nextUpdateVersion("1.0.0.9")).toBe("1.0.0.10");
   });
   it("prepares notes only for a version that has prepared notes", () => {
     expect(getPreparedUpdateNotes("1.0.0.6").length).toBeGreaterThan(0);
-    expect(getPreparedUpdateNotes("1.0.0.7")).toBe("");
+    expect(getPreparedUpdateNotes("1.0.0.8")).toBe("");
   });
   it("adds the version title and enforces the update-note length limit", () => {
     const notes = "A".repeat(1800);

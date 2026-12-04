@@ -1,8 +1,24 @@
 import { z } from "zod";
 
-export const CURRENT_WEBSITE_VERSION = "1.0.0.6";
+export const CURRENT_WEBSITE_VERSION = "1.0.0.7";
 
 const preparedUpdateNotes: Record<string, string> = {
+  "1.0.0.7": `**New safety net for your account**
+• Unlock code: set a 4–8 digit PIN that hides the member portal when the app is reopened, left idle for 5 minutes, or in the background for 1 minute.
+• Panic code: a separate PIN that instantly locks your account if you're ever forced to unlock it.
+• Five wrong unlock codes in a row locks the account automatically.
+• "Lock my account" and "Sign out all devices" buttons on your Account page.
+• Sign-ins now expire after 6 hours, and the login form no longer encourages saving your password.
+• My sign-ins: review the last 180 days of your own sign-in history on your Account page.
+• Private alerts help staff spot unusual sign-ins and duplicate sessions. Nothing is blocked automatically.
+• Emergency account lock for duress situations. Ask staff privately how it works.
+
+**Also new**
+• Weekly feedback: every 7 days you'll be asked what you'd like to see changed. "None" is fine, but every answer is read.
+• Membership tier benefits can now be adjusted as we gather your input. Paid tiers are still not active.
+• Fixed an issue where membership changes could block access to pages.
+
+Set your unlock and panic codes on your Account page. Real XMR is still NOT live.`,
   "1.0.0.6": `**Since our first testnet update**
 • Vault hub, My Store link and Back navigation.
 • Mobile navigation, Android installation and APK/F-Droid setup.
