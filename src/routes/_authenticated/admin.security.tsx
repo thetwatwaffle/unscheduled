@@ -2,6 +2,7 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
+import { SecurityAlerts } from "@/components/security-alerts";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { LOGIN_HISTORY_RETENTION_DAYS, NEW_ADDRESS_WINDOW_DAYS, membersToReview, newAddressSignIns, securityReviewOptions } from "@/lib/login-history";
@@ -37,7 +38,7 @@ function SecurityPage() {
     <h1 className="mt-3 flex items-center gap-3 font-display text-3xl font-semibold"><ShieldAlert className="size-8 shrink-0" />Sign-in security</h1>
     <p className="mt-4 text-sm leading-6 text-muted-foreground">Every sign-in address is kept for {LOGIN_HISTORY_RETENTION_DAYS} days. A member is flagged when they signed in from an address they had never used before within the last {NEW_ADDRESS_WINDOW_DAYS} days. Compare it with their time on the site before acting — phone networks and VPNs change addresses often. Flags never block anyone.</p>
 
-
+    <SecurityAlerts names={names} />
     <label className="mt-8 flex items-center gap-3 text-sm"><input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />Flagged members only · {review.size}</label>
     <ul className="mt-6 divide-y divide-border">{shown.map((m) => <li key={m.id} className="py-5">
       <button type="button" className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 text-left" onClick={() => setOpen(open === m.id ? null : m.id)} aria-expanded={open === m.id}>

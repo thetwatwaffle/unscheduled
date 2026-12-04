@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAccountSession } from "./account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { muteMessage } from "@/lib/moderation-schema";
+import { accessMessage, type AccessReason } from "@/lib/device-safety";
 export function SessionEnforcement() {
   const user = useAccountSession(); const router = useRouter(); const client = useQueryClient();
   useEffect(() => {
@@ -15,10 +16,10 @@ export function SessionEnforcement() {
         const token = data.session?.access_token;
         const response = await fetch("/api/public/site-access", { cache: "no-store", headers: token ? { Authorization: `Bearer ${token}` } : {} });
         if (!response.ok || !active) return;
-        const status: { ipBanned: boolean; mutedUntil: string | null; accountBlocked: boolean } = await response.json();
+        const status: { ipBanned: boolean; mutedUntil: string | null; accountBlocked: boolean; reason?: AccessReason } = await response.json();
         if (!status.ipBanned && !status.mutedUntil && !status.accountBlocked) return;
         if (status.mutedUntil) sessionStorage.setItem("trs-access-message", muteMessage);
-        else if (status.accountBlocked && !status.ipBanned) sessionStorage.setItem("trs-access-message", "Your account access has been revoked.");
+        else if (status.accountBlocked && !status.ipBanned) sessionStorage.setItem("trs-access-message", accessMessage(status.reason ?? null));
         await client.cancelQueries(); client.clear();
         if (token) await supabase.auth.signOut({ scope: "local" });
         if (!active) return;

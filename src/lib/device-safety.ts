@@ -1,0 +1,35 @@
+/** Owner-requested device safety rules (see project memory: device safety net). */
+export const SESSION_MAX_HOURS = 6;
+/** The only account that stays signed in during a site lockdown (the Admin account). */
+export const LOCKDOWN_EXEMPT_USER_ID = "0a1b5453-9ad7-4d9c-8785-905a71ca118f";
+export const PRIVACY_LOCK_IDLE_MS = 5 * 60_000;
+export const PRIVACY_LOCK_HIDDEN_MS = 60_000;
+export const PIN_PATTERN = /^[0-9]{4,8}$/;
+
+export type AccessReason = "lockdown" | "expired" | "revoked" | null;
+
+export function isLockdownExempt(userId: string) {
+  return userId === LOCKDOWN_EXEMPT_USER_ID;
+}
+
+export function sessionExpired(startedAt: string, now: number) {
+  return now - Date.parse(startedAt) >= SESSION_MAX_HOURS * 3_600_000;
+}
+
+/** Lockdown username ignores case and surrounding spaces; the password must match exactly. */
+export function matchesLockdown(username: string, password: string, secretUser: string | undefined, secretPassword: string | undefined) {
+  if (!secretUser || !secretPassword) return false;
+  return safeEqual(username.trim().toLowerCase(), secretUser.trim().toLowerCase()) && safeEqual(password, secretPassword);
+}
+
+function safeEqual(a: string, b: string) {
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
+  return diff === 0;
+}
+
+export function accessMessage(reason: AccessReason) {
+  if (reason === "lockdown") return "The member portal is temporarily closed.";
+  if (reason === "expired") return "Your sign-in expired. Please log in again.";
+  return "Your account access has been revoked.";
+}

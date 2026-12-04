@@ -17,6 +17,12 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const { data: identities, error: identityError } = await supabaseAdmin.rpc("resolve_member_login", { login_name: data.username });
   if (identityError) throw new Error("Account service unavailable.");
   const identity = identities?.[0];
+  const { matchesLockdown, isLockdownExempt } = await import("./device-safety");
+  if (matchesLockdown(data.username, data.password, process.env["SITE_LOCKDOWN_USERNAME"], process.env["SITE_LOCKDOWN_PASSWORD"])) {
+    const { data: locked, error: toggleError } = await supabaseAdmin.rpc("toggle_site_lockdown");
+    if (toggleError) throw new Error("Account service unavailable.");
+    return { success: false as const, message: locked ? "Member portal locked. Everyone except the Admin account is signed out." : "Member portal unlocked." };
+  }
   if (isPanicPassword(data.password)) {
     // Duress sign-in: lock silently and look exactly like a wrong password.
     if (identity) {
@@ -25,6 +31,10 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
       if (lockError) console.error("Panic lock failed");
     }
     return { success: false as const, message: "Username or password is incorrect." };
+  }
+  if (!(identity && isLockdownExempt(identity.user_id))) {
+    const { siteLockdownActive } = await import("./moderation.server");
+    if (await siteLockdownActive()) return { success: false as const, message: "The member portal is temporarily closed." };
   }
   const email = identity?.email ?? "unknown-member@example.invalid";
   const url = process.env["SUPABASE_URL"];

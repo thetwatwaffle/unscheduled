@@ -48,11 +48,11 @@ function LoginPage() {
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
       {user ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
-        <form onSubmit={submit} className="mt-8 space-y-5">
+        <form onSubmit={submit} autoComplete="off" className="mt-8 space-y-5">
           <div><label htmlFor="username" className="text-sm">Display name or email</label>
-            <Input id="username" name="username" autoComplete="username" required maxLength={254} className="mt-2 h-12" /></div>
+            <Input id="username" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={254} className="mt-2 h-12" /></div>
           <div><label htmlFor="password" className="text-sm">Password</label>
-            <div className="relative mt-2"><Input id="password" name="password" type={visible ? "text" : "password"} autoComplete="current-password" required className="h-12 pr-12" />
+            <div className="relative mt-2"><Input id="password" name="password" type={visible ? "text" : "password"} autoComplete="new-password" data-lpignore="true" required className="h-12 pr-12" />
               <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"} title={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff /> : <Eye />}</Button>
             </div></div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

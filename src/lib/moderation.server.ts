@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isMuted, normalizedVisitorIp } from "./moderation-schema";
+import { isLockdownExempt, sessionExpired, type AccessReason } from "./device-safety";
 export async function ipIsBanned(request: Request) {
   const ip = normalizedVisitorIp(request.headers);
   if (!ip) return false;
@@ -16,20 +17,43 @@ export async function accountRestriction(userId: string) {
   const panicLocked = Boolean(lock.data);
   return data || panicLocked ? { muted_until: data?.muted_until ?? null, banned_at: data?.banned_at ?? null, ip_banned_at: data?.ip_banned_at ?? null, invalid_before: data?.invalid_before ?? null, panicLocked } : null;
 }
-export async function sessionStatus(request: Request) {
+export async function siteLockdownActive() {
+  const { data, error } = await supabaseAdmin.from("site_lockdown").select("locked").eq("singleton", true).maybeSingle();
+  if (error) throw new Error("Site access check unavailable.");
+  return Boolean(data?.locked);
+}
+/** touch=true records the session (and may raise alerts); request middleware only reads. */
+export async function sessionStatus(request: Request, touch = false) {
   const ipBanned = await ipIsBanned(request);
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
-  if (!token) return { ipBanned, mutedUntil: null, accountBlocked: false };
+  const none = { ipBanned, mutedUntil: null as string | null, accountBlocked: false, reason: null as AccessReason };
+  if (!token) return none;
   const { data: claims, error: claimError } = await supabaseAdmin.auth.getClaims(token);
   const userId = claims?.claims.sub;
-  if (claimError || !userId) return { ipBanned, mutedUntil: null, accountBlocked: true };
+  if (claimError || !userId) return { ...none, accountBlocked: true, reason: "revoked" as AccessReason };
   const restriction = await accountRestriction(userId);
   const { data: profile, error: profileError } = await supabaseAdmin.from("profiles").select("id").eq("id", userId).maybeSingle();
   if (profileError) throw new Error("Account access check unavailable.");
   const issued = Number(claims?.claims.iat ?? 0) * 1000;
   const stale = Boolean(restriction?.invalid_before && issued <= Date.parse(restriction.invalid_before));
   const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
-  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: Boolean(claimError || !profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale) };
+  const lockdown = !isLockdownExempt(userId) && await siteLockdownActive();
+  const sessionId = typeof claims?.claims["session_id"] === "string" ? claims.claims["session_id"] as string : null;
+  let expired = false;
+  if (sessionId) {
+    if (touch) {
+      const ip = normalizedVisitorIp(request.headers);
+      const { data: fresh, error } = await supabaseAdmin.rpc("touch_member_session", { _session_id: sessionId, _user_id: userId, _ip: ip ? ip : (null as unknown as string) });
+      if (error) throw new Error("Session check unavailable.");
+      expired = fresh === false;
+    } else {
+      const { data: row } = await supabaseAdmin.from("member_sessions").select("started_at").eq("session_id", sessionId).maybeSingle();
+      expired = Boolean(row && sessionExpired(row.started_at, Date.now()));
+    }
+  }
+  const blocked = Boolean(!profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale || lockdown || expired);
+  const reason: AccessReason = lockdown ? "lockdown" : expired && !restriction?.panicLocked && !stale ? "expired" : blocked ? "revoked" : null;
+  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: blocked, reason };
 }
 export async function recordVisitorIp(userId: string, request: Request) {
   const ip = normalizedVisitorIp(request.headers);

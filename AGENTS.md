@@ -69,3 +69,4 @@ use the editor.
 - Admin renames: service-role edits skip the username-change counter.
 - Sign-in IP history: loginMember records via service-only record_member_login (prunes >180 days on each insert, no cron); RLS lets members read their own rows and only is_site_owner()/the single officer in login_security_settings read all. New-address flags are advisory and computed in login-history.ts.
 - Panic sign-in: loginMember checks isPanicPassword before signInWithPassword and calls service-only panic_lock_account; open account_panic_locks rows deny member_session_active and sessionStatus. Admin-account locks are visible/clearable only via is_site_owner().
+- Device safety: session max age, lockdown exemption and PIN rules live in src/lib/device-safety.ts and must match member_session_active/touch_member_session in the database; lockdown credentials are SITE_LOCKDOWN_* secrets checked only inside loginMember. Why: browser checks alone can't stop a copied token.

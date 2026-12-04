@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Device safety net: unlock/panic codes, 6-hour sign-ins, self-lock and sign-out-everywhere, private new-address and simultaneous-session alerts, owner site lockdown via secret credentials (Admin account exempt). Logic tests passed; not yet exercised in a signed-in browser.
 - [x] Add admin-editable tier benefit lists with Save/Discard and member-page read-back; paid memberships and existing access controls remain unchanged.
 - [x] Add required seven-day written feedback, private admin review and Inbox counts; verified mobile/desktop, whitespace rejection, N/A and No Comment, seven-day recurrence, retry safety and member denial of admin actions. 257 tests passed; first prompt appears after agreement, next seven days after submission.
 - [x] Check tier-change access: fixed stale permissions before protected loaders and added 10-second visible-page refresh; verified all four tiers with separate temporary admin/member sessions, immediate upgrade/downgrade, open-page restriction and Vault/account recovery. Existing Exalted minimums unchanged; 251 tests passed. No complete-site lockout reproduced.

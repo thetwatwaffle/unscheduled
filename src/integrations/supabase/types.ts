@@ -158,6 +158,37 @@ export type Database = {
         }
         Relationships: []
       }
+      account_security_alerts: {
+        Row: {
+          created_at: string
+          details: NonNullable<Json>
+          id: string
+          kind: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          details?: NonNullable<Json>
+          id?: string
+          kind?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           created_at: string
@@ -1263,6 +1294,31 @@ export type Database = {
           },
         ]
       }
+      member_privacy_pins: {
+        Row: {
+          failed_attempts: number
+          panic_hash: string
+          pin_hash: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          failed_attempts?: number
+          panic_hash: string
+          pin_hash: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          failed_attempts?: number
+          panic_hash?: string
+          pin_hash?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       member_profiles: {
         Row: {
           avatar_path: string | null
@@ -1327,6 +1383,31 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      member_sessions: {
+        Row: {
+          ip: unknown
+          last_seen_at: string
+          session_id: string
+          started_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ip?: unknown
+          last_seen_at?: string
+          session_id: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          ip?: unknown
+          last_seen_at?: string
+          session_id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
       }
       member_text_overrides: {
         Row: {
@@ -1977,6 +2058,25 @@ export type Database = {
         }
         Relationships: []
       }
+      site_lockdown: {
+        Row: {
+          changed_at: string
+          locked: boolean
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          locked?: boolean
+          singleton?: boolean
+        }
+        Update: {
+          changed_at?: string
+          locked?: boolean
+          singleton?: boolean
+        }
+        Relationships: []
+      }
       site_page_marks: {
         Row: {
           anchor_text: string
@@ -2292,6 +2392,7 @@ export type Database = {
         Returns: boolean
       }
       is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       mainnet_remaining_fee_reserve: {
         Args: { _order_id: string }
         Returns: number
@@ -2383,6 +2484,7 @@ export type Database = {
         }
         Returns: string
       }
+      privacy_pin_status: { Args: Record<PropertyKey, never>; Returns: boolean }
       process_test_xmr_order_deadlines: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -2497,6 +2599,7 @@ export type Database = {
         Returns: string
       }
       review_member_feedback: { Args: { _id: string }; Returns: undefined }
+      review_security_alert: { Args: { _id: string }; Returns: undefined }
       review_test_xmr_shipment: {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
@@ -2539,7 +2642,12 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_privacy_pin: {
+        Args: { _current: string; _panic: string; _pin: string }
+        Returns: undefined
+      }
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
+      site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
       submit_mainnet_xmr_shipment: {
         Args: {
           _evidence_path: string
@@ -2560,6 +2668,15 @@ export type Database = {
         }
         Returns: undefined
       }
+      toggle_site_lockdown: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      touch_member_session: {
+        Args: { _ip: unknown; _session_id: string; _user_id: string }
+        Returns: boolean
+      }
+      verify_privacy_pin: { Args: { _pin: string }; Returns: string }
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"

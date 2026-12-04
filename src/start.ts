@@ -18,7 +18,7 @@ const moderationAccessMiddleware = createMiddleware().server(async ({ next, requ
   }
   if (path !== "/" && Boolean(request.headers.get("authorization"))) {
     const status = await sessionStatus(request);
-    if (status.ipBanned || status.mutedUntil || status.accountBlocked) return Response.json({ error: status.mutedUntil ? "You have violated the rules and are muted for 24 hours." : "Account access restricted." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    if (status.ipBanned || status.mutedUntil || status.accountBlocked) return Response.json({ error: status.mutedUntil ? "You have violated the rules and are muted for 24 hours." : status.reason === "lockdown" ? "The member portal is temporarily closed." : "Account access restricted." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   return next();
 });
