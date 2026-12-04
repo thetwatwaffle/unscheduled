@@ -34,3 +34,14 @@ Project secrets (server env) exist and are used. A database vault extension was 
 4. Cloudflare rate-limit/WAF rules (outside code).
 5. Monthly export + storage + Synapse off-provider encrypted backups; quarterly restore test.
 6. Optional: narrow vendor contact reads to buyers at checkout.
+
+## Stage 1 verification (18:15 UTC)
+- Last commit 73f513c touched only bun.lock (one line: ws 8.21.1→8.23.1) and this report. Working tree clean.
+- Tests: vitest exit 0 (273 passed). Production build: exit 0.
+- Deep scan: no deep-scan tool available this session; last deep scan 2026-12-01 remains stale. Owner action: run it from the Security tab.
+- Vault: supabase_vault 0.3.2 and pgcrypto 1.3 installed — managed option exists for Matrix credentials (Stage 3, needs approval).
+- MFA: 0 enrolled factors; app code has no MFA/AAL checks. Provider supports TOTP; not configured.
+- Leaked-password check / password minimum / JWT expiry: not readable from repo (config.toml holds only project id). UNVERIFIED — owner checks More → Users → Auth settings.
+- Session: app-enforced 6h max (src/lib/device-safety.ts) + DB member_session_active; provider JWT/refresh settings unverified.
+- Buckets: market, member-profiles, vendor-applications, order-shipping — all private, size limits 1–8 MB, MIME allowlists set.
+- Backups: no tool reads snapshot inventory; owner verifies in Database → Backups.
