@@ -1078,6 +1078,52 @@ export type Database = {
           },
         ]
       }
+      member_feedback: {
+        Row: {
+          body: string
+          id: string
+          request_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          submitted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          request_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          request_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          submitted_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_feedback_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_feedback_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_friends: {
         Row: {
           friend_id: string
@@ -1427,6 +1473,36 @@ export type Database = {
           vendor_affiliation?: string | null
         }
         Relationships: []
+      }
+      membership_benefits: {
+        Row: {
+          benefits: string[]
+          tier: Database["public"]["Enums"]["membership_tier"]
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          benefits?: string[]
+          tier: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          benefits?: string[]
+          tier?: Database["public"]["Enums"]["membership_tier"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_benefits_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       monero_mainnet_accounts: {
         Row: {
@@ -2132,6 +2208,13 @@ export type Database = {
         Args: { _order_id: string }
         Returns: number
       }
+      member_feedback_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          due: boolean
+          next_due_at: string
+        }[]
+      }
       member_has_feature_access: {
         Args: { _feature: string; _user_id: string }
         Returns: boolean
@@ -2317,6 +2400,7 @@ export type Database = {
         }
         Returns: string
       }
+      review_member_feedback: { Args: { _id: string }; Returns: undefined }
       review_test_xmr_shipment: {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
@@ -2366,6 +2450,10 @@ export type Database = {
           _order_id: string
         }
         Returns: undefined
+      }
+      submit_member_feedback: {
+        Args: { _body: string; _request_id: string }
+        Returns: string
       }
       submit_test_xmr_shipment: {
         Args: {

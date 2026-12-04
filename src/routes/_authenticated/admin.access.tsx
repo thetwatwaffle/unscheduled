@@ -45,6 +45,7 @@ function AccessPage() {
     </div>
     <div className="mt-6 flex gap-3 border-l-2 border-primary/50 pl-4 text-sm leading-6 text-muted-foreground"><ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-primary" /><p>Admin, moderator, and staff work is not restricted by these membership settings. These controls do not process payments or promise any tier benefit.</p></div>
 
+    <div className="mt-5 flex flex-wrap gap-3"><Button asChild variant="outline"><Link to="/admin/membership-benefits">Edit tier benefits</Link></Button><Button asChild variant="outline"><Link to="/admin/feedback">Member feedback</Link></Button></div>
     <FoundingSettings launchDate={data.founding.launch_date} />
 
     <section className="mt-12"><h2 className="font-display text-2xl">Website areas</h2><p className="mt-2 text-sm text-muted-foreground">A minimum applies unless a member has an individual Allow or Deny.</p>

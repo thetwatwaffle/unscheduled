@@ -50,16 +50,18 @@ export const adminInboxOptions = queryOptions({
   queryKey: ["admin", "inbox"],
   refetchInterval: 60_000,
   queryFn: async () => {
-    const [exemptions, shipments, disputes] = await Promise.all([
+    const [exemptions, shipments, disputes, feedback] = await Promise.all([
       supabase.from("vendor_store_policies").select("vendor_id,exemption_note,requested_at,vendors(name)").eq("harm_reduction_status", "exemption_pending").order("requested_at"),
       supabase.from("market_order_shipments").select("order_id", { count: "exact", head: true }).eq("review_status", "pending"),
       supabase.from("market_orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
+      supabase.from("member_feedback").select("id", { count: "exact", head: true }).is("reviewed_at", null),
     ]);
-    if (exemptions.error) throw new Error("The inbox could not be loaded.");
+    if (exemptions.error || feedback.error) throw new Error("The inbox could not be loaded.");
     return {
       exemptions: (exemptions.data ?? []).map((e) => ({ vendorId: e.vendor_id, vendorName: e.vendors?.name ?? "Vendor", note: e.exemption_note, requestedAt: e.requested_at })),
       pendingShipments: shipments.count ?? 0,
       openDisputes: disputes.count ?? 0,
+      unreadFeedback: feedback.count ?? 0,
     };
   },
 });

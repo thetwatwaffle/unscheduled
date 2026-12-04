@@ -1,4 +1,5 @@
 import { SessionEnforcement } from "@/components/session-enforcement";
+import { WeeklyFeedback } from "@/components/weekly-feedback";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { MemberTextManager } from "@/components/member-text-editor";
 import { checkSiteAccess } from "@/lib/moderation.functions";
@@ -174,6 +175,7 @@ function RootComponent() {
       <SessionEnforcement />
       <MemberTimeTracker />
       <Outlet />
+      <WeeklyFeedback />
       <MemberTextManager />
       <Toaster />
       </RecoverySessionContext.Provider>

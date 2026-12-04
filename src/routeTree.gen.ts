@@ -44,8 +44,10 @@ import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
 import { Route as AuthenticatedAdminDiscordRouteImport } from './routes/_authenticated/admin.discord'
 import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/_authenticated/admin.featured-vendors'
+import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin.feedback'
 import { Route as AuthenticatedAdminInboxRouteImport } from './routes/_authenticated/admin.inbox'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
+import { Route as AuthenticatedAdminMembershipBenefitsRouteImport } from './routes/_authenticated/admin.membership-benefits'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
 import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authenticated/admin.shipping'
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
@@ -245,6 +247,12 @@ const AuthenticatedAdminFeaturedVendorsRoute =
     path: '/admin/featured-vendors',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminFeedbackRoute =
+  AuthenticatedAdminFeedbackRouteImport.update({
+    id: '/admin/feedback',
+    path: '/admin/feedback',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminInboxRoute = AuthenticatedAdminInboxRouteImport.update({
   id: '/admin/inbox',
   path: '/admin/inbox',
@@ -254,6 +262,12 @@ const AuthenticatedAdminMarketCategoriesRoute =
   AuthenticatedAdminMarketCategoriesRouteImport.update({
     id: '/admin/market-categories',
     path: '/admin/market-categories',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminMembershipBenefitsRoute =
+  AuthenticatedAdminMembershipBenefitsRouteImport.update({
+    id: '/admin/membership-benefits',
+    path: '/admin/membership-benefits',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminOrdersRoute =
@@ -369,8 +383,10 @@ export interface FileRoutesByFullPath {
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
@@ -420,8 +436,10 @@ export interface FileRoutesByTo {
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
+  '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
@@ -473,8 +491,10 @@ export interface FileRoutesById {
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/_authenticated/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
+  '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/_authenticated/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
+  '/_authenticated/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
   '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
@@ -526,8 +546,10 @@ export interface FileRouteTypes {
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
+    | '/admin/feedback'
     | '/admin/inbox'
     | '/admin/market-categories'
+    | '/admin/membership-benefits'
     | '/admin/orders'
     | '/admin/shipping'
     | '/admin/testnet'
@@ -577,8 +599,10 @@ export interface FileRouteTypes {
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
+    | '/admin/feedback'
     | '/admin/inbox'
     | '/admin/market-categories'
+    | '/admin/membership-benefits'
     | '/admin/orders'
     | '/admin/shipping'
     | '/admin/testnet'
@@ -629,8 +653,10 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/discord'
     | '/_authenticated/admin/featured-vendors'
+    | '/_authenticated/admin/feedback'
     | '/_authenticated/admin/inbox'
     | '/_authenticated/admin/market-categories'
+    | '/_authenticated/admin/membership-benefits'
     | '/_authenticated/admin/orders'
     | '/_authenticated/admin/shipping'
     | '/_authenticated/admin/testnet'
@@ -912,6 +938,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminFeaturedVendorsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/feedback': {
+      id: '/_authenticated/admin/feedback'
+      path: '/admin/feedback'
+      fullPath: '/admin/feedback'
+      preLoaderRoute: typeof AuthenticatedAdminFeedbackRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/inbox': {
       id: '/_authenticated/admin/inbox'
       path: '/admin/inbox'
@@ -924,6 +957,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/market-categories'
       fullPath: '/admin/market-categories'
       preLoaderRoute: typeof AuthenticatedAdminMarketCategoriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/membership-benefits': {
+      id: '/_authenticated/admin/membership-benefits'
+      path: '/admin/membership-benefits'
+      fullPath: '/admin/membership-benefits'
+      preLoaderRoute: typeof AuthenticatedAdminMembershipBenefitsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/orders': {
@@ -1044,8 +1084,10 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminDiscordRoute: typeof AuthenticatedAdminDiscordRoute
   AuthenticatedAdminFeaturedVendorsRoute: typeof AuthenticatedAdminFeaturedVendorsRoute
+  AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
   AuthenticatedAdminInboxRoute: typeof AuthenticatedAdminInboxRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
+  AuthenticatedAdminMembershipBenefitsRoute: typeof AuthenticatedAdminMembershipBenefitsRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
   AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
@@ -1082,9 +1124,12 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminDiscordRoute: AuthenticatedAdminDiscordRoute,
   AuthenticatedAdminFeaturedVendorsRoute:
     AuthenticatedAdminFeaturedVendorsRoute,
+  AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
   AuthenticatedAdminInboxRoute: AuthenticatedAdminInboxRoute,
   AuthenticatedAdminMarketCategoriesRoute:
     AuthenticatedAdminMarketCategoriesRoute,
+  AuthenticatedAdminMembershipBenefitsRoute:
+    AuthenticatedAdminMembershipBenefitsRoute,
   AuthenticatedAdminOrdersRoute: AuthenticatedAdminOrdersRoute,
   AuthenticatedAdminShippingRoute: AuthenticatedAdminShippingRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,

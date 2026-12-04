@@ -12,7 +12,7 @@ import { adminInboxOptions } from "@/lib/store-policies";
 export const Route = createFileRoute("/_authenticated/admin/inbox")({
   head: () => ({ meta: [
     { title: "Admin Inbox — The Reference Standard" }, { name: "description", content: "Private list of admin tasks waiting for action." },
-    { property: "og:title", content: "TRS Admin Inbox" }, { property: "og:description", content: "Administrator task inbox." }, { name: "robots", content: "noindex" },
+    { property: "og:title", content: "TRS Admin Inbox" }, { property: "og:description", content: "Administrator task inbox." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   loader: async ({ context }) => {
     const account = await context.queryClient.ensureQueryData(myAccountOptions);
@@ -26,12 +26,13 @@ export const Route = createFileRoute("/_authenticated/admin/inbox")({
 
 function InboxPage() {
   const { data } = useSuspenseQuery(adminInboxOptions);
-  const total = data.exemptions.length + data.pendingShipments + data.openDisputes;
+  const total = data.exemptions.length + data.pendingShipments + data.openDisputes + data.unreadFeedback;
   return <AccountFrame signedIn><main className="mx-auto max-w-4xl px-5 py-12">
     <p className="font-mono text-xs uppercase tracking-widest text-primary">Administration · Tasks</p>
     <h1 className="mt-2 flex items-center gap-3 font-display text-4xl font-semibold"><Inbox className="h-8 w-8 text-primary" /> Inbox</h1>
     <p className="mt-2 text-muted-foreground">{total === 0 ? "Nothing is waiting. You're all caught up." : `${total} task${total === 1 ? "" : "s"} waiting.`}</p>
     <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+      <li className="rounded-lg border border-border p-4"><p className="font-display text-3xl">{data.unreadFeedback}</p><Link to="/admin/feedback" className="text-sm text-primary">Weekly member feedback</Link><p className="mt-2 text-xs text-muted-foreground">Review member suggestions and mark them read.</p></li>
       <li className="rounded-lg border border-border p-4"><p className="font-display text-3xl">{data.pendingShipments}</p><Link to="/admin/shipping" className="text-sm text-primary">Shipping proofs to review</Link></li>
       <li className="rounded-lg border border-border p-4"><p className="font-display text-3xl">{data.openDisputes}</p><Link to="/admin/orders" className="text-sm text-primary">Open disputes to decide</Link></li>
     </ul>
