@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { PrivateKey } from "openpgp";
 import { Lock, Send, KeyRound } from "lucide-react";
+import { usePgpSession } from "@/components/pgp-session";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +31,7 @@ function PgpConversation({ userId }: { userId: string }) {
   const { data: members } = useSuspenseQuery(memberProfilesOptions);
   const { data: messages, error: loadError } = useQuery(pgpMessagesOptions(userId));
   const own = keys.find(k => k.user_id === userId);
-  const [key, setKey] = useState<PrivateKey | null>(null);
+  const { key, unlock: unlockKey, lock: lockKey, isKeyCurrent } = usePgpSession();
   const [recipient, setRecipient] = useState(""); const [draft, setDraft] = useState("");
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false); const [error, setError] = useState("");
@@ -39,14 +39,16 @@ function PgpConversation({ userId }: { userId: string }) {
   const pending = useRef<{ id: string; text: string; recipient: string } | null>(null);
   const recipientKey = keys.find(k => k.user_id === recipient);
   const name = (id: string) => members.find(m => m.user_id === id)?.display_name ?? "Member";
-  const lock = () => { generation.current++; pending.current = null; setKey(null); setTexts({}); setDraft(""); setError(""); };
+  const lock = () => { lockKey(); generation.current++; pending.current = null; setTexts({}); setDraft(""); setError(""); };
   useEffect(() => {
-    let timer = window.setTimeout(lock, 5 * 60_000);
-    const activity = () => { window.clearTimeout(timer); timer = window.setTimeout(lock, 5 * 60_000); };
-    const hide = () => { if (document.hidden) lock(); };
-    window.addEventListener("pointerdown", activity); window.addEventListener("keydown", activity); document.addEventListener("visibilitychange", hide);
-    return () => { generation.current++; pending.current = null; window.clearTimeout(timer); window.removeEventListener("pointerdown", activity); window.removeEventListener("keydown", activity); document.removeEventListener("visibilitychange", hide); };
-  }, []);
+    if (key) return;
+    generation.current++;
+    pending.current = null;
+    setTexts({});
+    setDraft("");
+    setError("");
+  }, [key]);
+  useEffect(() => () => { generation.current++; pending.current = null; }, []);
   useEffect(() => {
     let cancelled = false; setTexts({});
     if (!key) return;
@@ -61,7 +63,7 @@ function PgpConversation({ userId }: { userId: string }) {
     event.preventDefault(); if (!backup || !own) return;
     const form = event.currentTarget; const passphrase = String(new FormData(form).get("passphrase") ?? ""); form.reset();
     const current = generation.current; setBusy(true); setError("");
-    try { const unlocked = await unlockPgpKey(backup.encrypted_private_key, passphrase, own.fingerprint); if (generation.current === current) setKey(unlocked); }
+    try { const unlocked = await unlockPgpKey(backup.encrypted_private_key, passphrase, own.fingerprint); if (generation.current === current) unlockKey(unlocked); }
     catch { setError("Incorrect chat passphrase or damaged key backup."); }
     finally { setBusy(false); }
   }
@@ -72,12 +74,12 @@ function PgpConversation({ userId }: { userId: string }) {
     const id = pending.current.id;
     try {
       const ciphertext = await encryptPgpMessage({ id, sender: userId, recipient, text }, key, own.public_key, recipientKey.public_key);
-      if (generation.current !== current) return;
+      if (generation.current !== current || !isKeyCurrent(key)) return;
       const { error: saveError } = await supabase.from("pgp_messages").insert({ id, sender_id: userId, recipient_id: recipient, ciphertext });
       if (saveError && saveError.code !== "23505") throw new Error("Message could not be sent. Your draft is kept; try again.");
-      if (generation.current === current) { setDraft(""); pending.current = null; }
+      if (generation.current === current && isKeyCurrent(key)) { setDraft(""); pending.current = null; }
       await client.invalidateQueries({ queryKey: pgpMessagesOptions(userId).queryKey });
-    } catch (err) { if (generation.current === current) setError(err instanceof Error ? err.message : "Message could not be sent."); }
+    } catch (err) { if (generation.current === current && isKeyCurrent(key)) setError(err instanceof Error ? err.message : "Message could not be sent."); }
     finally { setBusy(false); }
   }
   const thread = (messages ?? []).filter(m => (m.sender_id === userId && m.recipient_id === recipient) || (m.recipient_id === userId && m.sender_id === recipient));

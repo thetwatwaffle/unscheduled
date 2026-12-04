@@ -1,5 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { PrivacyLock } from "@/components/device-safety";
+import { PgpSessionProvider } from "@/components/pgp-session";
+import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { AGREEMENT_PATH, MEMBER_AGREEMENT_VERSION } from "@/lib/member-agreement";
 
@@ -13,5 +15,10 @@ export const Route = createFileRoute("/_authenticated")({
       .select("version").eq("user_id", data.user.id).eq("version", MEMBER_AGREEMENT_VERSION).maybeSingle();
     if (!accepted) throw redirect({ to: "/agreement" });
   },
-  component: () => <PrivacyLock><Outlet /></PrivacyLock>,
+  component: AuthenticatedLayout,
 });
+
+function AuthenticatedLayout() {
+  const user = useAccountSession();
+  return <PrivacyLock><PgpSessionProvider userId={user?.id ?? null}><Outlet /></PgpSessionProvider></PrivacyLock>;
+}
