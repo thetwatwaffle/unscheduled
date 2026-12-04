@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil } from "lucide-react";
 import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
+import { SecurityOfficerPicker } from "@/components/security-officer-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
@@ -28,6 +29,7 @@ export const Route = createFileRoute("/_authenticated/admin/accounts")({
 
 function ManageAccountsPage() {
   const { data: members, isFetching } = useSuspenseQuery({ ...memberAccountsOptions, refetchInterval: 60_000 });
+  const { data: me } = useQuery(myAccountOptions);
   const queryClient = useQueryClient();
   const createAccount = useServerFn(createMemberAccount);
   const [busy, setBusy] = useState(false);
@@ -86,6 +88,7 @@ function ManageAccountsPage() {
           </li>)}
         </ul>
       </section>
+      {me?.isOwner && <SecurityOfficerPicker admins={members.filter((m) => m.level === "admin").map((m) => ({ id: m.id, name: m.display_name }))} />}
     </main>
   </AccountFrame>;
 }

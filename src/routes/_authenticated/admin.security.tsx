@@ -1,12 +1,10 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ShieldAlert, TriangleAlert } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
-import { Button } from "@/components/ui/button";
 import { myAccountOptions } from "@/lib/account-queries";
 import { LOGIN_HISTORY_RETENTION_DAYS, NEW_ADDRESS_WINDOW_DAYS, membersToReview, newAddressSignIns, securityReviewOptions } from "@/lib/login-history";
-import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/admin/security")({
   head: () => ({ meta: [{ title: "Sign-in Security — TRS Administration" }, { name: "description", content: "Private review of member sign-in addresses." }, { property: "og:title", content: "TRS Sign-in Security" }, { property: "og:description", content: "Private account security review." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
@@ -19,14 +17,9 @@ export const Route = createFileRoute("/_authenticated/admin/security")({
 function hours(ms: number) { return `${(ms / 3600000).toFixed(1)} h`; }
 
 function SecurityPage() {
-  const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data } = useSuspenseQuery(securityReviewOptions);
-  const client = useQueryClient();
   const [onlyFlagged, setOnlyFlagged] = useState(true);
   const [open, setOpen] = useState<string | null>(null);
-  const [officer, setOfficer] = useState(data.officerId ?? "");
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
   const names = useMemo(() => new Map(data.profiles.map((p) => [p.id, p.display_name || p.username])), [data.profiles]);
   const time = useMemo(() => new Map(data.times.map((t) => [t.user_id, Number(t.total_ms)])), [data.times]);
   const flaggedRows = useMemo(() => newAddressSignIns(data.rows), [data.rows]);
@@ -39,32 +32,11 @@ function SecurityPage() {
   }, [data.rows, review]);
   const shown = onlyFlagged ? members.filter((m) => m.flagged) : members;
 
-  async function saveOfficer() {
-    setBusy(true); setStatus("");
-    const { error } = await supabase.rpc("set_security_officer", { _user_id: officer || (null as unknown as string) });
-    setStatus(error ? "The security officer could not be saved." : "Security officer saved.");
-    await client.invalidateQueries({ queryKey: ["login-security-review"] });
-    setBusy(false);
-  }
-
   return <AccountFrame signedIn><main className="mx-auto max-w-4xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">Administration · Account security</p>
     <h1 className="mt-3 flex items-center gap-3 font-display text-3xl font-semibold"><ShieldAlert className="size-8 shrink-0" />Sign-in security</h1>
     <p className="mt-4 text-sm leading-6 text-muted-foreground">Every sign-in address is kept for {LOGIN_HISTORY_RETENTION_DAYS} days. A member is flagged when they signed in from an address they had never used before within the last {NEW_ADDRESS_WINDOW_DAYS} days. Compare it with their time on the site before acting — phone networks and VPNs change addresses often. Flags never block anyone.</p>
 
-    {account.isOwner && <section className="mt-8 border-t border-border pt-6">
-      <h2 className="font-display text-xl">Chief Website Security Officer</h2>
-      <p className="mt-2 text-sm text-muted-foreground">Only you and this admin can see everyone's sign-in addresses.</p>
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <label htmlFor="officer" className="sr-only">Security officer</label>
-        <select id="officer" value={officer} onChange={(e) => setOfficer(e.target.value)} className="h-10 min-w-0 rounded-md border border-input bg-background px-3 text-sm">
-          <option value="">No officer assigned</option>
-          {data.adminIds.map((id) => <option key={id} value={id}>{names.get(id) ?? "Admin"}</option>)}
-        </select>
-        <Button disabled={busy} onClick={() => void saveOfficer()}>{busy ? "Saving…" : "Save officer"}</Button>
-      </div>
-      {status && <p role="status" className="mt-3 text-sm text-primary">{status}</p>}
-    </section>}
 
     <label className="mt-8 flex items-center gap-3 text-sm"><input type="checkbox" checked={onlyFlagged} onChange={(e) => setOnlyFlagged(e.target.checked)} />Flagged members only · {review.size}</label>
     <ul className="mt-6 divide-y divide-border">{shown.map((m) => <li key={m.id} className="py-5">
