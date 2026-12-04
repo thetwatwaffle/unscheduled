@@ -26,7 +26,7 @@ describe("member feature access", () => {
 describe("member route access and editable copy", () => {
   it.each([
     ["/market", "market"], ["/cart", "market"], ["/vendor", "market"],
-    ["/chat", "chat"], ["/messages", "messages"], ["/members", "members"],
+    ["/chat", "chat"], ["/messages", "messages"], ["/pgp-messages", "messages"], ["/members", "members"],
     ["/orders", "orders"], ["/vendor-orders", "orders"], ["/escrow", "escrow"],
   ] as const)("maps %s to %s", (path, feature) => expect(memberFeatureForPath(path)).toBe(feature));
   it("does not restrict account, support, membership or Vault pages", () => {

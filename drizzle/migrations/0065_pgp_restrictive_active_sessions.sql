@@ -1,0 +1,3 @@
+CREATE POLICY "Active PGP public key sessions" ON public.pgp_public_keys AS RESTRICTIVE FOR ALL TO authenticated USING (public.member_session_active()) WITH CHECK (public.member_session_active());
+CREATE POLICY "Active PGP backup sessions" ON public.pgp_key_backups AS RESTRICTIVE FOR ALL TO authenticated USING (public.member_session_active()) WITH CHECK (public.member_session_active());
+CREATE POLICY "Active PGP message sessions" ON public.pgp_messages AS RESTRICTIVE FOR ALL TO authenticated USING (public.member_session_active()) WITH CHECK (public.member_session_active());

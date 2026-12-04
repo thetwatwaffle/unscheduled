@@ -39,6 +39,7 @@ use the editor.
 - Member authentication resolves normalized display-name usernames only inside a rate-limited server login boundary; return sessions, never email lookups, so username login survives verified email changes without exposing member addresses.
 - Username edits use self-only RLS and a trigger-owned counter; retain account and chat identities.
 - Chat backups encrypt local room keys with Matrix's standard passphrase format in-browser; never export server secrets.
+- Separate PGP chat uses browser-only OpenPGP encryption/signatures, immutable member public keys, owner-only encrypted backups and participant-only ciphertext; unlocked keys/plaintext stay outside query caches and storage, because site-data clearing must not lose the backed-up key and staff must not read messages.
 - Staff provision confirmed accounts with random non-deliverable email aliases and immutable profile identifiers; disable public signup and validate the caller's protected user_roles row before privileged account creation.
 - Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
 - Bootstrap owner access by explicitly assigning a protected user_roles row to the confirmed owner account; never grant privileges from email addresses, email changes, or user-editable metadata.

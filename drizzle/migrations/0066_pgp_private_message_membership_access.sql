@@ -1,0 +1,1 @@
+CREATE POLICY "PGP private message membership access" ON public.pgp_messages AS RESTRICTIVE FOR ALL TO authenticated USING (public.member_has_feature_access(auth.uid(),'messages')) WITH CHECK (public.member_has_feature_access(auth.uid(),'messages'));

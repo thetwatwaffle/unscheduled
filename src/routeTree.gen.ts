@@ -27,6 +27,7 @@ import { Route as AuthenticatedMembershipRouteImport } from './routes/_authentic
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
 import { Route as AuthenticatedModerationRouteImport } from './routes/_authenticated/moderation'
 import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated/orders'
+import { Route as AuthenticatedPgpMessagesRouteImport } from './routes/_authenticated/pgp-messages'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
@@ -153,6 +154,12 @@ const AuthenticatedOrdersRoute = AuthenticatedOrdersRouteImport.update({
   path: '/orders',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedPgpMessagesRoute =
+  AuthenticatedPgpMessagesRouteImport.update({
+    id: '/pgp-messages',
+    path: '/pgp-messages',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -373,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/orders': typeof AuthenticatedOrdersRoute
+  '/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -427,6 +435,7 @@ export interface FileRoutesByTo {
   '/messages': typeof AuthenticatedMessagesRoute
   '/moderation': typeof AuthenticatedModerationRoute
   '/orders': typeof AuthenticatedOrdersRoute
+  '/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
   '/vault': typeof AuthenticatedVaultRoute
@@ -483,6 +492,7 @@ export interface FileRoutesById {
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
   '/_authenticated/moderation': typeof AuthenticatedModerationRoute
   '/_authenticated/orders': typeof AuthenticatedOrdersRoute
+  '/_authenticated/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
@@ -539,6 +549,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/orders'
+    | '/pgp-messages'
     | '/profile'
     | '/support'
     | '/vault'
@@ -593,6 +604,7 @@ export interface FileRouteTypes {
     | '/messages'
     | '/moderation'
     | '/orders'
+    | '/pgp-messages'
     | '/profile'
     | '/support'
     | '/vault'
@@ -648,6 +660,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages'
     | '/_authenticated/moderation'
     | '/_authenticated/orders'
+    | '/_authenticated/pgp-messages'
     | '/_authenticated/profile'
     | '/_authenticated/support'
     | '/_authenticated/vault'
@@ -830,6 +843,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof AuthenticatedOrdersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/pgp-messages': {
+      id: '/_authenticated/pgp-messages'
+      path: '/pgp-messages'
+      fullPath: '/pgp-messages'
+      preLoaderRoute: typeof AuthenticatedPgpMessagesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/profile': {
@@ -1091,6 +1111,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
   AuthenticatedModerationRoute: typeof AuthenticatedModerationRoute
   AuthenticatedOrdersRoute: typeof AuthenticatedOrdersRoute
+  AuthenticatedPgpMessagesRoute: typeof AuthenticatedPgpMessagesRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
@@ -1131,6 +1152,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,
   AuthenticatedModerationRoute: AuthenticatedModerationRoute,
   AuthenticatedOrdersRoute: AuthenticatedOrdersRoute,
+  AuthenticatedPgpMessagesRoute: AuthenticatedPgpMessagesRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,

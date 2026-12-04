@@ -449,6 +449,27 @@
       "when": 1796400633396,
       "tag": "0063_session_six_hours",
       "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1796403631136,
+      "tag": "0064_separate_pgp_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1796404079298,
+      "tag": "0065_pgp_restrictive_active_sessions",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1796404223908,
+      "tag": "0066_pgp_private_message_membership_access",
+      "breakpoints": true
     }
   ]
 }

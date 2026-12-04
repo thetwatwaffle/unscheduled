@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activity, TriangleAlert } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { DeviceSafetySettings } from "@/components/device-safety";
+import { PgpSettings } from "@/components/pgp-settings";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +99,7 @@ function AccountPage() {
       </div>
       {disputeLosses && <section className="mt-8 border border-border p-5"><h2 className="flex items-center gap-2 font-display text-xl"><TriangleAlert className="text-primary" />Market dispute record</h2><p className={`mt-3 text-sm ${disputeLosses.length ? "text-destructive" : "text-muted-foreground"}`}>{disputeLosses.length} lost {disputeLosses.length === 1 ? "dispute" : "disputes"}. {DISPUTE_LOSS_BAN_THRESHOLD} lost disputes result in a permanent ban.</p>{disputeLosses.length > 0 && <ul className="mt-4 space-y-3">{disputeLosses.map((loss) => <li key={loss.id} className="border-l-2 border-destructive pl-3"><p className="break-all font-mono text-xs text-muted-foreground">{loss.order_id}</p><p className="mt-1 text-sm">Awarded to the {loss.winner_side} · {new Date(loss.created_at).toLocaleDateString()}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">{loss.reason}</p></li>)}</ul>}</section>}
       <div className="mt-8"><DeviceSafetySettings /></div>
+      <PgpSettings userId={account.id} name={account.profile.display_name} />
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Users className="text-primary" />Login username</h2>
         <p role="note" className="mt-4 flex items-start gap-2 text-sm leading-6 text-destructive"><TriangleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>You can change your login username only {USERNAME_CHANGE_LIMIT} times per account to prevent abuse. {usernameChangesLeft > 0 ? `${usernameChangesLeft} ${usernameChangesLeft === 1 ? "change remains" : "changes remain"}.` : "You have used all 3 changes. Your login username can no longer be changed."}</span></p>

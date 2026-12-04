@@ -109,6 +109,8 @@ function VaultPage() {
         <span aria-hidden className="text-border">¦</span>
         <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
         <span aria-hidden className="text-border">¦</span>
+        <Link to="/pgp-messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />PGP Chat</Link>
+        <span aria-hidden className="text-border">¦</span>
         <Link to="/membership" className={quickLinkClass}><Crown aria-hidden className="h-4 w-4 text-primary" />Membership</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/support" className={quickLinkClass}><Contact aria-hidden className="h-4 w-4 text-primary" />Contact Us</Link>

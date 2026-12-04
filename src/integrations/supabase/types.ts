@@ -1859,6 +1859,103 @@ export type Database = {
         }
         Relationships: []
       }
+      pgp_key_backups: {
+        Row: {
+          created_at: string
+          encrypted_private_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          encrypted_private_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          encrypted_private_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pgp_key_backups_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "pgp_public_keys"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      pgp_messages: {
+        Row: {
+          ciphertext: string
+          created_at: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          ciphertext: string
+          created_at?: string
+          id: string
+          recipient_id: string
+          sender_id: string
+        }
+        Update: {
+          ciphertext?: string
+          created_at?: string
+          id?: string
+          recipient_id?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pgp_messages_recipient_id_fkey"
+            columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "pgp_public_keys"
+            referencedColumns: ["user_id"]
+          },
+          {
+            foreignKeyName: "pgp_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "pgp_public_keys"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
+      pgp_public_keys: {
+        Row: {
+          created_at: string
+          fingerprint: string
+          public_key: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          fingerprint: string
+          public_key: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          fingerprint?: string
+          public_key?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pgp_public_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       private_chats: {
         Row: {
           created_at: string
@@ -2545,6 +2642,15 @@ export type Database = {
         Returns: undefined
       }
       register_market_image: { Args: { _path: string }; Returns: undefined }
+      register_pgp_keys: {
+        Args: {
+          _encrypted_private_key: string
+          _fingerprint: string
+          _public_key: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       resolve_mainnet_xmr_dispute: {
         Args: {
           _admin_id: string

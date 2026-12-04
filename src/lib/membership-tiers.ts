@@ -38,7 +38,7 @@ export type MemberFeature = (typeof memberFeatures)[number]["id"];
 
 export function memberFeatureForPath(pathname: string): MemberFeature | null {
   if (pathname === "/chat") return "chat";
-  if (pathname === "/messages") return "messages";
+  if (pathname === "/messages" || pathname === "/pgp-messages") return "messages";
   if (pathname === "/escrow") return "escrow";
   if (pathname === "/members" || pathname.startsWith("/members/")) return "members";
   if (pathname.startsWith("/orders") || pathname === "/vendor-orders") return "orders";
