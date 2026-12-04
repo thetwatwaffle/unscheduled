@@ -1,6 +1,10 @@
-export const featuredSlotNumbers = [1, 2, 3] as const;
+export const featuredSlotNumbers = [1, 2, 3, 4] as const;
 export type FeaturedSlot = (typeof featuredSlotNumbers)[number];
 export type PromotionKind = "paid" | "trs";
+
+export function slotPromotionKind(slot: number, kind: PromotionKind): PromotionKind {
+  return slot >= 3 ? "trs" : kind;
+}
 
 export type FeaturedVendor = {
   slot: number;

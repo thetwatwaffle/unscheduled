@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { formatUsd, parseCents } from "@/lib/market-math";
 import { StorePoliciesForm } from "@/components/market/store-policies-form";
+import { validateVendorSlogan, VENDOR_SLOGAN_LIMIT } from "@/lib/vendor-card";
 import { storePoliciesOptions } from "@/lib/store-policies";
 import { MarketSelect } from "@/components/market/market-select";
 import { validCategoryPair } from "@/lib/market-search";
@@ -56,6 +57,7 @@ function StoreForm({ store }: { store: MyStore }) {
   const queryClient = useQueryClient();
   const [methods, setMethods] = useState<string[]>(store.payment_methods);
   const [customMethod, setCustomMethod] = useState("");
+  const [slogan, setSlogan] = useState(store.slogan);
   const addressTypes: readonly string[] = paymentAddressChoices.map((a) => a.type);
   const [addresses, setAddresses] = useState<Record<string, string>>(Object.fromEntries(store.contacts.filter((c) => addressTypes.includes(c.type)).map((c) => [c.type, c.value])));
   const otherContacts = store.contacts.filter((c) => !addressTypes.includes(c.type));
@@ -73,7 +75,8 @@ function StoreForm({ store }: { store: MyStore }) {
     setBusy(true);
     try {
       const file = form.get("avatar");
-      const update: { name: string; bio: string; payment_methods: string[]; contacts: Contact[]; shipping_cents: number; avatar_url?: string } = {
+      const update: { name: string; bio: string; slogan: string; payment_methods: string[]; contacts: Contact[]; shipping_cents: number; avatar_url?: string } = {
+        slogan: validateVendorSlogan(slogan),
         name: name.slice(0, 80), bio: String(form.get("bio") ?? "").trim().slice(0, 1000), payment_methods: methods,
         shipping_cents: shipping,
         contacts: [...paymentAddressChoices.map((a) => ({ type: a.type, value: (addresses[a.type] ?? "").trim().slice(0, 300) })), ...contacts.map((c) => ({ type: c.type, value: c.value.trim() }))].filter((c) => c.value),
@@ -93,6 +96,7 @@ function StoreForm({ store }: { store: MyStore }) {
       <div><label htmlFor="avatar" className="text-sm">Profile picture</label><Input id="avatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-2" /></div>
     </div>
     <div><label htmlFor="storeName" className="text-sm">Store name</label><Input id="storeName" name="name" defaultValue={store.name} required maxLength={80} className="mt-2 h-12" /></div>
+    <div><label htmlFor="storeSlogan" className="text-sm">Store slogan</label><Textarea id="storeSlogan" name="slogan" value={slogan} onChange={(event) => setSlogan(event.target.value)} maxLength={VENDOR_SLOGAN_LIMIT} rows={2} className="mt-2" /><p className="mt-1 text-right text-xs text-muted-foreground">{Array.from(slogan).length}/{VENDOR_SLOGAN_LIMIT}</p></div>
     <div><label htmlFor="bio" className="text-sm">Short bio</label><Textarea id="bio" name="bio" defaultValue={store.bio} maxLength={1000} rows={4} className="mt-2" /></div>
     <fieldset><legend className="text-sm">Accepted payment methods</legend>
       <div className="mt-2 flex flex-wrap gap-2">{allMethods.map((m) => <label key={m} className="flex cursor-pointer items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm has-checked:border-primary has-checked:text-primary">

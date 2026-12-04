@@ -1992,6 +1992,7 @@ export type Database = {
           name: string
           payment_methods: string[]
           shipping_cents: number
+          slogan: string
           user_id: string
         }
         ComputedFields: never
@@ -2004,6 +2005,7 @@ export type Database = {
           name: string
           payment_methods?: string[]
           shipping_cents?: number
+          slogan?: string
           user_id: string
         }
         Update: {
@@ -2015,6 +2017,7 @@ export type Database = {
           name?: string
           payment_methods?: string[]
           shipping_cents?: number
+          slogan?: string
           user_id?: string
         }
         Relationships: []

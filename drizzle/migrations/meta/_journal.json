@@ -407,6 +407,13 @@
       "when": 1796333386603,
       "tag": "0057_discord_update_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1796342314870,
+      "tag": "0058_four_featured_slots_and_vendor_slogans",
+      "breakpoints": true
     }
   ]
 }

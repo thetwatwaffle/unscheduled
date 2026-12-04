@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
 import { productSummary, type SearchFilters } from "./market-search";
 import { getCryptoRates } from "./market.functions";
+import { vendorStartingPrice } from "./vendor-card";
 
 export type Contact = { type: string; value: string };
 export const paymentMethodChoices = ["Cash App", "Venmo", "Zelle", "PayPal", "BTC", "LTC", "XMR", "ETH"];
@@ -49,10 +50,10 @@ export const vendorsOptions = queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "vendors"],
   queryFn: async () => {
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,user_id").order("name");
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,user_id,slogan,products(product_options(price_cents))").order("name");
     if (error) throw new Error("Vendors could not be loaded.");
     const urls = await signImages(data.map((v) => v.avatar_url));
-    return data.map((v) => ({ ...v, imageUrl: v.avatar_url ? urls.get(v.avatar_url) ?? null : null }));
+    return data.map((v) => ({ ...v, lowest_price: vendorStartingPrice(v.products), imageUrl: v.avatar_url ? urls.get(v.avatar_url) ?? null : null }));
   },
 });
 
@@ -130,7 +131,7 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);

@@ -159,7 +159,7 @@
   }
 }
 
-/* Monthly featured stores: neon light radiates behind the first two paid positions. */
+/* Monthly featured stores: each reserved position has its own neon light. */
 .featured-market-glow {
   border-radius: 8px;
   box-shadow: 0 0 26px 1px var(--featured-glow), 0 0 58px -10px var(--featured-glow);
@@ -169,6 +169,12 @@
 }
 .featured-slot-2 {
   --featured-glow: oklch(0.68 0.25 350 / 62%);
+}
+.featured-slot-3 {
+  --featured-glow: oklch(0.65 0.24 255 / 62%);
+}
+.featured-slot-4 {
+  --featured-glow: oklch(0.75 0.25 145 / 62%);
 }
 
 /* Android-sized member experience; desktop retains the editorial layout. */
