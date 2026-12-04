@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil } from "lucide-react";
 import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
+import { PgpKeyReset } from "@/components/pgp-key-reset";
 import { SecurityOfficerPicker } from "@/components/security-officer-picker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,6 +86,7 @@ function ManageAccountsPage() {
               <VendorToggle userId={member.id} name={member.display_name} />
             </div>
             <RenameMember userId={member.id} displayName={member.display_name} username={member.username} />
+            <PgpKeyReset userId={member.id} name={member.display_name} isSelf={member.isSelf} />
           </li>)}
         </ul>
       </section>

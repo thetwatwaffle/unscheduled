@@ -1863,17 +1863,20 @@ export type Database = {
         Row: {
           created_at: string
           encrypted_private_key: string
+          passphrase_hint: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
           encrypted_private_key: string
+          passphrase_hint?: string | null
           user_id: string
         }
         Update: {
           created_at?: string
           encrypted_private_key?: string
+          passphrase_hint?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1885,6 +1888,31 @@ export type Database = {
             referencedColumns: ["user_id"]
           },
         ]
+      }
+      pgp_key_resets: {
+        Row: {
+          actor_id: string
+          created_at: string
+          id: string
+          old_fingerprint: string
+          target_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id: string
+          created_at?: string
+          id?: string
+          old_fingerprint: string
+          target_user_id: string
+        }
+        Update: {
+          actor_id?: string
+          created_at?: string
+          id?: string
+          old_fingerprint?: string
+          target_user_id?: string
+        }
+        Relationships: []
       }
       pgp_messages: {
         Row: {
@@ -2382,6 +2410,7 @@ export type Database = {
         Args: { _acks: Json; _version: string }
         Returns: undefined
       }
+      admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
       allow_monero_mainnet_request: {
@@ -2748,6 +2777,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      set_pgp_passphrase_hint: { Args: { _hint: string }; Returns: undefined }
       set_privacy_pin: {
         Args: { _current: string; _panic: string; _pin: string }
         Returns: undefined

@@ -1,3 +1,4 @@
+import { PassphraseInput } from "@/components/passphrase-input";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -5,7 +6,6 @@ import { Lock, Send, KeyRound } from "lucide-react";
 import { usePgpSession } from "@/components/pgp-session";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
@@ -86,7 +86,7 @@ function PgpConversation({ userId }: { userId: string }) {
   return <AccountFrame signedIn><main className="mx-auto max-w-3xl px-5 py-12">
     <div className="flex flex-wrap items-center justify-between gap-4"><h1 className="font-display text-3xl">PGP messages</h1><Button asChild variant="outline"><Link to="/account"><KeyRound />Key settings</Link></Button></div>
     <p className="mt-3 text-sm text-muted-foreground">End-to-end encrypted · Signed messages</p>
-    {!own || !backup ? <div className="mt-8"><p className="text-muted-foreground">Create your PGP keys in Account settings first.</p><Button asChild className="mt-4"><Link to="/account">Set up PGP keys</Link></Button></div> : !key ? <form onSubmit={unlock} className="mt-8 max-w-md space-y-4"><label className="block text-sm">Chat passphrase<Input aria-label="Chat passphrase" name="passphrase" type="password" autoComplete="off" required className="mt-2" /></label><Button type="submit" disabled={busy}><Lock />{busy ? "Unlocking…" : "Unlock PGP messages"}</Button></form> : <>
+    {!own || !backup ? <div className="mt-8"><p className="text-muted-foreground">Create your PGP keys in Account settings first.</p><Button asChild className="mt-4"><Link to="/account">Set up PGP keys</Link></Button></div> : !key ? <form onSubmit={unlock} className="mt-8 max-w-md space-y-4"><label className="block text-sm">Chat passphrase<PassphraseInput label="Chat passphrase" name="passphrase" autoComplete="off" required className="mt-2" /></label>{backup.passphrase_hint && <p className="text-sm text-muted-foreground">Your hint: <span className="text-foreground">{backup.passphrase_hint}</span></p>}<Button type="submit" disabled={busy}><Lock />{busy ? "Unlocking…" : "Unlock PGP messages"}</Button></form> : <>
       <div className="mt-8 flex items-end gap-3"><label className="min-w-0 flex-1 text-sm">Conversation<select aria-label="Conversation" value={recipient} onChange={event => { setRecipient(event.target.value); setDraft(""); setError(""); }} className="mt-2 h-12 w-full min-w-0 rounded-md border border-input bg-background px-3 text-foreground"><option value="">Choose a member</option>{keys.filter(k => k.user_id !== userId).map(k => <option key={k.user_id} value={k.user_id}>{name(k.user_id)}</option>)}</select></label><Button variant="outline" aria-label="Lock PGP messages" title="Lock PGP messages" onClick={lock}><Lock /></Button></div>
       {recipientKey && <><p className="mt-3 break-all font-mono text-xs text-muted-foreground">{name(recipient)} · {recipientKey.fingerprint}</p><section aria-label="PGP conversation" className="mt-6 space-y-5 border-y border-border py-6">{thread.length === 0 && <p className="text-sm text-muted-foreground">No messages yet.</p>}{thread.map(m => <article key={m.id} className="border-l-2 border-primary pl-4"><p className="text-xs text-muted-foreground">{m.sender_id === userId ? "You" : name(m.sender_id)} · {new Date(m.created_at).toLocaleString()}</p><p className="mt-2 whitespace-pre-wrap break-words text-sm leading-6">{texts[m.id] ?? "Decrypting…"}</p></article>)}</section><form onSubmit={send} className="mt-6 space-y-3"><Textarea aria-label="PGP message" value={draft} onChange={event => setDraft(event.target.value)} maxLength={4000} required placeholder="Message" className="min-h-28" /><div className="flex justify-between gap-3"><span className="text-xs text-muted-foreground">{draft.length}/4000</span><Button type="submit" disabled={busy || !draft.trim()}><Send />{busy ? "Sending…" : "Send encrypted message"}</Button></div></form></>}
     </>}

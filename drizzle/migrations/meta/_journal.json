@@ -470,6 +470,13 @@
       "when": 1796404223908,
       "tag": "0066_pgp_private_message_membership_access",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1796410578383,
+      "tag": "0067_pgp_hint_and_admin_reset",
+      "breakpoints": true
     }
   ]
 }
