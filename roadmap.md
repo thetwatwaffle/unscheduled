@@ -1,3 +1,4 @@
+- [x] Stage A: removed Matrix private chat from website code; /messages redirects to PGP messages. Stages B–F (publish, final counts, database retirement, secrets, server/DNS decommission) await separate owner approval.
 # Roadmap
 - [x] Add separate passphrase-protected PGP messages, member-visible public keys and encrypted Account backup/export; verified two-member signed-message delivery, actual site-data clearing and fresh-context recovery, wrong-passphrase rejection, private-backup isolation, forged-sender denial, immutable keys, public profile display, and phone/desktop layouts. 273 tests passed; Matrix unchanged. No attachments, key rotation or Matrix history migration.
 - [x] Device safety net: unlock/panic codes, 6-hour sign-ins, self-lock and sign-out-everywhere, private new-address and simultaneous-session alerts, owner site lockdown via secret credentials (Admin account exempt). Logic tests passed; not yet exercised in a signed-in browser.

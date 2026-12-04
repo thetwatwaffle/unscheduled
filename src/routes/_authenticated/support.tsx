@@ -99,7 +99,7 @@ function MemberContactPage() {
           <h2 id="admin-chat-heading" className="mt-5 font-display text-2xl font-semibold">Private chat with Admin</h2>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Open your encrypted one-to-one conversation with TheTwatWaffler (Founder / Admin). If it is new, the conversation will be started for you.</p>
           {adminProfile ? <Button asChild size="lg" className="mt-6 min-h-12 w-full">
-            <Link to="/messages" search={{ member: adminProfile.user_id }}><MessageCircle aria-hidden />Open private Admin chat<ArrowUpRight aria-hidden /></Link>
+            <Link to="/pgp-messages"><MessageCircle aria-hidden />Open PGP messages<ArrowUpRight aria-hidden /></Link>
           </Button> : <p role="alert" className="mt-6 text-sm text-destructive">The Admin chat account is unavailable. Please use email instead.</p>}
           <p className="mt-4 flex items-start gap-2 text-xs leading-5 text-muted-foreground"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />Messages are encrypted end to end. Your chat keys remain in this browser.</p>
         </section>

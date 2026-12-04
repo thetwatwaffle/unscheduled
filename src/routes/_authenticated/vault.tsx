@@ -107,7 +107,6 @@ function VaultPage() {
         <span aria-hidden className="text-border">¦</span>
         <Link to="/chat" className={quickLinkClass}><MessageSquare aria-hidden className="h-4 w-4 text-primary" />Group Chat</Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />Private Chat</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/pgp-messages" className={quickLinkClass}><MessageCircle aria-hidden className="h-4 w-4 text-primary" />PGP Chat</Link>
         <span aria-hidden className="text-border">¦</span>

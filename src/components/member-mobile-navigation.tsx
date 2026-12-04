@@ -9,7 +9,7 @@ const destinations = [
   { to: "/vault", label: "Vault", icon: Vault, feature: null },
   { to: "/market", label: "Market", icon: Store, feature: "market" },
   { to: "/chat", label: "Chat", icon: MessageSquare, feature: "chat" },
-  { to: "/messages", label: "Messages", icon: MessageCircle, feature: "messages" },
+  { to: "/pgp-messages", label: "Messages", icon: MessageCircle, feature: "messages" },
 ] as const;
 
 const moreDestinations = [
@@ -26,7 +26,7 @@ export function memberPageTitle(path: string) {
   if (path === "/vault") return "Reference Vault";
   if (path.startsWith("/market")) return "TRS Markets";
   if (path === "/chat") return "Group chat";
-  if (path === "/messages") return "Private messages";
+  if (path === "/pgp-messages") return "Private messages";
   if (path === "/support") return "Contact Us";
   if (path.startsWith("/members")) return "Members & friends";
   if (path.startsWith("/admin/")) return "Admin tools";

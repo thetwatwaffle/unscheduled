@@ -40,10 +40,6 @@ export const moderateMember = createServerFn({ method: "POST" }).middleware([req
   const target = resolveSecurityLevel((targetRoles.data ?? []).map((r) => r.role));
   if (!canModerate(actor, target, data.action)) throw new Error("You can only moderate accounts below your security level.");
   const now = Date.now();
-  async function revokePrivateChat() {
-    const { revokeMemberPrivateChat } = await import("./chat-ban.server");
-    await revokeMemberPrivateChat(data.userId);
-  }
   if (data.action === "ip-ban") {
     const { data: ips, error } = await supabaseAdmin.from("account_observed_ips").select("ip").eq("user_id", data.userId);
     if (error || !ips?.length) return { success: false, message: "No verified IP has been observed yet. The member must visit the site first." };
@@ -52,9 +48,7 @@ export const moderateMember = createServerFn({ method: "POST" }).middleware([req
     const { error: restrictionError } = await supabaseAdmin.from("account_restrictions").upsert({ user_id: data.userId, ip_banned_at: new Date(now).toISOString(), invalid_before: new Date(now).toISOString(), acted_by: context.userId });
     if (restrictionError) return { success: false, message: "IP blocked, but account restriction needs retrying." };
     const { error: authError } = await supabaseAdmin.auth.admin.updateUserById(data.userId, { ban_duration: "876000h" });
-    try { await revokePrivateChat(); }
-    catch { return { success: false, message: "Website access is blocked, but private chat restriction is incomplete. Retry IP ban." }; }
-    return { success: !authError, message: authError ? "IP blocked; retry to complete the sign-in restriction." : "IP ban applied and private chat access revoked. This account and its observed IPs can only access the landing page." };
+    return { success: !authError, message: authError ? "IP blocked; retry to complete the sign-in restriction." : "IP ban applied. This account and its observed IPs can only access the landing page." };
   }
   if (data.action === "mute") {
     const mutedUntil = muteExpiry(now);

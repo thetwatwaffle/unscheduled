@@ -47,7 +47,7 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
         {canAccess("orders") ? <Button asChild variant="ghost" size="sm"><Link to="/orders"><ClipboardList aria-hidden /><span className="hidden sm:inline">Orders</span><span className="sr-only sm:hidden">Orders</span></Link></Button> : null}
         {canAccess("members") ? <Button asChild variant="ghost" size="sm"><Link to="/members"><Users aria-hidden /><span className="hidden sm:inline">Members</span><span className="sr-only sm:hidden">Members</span></Link></Button> : null}
         {canAccess("chat") ? <Button asChild variant="ghost" size="sm"><Link to="/chat"><MessageSquare aria-hidden /><span className="hidden sm:inline">Chat</span><span className="sr-only sm:hidden">Chat</span></Link></Button> : null}
-        {canAccess("messages") ? <Button asChild variant="ghost" size="sm"><Link to="/messages"><MessageCircle aria-hidden /><span className="hidden sm:inline">Messages</span><span className="sr-only sm:hidden">Messages</span></Link></Button> : null}
+        {canAccess("messages") ? <Button asChild variant="ghost" size="sm"><Link to="/pgp-messages"><MessageCircle aria-hidden /><span className="hidden sm:inline">Messages</span><span className="sr-only sm:hidden">Messages</span></Link></Button> : null}
         <Button asChild variant="ghost" size="sm"><Link to="/account"><User aria-hidden /><span className="hidden sm:inline">Account</span><span className="sr-only sm:hidden">Account</span></Link></Button>
         <Button variant="ghost" size="sm" onClick={signOut}><LogOut aria-hidden /><span className="hidden sm:inline">Sign out</span><span className="sr-only sm:hidden">Sign out</span></Button>
       </nav> :

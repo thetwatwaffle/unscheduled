@@ -38,7 +38,6 @@ use the editor.
 - Application notifications send synchronously through the managed email helper only after a new private submission is saved, with a fixed owner recipient and request-based idempotency; email failures must not discard applications or log their answers.
 - Member authentication resolves normalized display-name usernames only inside a rate-limited server login boundary; return sessions, never email lookups, so username login survives verified email changes without exposing member addresses.
 - Username edits use self-only RLS and a trigger-owned counter; retain account and chat identities.
-- Chat backups encrypt local room keys with Matrix's standard passphrase format in-browser; never export server secrets.
 - Separate PGP chat uses browser-only OpenPGP encryption/signatures, immutable member public keys, owner-only encrypted backups and participant-only ciphertext; unlocked keys/plaintext stay outside query caches and storage, because site-data clearing must not lose the backed-up key and staff must not read messages.
 - Staff provision confirmed accounts with random non-deliverable email aliases and immutable profile identifiers; disable public signup and validate the caller's protected user_roles row before privileged account creation.
 - Keep one root auth subscriber and the client-only protected layout; clear private query caches before sign-out, and require the current password for signed-in password changes.
@@ -60,8 +59,7 @@ use the editor.
 - Root session enforcement checks access on navigation/focus and every ten seconds, clears private caches before local sign-out, and preserves the managed auth layout and single auth subscriber.
 - Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.
 - Member-visible profile fields live separately from login profiles; owner-column grants protect edits, friends are private unilateral lists, and per-tab visible-session heartbeats expire presence after one minute.
-- Private chat runs on a self-managed Matrix (Synapse) server at chat.trshub.info; open registration and federation are off, and only server code creates chat accounts using MATRIX_REGISTRATION_SECRET, so members never sign up separately.
-- Reuse a per-member browser device ID for Matrix logins and namespace crypto storage by member/device; new device IDs cannot reuse another device's encryption database.
+- Private messaging is PGP-only (/pgp-messages); Matrix was retired from website code and /messages redirects there, so never reintroduce a second private-chat stack without owner approval.
 - Discord links: staff-only set_member_discord_link; never a login.
 - Group chat: category > channel > thread, trigger-enforced; admin-only writes.
 - Cancel orders only via cancel_market_order RPC (atomic refunds).
