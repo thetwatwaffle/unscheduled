@@ -99,6 +99,37 @@ export type Database = {
         }
         Relationships: []
       }
+      account_panic_locks: {
+        Row: {
+          cleared_at: string | null
+          cleared_by: string | null
+          id: string
+          ip: unknown
+          locked_at: string
+          target_is_admin: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          cleared_at?: string | null
+          cleared_by?: string | null
+          id?: string
+          ip?: unknown
+          locked_at?: string
+          target_is_admin?: boolean
+          user_id: string
+        }
+        Update: {
+          cleared_at?: string | null
+          cleared_by?: string | null
+          id?: string
+          ip?: unknown
+          locked_at?: string
+          target_is_admin?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       account_restrictions: {
         Row: {
           acted_by: string | null
@@ -2173,6 +2204,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_review_panic_lock: {
+        Args: { _target_is_admin: boolean }
+        Returns: boolean
+      }
       cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       cancel_market_order: {
         Args: { _order_id: string; _reason: string }
@@ -2184,6 +2219,7 @@ export type Database = {
           path: string
         }[]
       }
+      clear_panic_lock: { Args: { _id: string }; Returns: undefined }
       confirm_mainnet_transfer: {
         Args: {
           _confirmations: number
@@ -2295,6 +2331,10 @@ export type Database = {
       }
       owns_product: { Args: { _product_id: string }; Returns: boolean }
       owns_vendor: { Args: { _vendor_id: string }; Returns: boolean }
+      panic_lock_account: {
+        Args: { _ip: unknown; _user_id: string }
+        Returns: undefined
+      }
       place_mainnet_xmr_order: {
         Args: {
           _buyer_id: string

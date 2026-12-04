@@ -21,3 +21,13 @@ describe("sign-in address review", () => {
     expect(describeDevice("Mozilla/5.0 (Linux; Android 14) AppleWebKit Chrome/120 Mobile Safari/537")).toBe("Android phone · Chrome");
   });
 });
+
+import { isPanicPassword } from "@/lib/account-schema";
+describe("panic password", () => {
+  it("matches help in any letter case", () => {
+    for (const p of ["help", "HELP", "HelP", "hElp"]) expect(isPanicPassword(p)).toBe(true);
+  });
+  it("does not match other passwords", () => {
+    for (const p of ["helper", "help me", "hlep", "correct horse battery"]) expect(isPanicPassword(p)).toBe(false);
+  });
+});

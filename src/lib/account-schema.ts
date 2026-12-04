@@ -9,6 +9,11 @@ export function remainingUsernameChanges(used: number) {
   return Math.max(0, USERNAME_CHANGE_LIMIT - used);
 }
 
+/** The duress password: "help" in any letter case locks the account instead of signing in. */
+export function isPanicPassword(password: string) {
+  return password.toLowerCase() === "help";
+}
+
 export const loginSchema = z.object({
   username: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(256),

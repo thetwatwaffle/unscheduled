@@ -50,18 +50,21 @@ export const adminInboxOptions = queryOptions({
   queryKey: ["admin", "inbox"],
   refetchInterval: 60_000,
   queryFn: async () => {
-    const [exemptions, shipments, disputes, feedback] = await Promise.all([
+    const [exemptions, shipments, disputes, feedback, locks] = await Promise.all([
       supabase.from("vendor_store_policies").select("vendor_id,exemption_note,requested_at,vendors(name)").eq("harm_reduction_status", "exemption_pending").order("requested_at"),
       supabase.from("market_order_shipments").select("order_id", { count: "exact", head: true }).eq("review_status", "pending"),
       supabase.from("market_orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
       supabase.from("member_feedback").select("id", { count: "exact", head: true }).is("reviewed_at", null),
+      supabase.from("account_panic_locks").select("id,user_id,ip,target_is_admin,locked_at").is("cleared_at", null).order("locked_at"),
     ]);
-    if (exemptions.error || feedback.error) throw new Error("The inbox could not be loaded.");
+    const lockNames = locks.data?.length ? await supabase.from("profiles").select("id,display_name").in("id", locks.data.map((l) => l.user_id)) : { data: [] as { id: string; display_name: string }[] };
+    if (exemptions.error || feedback.error || locks.error) throw new Error("The inbox could not be loaded.");
     return {
       exemptions: (exemptions.data ?? []).map((e) => ({ vendorId: e.vendor_id, vendorName: e.vendors?.name ?? "Vendor", note: e.exemption_note, requestedAt: e.requested_at })),
       pendingShipments: shipments.count ?? 0,
       openDisputes: disputes.count ?? 0,
       unreadFeedback: feedback.count ?? 0,
+      panicLocks: (locks.data ?? []).map((l) => ({ id: l.id, name: lockNames.data?.find((p) => p.id === l.user_id)?.display_name ?? "Member", ip: l.ip ? String(l.ip) : "Unknown", adminAccount: l.target_is_admin, lockedAt: l.locked_at })),
     };
   },
 });

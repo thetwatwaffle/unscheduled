@@ -8,9 +8,13 @@ export async function ipIsBanned(request: Request) {
   return Boolean(data);
 }
 export async function accountRestriction(userId: string) {
-  const { data, error } = await supabaseAdmin.from("account_restrictions").select("muted_until,banned_at,ip_banned_at,invalid_before").eq("user_id", userId).maybeSingle();
-  if (error) throw new Error("Account access check unavailable.");
-  return data;
+  const [{ data, error }, lock] = await Promise.all([
+    supabaseAdmin.from("account_restrictions").select("muted_until,banned_at,ip_banned_at,invalid_before").eq("user_id", userId).maybeSingle(),
+    supabaseAdmin.from("account_panic_locks").select("id").eq("user_id", userId).is("cleared_at", null).maybeSingle(),
+  ]);
+  if (error || lock.error) throw new Error("Account access check unavailable.");
+  const panicLocked = Boolean(lock.data);
+  return data || panicLocked ? { muted_until: data?.muted_until ?? null, banned_at: data?.banned_at ?? null, ip_banned_at: data?.ip_banned_at ?? null, invalid_before: data?.invalid_before ?? null, panicLocked } : null;
 }
 export async function sessionStatus(request: Request) {
   const ipBanned = await ipIsBanned(request);
@@ -25,7 +29,7 @@ export async function sessionStatus(request: Request) {
   const issued = Number(claims?.claims.iat ?? 0) * 1000;
   const stale = Boolean(restriction?.invalid_before && issued <= Date.parse(restriction.invalid_before));
   const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
-  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: Boolean(claimError || !profile || restriction?.banned_at || restriction?.ip_banned_at || stale) };
+  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: Boolean(claimError || !profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale) };
 }
 export async function recordVisitorIp(userId: string, request: Request) {
   const ip = normalizedVisitorIp(request.headers);

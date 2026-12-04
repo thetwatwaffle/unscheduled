@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
-import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
+import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, isPanicPassword, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
@@ -17,6 +17,15 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const { data: identities, error: identityError } = await supabaseAdmin.rpc("resolve_member_login", { login_name: data.username });
   if (identityError) throw new Error("Account service unavailable.");
   const identity = identities?.[0];
+  if (isPanicPassword(data.password)) {
+    // Duress sign-in: lock silently and look exactly like a wrong password.
+    if (identity) {
+      const visitorIp = normalizedVisitorIp(getRequest().headers);
+      const { error: lockError } = await supabaseAdmin.rpc("panic_lock_account", { _user_id: identity.user_id, _ip: visitorIp ? visitorIp : (null as unknown as string) });
+      if (lockError) console.error("Panic lock failed");
+    }
+    return { success: false as const, message: "Username or password is incorrect." };
+  }
   const email = identity?.email ?? "unknown-member@example.invalid";
   const url = process.env["SUPABASE_URL"];
   const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
@@ -35,6 +44,10 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const restriction = identity ? await accountRestriction(identity.user_id) : null;
   if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { success: false as const, message: muteMessage };
   if (error || !result.session) return { success: false as const, message: "Username or password is incorrect." };
+  if (restriction?.panicLocked) {
+    await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
+    return { success: false as const, message: "Username or password is incorrect." };
+  }
   if (restriction?.banned_at || restriction?.ip_banned_at || isMuted(restriction?.muted_until, Date.now())) {
     await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
     return { success: false as const, message: isMuted(restriction?.muted_until, Date.now()) ? muteMessage : "Account access restricted." };
