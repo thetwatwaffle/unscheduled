@@ -64,7 +64,7 @@ function PgpConversation({ userId }: { userId: string }) {
     const form = event.currentTarget; const passphrase = String(new FormData(form).get("passphrase") ?? ""); form.reset();
     const current = generation.current; setBusy(true); setError("");
     try { const unlocked = await unlockPgpKey(backup.encrypted_private_key, passphrase, own.fingerprint); if (generation.current === current) unlockKey(unlocked); }
-    catch { setError("Incorrect chat passphrase or damaged key backup."); }
+    catch (err) { setError(err instanceof Error ? err.message : "PGP messages could not be unlocked. Your saved keys have not been changed."); }
     finally { setBusy(false); }
   }
   async function send(event: FormEvent) {

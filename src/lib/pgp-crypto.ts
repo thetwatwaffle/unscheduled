@@ -16,9 +16,18 @@ export async function generatePgpKeys(name: string, passphrase: string) {
 
 export async function unlockPgpKey(armoredKey: string, passphrase: string, fingerprint: string) {
   const pgp = await import("openpgp");
-  const key = await pgp.decryptKey({ privateKey: await pgp.readPrivateKey({ armoredKey }), passphrase });
-  if (key.getFingerprint() !== fingerprint) throw new Error("This backup belongs to a different key.");
-  return key;
+  let encryptedKey: import("openpgp").PrivateKey;
+  try {
+    encryptedKey = await pgp.readPrivateKey({ armoredKey });
+  } catch {
+    throw new Error("The encrypted private key backup could not be read. Your saved keys have not been changed.");
+  }
+  if (encryptedKey.getFingerprint() !== fingerprint) throw new Error("The encrypted backup belongs to a different public key. Your saved keys have not been changed.");
+  try {
+    return await pgp.decryptKey({ privateKey: encryptedKey, passphrase });
+  } catch {
+    throw new Error("The key backup is readable and matches your public fingerprint, but that chat passphrase was not accepted. Use your separate PGP chat passphrase, not your website password; capitalization and spaces must match exactly.");
+  }
 }
 
 export async function encryptPgpMessage(envelope: PgpEnvelope, privateKey: import("openpgp").PrivateKey, senderPublic: string, recipientPublic: string) {

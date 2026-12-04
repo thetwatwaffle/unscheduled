@@ -23,8 +23,14 @@ describe("PGP chat recovery and privacy", () => {
     const key = await unlockPgpKey(a.encryptedPrivateKey, "sender-test-passphrase", (await readKey({ armoredKey: a.publicKey })).getFingerprint());
     expect(await decryptPgpMessage(ciphertext, key, a.publicKey, { id, sender, recipient })).toBe("Recovery test after clearing site data");
   });
-  it("rejects a wrong backup passphrase", async () => {
-    await expect(unlockPgpKey(b.encryptedPrivateKey, "wrong-passphrase", (await readKey({ armoredKey: b.publicKey })).getFingerprint())).rejects.toThrow();
+  it("distinguishes a wrong backup passphrase from key damage", async () => {
+    await expect(unlockPgpKey(b.encryptedPrivateKey, "wrong-passphrase", (await readKey({ armoredKey: b.publicKey })).getFingerprint())).rejects.toThrow("matches your public fingerprint, but that chat passphrase was not accepted");
+  });
+  it("identifies an unreadable encrypted backup", async () => {
+    await expect(unlockPgpKey("not a PGP private key", "recipient-test-passphrase", (await readKey({ armoredKey: b.publicKey })).getFingerprint())).rejects.toThrow("backup could not be read");
+  });
+  it("checks the backup fingerprint before accepting a passphrase", async () => {
+    await expect(unlockPgpKey(b.encryptedPrivateKey, "recipient-test-passphrase", (await readKey({ armoredKey: a.publicKey })).getFingerprint())).rejects.toThrow("belongs to a different public key");
   });
   it("rejects a forged sender identity", async () => {
     const key = await unlockPgpKey(b.encryptedPrivateKey, "recipient-test-passphrase", (await readKey({ armoredKey: b.publicKey })).getFingerprint());
