@@ -70,7 +70,7 @@ function Consent() {
       <ul className="mt-6 space-y-3 rounded-lg border border-border p-4 text-sm leading-6">
         <li>{details.clientName} will be able to read admin task totals only — numbers, not names or content.</li>
         <li>It cannot read member details, orders, the market, chat or private messages, and cannot change anything.</li>
-        <li>This only works for admin accounts. Anything it reads is sent to the company that runs {details.clientName}.</li>
+        <li>This only works for the site owner accounts. Anything it reads is sent to the company that runs {details.clientName}.</li>
       </ul>
       <p className="mt-4 text-xs text-destructive">Only approve this if you started the connection yourself.</p>
       {error && <p role="alert" className="mt-4 text-sm text-destructive">{error}</p>}

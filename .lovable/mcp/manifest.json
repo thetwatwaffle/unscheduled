@@ -19,7 +19,7 @@
       {
         "name": "admin_queue_counts",
         "title": "Admin task counts",
-        "description": "Admins only. Returns how many admin tasks are waiting (totals only, no names or content).",
+        "description": "Site owner only. Returns how many admin tasks are waiting (totals only, no names or content).",
         "annotations": {
           "readOnlyHint": true,
           "idempotentHint": true,

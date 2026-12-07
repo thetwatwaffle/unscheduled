@@ -484,6 +484,13 @@
       "when": 1796686097909,
       "tag": "0068_mcp_admin_counts_and_oauth_token_guard",
       "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1796686222779,
+      "tag": "0069_mcp_counts_owner_only",
+      "breakpoints": true
     }
   ]
 }
