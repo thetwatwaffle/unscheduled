@@ -15,8 +15,10 @@ import { Route as ApplyRouteImport } from './routes/apply'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAccessDeniedRouteImport } from './routes/_authenticated/access-denied'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAgreementRouteImport } from './routes/_authenticated/agreement'
@@ -39,6 +41,7 @@ import { Route as PoliciesIndexRouteImport } from './routes/policies.index'
 import { Route as PoliciesCommunityStandardsRouteImport } from './routes/policies.community-standards'
 import { Route as PoliciesEventPrizeRouteImport } from './routes/policies.event-prize'
 import { Route as PoliciesGovernanceRouteImport } from './routes/policies.governance'
+import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.oauth.consent'
 import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenticated/admin.access'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
@@ -93,6 +96,11 @@ const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -103,6 +111,12 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Char91DotwellKnownChar93OauthProtectedResourceRoute =
+  Char91DotwellKnownChar93OauthProtectedResourceRouteImport.update({
+    id: '/.well-known/oauth-protected-resource',
+    path: '/.well-known/oauth-protected-resource',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAccessDeniedRoute =
   AuthenticatedAccessDeniedRouteImport.update({
     id: '/access-denied',
@@ -217,6 +231,11 @@ const PoliciesEventPrizeRoute = PoliciesEventPrizeRouteImport.update({
 const PoliciesGovernanceRoute = PoliciesGovernanceRouteImport.update({
   id: '/policies/governance',
   path: '/policies/governance',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DotlovableOauthConsentRoute = DotlovableOauthConsentRouteImport.update({
+  id: '/.lovable/oauth/consent',
+  path: '/.lovable/oauth/consent',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminAccessRoute =
@@ -368,8 +387,10 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
@@ -392,6 +413,7 @@ export interface FileRoutesByFullPath {
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
@@ -423,8 +445,10 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
@@ -447,6 +471,7 @@ export interface FileRoutesByTo {
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies': typeof PoliciesIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
@@ -480,8 +505,10 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/contact': typeof ContactRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
+  '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/agreement': typeof AuthenticatedAgreementRoute
@@ -504,6 +531,7 @@ export interface FileRoutesById {
   '/policies/event-prize': typeof PoliciesEventPrizeRoute
   '/policies/governance': typeof PoliciesGovernanceRoute
   '/policies/': typeof PoliciesIndexRoute
+  '/.lovable/oauth/consent': typeof DotlovableOauthConsentRoute
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
@@ -537,8 +565,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/forgot-password'
+    | '/mcp'
     | '/reset-password'
     | '/terms'
+    | '/.well-known/oauth-protected-resource'
     | '/access-denied'
     | '/account'
     | '/agreement'
@@ -561,6 +591,7 @@ export interface FileRouteTypes {
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
+    | '/.lovable/oauth/consent'
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
@@ -592,8 +623,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/forgot-password'
+    | '/mcp'
     | '/reset-password'
     | '/terms'
+    | '/.well-known/oauth-protected-resource'
     | '/access-denied'
     | '/account'
     | '/agreement'
@@ -616,6 +649,7 @@ export interface FileRouteTypes {
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies'
+    | '/.lovable/oauth/consent'
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
@@ -648,8 +682,10 @@ export interface FileRouteTypes {
     | '/auth'
     | '/contact'
     | '/forgot-password'
+    | '/mcp'
     | '/reset-password'
     | '/terms'
+    | '/.well-known/oauth-protected-resource'
     | '/_authenticated/access-denied'
     | '/_authenticated/account'
     | '/_authenticated/agreement'
@@ -672,6 +708,7 @@ export interface FileRouteTypes {
     | '/policies/event-prize'
     | '/policies/governance'
     | '/policies/'
+    | '/.lovable/oauth/consent'
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
@@ -705,12 +742,15 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ContactRoute: typeof ContactRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  McpRoute: typeof McpRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
+  Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   PoliciesCommunityStandardsRoute: typeof PoliciesCommunityStandardsRoute
   PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
   PoliciesGovernanceRoute: typeof PoliciesGovernanceRoute
   PoliciesIndexRoute: typeof PoliciesIndexRoute
+  DotlovableOauthConsentRoute: typeof DotlovableOauthConsentRoute
   ApiPublicSiteAccessRoute: typeof ApiPublicSiteAccessRoute
   ApiPublicJobsCleanupMarketImagesRoute: typeof ApiPublicJobsCleanupMarketImagesRoute
   ApiPublicJobsProcessMainnetOrdersRoute: typeof ApiPublicJobsProcessMainnetOrdersRoute
@@ -761,6 +801,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/reset-password': {
       id: '/reset-password'
       path: '/reset-password'
@@ -773,6 +820,13 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.well-known/oauth-protected-resource': {
+      id: '/.well-known/oauth-protected-resource'
+      path: '/.well-known/oauth-protected-resource'
+      fullPath: '/.well-known/oauth-protected-resource'
+      preLoaderRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/access-denied': {
@@ -927,6 +981,13 @@ declare module '@tanstack/react-router' {
       path: '/policies/governance'
       fullPath: '/policies/governance'
       preLoaderRoute: typeof PoliciesGovernanceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/.lovable/oauth/consent': {
+      id: '/.lovable/oauth/consent'
+      path: '/.lovable/oauth/consent'
+      fullPath: '/.lovable/oauth/consent'
+      preLoaderRoute: typeof DotlovableOauthConsentRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/access': {
@@ -1196,12 +1257,16 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ContactRoute: ContactRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  McpRoute: McpRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
+  Char91DotwellKnownChar93OauthProtectedResourceRoute:
+    Char91DotwellKnownChar93OauthProtectedResourceRoute,
   PoliciesCommunityStandardsRoute: PoliciesCommunityStandardsRoute,
   PoliciesEventPrizeRoute: PoliciesEventPrizeRoute,
   PoliciesGovernanceRoute: PoliciesGovernanceRoute,
   PoliciesIndexRoute: PoliciesIndexRoute,
+  DotlovableOauthConsentRoute: DotlovableOauthConsentRoute,
   ApiPublicSiteAccessRoute: ApiPublicSiteAccessRoute,
   ApiPublicJobsCleanupMarketImagesRoute: ApiPublicJobsCleanupMarketImagesRoute,
   ApiPublicJobsProcessMainnetOrdersRoute:

@@ -2523,6 +2523,14 @@ export type Database = {
         Args: { _order_id: string }
         Returns: number
       }
+      mcp_admin_queue_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      member_account_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       member_feedback_status: {
         Args: Record<PropertyKey, never>
         Returns: {

@@ -10,13 +10,14 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from 'vite';
 import path from 'node:path';
+import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
 
 // Server-only environment hydration; never include these keys in client defines.
 Object.assign(process.env, loadEnv(process.env['NODE_ENV'] === 'production' ? 'production' : 'development', process.cwd(), ''));
 
 export default defineConfig({
   vite: {
-    plugins: [{
+    plugins: [mcpPlugin(), {
       name: "matrix-browser-event-emitter",
       enforce: "pre",
       resolveId(source) {

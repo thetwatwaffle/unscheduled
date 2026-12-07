@@ -477,6 +477,13 @@
       "when": 1796410578383,
       "tag": "0067_pgp_hint_and_admin_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1796686097909,
+      "tag": "0068_mcp_admin_counts_and_oauth_token_guard",
+      "breakpoints": true
     }
   ]
 }

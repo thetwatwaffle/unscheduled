@@ -8,6 +8,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
 import { loginMember } from "@/lib/accounts.functions";
 import { supabase } from "@/integrations/supabase/client";
+import { oauthReturnPath } from "@/lib/oauth-return-path";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -16,12 +17,15 @@ export const Route = createFileRoute("/auth")({
     { property: "og:title", content: "TRS Member Login" },
     { property: "og:description", content: "Member access for The Reference Standard." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
-  ] }), component: LoginPage,
+  ] }),
+  validateSearch: (s: Record<string, unknown>): { next?: string } => (typeof s["next"] === "string" ? { next: s["next"] } : {}),
+  component: LoginPage,
 });
 
 function LoginPage() {
   const user = useAccountSession();
   const navigate = useNavigate();
+  const { next } = Route.useSearch();
   const login = useServerFn(loginMember);
   const [visible, setVisible] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -39,7 +43,9 @@ function LoginPage() {
       if (!result.success) { setError(result.message); return; }
       const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
       if (sessionError) { setError("Could not sign in. Please try again."); return; }
-      await navigate({ to: "/vault" });
+      // An outside-connection approval sends members here first; return them to it after sign-in.
+      const back = oauthReturnPath(next);
+      if (back !== "/") await navigate({ href: back }); else await navigate({ to: "/vault" });
     } catch { setError("Could not sign in. Please try again."); }
     finally { setBusy(false); }
   }

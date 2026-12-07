@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "sdk_version": "3.6.2",
+  "path": "/mcp",
+  "auth": {
+    "type": "oauth",
+    "issuer": "https://eszbtvynhdnzvkjsyhhn.supabase.co/auth/v1",
+    "accepted_audiences": [
+      "authenticated"
+    ]
+  },
+  "mcp": {
+    "server": {
+      "name": "trs-hub",
+      "version": "0.1.0",
+      "title": "TRS hub"
+    },
+    "tools": [
+      {
+        "name": "admin_queue_counts",
+        "title": "Admin task counts",
+        "description": "Admins only. Returns how many admin tasks are waiting (totals only, no names or content).",
+        "annotations": {
+          "readOnlyHint": true,
+          "idempotentHint": true,
+          "openWorldHint": false
+        },
+        "inputSchema": {
+          "$schema": "https://json-schema.org/draft/2020-12/schema",
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "outputSchema": null
+      }
+    ]
+  }
+}
