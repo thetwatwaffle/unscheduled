@@ -46,6 +46,21 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => !new URL(ctx.request.url).pathname.startsWith('/lovable/') && ctx.handlerType === "serverFn",
 });
 
+const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => {
+  const result = await next();
+  const response = result instanceof Response ? result : result.response;
+  const headers = new Headers(response.headers);
+  headers.set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud; media-src 'self' blob:; connect-src 'self' https://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud wss://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud; worker-src 'self' blob:; manifest-src 'self'");
+  headers.set("X-Frame-Options", "DENY");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  const outgoingResponse = new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
+  return result instanceof Response ? outgoingResponse : { ...result, response: outgoingResponse };
+});
+
 // requestMiddleware runs on every request; functionMiddleware only on server functions, where
 // client sendContext is unvalidated input. Append to these arrays, never replace them.
 // Enabling Lovable Cloud adds functionMiddleware: [attachSupabaseAuth], the bearer token that
@@ -54,5 +69,5 @@ const csrfMiddleware = createCsrfMiddleware({
 // project did not intentionally replace it.
 export const startInstance = createStart(() => ({
   functionMiddleware: [attachSupabaseAuth],
-  requestMiddleware: [errorMiddleware, csrfMiddleware, moderationAccessMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, moderationAccessMiddleware, securityHeadersMiddleware],
 }));
