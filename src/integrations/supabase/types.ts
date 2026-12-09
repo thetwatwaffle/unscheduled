@@ -14,6 +14,49 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_invites: {
+        Row: {
+          claim_id: string | null
+          claimed_at: string | null
+          created_at: string
+          created_by: string
+          expires_at: string
+          id: string
+          revoked_at: string | null
+          revoked_by: string | null
+          token_hash: string
+          used_at: string | null
+          used_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          created_by: string
+          expires_at: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Update: {
+          claim_id?: string | null
+          claimed_at?: string | null
+          created_at?: string
+          created_by?: string
+          expires_at?: string
+          id?: string
+          revoked_at?: string | null
+          revoked_by?: string | null
+          token_hash?: string
+          used_at?: string | null
+          used_by?: string | null
+        }
+        Relationships: []
+      }
       account_ip_bans: {
         Row: {
           acted_by: string
@@ -2410,6 +2453,7 @@ export type Database = {
         Args: { _acks: Json; _version: string }
         Returns: undefined
       }
+      account_invite_open: { Args: { _token_hash: string }; Returns: boolean }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
@@ -2439,6 +2483,13 @@ export type Database = {
         Args: { _order_id: string; _reason: string }
         Returns: string
       }
+      claim_account_invite: {
+        Args: { _claim_id: string; _token_hash: string }
+        Returns: {
+          created_by: string
+          id: string
+        }[]
+      }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2453,6 +2504,15 @@ export type Database = {
           _unlocked: boolean
         }
         Returns: undefined
+      }
+      create_account_invite: {
+        Args: {
+          _actor: string
+          _max_open: number
+          _token_hash: string
+          _ttl_hours: number
+        }
+        Returns: string
       }
       create_mainnet_transfer_intent: {
         Args: {

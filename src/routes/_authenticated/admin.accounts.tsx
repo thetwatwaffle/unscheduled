@@ -9,6 +9,8 @@ import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
 import { PgpKeyReset } from "@/components/pgp-key-reset";
 import { SecurityOfficerPicker } from "@/components/security-officer-picker";
+import { InviteLinks } from "@/components/invite-links";
+import { inviteAllowance } from "@/lib/invite-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
@@ -70,6 +72,7 @@ function ManageAccountsPage() {
           <Button type="submit" disabled={busy}><UserPlus /> {busy ? "Creating…" : "Create member account"}</Button>
         </form>
       </section>
+      {me && inviteAllowance(me.isOwner, me.level).allowed && <InviteLinks />}
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-display text-2xl">Members <span className="text-muted-foreground">/ {members.length}</span></h2>
