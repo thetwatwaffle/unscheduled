@@ -4,6 +4,8 @@ import { renderErrorPage } from "./lib/error-page";
 import { attachSupabaseAuth } from "@/integrations/supabase/auth-attacher";
 
 const moderationAccessMiddleware = createMiddleware().server(async ({ next, request }) => {
+  // Managed email endpoints verify their own callers, not member sessions.
+  if (new URL(request.url).pathname.startsWith("/lovable/")) return next();
   const { ipIsBanned, sessionStatus } = await import("./lib/moderation.server");
   const path = new URL(request.url).pathname;
   // The status endpoint returns no identities or IP values and is needed to clear browser sessions.
