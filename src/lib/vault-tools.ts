@@ -9,6 +9,7 @@ export const vaultToolKeys = [
   "inbox",
   "applications",
   "manage-accounts",
+  "invite-links",
   "security-levels",
   "member-access",
   "page-text",
@@ -29,6 +30,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
   "inbox": { label: "Inbox", detail: "Every admin task still waiting: store sign-offs, shipping proofs and disputes." },
   "applications": { label: "Applications", detail: "Review member vendor applications and supporting evidence." },
   "manage-accounts": { label: "Manage accounts", detail: "Create members and set their passwords." },
+  "invite-links": { label: "Invite links", detail: "Generate, copy, and cancel one-time account invitations." },
   "security-levels": { label: "Security levels", detail: "Assign admin, mod, or staff to another member." },
   "member-access": { label: "Membership access", detail: "Grant tiers and control areas, channels, and member exceptions." },
   "page-text": { label: "Website content", detail: "Edit public and member wording and review private placement marks." },
@@ -46,7 +48,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
 
 /** The tools listed under each heading. */
 export const vaultSectionTools: Record<VaultToolSection, VaultToolKey[]> = {
-  admin: ["inbox", "applications", "manage-accounts", "security-levels", "member-access", "page-text", "market-categories", "featured-vendors", "discord", "node-diagnostics", "all-orders", "shipping-review", "ip-bans", "login-security"],
+  admin: ["inbox", "applications", "manage-accounts", "invite-links", "security-levels", "member-access", "page-text", "market-categories", "featured-vendors", "discord", "node-diagnostics", "all-orders", "shipping-review", "ip-bans", "login-security"],
   mod: ["shipping-review", "mute-members", "ban-members"],
   staff: ["mute-members"],
 };

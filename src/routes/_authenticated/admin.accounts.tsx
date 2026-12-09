@@ -4,12 +4,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
-import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil } from "lucide-react";
+import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil, Link2 } from "lucide-react";
 import { formatMemberTime } from "@/lib/member-time";
 import { AccountFrame } from "@/components/account-frame";
 import { PgpKeyReset } from "@/components/pgp-key-reset";
 import { SecurityOfficerPicker } from "@/components/security-officer-picker";
-import { InviteLinks } from "@/components/invite-links";
 import { inviteAllowance } from "@/lib/invite-rules";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -59,6 +58,7 @@ function ManageAccountsPage() {
       <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Member accounts.</h1>
       <Button asChild variant="outline" className="mt-5"><Link to="/moderation"><Shield /> Moderate members</Link></Button>
+      {me && inviteAllowance(me.isOwner, me.level).allowed && <Button asChild variant="outline" className="mt-5 ml-3"><Link to="/admin/invites"><Link2 /> Invite links</Link></Button>}
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-2xl">Create account</h2>
         <form onSubmit={submit} className="mt-6 max-w-lg space-y-5">
@@ -72,7 +72,6 @@ function ManageAccountsPage() {
           <Button type="submit" disabled={busy}><UserPlus /> {busy ? "Creating…" : "Create member account"}</Button>
         </form>
       </section>
-      {me && inviteAllowance(me.isOwner, me.level).allowed && <InviteLinks />}
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex items-center justify-between gap-4">
           <h2 className="font-display text-2xl">Members <span className="text-muted-foreground">/ {members.length}</span></h2>
