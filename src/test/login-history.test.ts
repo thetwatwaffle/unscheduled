@@ -22,12 +22,12 @@ describe("sign-in address review", () => {
   });
 });
 
-import { isPanicPassword } from "@/lib/account-schema";
-describe("panic password", () => {
-  it("matches help in any letter case", () => {
-    for (const p of ["help", "HELP", "HelP", "hElp"]) expect(isPanicPassword(p)).toBe(true);
+import { isEmergencyPinCandidate } from "@/lib/account-schema";
+describe("emergency PIN candidates", () => {
+  it("accepts only six to eight numeric digits for server verification", () => {
+    for (const p of ["123456", "0123456", "00012345"]) expect(isEmergencyPinCandidate(p)).toBe(true);
   });
-  it("does not match other passwords", () => {
-    for (const p of ["helper", "help me", "hlep", "correct horse battery"]) expect(isPanicPassword(p)).toBe(false);
+  it("retires help and rejects short, long, spaced and nonnumeric emergency inputs", () => {
+    for (const p of ["help", "HELP", "HelP", "1234", "12345", "123456789", " 123456", "123456 ", "abc123", "correct horse battery"]) expect(isEmergencyPinCandidate(p)).toBe(false);
   });
 });

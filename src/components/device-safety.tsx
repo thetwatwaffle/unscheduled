@@ -4,7 +4,7 @@ import { Lock, ShieldAlert, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
+import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
 const UNLOCKED_KEY = "trs-privacy-unlocked";
 function markPrivacyUnlocked() { sessionStorage.setItem(UNLOCKED_KEY, "1"); }
@@ -73,8 +73,9 @@ export function DeviceSafetySettings() {
     const f = new FormData(form); setErr(""); setMsg("");
     const remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "remove";
     const pin = String(f.get("pin") ?? ""), panic = String(f.get("panic") ?? "");
-    if (!remove && (!PIN_PATTERN.test(pin) || !PIN_PATTERN.test(panic))) return setErr("Codes must be 4 to 8 digits.");
-    if (!remove && pin === panic) return setErr("The panic code must be different from the unlock code.");
+    if (!remove && !PIN_PATTERN.test(pin)) return setErr("Unlock code must be 4 to 8 digits.");
+    if (!remove && !EMERGENCY_PIN_PATTERN.test(panic)) return setErr("Emergency PIN must be 6 to 8 digits.");
+    if (!remove && pin === panic) return setErr("The emergency PIN must be different from the unlock code.");
     setBusy(true);
     try {
       const { error } = await supabase.rpc("set_privacy_pin", { _current: String(f.get("current") ?? ""), _pin: remove ? (null as unknown as string) : pin, _panic: remove ? (null as unknown as string) : panic });
@@ -97,11 +98,13 @@ export function DeviceSafetySettings() {
   }
   return <section className="rounded-lg border border-border p-5">
     <h2 className="flex items-center gap-2 font-display text-xl"><ShieldAlert className="shrink-0 text-primary" />Device safety</h2>
-    <p className="mt-2 text-sm text-muted-foreground">Sign-ins end after {SESSION_MAX_HOURS} hours. With an unlock code, the portal hides behind a code screen when reopened, after 5 idle minutes, or after a minute in the background. Entering your <strong>panic code</strong> there quietly locks your account. Five wrong codes also lock it.</p>
+    <p className="mt-2 text-sm text-muted-foreground"><strong>Unlock code:</strong> opens this device. <strong>Emergency PIN:</strong> locks your account.</p>
+    <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>
+    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
     <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
       {hasPin && <label className="text-sm">Current unlock code<Input name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
-      <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /></label>
-      <label className="text-sm">Panic code<Input name="panic" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /></label>
+      <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>
+      <label className="text-sm">Emergency PIN<Input aria-label="Emergency PIN" name="panic" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">6–8 digits · Locks from either screen</span></label>
       <div className="flex flex-wrap gap-2 sm:col-span-3">
         <Button type="submit" value="save" disabled={busy || hasPin === undefined}><KeyRound />Save codes</Button>
         {hasPin && <Button type="submit" value="remove" variant="outline" disabled={busy}>Remove unlock code</Button>}
@@ -113,6 +116,6 @@ export function DeviceSafetySettings() {
       <Button variant="outline" onClick={signOutEverywhere}><LogOut />Sign out all devices</Button>
       <Button variant="destructive" onClick={lockAccount}><Lock />Lock my account</Button>
     </div>
-    <p className="mt-2 text-xs text-muted-foreground">Lost a device and can't sign in? Enter your username with the password “help” on any login screen to lock it from anywhere.</p>
+    {hasPin && <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">Already have a shorter emergency code?</summary><p className="mt-2">It still works on this device's unlock screen. Save a 6–8 digit emergency PIN to use it from login too.</p></details>}
   </section>;
 }

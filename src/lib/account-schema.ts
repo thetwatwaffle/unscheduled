@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EMERGENCY_PIN_PATTERN } from "./device-safety";
 
 export function normalizeUsername(name: string) {
   return name.trim().toLowerCase();
@@ -9,9 +10,9 @@ export function remainingUsernameChanges(used: number) {
   return Math.max(0, USERNAME_CHANGE_LIMIT - used);
 }
 
-/** The duress password: "help" in any letter case locks the account instead of signing in. */
-export function isPanicPassword(password: string) {
-  return password.toLowerCase() === "help";
+/** Only a candidate: the private saved emergency PIN must still be verified on the server. */
+export function isEmergencyPinCandidate(password: string) {
+  return EMERGENCY_PIN_PATTERN.test(password);
 }
 
 export const loginSchema = z.object({

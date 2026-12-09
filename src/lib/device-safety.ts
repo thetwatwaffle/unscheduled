@@ -5,6 +5,7 @@ export const LOCKDOWN_EXEMPT_USER_ID = "0a1b5453-9ad7-4d9c-8785-905a71ca118f";
 export const PRIVACY_LOCK_IDLE_MS = 5 * 60_000;
 export const PRIVACY_LOCK_HIDDEN_MS = 60_000;
 export const PIN_PATTERN = /^[0-9]{4,8}$/;
+export const EMERGENCY_PIN_PATTERN = /^[0-9]{6,8}$/;
 
 export type AccessReason = "lockdown" | "expired" | "revoked" | null;
 

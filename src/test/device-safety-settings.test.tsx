@@ -42,10 +42,34 @@ async function openSettings() {
 
 function fillNewCodes() {
   fireEvent.change(screen.getByLabelText(storedPin ? "New unlock code" : "Unlock code"), { target: { value: "483726" } });
-  fireEvent.change(screen.getByLabelText("Panic code"), { target: { value: "918254" } });
+  fireEvent.change(screen.getByLabelText("Emergency PIN"), { target: { value: "918254" } });
 }
 
 describe("device safety PIN settings", () => {
+  it("rejects emergency PINs outside six to eight digits without sending a save", async () => {
+    await openSettings();
+    fillNewCodes();
+    for (const code of ["1234", "12345", "123456789", "abc123"]) {
+      fireEvent.change(screen.getByLabelText("Emergency PIN"), { target: { value: code } });
+      fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+      expect(screen.getByRole("alert")).toHaveTextContent("Emergency PIN must be 6 to 8 digits.");
+      expect(storedPin).toBeNull();
+    }
+    expect(rpc.mock.calls.filter(([name]) => name === "set_privacy_pin")).toHaveLength(0);
+  });
+
+  it("keeps the ordinary unlock code at four to eight digits and requires different codes", async () => {
+    await openSettings();
+    fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "123456" } });
+    fireEvent.change(screen.getByLabelText("Emergency PIN"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("The emergency PIN must be different from the unlock code.");
+    fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "1234" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByText("Codes saved.");
+    expect(storedPin).toBe("1234");
+  });
+
   it("sets up codes once without a current code, updates the form, and keeps this session unlocked", async () => {
     const timers = vi.spyOn(window, "setTimeout");
     await openSettings();

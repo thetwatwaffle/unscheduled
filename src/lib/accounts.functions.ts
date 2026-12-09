@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
-import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, isPanicPassword, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
+import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, isEmergencyPinCandidate, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
 export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
@@ -23,11 +23,12 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
     if (toggleError) throw new Error("Account service unavailable.");
     return { success: false as const, message: locked ? "Member portal locked. Everyone except the Admin account is signed out." : "Member portal unlocked." };
   }
-  if (isPanicPassword(data.password)) {
-    // Duress sign-in: lock silently and look exactly like a wrong password.
+  if (isEmergencyPinCandidate(data.password)) {
+    // The service-only function atomically verifies the saved PIN before locking.
+    // Wrong guesses never affect device-unlock failures or reveal whether a PIN matched.
     if (identity) {
       const visitorIp = normalizedVisitorIp(getRequest().headers);
-      const { error: lockError } = await supabaseAdmin.rpc("panic_lock_account", { _user_id: identity.user_id, _ip: visitorIp ? visitorIp : (null as unknown as string) });
+      const { error: lockError } = await supabaseAdmin.rpc("try_emergency_pin_lock", { _user_id: identity.user_id, _pin: data.password, _ip: visitorIp ? visitorIp : (null as unknown as string) });
       if (lockError) console.error("Panic lock failed");
     }
     return { success: false as const, message: "Username or password is incorrect." };

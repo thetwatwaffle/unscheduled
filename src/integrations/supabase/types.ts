@@ -2880,6 +2880,10 @@ export type Database = {
         Args: { _ip: unknown; _session_id: string; _user_id: string }
         Returns: boolean
       }
+      try_emergency_pin_lock: {
+        Args: { _ip: unknown; _pin: string; _user_id: string }
+        Returns: undefined
+      }
       verify_privacy_pin: { Args: { _pin: string }; Returns: string }
     }
     Enums: {

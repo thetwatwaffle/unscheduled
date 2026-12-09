@@ -82,8 +82,8 @@ function PanicLocks({ locks }: { locks: { id: string; name: string; ip: string; 
     setBusy(null);
   }
   return <section className="mt-8 rounded-lg border border-destructive/60 p-5">
-    <h2 className="flex items-center gap-3 font-display text-2xl text-destructive"><LockKeyhole className="shrink-0" />Panic locks <span className="text-muted-foreground">/ {locks.length}</span></h2>
-    <p className="mt-2 text-sm leading-6 text-muted-foreground">Someone signed in with "help" as the password. The account is signed out everywhere and stays locked. Contact the member through a trusted channel before unlocking.</p>
+    <h2 className="flex items-center gap-3 font-display text-2xl text-destructive"><LockKeyhole className="shrink-0" />Emergency locks <span className="text-muted-foreground">/ {locks.length}</span></h2>
+    <p className="mt-2 text-sm leading-6 text-muted-foreground">An emergency PIN, device protection, or member self-lock restricted this account across all devices. It stays locked until reviewed. Contact the member through a trusted channel before unlocking.</p>
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     <ul className="mt-4 divide-y divide-border">{locks.map((l) => <li key={l.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
       <span className="min-w-0"><span className="block truncate font-semibold">{l.name}{l.adminAccount && <span className="ml-2 text-xs text-primary">Admin account</span>}</span><span className="block break-words text-xs text-muted-foreground">{new Date(l.lockedAt).toLocaleString()} · <span className="font-mono">{l.ip}</span></span></span>

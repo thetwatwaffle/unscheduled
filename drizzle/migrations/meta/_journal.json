@@ -498,6 +498,13 @@
       "when": 1796783649304,
       "tag": "0070_account_invites",
       "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1796797399832,
+      "tag": "0071_dual_purpose_emergency_pin",
+      "breakpoints": true
     }
   ]
 }
