@@ -1,0 +1,112 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DeviceSafetySettings, PrivacyLock } from "@/components/device-safety";
+import { PRIVACY_LOCK_IDLE_MS } from "@/lib/device-safety";
+
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
+
+let storedPin: string | null;
+let client: QueryClient;
+
+beforeEach(() => {
+  sessionStorage.clear();
+  storedPin = null;
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  rpc.mockReset();
+  rpc.mockImplementation(async (name: string, args?: { _current?: string; _pin?: string | null }) => {
+    if (name === "privacy_pin_status") return { data: storedPin !== null, error: null };
+    if (name === "verify_privacy_pin") return { data: args?._pin === storedPin ? "ok" : "wrong", error: null };
+    if (name === "set_privacy_pin") {
+      if (storedPin !== null && args?._current !== storedPin) return { error: { message: "Your current unlock code is incorrect." } };
+      storedPin = args?._pin ?? null;
+      return { error: null };
+    }
+    throw new Error(`Unexpected RPC: ${name}`);
+  });
+});
+
+afterEach(() => {
+  cleanup();
+  client.clear();
+  sessionStorage.clear();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+async function openSettings() {
+  render(<QueryClientProvider client={client}><PrivacyLock><DeviceSafetySettings /></PrivacyLock></QueryClientProvider>);
+  await screen.findByRole("button", { name: "Save codes" });
+}
+
+function fillNewCodes() {
+  fireEvent.change(screen.getByLabelText(storedPin ? "New unlock code" : "Unlock code"), { target: { value: "483726" } });
+  fireEvent.change(screen.getByLabelText("Panic code"), { target: { value: "918254" } });
+}
+
+describe("device safety PIN settings", () => {
+  it("sets up codes once without a current code, updates the form, and keeps this session unlocked", async () => {
+    const timers = vi.spyOn(window, "setTimeout");
+    await openSettings();
+    fillNewCodes();
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByText("Codes saved.");
+    expect(screen.getByLabelText("Current unlock code")).toBeInTheDocument();
+    expect(screen.getByLabelText("New unlock code")).toHaveValue("");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(rpc.mock.calls.filter(([name]) => name === "set_privacy_pin")).toEqual([
+      ["set_privacy_pin", { _current: "", _pin: "483726", _panic: "918254" }],
+    ]);
+    const idle = timers.mock.calls.filter(([, delay]) => delay === PRIVACY_LOCK_IDLE_MS).at(-1)?.[0];
+    expect(idle).toBeTypeOf("function");
+    act(() => { if (typeof idle === "function") idle(); });
+    expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "483726" } });
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Unlock" })); });
+    expect(screen.getByRole("button", { name: "Save codes" })).toBeInTheDocument();
+  });
+
+  it("rejects changing saved codes without the correct current code", async () => {
+    storedPin = "123456";
+    sessionStorage.setItem("trs-privacy-unlocked", "1");
+    await openSettings();
+    fillNewCodes();
+    fireEvent.change(screen.getByLabelText("Current unlock code"), { target: { value: "111111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByRole("alert");
+    expect(storedPin).toBe("123456");
+    expect(screen.getByRole("button", { name: "Save codes" })).toBeEnabled();
+    fireEvent.change(screen.getByLabelText("Current unlock code"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByText("Codes saved.");
+    expect(storedPin).toBe("483726");
+  });
+
+  it("removes saved codes and immediately returns to the initial setup form", async () => {
+    storedPin = "483726";
+    sessionStorage.setItem("trs-privacy-unlocked", "1");
+    await openSettings();
+    fireEvent.change(screen.getByLabelText("Current unlock code"), { target: { value: "483726" } });
+    const remove = screen.getByRole("button", { name: "Remove unlock code" });
+    const submit = new Event("submit", { bubbles: true, cancelable: true });
+    Object.defineProperty(submit, "submitter", { value: remove });
+    fireEvent(remove.closest("form")!, submit);
+    await screen.findByText("Unlock code removed.");
+    expect(screen.queryByLabelText("Current unlock code")).not.toBeInTheDocument();
+    expect(storedPin).toBeNull();
+  });
+
+  it("allows retrying a failed request without claiming codes were saved", async () => {
+    await openSettings();
+    fillNewCodes();
+    rpc.mockRejectedValueOnce(new Error("Offline"));
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save codes" })).toBeEnabled());
+    expect(storedPin).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Save codes" }));
+    await screen.findByText("Codes saved.");
+    expect(storedPin).toBe("483726");
+  });
+});

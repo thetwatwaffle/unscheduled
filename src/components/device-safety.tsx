@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldAlert, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
 const UNLOCKED_KEY = "trs-privacy-unlocked";
+function markPrivacyUnlocked() { sessionStorage.setItem(UNLOCKED_KEY, "1"); }
+const PrivacyUnlockContext = createContext(markPrivacyUnlocked);
 const pinStatusOptions = { queryKey: ["privacy-pin-status"], queryFn: async () => {
   const { data, error } = await supabase.rpc("privacy_pin_status");
   if (error) throw new Error("Unlock code status unavailable.");
@@ -33,8 +35,9 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     return () => { window.clearTimeout(idle); events.forEach((e) => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
   }, [hasPin]);
   if (hasPin === undefined) return null;
-  if (!hasPin || !locked) return <>{children}</>;
-  return <UnlockScreen onUnlock={() => { sessionStorage.setItem(UNLOCKED_KEY, "1"); setLocked(false); }} />;
+  function unlock() { markPrivacyUnlocked(); setLocked(false); }
+  if (!hasPin || !locked) return <PrivacyUnlockContext value={unlock}>{children}</PrivacyUnlockContext>;
+  return <UnlockScreen onUnlock={unlock} />;
 }
 
 function UnlockScreen({ onUnlock }: { onUnlock: () => void }) {
@@ -60,21 +63,28 @@ function UnlockScreen({ onUnlock }: { onUnlock: () => void }) {
 /** Account settings: unlock/panic codes, self-lock and sign out everywhere. */
 export function DeviceSafetySettings() {
   const client = useQueryClient();
+  const unlock = useContext(PrivacyUnlockContext);
   const { data: hasPin } = useQuery(pinStatusOptions);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault(); const f = new FormData(e.currentTarget); setErr(""); setMsg("");
+    e.preventDefault();
+    if (busy || hasPin === undefined) return;
+    const form = e.currentTarget;
+    const f = new FormData(form); setErr(""); setMsg("");
     const remove = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "remove";
     const pin = String(f.get("pin") ?? ""), panic = String(f.get("panic") ?? "");
     if (!remove && (!PIN_PATTERN.test(pin) || !PIN_PATTERN.test(panic))) return setErr("Codes must be 4 to 8 digits.");
     if (!remove && pin === panic) return setErr("The panic code must be different from the unlock code.");
     setBusy(true);
-    const { error } = await supabase.rpc("set_privacy_pin", { _current: String(f.get("current") ?? ""), _pin: remove ? (null as unknown as string) : pin, _panic: remove ? (null as unknown as string) : panic });
-    setBusy(false);
-    if (error) return setErr(error.message || "Could not save your codes.");
-    if (!remove) sessionStorage.setItem(UNLOCKED_KEY, "1");
-    e.currentTarget.reset(); setMsg(remove ? "Unlock code removed." : "Codes saved.");
-    await client.invalidateQueries({ queryKey: ["privacy-pin-status"] });
+    try {
+      const { error } = await supabase.rpc("set_privacy_pin", { _current: String(f.get("current") ?? ""), _pin: remove ? (null as unknown as string) : pin, _panic: remove ? (null as unknown as string) : panic });
+      if (error) return setErr(error.message || "Could not save your codes.");
+      if (!remove) unlock();
+      form.reset(); setMsg(remove ? "Unlock code removed." : "Codes saved.");
+      client.setQueryData(pinStatusOptions.queryKey, !remove);
+      void client.invalidateQueries({ queryKey: pinStatusOptions.queryKey });
+    } catch { setErr("Could not save your codes. Please try again."); }
+    finally { setBusy(false); }
   }
   async function lockAccount() {
     if (!window.confirm("Lock your account now? Every device is signed out and an admin must unlock it.")) return;
@@ -93,7 +103,7 @@ export function DeviceSafetySettings() {
       <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /></label>
       <label className="text-sm">Panic code<Input name="panic" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /></label>
       <div className="flex flex-wrap gap-2 sm:col-span-3">
-        <Button type="submit" value="save" disabled={busy}><KeyRound />Save codes</Button>
+        <Button type="submit" value="save" disabled={busy || hasPin === undefined}><KeyRound />Save codes</Button>
         {hasPin && <Button type="submit" value="remove" variant="outline" disabled={busy}>Remove unlock code</Button>}
       </div>
     </form>
