@@ -8,6 +8,8 @@ import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { feedbackSchema, feedbackStatusOptions } from "@/lib/member-feedback";
+import { isLockdownExempt } from "@/lib/device-safety";
+import { locationMatchAlertsOptions } from "@/lib/location-failsafe-queries";
 
 export function WeeklyFeedback() {
   const user = useAccountSession();
@@ -18,6 +20,9 @@ export function WeeklyFeedback() {
 
 function FeedbackPrompt({ userId }: { userId: string }) {
   const status = useQuery(feedbackStatusOptions(userId));
+  // The Admin's undismissed location matches come first; the feedback request waits behind them.
+  const adminAccount = isLockdownExempt(userId);
+  const alerts = useQuery({ ...locationMatchAlertsOptions, enabled: adminAccount });
   const client = useQueryClient();
   const [body, setBody] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -37,6 +42,7 @@ function FeedbackPrompt({ userId }: { userId: string }) {
   }
   // Never sign a member out or conceal recovery controls during an outage.
   if (!status.data?.due) return null;
+  if (adminAccount && (alerts.isPending || (alerts.data?.length ?? 0) > 0)) return null;
   return <Dialog.Root open><Dialog.Portal><Dialog.Overlay className="fixed inset-0 z-[100] bg-background/95" /><Dialog.Content aria-describedby="weekly-feedback-description" onEscapeKeyDown={e => e.preventDefault()} onPointerDownOutside={e => e.preventDefault()} className="fixed left-1/2 top-1/2 z-[101] max-h-[95dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto">
     <form className="my-auto w-full max-w-lg rounded-lg border border-border bg-card p-5 sm:p-8" onSubmit={e => { e.preventDefault(); void submit(); }}>
       <MessageSquare className="size-7 text-primary" aria-hidden />

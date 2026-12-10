@@ -18,6 +18,8 @@ export function isEmergencyPinCandidate(password: string) {
 export const loginSchema = z.object({
   username: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(256),
+  // Checked in the login handler so a bad reading gets a plain message; never stored.
+  location: z.unknown().optional(),
 });
 
 export const changeUsernameSchema = z.object({

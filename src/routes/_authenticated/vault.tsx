@@ -70,6 +70,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/shipping" className={className}>{inner}</Link>;
     case "login-security":
       return <Link to="/admin/security" className={className}>{inner}</Link>;
+    case "location-matches":
+      return <Link to="/admin/location-matches" className={className}>{inner}</Link>;
     case "ip-bans":
     case "mute-members":
     case "ban-members":

@@ -18,6 +18,8 @@ export function SessionEnforcement() {
         if (!response.ok || !active) return;
         const status: { ipBanned: boolean; mutedUntil: string | null; accountBlocked: boolean; reason?: AccessReason } = await response.json();
         if (!status.ipBanned && !status.mutedUntil && !status.accountBlocked) return;
+        // A password-reset link signs in without the login location check; let the reset finish first.
+        if (status.reason === "relogin" && !status.ipBanned && !status.mutedUntil && router.state.location.pathname === "/reset-password") return;
         if (status.mutedUntil) sessionStorage.setItem("trs-access-message", muteMessage);
         else if (status.accountBlocked && !status.ipBanned) sessionStorage.setItem("trs-access-message", accessMessage(status.reason ?? null));
         await client.cancelQueries(); client.clear();
@@ -33,7 +35,10 @@ export function SessionEnforcement() {
     const focus = () => { void check(); };
     window.addEventListener("focus", focus);
     const unsubscribe = router.subscribe("onResolved", () => { void check(); });
-    return () => { active = false; window.clearInterval(timer); window.removeEventListener("focus", focus); unsubscribe(); };
+    // Site lockdown reaches signed-in browsers at once; the timer above remains the fallback.
+    const channel = user?.id ? supabase.channel(`site-lockdown-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "site_lockdown" }, () => { void check(); }).subscribe() : null;
+    return () => { active = false; if (channel) void supabase.removeChannel(channel); window.clearInterval(timer); window.removeEventListener("focus", focus); unsubscribe(); };
   }, [user?.id, router, client]);
   return null;
 }

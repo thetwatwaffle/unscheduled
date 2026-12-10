@@ -52,6 +52,7 @@ import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/
 import { Route as AuthenticatedAdminFeedbackRouteImport } from './routes/_authenticated/admin.feedback'
 import { Route as AuthenticatedAdminInboxRouteImport } from './routes/_authenticated/admin.inbox'
 import { Route as AuthenticatedAdminInvitesRouteImport } from './routes/_authenticated/admin.invites'
+import { Route as AuthenticatedAdminLocationMatchesRouteImport } from './routes/_authenticated/admin.location-matches'
 import { Route as AuthenticatedAdminMarketCategoriesRouteImport } from './routes/_authenticated/admin.market-categories'
 import { Route as AuthenticatedAdminMembershipBenefitsRouteImport } from './routes/_authenticated/admin.membership-benefits'
 import { Route as AuthenticatedAdminOrdersRouteImport } from './routes/_authenticated/admin.orders'
@@ -300,6 +301,12 @@ const AuthenticatedAdminInvitesRoute =
     path: '/admin/invites',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminLocationMatchesRoute =
+  AuthenticatedAdminLocationMatchesRouteImport.update({
+    id: '/admin/location-matches',
+    path: '/admin/location-matches',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminMarketCategoriesRoute =
   AuthenticatedAdminMarketCategoriesRouteImport.update({
     id: '/admin/market-categories',
@@ -449,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/invites': typeof AuthenticatedAdminInvitesRoute
+  '/admin/location-matches': typeof AuthenticatedAdminLocationMatchesRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -511,6 +519,7 @@ export interface FileRoutesByTo {
   '/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/invites': typeof AuthenticatedAdminInvitesRoute
+  '/admin/location-matches': typeof AuthenticatedAdminLocationMatchesRoute
   '/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -575,6 +584,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/feedback': typeof AuthenticatedAdminFeedbackRoute
   '/_authenticated/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/_authenticated/admin/invites': typeof AuthenticatedAdminInvitesRoute
+  '/_authenticated/admin/location-matches': typeof AuthenticatedAdminLocationMatchesRoute
   '/_authenticated/admin/market-categories': typeof AuthenticatedAdminMarketCategoriesRoute
   '/_authenticated/admin/membership-benefits': typeof AuthenticatedAdminMembershipBenefitsRoute
   '/_authenticated/admin/orders': typeof AuthenticatedAdminOrdersRoute
@@ -639,6 +649,7 @@ export interface FileRouteTypes {
     | '/admin/feedback'
     | '/admin/inbox'
     | '/admin/invites'
+    | '/admin/location-matches'
     | '/admin/market-categories'
     | '/admin/membership-benefits'
     | '/admin/orders'
@@ -701,6 +712,7 @@ export interface FileRouteTypes {
     | '/admin/feedback'
     | '/admin/inbox'
     | '/admin/invites'
+    | '/admin/location-matches'
     | '/admin/market-categories'
     | '/admin/membership-benefits'
     | '/admin/orders'
@@ -764,6 +776,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/feedback'
     | '/_authenticated/admin/inbox'
     | '/_authenticated/admin/invites'
+    | '/_authenticated/admin/location-matches'
     | '/_authenticated/admin/market-categories'
     | '/_authenticated/admin/membership-benefits'
     | '/_authenticated/admin/orders'
@@ -1112,6 +1125,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInvitesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/location-matches': {
+      id: '/_authenticated/admin/location-matches'
+      path: '/admin/location-matches'
+      fullPath: '/admin/location-matches'
+      preLoaderRoute: typeof AuthenticatedAdminLocationMatchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/market-categories': {
       id: '/_authenticated/admin/market-categories'
       path: '/admin/market-categories'
@@ -1269,6 +1289,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminFeedbackRoute: typeof AuthenticatedAdminFeedbackRoute
   AuthenticatedAdminInboxRoute: typeof AuthenticatedAdminInboxRoute
   AuthenticatedAdminInvitesRoute: typeof AuthenticatedAdminInvitesRoute
+  AuthenticatedAdminLocationMatchesRoute: typeof AuthenticatedAdminLocationMatchesRoute
   AuthenticatedAdminMarketCategoriesRoute: typeof AuthenticatedAdminMarketCategoriesRoute
   AuthenticatedAdminMembershipBenefitsRoute: typeof AuthenticatedAdminMembershipBenefitsRoute
   AuthenticatedAdminOrdersRoute: typeof AuthenticatedAdminOrdersRoute
@@ -1312,6 +1333,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminFeedbackRoute: AuthenticatedAdminFeedbackRoute,
   AuthenticatedAdminInboxRoute: AuthenticatedAdminInboxRoute,
   AuthenticatedAdminInvitesRoute: AuthenticatedAdminInvitesRoute,
+  AuthenticatedAdminLocationMatchesRoute:
+    AuthenticatedAdminLocationMatchesRoute,
   AuthenticatedAdminMarketCategoriesRoute:
     AuthenticatedAdminMarketCategoriesRoute,
   AuthenticatedAdminMembershipBenefitsRoute:

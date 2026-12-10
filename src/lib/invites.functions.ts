@@ -96,7 +96,7 @@ export const redeemInvite = createServerFn({ method: "POST" }).inputValidator(re
   const { supabaseAdmin, allowed } = await publicInviteGate();
   if (!allowed) return { success: false as const, message: "Too many attempts. Please try again in 10 minutes." };
   const { siteLockdownActive } = await import("./moderation.server");
-  if (await siteLockdownActive()) return { success: false as const, message: "The member portal is temporarily closed." };
+  if (await siteLockdownActive()) return { success: false as const, message: "Logins are temporarily paused." };
   const claimId = crypto.randomUUID();
   const { data: claimed, error: claimError } = await supabaseAdmin.rpc("claim_account_invite", { _token_hash: await hashInviteToken(data.token), _claim_id: claimId });
   if (claimError) throw new Error("Account service unavailable.");

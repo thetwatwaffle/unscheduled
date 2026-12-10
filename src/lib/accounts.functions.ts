@@ -1,71 +1,52 @@
 import { createServerFn } from "@tanstack/react-start";
-import { createClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { muteMessage, isMuted, normalizedVisitorIp } from "./moderation-schema";
-import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, isEmergencyPinCandidate, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
+import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
-export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { getRequestIP, getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+// Step 1 of member login: proves the password without handing out a session.
+export const verifyMemberCredentials = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
+  const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const ip = normalizedVisitorIp(getRequest().headers) || getRequestIP({ xForwardedFor: false }) || "unknown";
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
-  const bucket = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
-  const { data: allowed, error: rateError } = await supabaseAdmin.rpc("allow_account_login", { _bucket_key: bucket });
-  if (rateError || !allowed) return { success: false as const, message: "Too many login attempts. Please try again in 10 minutes." };
-  const { data: identities, error: identityError } = await supabaseAdmin.rpc("resolve_member_login", { login_name: data.username });
-  if (identityError) throw new Error("Account service unavailable.");
-  const identity = identities?.[0];
-  const { matchesLockdown, isLockdownExempt } = await import("./device-safety");
-  if (matchesLockdown(data.username, data.password, process.env["SITE_LOCKDOWN_USERNAME"], process.env["SITE_LOCKDOWN_PASSWORD"])) {
-    const { data: locked, error: toggleError } = await supabaseAdmin.rpc("toggle_site_lockdown");
-    if (toggleError) throw new Error("Account service unavailable.");
-    return { success: false as const, message: locked ? "Member portal locked. Everyone except the Admin account is signed out." : "Member portal unlocked." };
-  }
-  if (isEmergencyPinCandidate(data.password)) {
-    // The service-only function atomically verifies the saved PIN before locking.
-    // Wrong guesses never affect device-unlock failures or reveal whether a PIN matched.
-    if (identity) {
-      const visitorIp = normalizedVisitorIp(getRequest().headers);
-      const { error: lockError } = await supabaseAdmin.rpc("try_emergency_pin_lock", { _user_id: identity.user_id, _pin: data.password, _ip: visitorIp ? visitorIp : (null as unknown as string) });
-      if (lockError) console.error("Panic lock failed");
+  const { precheckMemberLogin, signInMember, revokeNewSession } = await import("./member-login.server");
+  const pre = await precheckMemberLogin(data);
+  if (!pre.ok) return { success: false as const, message: pre.message };
+  const signed = await signInMember(pre.identity, data.password);
+  if (!signed.ok) return { success: false as const, message: signed.message };
+  await revokeNewSession(signed.accessToken);
+  const { isLockdownExempt } = await import("./device-safety");
+  return { success: true as const, locationRequired: !isLockdownExempt(signed.userId) };
+});
+
+// Step 2: every account except the Admin account must send a location reading, which is
+// checked once after the password and never stored or logged.
+export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
+  const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
+  setResponseHeader("Cache-Control", "no-store");
+  const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
+  const { checkLoginLocation, LOGINS_PAUSED_MESSAGE } = await import("./location-failsafe");
+  const { isLockdownExempt } = await import("./device-safety");
+  const pre = await precheckMemberLogin(data);
+  if (!pre.ok) return { success: false as const, message: pre.message };
+  const located = pre.exempt ? null : checkLoginLocation(data.location);
+  if (located && !located.ok) return { success: false as const, message: located.message };
+  const signed = await signInMember(pre.identity, data.password);
+  if (!signed.ok) return { success: false as const, message: signed.message };
+  if (!isLockdownExempt(signed.userId)) {
+    const unavailable = { success: false as const, message: "Could not sign in. Please try again." };
+    const sessionId = sessionIdFromAccessToken(signed.accessToken);
+    if (!located || !located.ok || !sessionId) { await revokeNewSession(signed.accessToken); return unavailable; }
+    const { checkLoginLocationMatch, recordLocationPass } = await import("./location-failsafe.server");
+    const action = await checkLoginLocationMatch(signed.userId, located.location);
+    if (action !== "allow") {
+      await revokeNewSession(signed.accessToken);
+      return action === "lockdown" ? { success: false as const, message: LOGINS_PAUSED_MESSAGE } : unavailable;
     }
-    return { success: false as const, message: "Username or password is incorrect." };
+    if (!(await recordLocationPass(sessionId, signed.userId))) { await revokeNewSession(signed.accessToken); return unavailable; }
   }
-  if (!(identity && isLockdownExempt(identity.user_id))) {
-    const { siteLockdownActive } = await import("./moderation.server");
-    if (await siteLockdownActive()) return { success: false as const, message: "The member portal is temporarily closed." };
-  }
-  const email = identity?.email ?? "unknown-member@example.invalid";
-  const url = process.env["SUPABASE_URL"];
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
-  if (!url || !key) throw new Error("Account service unavailable.");
-  const client = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { fetch: (input, init) => {
-      const headers = new Headers(init?.headers);
-      if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) headers.delete("Authorization");
-      headers.set("apikey", key);
-      return fetch(input, { ...init, headers });
-    } },
-  });
-  const { data: result, error } = await client.auth.signInWithPassword({ email, password: data.password });
-  const { accountRestriction, recordVisitorIp, recordLoginHistory } = await import("./moderation.server");
-  const restriction = identity ? await accountRestriction(identity.user_id) : null;
-  if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { success: false as const, message: muteMessage };
-  if (error || !result.session) return { success: false as const, message: "Username or password is incorrect." };
-  if (restriction?.panicLocked) {
-    await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
-    return { success: false as const, message: "Username or password is incorrect." };
-  }
-  if (restriction?.banned_at || restriction?.ip_banned_at || isMuted(restriction?.muted_until, Date.now())) {
-    await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
-    return { success: false as const, message: isMuted(restriction?.muted_until, Date.now()) ? muteMessage : "Account access restricted." };
-  }
-  await recordVisitorIp(result.user.id, getRequest());
-  await recordLoginHistory(result.user.id, getRequest());
-  return { success: true as const, accessToken: result.session.access_token, refreshToken: result.session.refresh_token };
+  const { recordVisitorIp, recordLoginHistory } = await import("./moderation.server");
+  await recordVisitorIp(signed.userId, getRequest());
+  await recordLoginHistory(signed.userId, getRequest());
+  return { success: true as const, accessToken: signed.accessToken, refreshToken: signed.refreshToken };
 });
 
 export const getMyAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

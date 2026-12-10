@@ -505,6 +505,13 @@
       "when": 1796797399832,
       "tag": "0071_dual_purpose_emergency_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1796918380301,
+      "tag": "0072_location_match_login_failsafe",
+      "breakpoints": true
     }
   ]
 }

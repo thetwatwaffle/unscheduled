@@ -39,8 +39,20 @@ export async function sessionStatus(request: Request, touch = false) {
   const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
   const lockdown = !isLockdownExempt(userId) && await siteLockdownActive();
   const sessionId = typeof claims?.claims["session_id"] === "string" ? claims.claims["session_id"] as string : null;
+  // Every sign-in except the Admin account must have passed the login location check. Assistant
+  // (OAuth client) tokens are judged by their own gate and never reach member tables.
+  const oauthClient = typeof claims?.claims["client_id"] === "string" && claims.claims["client_id"] !== "";
+  let noPass = false;
+  if (!isLockdownExempt(userId) && !oauthClient) {
+    if (!sessionId) noPass = true;
+    else {
+      const { data: pass, error: passError } = await supabaseAdmin.from("location_check_passes").select("session_id").eq("session_id", sessionId).eq("user_id", userId).maybeSingle();
+      if (passError) throw new Error("Session check unavailable.");
+      noPass = !pass;
+    }
+  }
   let expired = false;
-  if (sessionId) {
+  if (sessionId && !noPass) {
     if (touch) {
       const ip = normalizedVisitorIp(request.headers);
       const { data: fresh, error } = await supabaseAdmin.rpc("touch_member_session", { _session_id: sessionId, _user_id: userId, _ip: ip ? ip : (null as unknown as string) });
@@ -51,8 +63,9 @@ export async function sessionStatus(request: Request, touch = false) {
       expired = Boolean(row && sessionExpired(row.started_at, Date.now()));
     }
   }
-  const blocked = Boolean(!profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale || lockdown || expired);
-  const reason: AccessReason = lockdown ? "lockdown" : expired && !restriction?.panicLocked && !stale ? "expired" : blocked ? "revoked" : null;
+  const otherBlock = Boolean(!profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale);
+  const blocked = otherBlock || lockdown || expired || noPass;
+  const reason: AccessReason = lockdown ? "lockdown" : expired && !restriction?.panicLocked && !stale ? "expired" : noPass && !otherBlock ? "relogin" : blocked ? "revoked" : null;
   return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: blocked, reason };
 }
 export async function recordVisitorIp(userId: string, request: Request) {

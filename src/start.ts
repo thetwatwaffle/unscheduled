@@ -20,7 +20,7 @@ const moderationAccessMiddleware = createMiddleware().server(async ({ next, requ
   }
   if (path !== "/" && Boolean(request.headers.get("authorization"))) {
     const status = await sessionStatus(request);
-    if (status.ipBanned || status.mutedUntil || status.accountBlocked) return Response.json({ error: status.mutedUntil ? "You have violated the rules and are muted for 24 hours." : status.reason === "lockdown" ? "The member portal is temporarily closed." : "Account access restricted." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    if (status.ipBanned || status.mutedUntil || status.accountBlocked) return Response.json({ error: status.mutedUntil ? "You have violated the rules and are muted for 24 hours." : status.reason === "lockdown" ? "Logins are temporarily paused." : "Account access restricted." }, { status: 403, headers: { "Cache-Control": "no-store" } });
   }
   return next();
 });
@@ -48,13 +48,25 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => !new URL(ctx.request.url).pathname.startsWith('/lovable/') && ctx.handlerType === "serverFn",
 });
 
+const FALLBACK_BACKEND_ORIGIN = "https://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud";
+/** The backend address the browser talks to, read at runtime so each environment allows its own. */
+function backendOrigins() {
+  let origin = FALLBACK_BACKEND_ORIGIN;
+  // The browser-facing address comes first: in a draft the server reaches its backend by a private address.
+  for (const value of [process.env["VITE_SUPABASE_URL"], import.meta.env?.["VITE_SUPABASE_URL"] as string | undefined, process.env["SUPABASE_URL"]]) {
+    try { if (value) { origin = new URL(value).origin; break; } } catch { /* keep looking */ }
+  }
+  return { http: origin, ws: origin.replace(/^http/, "ws") };
+}
+
 const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => {
   const result = await next();
   const response = result instanceof Response ? result : result.response;
   const headers = new Headers(response.headers);
-  headers.set("Content-Security-Policy", "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud; media-src 'self' blob:; connect-src 'self' https://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud wss://c--0d16e1e4-c07f-454d-a880-745f76d983c6-prod.lovable.cloud; worker-src 'self' blob:; manifest-src 'self'");
+  const backend = backendOrigins();
+  headers.set("Content-Security-Policy", `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: ${backend.http}; media-src 'self' blob:; connect-src 'self' ${backend.http} ${backend.ws}; worker-src 'self' blob:; manifest-src 'self'`);
   headers.set("X-Frame-Options", "DENY");
-  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(), usb=()");
   const outgoingResponse = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

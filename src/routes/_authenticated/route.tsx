@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { LocationMatchAlert } from "@/components/location-match-alert";
 import { PrivacyLock } from "@/components/device-safety";
 import { PgpSessionProvider } from "@/components/pgp-session";
 import { useAccountSession } from "@/components/account-session";
@@ -20,5 +21,5 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><PgpSessionProvider userId={user?.id ?? null}><Outlet /></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><PgpSessionProvider userId={user?.id ?? null}><Outlet /><LocationMatchAlert /></PgpSessionProvider></PrivacyLock>;
 }

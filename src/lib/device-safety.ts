@@ -7,7 +7,7 @@ export const PRIVACY_LOCK_HIDDEN_MS = 60_000;
 export const PIN_PATTERN = /^[0-9]{4,8}$/;
 export const EMERGENCY_PIN_PATTERN = /^[0-9]{6,8}$/;
 
-export type AccessReason = "lockdown" | "expired" | "revoked" | null;
+export type AccessReason = "lockdown" | "expired" | "relogin" | "revoked" | null;
 
 export function isLockdownExempt(userId: string) {
   return userId === LOCKDOWN_EXEMPT_USER_ID;
@@ -30,7 +30,8 @@ function safeEqual(a: string, b: string) {
 }
 
 export function accessMessage(reason: AccessReason) {
-  if (reason === "lockdown") return "The member portal is temporarily closed.";
+  if (reason === "lockdown") return "Logins are temporarily paused.";
   if (reason === "expired") return "Your sign-in expired. Please log in again.";
+  if (reason === "relogin") return "Please log in again.";
   return "Your account access has been revoked.";
 }
