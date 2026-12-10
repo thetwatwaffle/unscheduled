@@ -9,6 +9,7 @@ import { useAccountSession } from "@/components/account-session";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { loginMember, verifyMemberCredentials } from "@/lib/accounts.functions";
 import { LOCATION_DIALOG_BODY } from "@/lib/location-failsafe";
+import { LocationDataAgreement } from "@/components/location-data-agreement";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
 
@@ -116,6 +117,7 @@ function LoginPage() {
         </Dialog>
         <Link to="/forgot-password" className="mt-5 inline-block text-sm text-muted-foreground hover:text-foreground">Forgot password?</Link>
         <p className="mt-8 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">Accounts are created by the admin team. <Link to="/contact" className="text-primary">Contact us</Link> if you need access.</p>
+        <div className="mt-3 flex justify-end"><LocationDataAgreement /></div>
       </>}
     </main>
   </AccountFrame>;
