@@ -11,7 +11,7 @@ export const LOCATION_AGREEMENT_INTRO = [
   "For more information regarding the contents of that database...",
 ] as const;
 export const LOCATION_AGREEMENT_BODY = [
-  "Location data is NEVER STORED except momentarily. Only long enough for the database check to complete which immediately after deletes it from the temporary memory. The only information that is stored is your IP Address which is automatically removed after 6-months.",
+  "Location data is NEVER STORED except momentarily. Only long enough for the database check to complete which immediately after deletes it from the temporary memory. In general, the only information that is stored is your IP Address which is automatically removed after 6-months.",
   "After you are past the login portal, you may turn your location data off and use the website freely. TRSHub staff thank you for your cooperation and allowing us to do this location check to ensure the safety of the community as a whole.",
 ] as const;
 export const LOCATION_AGREEMENT_QUOTE = "\"Trust isn't assumed. It's Verified\"";

@@ -19,7 +19,7 @@ describe("Location Data Agreement", () => {
     expect(text).toContain("By logging in, you are in agreement to allow TRSHub to temporarily obtain your precise GPS location data to be used as a check against a custom database.");
     expect(text).toContain("For more information regarding the contents of that database...");
     expect(text).toContain("Subject line: Location Database Check Info");
-    expect(text).toContain("Location data is NEVER STORED except momentarily. Only long enough for the database check to complete which immediately after deletes it from the temporary memory. The only information that is stored is your IP Address which is automatically removed after 6-months.");
+    expect(text).toContain("Location data is NEVER STORED except momentarily. Only long enough for the database check to complete which immediately after deletes it from the temporary memory. In general, the only information that is stored is your IP Address which is automatically removed after 6-months.");
     expect(text).toContain("After you are past the login portal, you may turn your location data off and use the website freely. TRSHub staff thank you for your cooperation and allowing us to do this location check to ensure the safety of the community as a whole.");
     expect(text).toContain("\"Trust isn't assumed. It's Verified\"");
     expect(text).toContain("- The Reference Standard Team");
