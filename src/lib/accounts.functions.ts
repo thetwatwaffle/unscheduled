@@ -23,7 +23,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
-  const { checkLoginLocation, LOGINS_PAUSED_MESSAGE } = await import("./location-failsafe");
+  const { checkLoginLocation, LOGINS_PAUSED_MESSAGE, LOGIN_FAILED_MESSAGE } = await import("./location-failsafe");
   const { isLockdownExempt } = await import("./device-safety");
   const pre = await precheckMemberLogin(data);
   if (!pre.ok) return { success: false as const, message: pre.message };
@@ -32,7 +32,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const signed = await signInMember(pre.identity, data.password);
   if (!signed.ok) return { success: false as const, message: signed.message };
   if (!isLockdownExempt(signed.userId)) {
-    const unavailable = { success: false as const, message: "Could not sign in. Please try again." };
+    const unavailable = { success: false as const, message: LOGIN_FAILED_MESSAGE };
     const sessionId = sessionIdFromAccessToken(signed.accessToken);
     if (!located || !located.ok || !sessionId) { await revokeNewSession(signed.accessToken); return unavailable; }
     const { checkLoginLocationMatch, recordLocationPass } = await import("./location-failsafe.server");

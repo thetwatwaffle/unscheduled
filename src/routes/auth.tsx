@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { loginMember, verifyMemberCredentials } from "@/lib/accounts.functions";
-import { LOCATION_DIALOG_BODY } from "@/lib/location-failsafe";
+import { LOGIN_FAILED_MESSAGE } from "@/lib/location-failsafe";
 import { LocationDataAgreement } from "@/components/location-data-agreement";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
@@ -33,7 +32,6 @@ function LoginPage() {
   const verify = useServerFn(verifyMemberCredentials);
   const [visible, setVisible] = useState(false);
   const [phase, setPhase] = useState<"idle" | "verifying" | "locating" | "signing">("idle");
-  const [needLocation, setNeedLocation] = useState(false);
   const [error, setError] = useState("");
   // Held only in memory between the password check and the location check, then cleared.
   const pending = useRef<{ username: string; password: string } | null>(null);
@@ -57,18 +55,17 @@ function LoginPage() {
   }
   async function locateAndLogin() {
     const credentials = pending.current;
-    if (!credentials) { setNeedLocation(false); setPhase("idle"); return; }
-    setNeedLocation(false); setPhase("locating");
+    if (!credentials) { setPhase("idle"); return; }
+    setPhase("locating");
     let position: GeolocationPosition;
     try {
       position = await new Promise<GeolocationPosition>((resolve, reject) => {
         if (!("geolocation" in navigator)) { reject(new Error("unsupported")); return; }
         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
       });
-    } catch { setPhase("idle"); setNeedLocation(true); return; }
+    } catch { pending.current = null; setError(LOGIN_FAILED_MESSAGE); setPhase("idle"); return; }
     await finish(credentials.username, credentials.password, { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy });
   }
-  function cancelLocation() { pending.current = null; setNeedLocation(false); setPhase("idle"); }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
@@ -95,26 +92,8 @@ function LoginPage() {
               <Button type="button" variant="ghost" size="icon" className="absolute right-1 top-1 h-10 w-10" onClick={() => setVisible(!visible)} aria-label={visible ? "Hide password" : "Show password"} title={visible ? "Hide password" : "Show password"}>{visible ? <EyeOff /> : <Eye />}</Button>
             </div></div>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={busy} className="h-12 w-full"><LogIn /> {phase === "locating" ? "Checking location…" : busy ? "Signing in…" : "Log in"}</Button>
+          <Button type="submit" disabled={busy} className="h-12 w-full"><LogIn /> {busy ? "Signing in…" : "Log in"}</Button>
         </form>
-        {phase === "locating" && <p role="status" className="mt-3 text-sm text-muted-foreground">Checking location… allow it if your browser asks.</p>}
-        <Dialog open={needLocation} onOpenChange={(open) => { if (!open) cancelLocation(); }}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Location required to log in</DialogTitle>
-              <DialogDescription>{LOCATION_DIALOG_BODY}</DialogDescription>
-            </DialogHeader>
-            <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-              <li>Turn on Location (GPS) in your device settings.</li>
-              <li>In your browser, tap the lock or settings icon beside the address, open Permissions, and set Location to Allow for this site.</li>
-              <li>Then press Try again.</li>
-            </ul>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={cancelLocation}>Cancel</Button>
-              <Button type="button" onClick={() => { void locateAndLogin(); }}>Try again</Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
         <Link to="/forgot-password" className="mt-5 inline-block text-sm text-muted-foreground hover:text-foreground">Forgot password?</Link>
         <p className="mt-8 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">Accounts are created by the admin team. <Link to="/contact" className="text-primary">Contact us</Link> if you need access.</p>
         <div className="mt-3 flex justify-end"><LocationDataAgreement /></div>

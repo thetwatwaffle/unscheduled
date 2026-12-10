@@ -54,8 +54,27 @@ describe("dual-purpose emergency sign-in", () => {
   });
 
   it("refuses a member login that sends no location, before checking the password", async () => {
-    expect(await login({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: false, message: "Location is required to log in." });
+    expect(await login({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: false, message: "Login failed" });
     expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("says only \"Login failed\" for an invalid or too-imprecise reading, without checking the password", async () => {
+    for (const bad of [{ lat: 400, lng: 0, accuracy: 5 }, { lat: 40, lng: -100, accuracy: 9000 }, "40,-100"]) {
+      expect(await login({ data: { username: "member", password: "ordinary-password-123", location: bad } })).toEqual({ success: false, message: "Login failed" });
+    }
+    expect(signIn).not.toHaveBeenCalled();
+  });
+
+  it("revokes the new sign-in and says only \"Login failed\" when the search or the pass step fails", async () => {
+    signIn.mockResolvedValue({ data: { session: { access_token: accessToken, refresh_token: "test-only-refresh" }, user: { id: memberId } }, error: null });
+    for (const failing of ["process_location_match", "record_location_check_pass"]) {
+      signOut.mockClear();
+      rpc.mockImplementation(async (name: string) => name === failing ? { data: null, error: { message: "down" } }
+        : name === "resolve_member_login" ? { data: [{ user_id: memberId, email: "test@example.invalid" }], error: null }
+        : name === "process_location_match" ? { data: { matched: false }, error: null } : { data: true, error: null });
+      expect(await login({ data: { username: "member", password: "ordinary-password-123", location } })).toEqual({ success: false, message: "Login failed" });
+      expect(signOut).toHaveBeenCalledWith(accessToken, "local");
+    }
   });
 
   it("revokes the new sign-in and shows only the neutral message when a match locks the site", async () => {

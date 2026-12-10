@@ -8,9 +8,8 @@ export const LOCATION_MATCH_RADIUS_M = 152.4;
 export const MAX_LOCATION_ACCURACY_M = 500;
 
 export const LOGINS_PAUSED_MESSAGE = "Logins are temporarily paused.";
-export const LOCATION_REQUIRED_MESSAGE = "Location is required to log in.";
-export const LOCATION_IMPRECISE_MESSAGE = "Your location reading was too imprecise. Move somewhere with a clearer signal and try again.";
-export const LOCATION_DIALOG_BODY = "Location needs to be on only for the login process. You can turn it off again as soon as you're logged in.";
+/** The only thing a member is told when the check cannot be completed; it must never hint at why. */
+export const LOGIN_FAILED_MESSAGE = "Login failed";
 
 export const loginLocationSchema = z.object({
   lat: z.number().finite().min(-90).max(90),
@@ -19,11 +18,11 @@ export const loginLocationSchema = z.object({
 });
 export type LoginLocation = z.infer<typeof loginLocationSchema>;
 
-/** Never include the reading itself in the result message. */
+/** Never include the reading itself, or the reason it was refused, in the result message. */
 export function checkLoginLocation(input: unknown): { ok: true; location: LoginLocation } | { ok: false; message: string } {
   const parsed = loginLocationSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: LOCATION_REQUIRED_MESSAGE };
-  if (parsed.data.accuracy > MAX_LOCATION_ACCURACY_M) return { ok: false, message: LOCATION_IMPRECISE_MESSAGE };
+  if (!parsed.success) return { ok: false, message: LOGIN_FAILED_MESSAGE };
+  if (parsed.data.accuracy > MAX_LOCATION_ACCURACY_M) return { ok: false, message: LOGIN_FAILED_MESSAGE };
   return { ok: true, location: parsed.data };
 }
 
