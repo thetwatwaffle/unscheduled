@@ -7,9 +7,8 @@ export const LOCATION_MATCH_RADIUS_M = 152.4;
 /** A reading less precise than this cannot be trusted for a 500 ft check. */
 export const MAX_LOCATION_ACCURACY_M = 500;
 
-export const LOGINS_PAUSED_MESSAGE = "Logins are temporarily paused.";
-/** The only thing a member is told when the check cannot be completed; it must never hint at why. */
-export const LOGIN_FAILED_MESSAGE = "Login failed";
+/** The only thing a member is ever told when a login is refused, whatever the reason; it must never hint at why. */
+export const LOGIN_FAILED_MESSAGE = "Username or password is incorrect.";
 
 export const loginLocationSchema = z.object({
   lat: z.number().finite().min(-90).max(90),

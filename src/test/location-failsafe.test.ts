@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as failsafe from "@/lib/location-failsafe";
-import { LOGIN_FAILED_MESSAGE, LOGINS_PAUSED_MESSAGE, MAX_LOCATION_ACCURACY_M, checkLoginLocation, locationMatchAction, matchBadge } from "@/lib/location-failsafe";
+import { LOGIN_FAILED_MESSAGE, MAX_LOCATION_ACCURACY_M, checkLoginLocation, locationMatchAction, matchBadge } from "@/lib/location-failsafe";
 import { accessMessage } from "@/lib/device-safety";
 
 describe("login location reading", () => {
@@ -8,19 +8,19 @@ describe("login location reading", () => {
     expect(checkLoginLocation({ lat: 40, lng: -100, accuracy: 20 })).toEqual({ ok: true, location: { lat: 40, lng: -100, accuracy: 20 } });
     expect(checkLoginLocation({ lat: -90, lng: 180, accuracy: MAX_LOCATION_ACCURACY_M }).ok).toBe(true);
   });
-  it("refuses a missing reading with only \"Login failed\"", () => {
+  it("refuses a missing reading with only the ordinary failed-login message", () => {
     for (const input of [undefined, null, {}, "40,-100", { lat: 40 }, { lat: "40", lng: "-100", accuracy: "5" }]) {
-      expect(checkLoginLocation(input)).toEqual({ ok: false, message: "Login failed" });
+      expect(checkLoginLocation(input)).toEqual({ ok: false, message: "Username or password is incorrect." });
     }
   });
   it("rejects out-of-range or non-finite values", () => {
     for (const input of [{ lat: 90.1, lng: 0, accuracy: 5 }, { lat: 0, lng: -180.1, accuracy: 5 }, { lat: Number.NaN, lng: 0, accuracy: 5 }, { lat: 0, lng: 0, accuracy: 0 }, { lat: 0, lng: 0, accuracy: -3 }, { lat: 0, lng: 0, accuracy: Number.POSITIVE_INFINITY }]) {
-      expect(checkLoginLocation(input)).toEqual({ ok: false, message: "Login failed" });
+      expect(checkLoginLocation(input)).toEqual({ ok: false, message: "Username or password is incorrect." });
     }
   });
   it("refuses a reading less precise than 500 m with the same words", () => {
-    expect(checkLoginLocation({ lat: 40, lng: -100, accuracy: 500.1 })).toEqual({ ok: false, message: "Login failed" });
-    expect(checkLoginLocation({ lat: 40, lng: -100, accuracy: 9000 })).toEqual({ ok: false, message: "Login failed" });
+    expect(checkLoginLocation({ lat: 40, lng: -100, accuracy: 500.1 })).toEqual({ ok: false, message: "Username or password is incorrect." });
+    expect(checkLoginLocation({ lat: 40, lng: -100, accuracy: 9000 })).toEqual({ ok: false, message: "Username or password is incorrect." });
   });
   it("never repeats the reading in a message", () => {
     const result = checkLoginLocation({ lat: 12.345678, lng: 98.765432, accuracy: 9000 });
@@ -48,17 +48,16 @@ describe("location match decision", () => {
 });
 
 describe("what people are told", () => {
-  it("shows locked-out members only the neutral message", () => {
-    expect(accessMessage("lockdown")).toBe(LOGINS_PAUSED_MESSAGE);
-    expect(LOGINS_PAUSED_MESSAGE).toBe("Logins are temporarily paused.");
+  it("shows members signed out by a lockdown, match or restriction only the ordinary failed-login message", () => {
+    for (const reason of ["lockdown", "revoked", null] as const) expect(accessMessage(reason)).toBe("Username or password is incorrect.");
     expect(accessMessage("relogin")).toBe("Please log in again.");
+    expect(accessMessage("expired")).toBe("Your sign-in expired. Please log in again.");
   });
   it("never announces the check in any login message", () => {
-    expect(LOGIN_FAILED_MESSAGE).toBe("Login failed");
+    expect(LOGIN_FAILED_MESSAGE).toBe("Username or password is incorrect.");
     const messages = Object.entries(failsafe).filter(([name, value]) => name.endsWith("_MESSAGE") && typeof value === "string").map(([, value]) => value as string);
-    expect(messages).toEqual(expect.arrayContaining(["Login failed", "Logins are temporarily paused."]));
-    expect(messages).toHaveLength(2);
-    for (const message of messages) expect(message).not.toMatch(/location|gps|permission|retry|try again/i);
+    expect(messages).toEqual(["Username or password is incorrect."]);
+    for (const message of messages) expect(message).not.toMatch(/location|gps|permission|retry|try again|paused|lock|restrict|mute|too many/i);
     expect(Object.keys(failsafe).filter((name) => /REQUIRED|IMPRECISE|DIALOG/.test(name))).toEqual([]);
   });
   it("labels events for the Admin", () => {

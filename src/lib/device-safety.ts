@@ -1,3 +1,5 @@
+import { LOGIN_FAILED_MESSAGE } from "./location-failsafe";
+
 /** Owner-requested device safety rules (see project memory: device safety net). */
 export const SESSION_MAX_HOURS = 6;
 /** The only account that stays signed in during a site lockdown (the Admin account). */
@@ -29,9 +31,10 @@ function safeEqual(a: string, b: string) {
   return diff === 0;
 }
 
+/** The line carried to the login page after a forced sign-out. */
 export function accessMessage(reason: AccessReason) {
-  if (reason === "lockdown") return "Logins are temporarily paused.";
   if (reason === "expired") return "Your sign-in expired. Please log in again.";
   if (reason === "relogin") return "Please log in again.";
-  return "Your account access has been revoked.";
+  // Lockdown, a location match and any restriction read like an ordinary failed login on the login page.
+  return LOGIN_FAILED_MESSAGE;
 }

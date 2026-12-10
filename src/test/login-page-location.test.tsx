@@ -1,4 +1,4 @@
-// The login page must say only "Login failed" when the device gives no location reading.
+// The login page must show one identical line for every refused login and never hint at the reason.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
@@ -29,25 +29,29 @@ async function submitLogin() {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
 }
-function expectOnlyLoginFailed() {
+function expectOneOrdinaryFailure() {
   expect(screen.getAllByRole("alert")).toHaveLength(1);
-  expect(screen.getByRole("alert").textContent).toBe("Login failed");
+  expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect.");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByRole("button", { name: /try again|cancel/i })).toBeNull();
   // The agreement link is the only place the word may appear on the login card.
   const text = (document.body.textContent ?? "").replace("Location Data Agreement", "");
-  expect(text).not.toMatch(/location|gps|permission|retry|try again/i);
+  expect(text).not.toMatch(/location|gps|permission|retry|try again|lockdown|paused|restricted|muted|too many|could not/i);
+  expect(document.title).not.toMatch(/location|paused|restricted|muted|failed/i);
   expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
-  expect(login).not.toHaveBeenCalled();
   expect(setSession).not.toHaveBeenCalled();
+}
+function expectOnlyLoginFailed() {
+  expectOneOrdinaryFailure();
+  expect(login).not.toHaveBeenCalled();
 }
 
 beforeEach(() => { vi.clearAllMocks(); verify.mockResolvedValue({ success: true, locationRequired: true }); });
-afterEach(() => { cleanup(); setGeolocation(undefined); });
+afterEach(() => { cleanup(); setGeolocation(undefined); sessionStorage.clear(); });
 
 describe("login page when the location reading fails", () => {
-  it("shows only \"Login failed\" when the device denies, cannot find, or times out", async () => {
+  it("shows only the ordinary failed-login line when the device denies, cannot find, or times out", async () => {
     for (const code of [1, 2, 3]) {
       setGeolocation({ getCurrentPosition: (_ok: unknown, fail: (error: { code: number }) => void) => fail({ code }) });
       await submitLogin();
@@ -55,7 +59,7 @@ describe("login page when the location reading fails", () => {
       cleanup();
     }
   });
-  it("shows only \"Login failed\" when the browser has no location support", async () => {
+  it("shows only the ordinary failed-login line when the browser has no location support", async () => {
     setGeolocation(undefined);
     await submitLogin();
     expectOnlyLoginFailed();
@@ -71,5 +75,62 @@ describe("login page when the location reading fails", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect((document.body.textContent ?? "").replace("Location Data Agreement", "")).not.toMatch(/location|checking/i);
     expect(login).not.toHaveBeenCalled();
+  });
+});
+
+describe("login page for every other refused login", () => {
+  const refused = { success: false, message: "Username or password is incorrect." };
+  const reading = { getCurrentPosition: (ok: (position: unknown) => void) => ok({ coords: { latitude: 40, longitude: -100, accuracy: 10 } }) };
+  it("shows the same single line when the password step refuses (wrong password, attempt limit, lockdown, restricted, muted)", async () => {
+    verify.mockResolvedValue(refused);
+    await submitLogin();
+    expectOnlyLoginFailed();
+  });
+  it("shows the same single line when the sign-in step refuses (match, search failure, imprecise reading)", async () => {
+    setGeolocation(reading); login.mockResolvedValue(refused);
+    await submitLogin();
+    expectOneOrdinaryFailure();
+    expect(login).toHaveBeenCalledTimes(1);
+  });
+  it("shows the same single line on a network or server error at either step", async () => {
+    verify.mockRejectedValue(new Error("Account service unavailable."));
+    await submitLogin();
+    expectOnlyLoginFailed();
+    cleanup();
+    verify.mockResolvedValue({ success: true, locationRequired: true }); setGeolocation(reading); login.mockRejectedValue(new Error("Failed to fetch"));
+    await submitLogin();
+    expectOneOrdinaryFailure();
+  });
+  it("shows the same single line when the new session cannot be saved", async () => {
+    setGeolocation(reading); login.mockResolvedValue({ success: true, accessToken: "a", refreshToken: "b" }); setSession.mockResolvedValue({ error: { message: "nope" } });
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText("Display name or email"), { target: { value: "member" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "ordinary-password-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect."));
+    expect(screen.getAllByRole("alert")).toHaveLength(1);
+  });
+  it("shows the same line to a member signed out by a lockdown, restriction or mute", async () => {
+    const { accessMessage } = await import("@/lib/device-safety");
+    for (const reason of ["lockdown", "revoked", null] as const) {
+      sessionStorage.setItem("trs-access-message", accessMessage(reason));
+      render(<LoginPage />);
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect."));
+      expect(sessionStorage.getItem("trs-access-message")).toBeNull();
+      cleanup();
+    }
+  });
+});
+
+describe("login box layout", () => {
+  it("keeps the fields, the button and both corner links inside the one bordered box, forgot password first", () => {
+    render(<LoginPage />);
+    const box = screen.getByTestId("login-box");
+    const forgot = screen.getByText("Forgot password?");
+    const agreement = screen.getByRole("button", { name: "Location Data Agreement" });
+    for (const element of [screen.getByLabelText("Display name or email"), screen.getByLabelText("Password"), screen.getByRole("button", { name: "Log in" }), forgot, agreement]) expect(box.contains(element)).toBe(true);
+    expect(forgot.compareDocumentPosition(agreement) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(forgot.parentElement).toBe(agreement.parentElement);
+    expect(box.className).toContain("border-neon-pink");
   });
 });

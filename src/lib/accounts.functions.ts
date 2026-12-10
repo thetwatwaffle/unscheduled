@@ -23,7 +23,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
-  const { checkLoginLocation, LOGINS_PAUSED_MESSAGE, LOGIN_FAILED_MESSAGE } = await import("./location-failsafe");
+  const { checkLoginLocation, LOGIN_FAILED_MESSAGE } = await import("./location-failsafe");
   const { isLockdownExempt } = await import("./device-safety");
   const pre = await precheckMemberLogin(data);
   if (!pre.ok) return { success: false as const, message: pre.message };
@@ -39,7 +39,8 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
     const action = await checkLoginLocationMatch(signed.userId, located.location);
     if (action !== "allow") {
       await revokeNewSession(signed.accessToken);
-      return action === "lockdown" ? { success: false as const, message: LOGINS_PAUSED_MESSAGE } : unavailable;
+      // A match has already locked the site and alerted the Admin; the member is told nothing different.
+      return unavailable;
     }
     if (!(await recordLocationPass(sessionId, signed.userId))) { await revokeNewSession(signed.accessToken); return unavailable; }
   }

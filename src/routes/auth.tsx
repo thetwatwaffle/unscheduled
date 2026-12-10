@@ -46,11 +46,11 @@ function LoginPage() {
       const result = await login({ data: location ? { username, password, location } : { username, password } });
       if (!result.success) { setError(result.message); return; }
       const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
-      if (sessionError) { setError("Could not sign in. Please try again."); return; }
+      if (sessionError) { setError(LOGIN_FAILED_MESSAGE); return; }
       // An outside-connection approval sends members here first; return them to it after sign-in.
       const back = oauthReturnPath(next);
       if (back !== "/") await navigate({ href: back }); else await navigate({ to: "/vault" });
-    } catch { setError("Could not sign in. Please try again."); }
+    } catch { setError(LOGIN_FAILED_MESSAGE); }
     finally { pending.current = null; setPhase("idle"); }
   }
   async function locateAndLogin() {
@@ -77,14 +77,15 @@ function LoginPage() {
       if (!result.locationRequired) { await finish(username, password); return; }
       pending.current = { username, password };
       await locateAndLogin();
-    } catch { pending.current = null; setError("Could not sign in. Please try again."); setPhase("idle"); }
+    } catch { pending.current = null; setError(LOGIN_FAILED_MESSAGE); setPhase("idle"); }
   }
   return <AccountFrame signedIn={Boolean(user)}>
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
       {user ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
-        <form onSubmit={submit} autoComplete="off" className="mt-8 space-y-5">
+        <div data-testid="login-box" className="mt-8 rounded-lg border border-neon-pink px-4 pb-3 pt-5 shadow-[0_0_10px_-4px_var(--neon-pink)] sm:px-5">
+        <form onSubmit={submit} autoComplete="off" className="space-y-5">
           <div><label htmlFor="username" className="text-sm">Display name or email</label>
             <Input id="username" name="username" autoComplete="off" autoCapitalize="none" spellCheck={false} required maxLength={254} className="mt-2 h-12" /></div>
           <div><label htmlFor="password" className="text-sm">Password</label>
@@ -94,9 +95,12 @@ function LoginPage() {
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={busy} className="h-12 w-full"><LogIn /> {busy ? "Signing in…" : "Log in"}</Button>
         </form>
-        <Link to="/forgot-password" className="mt-5 inline-block text-sm text-muted-foreground hover:text-foreground">Forgot password?</Link>
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <Link to="/forgot-password" className="text-xs leading-none text-muted-foreground hover:text-foreground">Forgot password?</Link>
+          <LocationDataAgreement />
+        </div>
+        </div>
         <p className="mt-8 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">Accounts are created by the admin team. <Link to="/contact" className="text-primary">Contact us</Link> if you need access.</p>
-        <div className="mt-3 flex justify-end"><LocationDataAgreement /></div>
       </>}
     </main>
   </AccountFrame>;
