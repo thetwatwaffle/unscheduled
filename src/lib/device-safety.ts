@@ -1,4 +1,4 @@
-import { LOGIN_FAILED_MESSAGE } from "./location-failsafe";
+import { ACCESS_REVOKED_MESSAGE, LOGIN_FAILED_MESSAGE } from "./location-failsafe";
 
 /** Owner-requested device safety rules (see project memory: device safety net). */
 export const SESSION_MAX_HOURS = 6;
@@ -35,6 +35,7 @@ function safeEqual(a: string, b: string) {
 export function accessMessage(reason: AccessReason) {
   if (reason === "expired") return "Your sign-in expired. Please log in again.";
   if (reason === "relogin") return "Please log in again.";
-  // Lockdown, a location match and any restriction read like an ordinary failed login on the login page.
-  return LOGIN_FAILED_MESSAGE;
+  // A lockdown (including one caused by a location match) reads like an ordinary failed login on the login page.
+  if (reason === "lockdown") return LOGIN_FAILED_MESSAGE;
+  return ACCESS_REVOKED_MESSAGE;
 }

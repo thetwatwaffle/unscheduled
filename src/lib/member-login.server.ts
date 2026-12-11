@@ -2,13 +2,13 @@ import { createClient } from "@supabase/supabase-js";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { isEmergencyPinCandidate } from "./account-schema";
 import { isLockdownExempt, matchesLockdown } from "./device-safety";
-import { LOGIN_FAILED_MESSAGE } from "./location-failsafe";
-import { isMuted, normalizedVisitorIp } from "./moderation-schema";
+import { ACCESS_RESTRICTED_MESSAGE, LOGIN_FAILED_MESSAGE, TOO_MANY_ATTEMPTS_MESSAGE } from "./location-failsafe";
+import { isMuted, muteMessage, normalizedVisitorIp } from "./moderation-schema";
 
 /** Shared by verifyMemberCredentials and loginMember so both apply identical gates. */
 export type LoginFailure = { ok: false; message: string };
 type Identity = { user_id: string; email: string };
-// Every refusal reads the same, so the reason (attempt limit, lockdown, mute, restriction) never reaches the login form.
+// Wrong password, emergency lock and site lockdown read the same; the attempt limit, mutes and restrictions keep their own wording (owner's choice).
 const incorrect: LoginFailure = { ok: false, message: LOGIN_FAILED_MESSAGE };
 
 /** Everything that happens before the password is checked: attempt limit, lockdown secret, emergency PIN, site lockdown. */
@@ -18,7 +18,7 @@ export async function precheckMemberLogin(data: { username: string; password: st
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip));
   const bucket = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
   const { data: allowed, error: rateError } = await supabaseAdmin.rpc("allow_account_login", { _bucket_key: bucket });
-  if (rateError || !allowed) return incorrect;
+  if (rateError || !allowed) return { ok: false, message: TOO_MANY_ATTEMPTS_MESSAGE };
   const { data: identities, error: identityError } = await supabaseAdmin.rpc("resolve_member_login", { login_name: data.username });
   if (identityError) throw new Error("Account service unavailable.");
   const identity = identities?.[0];
@@ -63,6 +63,7 @@ export async function signInMember(identity: Identity | undefined, password: str
   const { data: result, error } = await client.auth.signInWithPassword({ email, password });
   const { accountRestriction } = await import("./moderation.server");
   const restriction = identity ? await accountRestriction(identity.user_id) : null;
+  if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { ok: false, message: muteMessage };
   if (error || !result.session) return incorrect;
   if (restriction?.panicLocked) {
     await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
@@ -70,7 +71,7 @@ export async function signInMember(identity: Identity | undefined, password: str
   }
   if (restriction?.banned_at || restriction?.ip_banned_at || isMuted(restriction?.muted_until, Date.now())) {
     await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");
-    return incorrect;
+    return { ok: false, message: isMuted(restriction?.muted_until, Date.now()) ? muteMessage : ACCESS_RESTRICTED_MESSAGE };
   }
   return { ok: true, userId: result.user.id, accessToken: result.session.access_token, refreshToken: result.session.refresh_token };
 }

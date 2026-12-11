@@ -7,8 +7,13 @@ export const LOCATION_MATCH_RADIUS_M = 152.4;
 /** A reading less precise than this cannot be trusted for a 500 ft check. */
 export const MAX_LOCATION_ACCURACY_M = 500;
 
-/** The only thing a member is ever told when a login is refused, whatever the reason; it must never hint at why. */
+/** Shown for a wrong password, any location-check failure, a real match and a site lockdown; it must never hint at which. */
 export const LOGIN_FAILED_MESSAGE = "Username or password is incorrect.";
+/** These refusals keep their own wording (owner's choice): they have nothing to do with the location check. */
+export const TOO_MANY_ATTEMPTS_MESSAGE = "Too many login attempts. Please try again in 10 minutes.";
+export const ACCESS_RESTRICTED_MESSAGE = "Account access restricted.";
+export const ACCESS_REVOKED_MESSAGE = "Your account access has been revoked.";
+export const SIGN_IN_ERROR_MESSAGE = "Could not sign in. Please try again.";
 
 export const loginLocationSchema = z.object({
   lat: z.number().finite().min(-90).max(90),

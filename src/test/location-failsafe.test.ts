@@ -48,16 +48,17 @@ describe("location match decision", () => {
 });
 
 describe("what people are told", () => {
-  it("shows members signed out by a lockdown, match or restriction only the ordinary failed-login message", () => {
-    for (const reason of ["lockdown", "revoked", null] as const) expect(accessMessage(reason)).toBe("Username or password is incorrect.");
+  it("shows members signed out by a lockdown or match only the ordinary failed-login message, and restricted members the revoked line", () => {
+    expect(accessMessage("lockdown")).toBe("Username or password is incorrect.");
+    for (const reason of ["revoked", null] as const) expect(accessMessage(reason)).toBe("Your account access has been revoked.");
     expect(accessMessage("relogin")).toBe("Please log in again.");
     expect(accessMessage("expired")).toBe("Your sign-in expired. Please log in again.");
   });
   it("never announces the check in any login message", () => {
     expect(LOGIN_FAILED_MESSAGE).toBe("Username or password is incorrect.");
     const messages = Object.entries(failsafe).filter(([name, value]) => name.endsWith("_MESSAGE") && typeof value === "string").map(([, value]) => value as string);
-    expect(messages).toEqual(["Username or password is incorrect."]);
-    for (const message of messages) expect(message).not.toMatch(/location|gps|permission|retry|try again|paused|lock|restrict|mute|too many/i);
+    expect(messages).toEqual(["Username or password is incorrect.", "Too many login attempts. Please try again in 10 minutes.", "Account access restricted.", "Your account access has been revoked.", "Could not sign in. Please try again."]);
+    for (const message of messages) expect(message).not.toMatch(/location|gps|permission|paused|lockdown|police|station/i);
     expect(Object.keys(failsafe).filter((name) => /REQUIRED|IMPRECISE|DIALOG/.test(name))).toEqual([]);
   });
   it("labels events for the Admin", () => {

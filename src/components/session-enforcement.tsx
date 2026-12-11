@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAccountSession } from "./account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { accessMessage, type AccessReason } from "@/lib/device-safety";
-import { LOGIN_FAILED_MESSAGE } from "@/lib/location-failsafe";
+import { muteMessage } from "@/lib/moderation-schema";
 export function SessionEnforcement() {
   const user = useAccountSession(); const router = useRouter(); const client = useQueryClient();
   useEffect(() => {
@@ -20,7 +20,7 @@ export function SessionEnforcement() {
         if (!status.ipBanned && !status.mutedUntil && !status.accountBlocked) return;
         // A password-reset link signs in without the login location check; let the reset finish first.
         if (status.reason === "relogin" && !status.ipBanned && !status.mutedUntil && router.state.location.pathname === "/reset-password") return;
-        if (status.mutedUntil) sessionStorage.setItem("trs-access-message", LOGIN_FAILED_MESSAGE);
+        if (status.mutedUntil) sessionStorage.setItem("trs-access-message", muteMessage);
         else if (status.accountBlocked && !status.ipBanned) sessionStorage.setItem("trs-access-message", accessMessage(status.reason ?? null));
         await client.cancelQueries(); client.clear();
         if (token) await supabase.auth.signOut({ scope: "local" });

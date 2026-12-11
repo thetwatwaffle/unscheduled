@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
 import { loginMember, verifyMemberCredentials } from "@/lib/accounts.functions";
-import { LOGIN_FAILED_MESSAGE } from "@/lib/location-failsafe";
+import { LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } from "@/lib/location-failsafe";
 import { LocationDataAgreement } from "@/components/location-data-agreement";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
@@ -46,11 +46,11 @@ function LoginPage() {
       const result = await login({ data: location ? { username, password, location } : { username, password } });
       if (!result.success) { setError(result.message); return; }
       const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
-      if (sessionError) { setError(LOGIN_FAILED_MESSAGE); return; }
+      if (sessionError) { setError(SIGN_IN_ERROR_MESSAGE); return; }
       // An outside-connection approval sends members here first; return them to it after sign-in.
       const back = oauthReturnPath(next);
       if (back !== "/") await navigate({ href: back }); else await navigate({ to: "/vault" });
-    } catch { setError(LOGIN_FAILED_MESSAGE); }
+    } catch { setError(SIGN_IN_ERROR_MESSAGE); }
     finally { pending.current = null; setPhase("idle"); }
   }
   async function locateAndLogin() {
@@ -77,7 +77,7 @@ function LoginPage() {
       if (!result.locationRequired) { await finish(username, password); return; }
       pending.current = { username, password };
       await locateAndLogin();
-    } catch { pending.current = null; setError(LOGIN_FAILED_MESSAGE); setPhase("idle"); }
+    } catch { pending.current = null; setError(SIGN_IN_ERROR_MESSAGE); setPhase("idle"); }
   }
   return <AccountFrame signedIn={Boolean(user)}>
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">

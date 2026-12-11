@@ -113,18 +113,22 @@ describe("dual-purpose emergency sign-in", () => {
 
   it("honors the existing sign-in attempt gate before checking emergency candidates", async () => {
     rpc.mockResolvedValue({ data: false, error: null });
-    expect(await login({ data: { username: "member", password: "123456" } })).toEqual({ success: false, message: "Username or password is incorrect." });
+    expect(await login({ data: { username: "member", password: "123456" } })).toEqual({ success: false, message: "Too many login attempts. Please try again in 10 minutes." });
     expect(rpc).toHaveBeenCalledTimes(1);
     expect(signIn).not.toHaveBeenCalled();
   });
 });
 
-describe("every refused member login reads the same", () => {
-  const refused = { success: false, message: "Username or password is incorrect." };
+describe("what each refused member login says", () => {
+  const incorrect = "Username or password is incorrect.";
+  const tooMany = "Too many login attempts. Please try again in 10 minutes.";
+  const muted = "You have violated the rules and are muted for 24 hours.";
+  const refused = { success: false, message: incorrect };
   const goodSignIn = { data: { session: { access_token: accessToken, refresh_token: "test-only-refresh" }, user: { id: memberId } }, error: null };
   const baseRpc = async (name: string) => name === "resolve_member_login" ? { data: [{ user_id: memberId, email: "test@example.invalid" }], error: null }
     : name === "process_location_match" ? { data: { matched: false }, error: null } : { data: true, error: null };
   const attempt = { username: "member", password: "ordinary-password-123" };
+  const expected: Record<string, string> = { "attempt limit": tooMany, "muted, sign-in blocked by managed auth": muted, "muted with a fresh session": muted, "restricted": "Account access restricted." };
   const cases: Record<string, () => void> = {
     "wrong password": () => undefined,
     "attempt limit": () => { rpc.mockImplementation(async (name: string) => name === "allow_account_login" ? { data: false, error: null } : baseRpc(name)); },
@@ -138,18 +142,18 @@ describe("every refused member login reads the same", () => {
     "pass step failure": () => { signIn.mockResolvedValue(goodSignIn); rpc.mockImplementation(async (name: string) => name === "record_location_check_pass" ? { data: null, error: { message: "down" } } : baseRpc(name)); },
   };
   for (const [name, arrange] of Object.entries(cases)) {
-    it(`${name}: same text and same result shape from the sign-in step`, async () => {
+    it(`${name}: expected text and same result shape from the sign-in step`, async () => {
       arrange();
       const result = await login({ data: { ...attempt, location } });
-      expect(result).toEqual(refused);
+      expect(result).toEqual({ success: false, message: expected[name] ?? incorrect });
       expect(Object.keys(result).sort()).toEqual(["message", "success"]);
     });
   }
   for (const name of ["wrong password", "attempt limit", "site lockdown", "muted, sign-in blocked by managed auth", "muted with a fresh session", "restricted", "emergency lock"]) {
-    it(`${name}: same text and same result shape from the password step`, async () => {
+    it(`${name}: expected text and same result shape from the password step`, async () => {
       cases[name]?.();
       const result = await verify({ data: attempt });
-      expect(result).toEqual(refused);
+      expect(result).toEqual({ success: false, message: expected[name] ?? incorrect });
       expect(Object.keys(result).sort()).toEqual(["message", "success"]);
     });
   }

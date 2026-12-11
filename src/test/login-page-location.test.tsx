@@ -1,4 +1,4 @@
-// The login page must show one identical line for every refused login and never hint at the reason.
+// The login page must never hint at the location check or a lockdown; other refusals keep their own wording.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
@@ -29,14 +29,14 @@ async function submitLogin() {
   fireEvent.click(screen.getByRole("button", { name: "Log in" }));
   await waitFor(() => expect(screen.getByRole("alert")).toBeTruthy());
 }
-function expectOneOrdinaryFailure() {
+function expectOneOrdinaryFailure(message = "Username or password is incorrect.") {
   expect(screen.getAllByRole("alert")).toHaveLength(1);
-  expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect.");
+  expect(screen.getByRole("alert").textContent).toBe(message);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.queryByRole("status")).toBeNull();
   expect(screen.queryByRole("button", { name: /try again|cancel/i })).toBeNull();
   // The agreement link is the only place the word may appear on the login card.
-  const text = (document.body.textContent ?? "").replace("Location Data Agreement", "");
+  const text = (document.body.textContent ?? "").replace("Location Data Agreement", "").replace(message, "");
   expect(text).not.toMatch(/location|gps|permission|retry|try again|lockdown|paused|restricted|muted|too many|could not/i);
   expect(document.title).not.toMatch(/location|paused|restricted|muted|failed/i);
   expect(screen.getByRole("button", { name: "Log in" })).toBeTruthy();
@@ -81,10 +81,19 @@ describe("login page when the location reading fails", () => {
 describe("login page for every other refused login", () => {
   const refused = { success: false, message: "Username or password is incorrect." };
   const reading = { getCurrentPosition: (ok: (position: unknown) => void) => ok({ coords: { latitude: 40, longitude: -100, accuracy: 10 } }) };
-  it("shows the same single line when the password step refuses (wrong password, attempt limit, lockdown, restricted, muted)", async () => {
+  it("shows the same single line when the password step refuses (wrong password, lockdown)", async () => {
     verify.mockResolvedValue(refused);
     await submitLogin();
     expectOnlyLoginFailed();
+  });
+  it("shows the attempt-limit, restricted and muted wording the server sends, and nothing else", async () => {
+    for (const message of ["Too many login attempts. Please try again in 10 minutes.", "Account access restricted.", "You have violated the rules and are muted for 24 hours."]) {
+      verify.mockResolvedValue({ success: false, message });
+      await submitLogin();
+      expectOneOrdinaryFailure(message);
+      expect(login).not.toHaveBeenCalled();
+      cleanup();
+    }
   });
   it("shows the same single line when the sign-in step refuses (match, search failure, imprecise reading)", async () => {
     setGeolocation(reading); login.mockResolvedValue(refused);
@@ -92,30 +101,31 @@ describe("login page for every other refused login", () => {
     expectOneOrdinaryFailure();
     expect(login).toHaveBeenCalledTimes(1);
   });
-  it("shows the same single line on a network or server error at either step", async () => {
+  it("shows only the could-not-sign-in line on a network or server error at either step", async () => {
     verify.mockRejectedValue(new Error("Account service unavailable."));
     await submitLogin();
-    expectOnlyLoginFailed();
+    expectOneOrdinaryFailure("Could not sign in. Please try again.");
+    expect(login).not.toHaveBeenCalled();
     cleanup();
     verify.mockResolvedValue({ success: true, locationRequired: true }); setGeolocation(reading); login.mockRejectedValue(new Error("Failed to fetch"));
     await submitLogin();
-    expectOneOrdinaryFailure();
+    expectOneOrdinaryFailure("Could not sign in. Please try again.");
   });
-  it("shows the same single line when the new session cannot be saved", async () => {
+  it("shows the could-not-sign-in line when the new session cannot be saved", async () => {
     setGeolocation(reading); login.mockResolvedValue({ success: true, accessToken: "a", refreshToken: "b" }); setSession.mockResolvedValue({ error: { message: "nope" } });
     render(<LoginPage />);
     fireEvent.change(screen.getByLabelText("Display name or email"), { target: { value: "member" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "ordinary-password-123" } });
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect."));
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Could not sign in. Please try again."));
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
-  it("shows the same line to a member signed out by a lockdown, restriction or mute", async () => {
+  it("shows a member signed out by a lockdown the ordinary line and a restricted member the revoked line", async () => {
     const { accessMessage } = await import("@/lib/device-safety");
-    for (const reason of ["lockdown", "revoked", null] as const) {
+    for (const [reason, message] of [["lockdown", "Username or password is incorrect."], ["revoked", "Your account access has been revoked."], [null, "Your account access has been revoked."]] as const) {
       sessionStorage.setItem("trs-access-message", accessMessage(reason));
       render(<LoginPage />);
-      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Username or password is incorrect."));
+      await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(message));
       expect(sessionStorage.getItem("trs-access-message")).toBeNull();
       cleanup();
     }
