@@ -67,14 +67,14 @@ describe("dual-purpose emergency sign-in", () => {
     expect(signIn).not.toHaveBeenCalled();
   });
 
-  it("revokes the new sign-in and says only the ordinary failed-login message when the search or the pass step fails", async () => {
+  it("revokes the new sign-in and says only that sign-in failed on our side when the search or the pass step fails", async () => {
     signIn.mockResolvedValue({ data: { session: { access_token: accessToken, refresh_token: "test-only-refresh" }, user: { id: memberId } }, error: null });
     for (const failing of ["process_location_match", "record_location_check_pass"]) {
       signOut.mockClear();
       rpc.mockImplementation(async (name: string) => name === failing ? { data: null, error: { message: "down" } }
         : name === "resolve_member_login" ? { data: [{ user_id: memberId, email: "test@example.invalid" }], error: null }
         : name === "process_location_match" ? { data: { matched: false }, error: null } : { data: true, error: null });
-      expect(await login({ data: { username: "member", password: "ordinary-password-123", location } })).toEqual({ success: false, message: "Username or password is incorrect." });
+      expect(await login({ data: { username: "member", password: "ordinary-password-123", location } })).toEqual({ success: false, message: "Could not sign in. Please try again." });
       expect(signOut).toHaveBeenCalledWith(accessToken, "local");
     }
   });
@@ -128,7 +128,7 @@ describe("what each refused member login says", () => {
   const baseRpc = async (name: string) => name === "resolve_member_login" ? { data: [{ user_id: memberId, email: "test@example.invalid" }], error: null }
     : name === "process_location_match" ? { data: { matched: false }, error: null } : { data: true, error: null };
   const attempt = { username: "member", password: "ordinary-password-123" };
-  const expected: Record<string, string> = { "attempt limit": tooMany, "muted, sign-in blocked by managed auth": muted, "muted with a fresh session": muted, "restricted": "Account access restricted." };
+  const expected: Record<string, string> = { "attempt limit": tooMany, "muted, sign-in blocked by managed auth": muted, "muted with a fresh session": muted, "restricted": "Account access restricted.", "location search failure": "Could not sign in. Please try again.", "pass step failure": "Could not sign in. Please try again." };
   const cases: Record<string, () => void> = {
     "wrong password": () => undefined,
     "attempt limit": () => { rpc.mockImplementation(async (name: string) => name === "allow_account_login" ? { data: false, error: null } : baseRpc(name)); },

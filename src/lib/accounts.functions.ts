@@ -23,7 +23,7 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
-  const { checkLoginLocation, LOGIN_FAILED_MESSAGE } = await import("./location-failsafe");
+  const { checkLoginLocation, LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } = await import("./location-failsafe");
   const { isLockdownExempt } = await import("./device-safety");
   const pre = await precheckMemberLogin(data);
   if (!pre.ok) return { success: false as const, message: pre.message };
@@ -32,15 +32,18 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
   const signed = await signInMember(pre.identity, data.password);
   if (!signed.ok) return { success: false as const, message: signed.message };
   if (!isLockdownExempt(signed.userId)) {
-    const unavailable = { success: false as const, message: LOGIN_FAILED_MESSAGE };
+    // A missing reading or a match reads like a wrong password; only a fault on our side says so.
+    const refused = { success: false as const, message: LOGIN_FAILED_MESSAGE };
+    const unavailable = { success: false as const, message: SIGN_IN_ERROR_MESSAGE };
     const sessionId = sessionIdFromAccessToken(signed.accessToken);
-    if (!located || !located.ok || !sessionId) { await revokeNewSession(signed.accessToken); return unavailable; }
+    if (!located || !located.ok) { await revokeNewSession(signed.accessToken); return refused; }
+    if (!sessionId) { await revokeNewSession(signed.accessToken); return unavailable; }
     const { checkLoginLocationMatch, recordLocationPass } = await import("./location-failsafe.server");
     const action = await checkLoginLocationMatch(signed.userId, located.location);
     if (action !== "allow") {
       await revokeNewSession(signed.accessToken);
       // A match has already locked the site and alerted the Admin; the member is told nothing different.
-      return unavailable;
+      return action === "lockdown" ? refused : unavailable;
     }
     if (!(await recordLocationPass(sessionId, signed.userId))) { await revokeNewSession(signed.accessToken); return unavailable; }
   }
