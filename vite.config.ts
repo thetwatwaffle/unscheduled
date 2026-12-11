@@ -11,6 +11,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { loadEnv } from 'vite';
 import path from 'node:path';
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/tanstack/vite";
+import { splitRoute } from "./src/route-splitting";
 
 // Server-only environment hydration; never include these keys in client defines.
 Object.assign(process.env, loadEnv(process.env['NODE_ENV'] === 'production' ? 'production' : 'development', process.cwd(), ''));
@@ -33,6 +34,7 @@ export default defineConfig({
     ] },
   },
   tanstackStart: {
+    router: { codeSplittingOptions: { splitBehavior: splitRoute } },
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },

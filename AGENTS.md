@@ -64,3 +64,4 @@ use the editor.
 - Store policies save via save_vendor_store_policies; Inbox derives from live rows.
 - Admin renames: service-role edits skip the username-change counter.
 - Invite management lives at /admin/invites and reuses InviteLinks; navigation and the loader use inviteAllowance so discoverability never expands invite permissions.
+- Use TanStack route splitting for authenticated UI and keep public routes eager; the shared pending fallback is member-only, and loaders/access checks stay in their original routes.
