@@ -113,15 +113,12 @@ export const reviewsOptions = (productId: string) => queryOptions({
 });
 
 export const cartOptions = queryOptions({
+  staleTime: 0, refetchInterval: 30_000,
   queryKey: ["market", "cart"],
   queryFn: async (): Promise<(CartLine & { paymentMethods: string[] })[]> => {
-    const { data, error } = await supabase.from("cart_items").select("id,quantity,product_options(id,label,price_cents,products(id,name,vendors(id,name,shipping_cents,payment_methods)))").order("created_at");
+    const { data, error } = await supabase.rpc("get_market_cart");
     if (error) throw new Error("Your cart could not be loaded.");
-    return data.flatMap((row) => {
-      const option = row.product_options; const product = option?.products; const vendor = product?.vendors;
-      if (!option || !product || !vendor) return [];
-      return [{ id: row.id, quantity: row.quantity, optionLabel: option.label, priceCents: option.price_cents, productId: product.id, productName: product.name, shippingCents: vendor.shipping_cents, vendorId: vendor.id, vendorName: vendor.name, paymentMethods: vendor.payment_methods }];
-    });
+    return data.map((row) => ({ id: row.id, quantity: row.quantity, optionLabel: row.option_label, priceCents: row.price_cents, productId: row.product_id, productName: row.product_name, shippingCents: row.shipping_cents, vendorId: row.vendor_id, vendorName: row.vendor_name, paymentMethods: row.payment_methods }));
   },
 });
 

@@ -1,7 +1,7 @@
 # src/lib
 
 - USD-cent prices; coins display-only; shipping once per vendor order (market-math.ts).
-- Orders only via place_market_order RPC; hourly cron erases buyer PII after 10 days.
+- Updated checkout uses checked RPCs with a buyer-reviewed USD total (legacy callers still get the same price lock); database-set cart snapshots last 12 hours, quantity edits never renew them, and all cart/quote/order pricing uses cart_locked_unit_price. Why: vendor edits and expiry must not silently debit a higher total. Hourly cron erases buyer PII after 10 days.
 - Cancel orders only via cancel_market_order RPC (atomic refunds).
 - Sign-in IP history: loginMember records via service-only record_member_login (prunes >180 days on each insert, no cron); RLS lets members read their own rows and only is_site_owner()/the single officer in login_security_settings read all. New-address flags are advisory and computed in login-history.ts.
 - Emergency sign-in: loginMember sends 6–8 digit candidates to service-only try_emergency_pin_lock; a matching PIN locks, never wrong guesses or "help". Locks deny member_session_active/sessionStatus; admin locks stay owner-only. Legacy short codes stay device-only.

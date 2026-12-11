@@ -512,6 +512,27 @@
       "when": 1796918380301,
       "tag": "0072_location_match_login_failsafe",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1796963946989,
+      "tag": "0073_cart_price_lock_12_hours",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1796964105490,
+      "tag": "0074_serialize_cart_price_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1796964331311,
+      "tag": "0075_preserve_legacy_cart_price_locks",
+      "breakpoints": true
     }
   ]
 }

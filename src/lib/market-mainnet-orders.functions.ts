@@ -46,8 +46,9 @@ export const quoteMainnetXmrOrder = createServerFn({ method: "POST" })
 
 export const placeMainnetXmrOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { requestId: string; vendorId: string; recipientName: string; shippingAddress: string }) => {
+  .inputValidator((input: { requestId: string; vendorId: string; recipientName: string; shippingAddress: string; expectedTotalCents: number }) => {
     orderId(input.requestId); orderId(input.vendorId);
+    if (!Number.isSafeInteger(input.expectedTotalCents) || input.expectedTotalCents < 0) throw new Error("Invalid cart total.");
     if (!input.recipientName.trim() || input.recipientName.trim().length > 120) throw new Error("Enter the name for the shipping label.");
     if (input.shippingAddress.trim().length < 5 || input.shippingAddress.trim().length > 600) throw new Error("Enter the full shipping address.");
     return input;
@@ -66,8 +67,9 @@ export const placeMainnetXmrOrder = createServerFn({ method: "POST" })
     const [, , market] = await Promise.all([
       ensureMainnetAccount(supabaseAdmin, context.userId), ensureMainnetAccount(supabaseAdmin, vendor.data.user_id), mainnetServiceAddress("market"),
     ]);
-    const { data: created, error } = await supabaseAdmin.rpc("place_mainnet_xmr_order", {
+    const { data: created, error } = await supabaseAdmin.rpc("place_mainnet_xmr_order_checked", {
       _request_id: data.requestId, _buyer_id: context.userId, _vendor_id: data.vendorId,
+      _expected_total_cents: data.expectedTotalCents,
       _recipient_name: data.recipientName, _shipping_address: data.shippingAddress,
       _xmr_rate_usd_cents: Math.round(xmrRate * 100), _fee_cap_atomic: fee.per_transfer_atomic, _market_address: market.address,
     });

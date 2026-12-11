@@ -35,10 +35,10 @@ export function MainnetCheckout({ store }: { store: StoreCart }) {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try {
-      const result = await placeOrder({ data: { requestId, vendorId: store.vendorId, recipientName: String(form.get("mainnetRecipient") ?? ""), shippingAddress: String(form.get("mainnetAddress") ?? "") } });
+      const result = await placeOrder({ data: { requestId, vendorId: store.vendorId, expectedTotalCents: store.totalCents, recipientName: String(form.get("mainnetRecipient") ?? ""), shippingAddress: String(form.get("mainnetAddress") ?? "") } });
       await Promise.all([queryClient.invalidateQueries({ queryKey: ["market"] }), queryClient.invalidateQueries({ queryKey: ["monero-mainnet-wallet"] })]);
       await navigate({ to: "/orders/$orderId", params: { orderId: result.orderId } });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your order could not be placed."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your order could not be placed."); await queryClient.invalidateQueries({ queryKey: ["market", "cart"] }); }
     finally { setBusy(false); }
   }
 

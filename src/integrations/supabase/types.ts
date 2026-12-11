@@ -236,7 +236,9 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          locked_price_cents: number | null
           option_id: string
+          price_locked_until: string | null
           quantity: number
           user_id: string
         }
@@ -244,14 +246,18 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          locked_price_cents?: number | null
           option_id: string
+          price_locked_until?: string | null
           quantity?: number
           user_id: string
         }
         Update: {
           created_at?: string
           id?: string
+          locked_price_cents?: number | null
           option_id?: string
+          price_locked_until?: string | null
           quantity?: number
           user_id?: string
         }
@@ -2637,6 +2643,10 @@ export type Database = {
         Args: { _user_id: string }
         Returns: boolean
       }
+      assert_market_cart_total: {
+        Args: { _buyer: string; _expected: number; _vendor: string }
+        Returns: undefined
+      }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
       can_manage_site_content: {
         Args: Record<PropertyKey, never>
@@ -2654,6 +2664,10 @@ export type Database = {
       cancel_market_order: {
         Args: { _order_id: string; _reason: string }
         Returns: string
+      }
+      cart_locked_unit_price: {
+        Args: { _at: string; _current: number; _locked: number; _until: string }
+        Returns: number
       }
       claim_account_invite: {
         Args: { _claim_id: string; _token_hash: string }
@@ -2720,6 +2734,23 @@ export type Database = {
           available_atomic: string
           escrow_hold_atomic: string
           market_hold_atomic: string
+        }[]
+      }
+      get_market_cart: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          option_label: string
+          payment_methods: string[]
+          price_cents: number
+          price_lock_active: boolean
+          price_locked_until: string
+          product_id: string
+          product_name: string
+          quantity: number
+          shipping_cents: number
+          vendor_id: string
+          vendor_name: string
         }[]
       }
       get_market_featured_vendors: {
@@ -2815,6 +2846,20 @@ export type Database = {
         }
         Returns: string
       }
+      place_mainnet_xmr_order_checked: {
+        Args: {
+          _buyer_id: string
+          _expected_total_cents: number
+          _fee_cap_atomic: string
+          _market_address: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+          _xmr_rate_usd_cents: number
+        }
+        Returns: string
+      }
       place_market_order:
         | {
             Args: {
@@ -2839,9 +2884,34 @@ export type Database = {
             }
             Returns: string
           }
+      place_market_order_checked: {
+        Args: {
+          _acknowledge_no_escrow: boolean
+          _expected_total_cents: number
+          _payment_method: string
+          _payment_reference: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+        }
+        Returns: string
+      }
       place_test_xmr_order: {
         Args: {
           _buyer_id: string
+          _recipient_name: string
+          _request_id: string
+          _shipping_address: string
+          _vendor_id: string
+          _xmr_rate_usd_cents: number
+        }
+        Returns: string
+      }
+      place_test_xmr_order_checked: {
+        Args: {
+          _buyer_id: string
+          _expected_total_cents: number
           _recipient_name: string
           _request_id: string
           _shipping_address: string

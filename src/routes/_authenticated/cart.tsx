@@ -64,7 +64,7 @@ function CartPage() {
       </section>
       {stores.length === 0 ? <div className="mt-10"><p className="text-muted-foreground">Your cart is empty.</p><Button asChild className="mt-4"><Link to="/market">Browse TRS Markets</Link></Button></div> :
         <div className="mt-10 space-y-8">
-          <p className="text-sm text-muted-foreground">Sent orders are removed from your cart. Each vendor is a separate order. Items from different stores can't be combined.</p>
+          <p className="text-sm text-muted-foreground">Item prices are locked for 12 hours after adding them. After that, current listing prices apply. Sent orders are removed from your cart. Each vendor is a separate order. Items from different stores can't be combined.</p>
           {stores.map((store) => <section key={store.vendorId} aria-label={`Order from ${store.vendorName}`} className="rounded-lg border border-border p-5">
             <h2 className="font-display text-2xl"><Link to="/market/$vendorId" params={{ vendorId: store.vendorId }} className="hover:text-primary">{store.vendorName}</Link></h2>
             <ul className="mt-4 divide-y divide-border">
@@ -112,10 +112,10 @@ function TestXmrCheckout({ store }: { store: StoreCart }) {
     const form = new FormData(event.currentTarget);
     setBusy(true);
     try {
-      const result = await placeOrder({ data: { requestId, vendorId: store.vendorId, recipientName: String(form.get("xmrRecipient") ?? ""), shippingAddress: String(form.get("xmrAddress") ?? "") } });
+      const result = await placeOrder({ data: { requestId, vendorId: store.vendorId, expectedTotalCents: store.totalCents, recipientName: String(form.get("xmrRecipient") ?? ""), shippingAddress: String(form.get("xmrAddress") ?? "") } });
       await queryClient.invalidateQueries({ queryKey: ["market"] });
       await navigate({ to: "/orders/$orderId", params: { orderId: result.orderId } });
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your order could not be placed. Your cart and balance were not changed."); }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Your order could not be placed. Your cart and balance were not changed."); await queryClient.invalidateQueries({ queryKey: ["market", "cart"] }); }
     finally { setBusy(false); }
   }
 
@@ -157,9 +157,9 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
     if (!name) { setError("Enter the name for the shipping label."); return; }
     if (address.length < 5) { setError("Enter the full shipping address."); return; }
     setBusy(true);
-    const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order", { _request_id: requestId, _vendor_id: store.vendorId, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address, _acknowledge_no_escrow: acknowledged });
+    const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order_checked", { _request_id: requestId, _vendor_id: store.vendorId, _expected_total_cents: store.totalCents, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address, _acknowledge_no_escrow: acknowledged });
     setBusy(false);
-    if (rpcError || !orderId) { setError(rpcError?.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); return; }
+    if (rpcError || !orderId) { setError(rpcError?.code === "P0001" ? rpcError.message : "Your order could not be sent. Please try again."); await queryClient.invalidateQueries({ queryKey: ["market", "cart"] }); return; }
     await queryClient.invalidateQueries({ queryKey: ["market"] });
     await navigate({ to: "/orders/$orderId", params: { orderId } });
   }
