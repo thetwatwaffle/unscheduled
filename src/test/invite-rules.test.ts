@@ -19,6 +19,14 @@ describe("invite link rules", () => {
     expect(canCreateAnotherInvite(allowance, 3)).toBe(false);
     expect(inviteAllowance(false, "member", true).allowed).toBe(false);
   });
+  it("allows an individually approved member without granting owner privileges", () => {
+    const allowance = inviteAllowance(false, "member", false, true);
+    expect(allowance).toEqual({ allowed: true, maxOpen: 3 });
+    expect(canCreateAnotherInvite(allowance, 2)).toBe(true);
+    expect(canCreateAnotherInvite(allowance, 3)).toBe(false);
+    expect(inviteAllowance(false, "member", false, false)).toEqual({ allowed: false });
+    expect(inviteAllowance(true, "admin", false, true)).toEqual({ allowed: true, maxOpen: null });
+  });
   it("expires an unused link after 24 hours", () => {
     expect(INVITE_TTL_HOURS).toBe(24);
     const created = Date.parse("2026-12-09T00:00:00Z");

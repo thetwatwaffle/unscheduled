@@ -533,6 +533,13 @@
       "when": 1796964331311,
       "tag": "0075_preserve_legacy_cart_price_locks",
       "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797034875478,
+      "tag": "0076_individual_invitation_access",
+      "breakpoints": true
     }
   ]
 }

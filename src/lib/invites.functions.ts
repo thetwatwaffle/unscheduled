@@ -10,15 +10,16 @@ import { INVITE_TTL_HOURS, checkInviteSchema, hashInviteToken, inviteAllowance, 
 const invalidLink = "This invite link is no longer valid. Ask for a new one.";
 
 async function inviteActor(supabase: SupabaseClient<Database>, userId: string) {
-  const [active, owner, roles] = await Promise.all([
+  const [active, owner, roles, permission] = await Promise.all([
     supabase.rpc("member_session_active"),
     supabase.rpc("is_site_owner"),
     supabase.from("user_roles").select("role").eq("user_id", userId),
+    supabase.rpc("has_account_invite_permission"),
   ]);
-  if (active.error || owner.error || roles.error) throw new Error("Account access unavailable.");
+  if (active.error || owner.error || roles.error || permission.error) throw new Error("Account access unavailable.");
   if (!active.data) throw new Error("An active member session is required.");
   const isOwner = Boolean(owner.data);
-  return { isOwner, allowance: inviteAllowance(isOwner, resolveSecurityLevel((roles.data ?? []).map((r) => r.role))) };
+  return { isOwner, allowance: inviteAllowance(isOwner, resolveSecurityLevel((roles.data ?? []).map((r) => r.role)), undefined, Boolean(permission.data)) };
 }
 
 export const getInviteLinks = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {

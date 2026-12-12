@@ -1,0 +1,10 @@
+CREATE TABLE public.account_invite_permissions (user_id uuid PRIMARY KEY REFERENCES public.profiles(id) ON DELETE CASCADE);
+REVOKE ALL ON public.account_invite_permissions FROM anon, authenticated;
+GRANT SELECT ON public.account_invite_permissions TO authenticated;
+GRANT ALL ON public.account_invite_permissions TO service_role;
+ALTER TABLE public.account_invite_permissions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Read own active invitation permission" ON public.account_invite_permissions FOR SELECT TO authenticated USING (user_id = (SELECT auth.uid()) AND public.member_session_active());
+CREATE FUNCTION public.has_account_invite_permission() RETURNS boolean LANGUAGE sql STABLE SECURITY INVOKER SET search_path = public AS $$ SELECT EXISTS (SELECT 1 FROM public.account_invite_permissions WHERE user_id = auth.uid()) AND public.member_session_active(); $$;
+REVOKE ALL ON FUNCTION public.has_account_invite_permission() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.has_account_invite_permission() TO authenticated, service_role;
+INSERT INTO public.account_invite_permissions(user_id) VALUES ('b8d6df75-0b64-459a-9356-380a4cf6245b');

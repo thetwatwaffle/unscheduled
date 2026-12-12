@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_authenticated/admin/invites")({
   ] }),
   loader: async ({ context }) => {
     const account = await context.queryClient.ensureQueryData(myAccountOptions);
-    if (!inviteAllowance(account.isOwner, account.level).allowed) throw redirect({ to: "/vault" });
+    if (!inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites).allowed) throw redirect({ to: "/vault" });
   },
   errorComponent: () => <AccountFrame signedIn><p role="alert" className="mx-auto max-w-4xl px-5 py-16">Invite links could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-4xl px-5 py-16">Not found.</p></AccountFrame>,

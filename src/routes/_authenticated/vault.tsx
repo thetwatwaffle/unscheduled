@@ -118,6 +118,10 @@ function VaultPage() {
         <Link to="/membership" className={quickLinkClass}><Crown aria-hidden className="h-4 w-4 text-primary" />Membership</Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/support" className={quickLinkClass}><Contact aria-hidden className="h-4 w-4 text-primary" />Contact Us</Link>
+        {account.canGenerateInvites && account.level === "member" && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/admin/invites" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Invite links</Link>
+        </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
@@ -131,7 +135,7 @@ function VaultPage() {
       </nav>
 
       {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
-        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level).allowed} />)}
+        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites).allowed} />)}
 
       <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
     </main>

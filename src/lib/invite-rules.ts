@@ -10,10 +10,10 @@ export const STAFF_INVITES_ENABLED = false;
 
 export type InviteAllowance = { allowed: false } | { allowed: true; maxOpen: number | null };
 
-/** Owners: unlimited. Other staff: capped, and only once the owner opens it. Members: never. */
-export function inviteAllowance(isOwner: boolean, level: SecurityLevel, staffEnabled: boolean = STAFF_INVITES_ENABLED): InviteAllowance {
+/** Owners: unlimited. Individually approved accounts and enabled staff: capped. */
+export function inviteAllowance(isOwner: boolean, level: SecurityLevel, staffEnabled: boolean = STAFF_INVITES_ENABLED, individuallyAllowed: boolean = false): InviteAllowance {
   if (isOwner) return { allowed: true, maxOpen: null };
-  if (staffEnabled && level !== "member") return { allowed: true, maxOpen: STAFF_OPEN_INVITE_LIMIT };
+  if (individuallyAllowed || (staffEnabled && level !== "member")) return { allowed: true, maxOpen: STAFF_OPEN_INVITE_LIMIT };
   return { allowed: false };
 }
 

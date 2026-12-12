@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_invite_permissions: {
+        Row: {
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          user_id: string
+        }
+        Update: {
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_invite_permissions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_invites: {
         Row: {
           claim_id: string | null
@@ -2773,6 +2794,10 @@ export type Database = {
         }[]
       }
       grant_founding_tier: { Args: { _user_id: string }; Returns: boolean }
+      has_account_invite_permission: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

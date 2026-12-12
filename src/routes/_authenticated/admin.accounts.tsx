@@ -58,7 +58,7 @@ function ManageAccountsPage() {
       <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Member accounts.</h1>
       <Button asChild variant="outline" className="mt-5"><Link to="/moderation"><Shield /> Moderate members</Link></Button>
-      {me && inviteAllowance(me.isOwner, me.level).allowed && <Button asChild variant="outline" className="mt-5 ml-3"><Link to="/admin/invites"><Link2 /> Invite links</Link></Button>}
+      {me && inviteAllowance(me.isOwner, me.level, undefined, me.canGenerateInvites).allowed && <Button asChild variant="outline" className="mt-5 ml-3"><Link to="/admin/invites"><Link2 /> Invite links</Link></Button>}
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-2xl">Create account</h2>
         <form onSubmit={submit} className="mt-6 max-w-lg space-y-5">

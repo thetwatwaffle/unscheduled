@@ -1,0 +1,62 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { adminRpc, memberRpc, roles } = vi.hoisted(() => ({ adminRpc: vi.fn(), memberRpc: vi.fn(), roles: vi.fn() }));
+vi.mock("@tanstack/react-start", () => ({
+  createServerFn: () => {
+    const builder = { middleware: () => builder, inputValidator: () => builder, handler: (fn: unknown) => fn };
+    return builder;
+  },
+}));
+vi.mock("@tanstack/react-start/server", () => ({ setResponseHeader: vi.fn() }));
+vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth: {} }));
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc: adminRpc } }));
+import { createInviteLink } from "@/lib/invites.functions";
+
+const userId = "b8d6df75-0b64-459a-9356-380a4cf6245b";
+const context = {
+  userId,
+  supabase: { rpc: memberRpc, from: () => ({ select: () => ({ eq: roles }) }) },
+};
+const create = createInviteLink as unknown as (input: { context: typeof context }) => Promise<{ success: boolean; token?: string; message?: string }>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  roles.mockResolvedValue({ data: [{ role: "member" }], error: null });
+  memberRpc.mockImplementation(async (name: string) => ({ data: name !== "is_site_owner", error: null }));
+  adminRpc.mockResolvedValue({ data: "test-invite", error: null });
+});
+
+describe("individual invitation authorization", () => {
+  it("lets the approved member generate an invite with the existing three-link cap", async () => {
+    const result = await create({ context });
+    expect(result.success).toBe(true);
+    expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(adminRpc).toHaveBeenCalledWith("create_account_invite", {
+      _actor: userId, _max_open: 3, _ttl_hours: 24, _token_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+  });
+  it("refuses a member without individual approval before any privileged write", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "member_session_active", error: null }));
+    await expect(create({ context })).rejects.toThrow("Invite links are not available for this account.");
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
+  it("refuses an approved account with an inactive session", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "has_account_invite_permission", error: null }));
+    await expect(create({ context })).rejects.toThrow("An active member session is required.");
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
+  it("fails closed if the permission lookup fails", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: true, error: name === "has_account_invite_permission" ? { message: "unavailable" } : null }));
+    await expect(create({ context })).rejects.toThrow("Account access unavailable.");
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
+  it("keeps owner invites unlimited", async () => {
+    memberRpc.mockResolvedValue({ data: true, error: null });
+    expect((await create({ context })).success).toBe(true);
+    expect(adminRpc).toHaveBeenCalledWith("create_account_invite", expect.objectContaining({ _max_open: null }));
+  });
+  it("returns the existing limit refusal when the database rejects a fourth unused link", async () => {
+    adminRpc.mockResolvedValue({ data: null, error: { message: "invite limit reached" } });
+    expect(await create({ context })).toEqual({ success: false, message: "You already have 3 unused links. Cancel one or wait for it to be used or expire." });
+  });
+});
