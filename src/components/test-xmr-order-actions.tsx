@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
+import { isIndependentOfOrder } from "@/lib/private-files";
 import type { MarketOrderView, ShipmentView } from "@/lib/market-order-queries";
 import { canExtendTestXmrOrder, canOpenTestXmrDispute, disputeAvailableAt, nextExtensionAvailableAt, ORDER_EXTENSION_LIMIT } from "@/lib/market-orders";
 import { uploadShippingEvidence } from "@/lib/market-order-queries";
@@ -113,6 +114,7 @@ export function TestXmrOrderActions({ order, shipment, isBuyer, isVendor, isAdmi
   }
 
   if (order.workflow !== "test_xmr") return null;
+  const independent = isIndependentOfOrder(isBuyer, isVendor);
   const nextExtension = order.escrow_at && order.extension_count < ORDER_EXTENSION_LIMIT ? nextExtensionAvailableAt(order.escrow_at, order.last_extended_at) : null;
   const nextDispute = order.last_extended_at ? disputeAvailableAt(order.last_extended_at) : null;
 
@@ -128,7 +130,8 @@ export function TestXmrOrderActions({ order, shipment, isBuyer, isVendor, isAdmi
       <Button type="submit" disabled={busy}>Submit for review</Button>
     </form>}
 
-    {canReviewShipping && order.status === "accepted" && shipment && <form id={`shipping-review-${order.id}`} className="mt-5 space-y-4" onSubmit={(event) => event.preventDefault()}>
+    {canReviewShipping && order.status === "accepted" && shipment && !independent && <p className="mt-5 text-sm leading-6 text-muted-foreground">You are part of this order, so another admin or moderator must review its shipping evidence.</p>}
+    {independent && canReviewShipping && order.status === "accepted" && shipment && <form id={`shipping-review-${order.id}`} className="mt-5 space-y-4" onSubmit={(event) => event.preventDefault()}>
       <h3 className="font-display text-xl">Shipping review</h3>
       <label htmlFor={`review-note-${order.id}`} className="text-sm">Review note</label><Textarea id={`review-note-${order.id}`} name="reviewNote" maxLength={1000} rows={3} />
       <div className="flex flex-wrap gap-3"><Button disabled={busy} onClick={() => void reviewShipping(true)}><Check />Approve & start escrow</Button><Button disabled={busy} variant="outline" onClick={() => void reviewShipping(false)}><X />Reject evidence</Button></div>
@@ -140,7 +143,8 @@ export function TestXmrOrderActions({ order, shipment, isBuyer, isVendor, isAdmi
       {order.extension_count > 0 && order.last_extended_at && <div className="border-t border-border pt-5"><h3 className="flex items-center gap-2 font-display text-xl"><Scale className="text-primary" />Problem with your order?</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">Dispute a package that never arrived, rocks or other wrong items, or an out-of-stock item replaced without an equal-product, equal-value replacement. An admin will review the evidence.</p>{canOpenTestXmrDispute(order) ? (!showDispute ? <Button className="mt-4" variant="outline" disabled={busy} onClick={() => setShowDispute(true)}>Open a dispute</Button> : <form onSubmit={openDispute} className="mt-4 space-y-3"><label htmlFor={`reason-${order.id}`} className="text-sm">Explain the delivery or item problem</label><Textarea id={`reason-${order.id}`} name="reason" required minLength={10} maxLength={2000} rows={4} placeholder="Describe what happened, including tracking, wrong items, or replacement details." /><Button type="submit" disabled={busy}>Pause order for admin review</Button></form>) : nextDispute && <p className="mt-3 text-sm text-primary">Dispute available {new Date(nextDispute).toLocaleString()}.</p>}</div>}
     </div>}
 
-    {isAdmin && order.status === "disputed" && <form onSubmit={decideDispute} className="mt-5 space-y-4">
+    {isAdmin && order.status === "disputed" && !independent && <p className="mt-5 text-sm leading-6 text-muted-foreground">You are part of this order, so another admin must decide this dispute.</p>}
+    {independent && isAdmin && order.status === "disputed" && <form onSubmit={decideDispute} className="mt-5 space-y-4">
       <h3 className="flex items-center gap-2 font-display text-xl"><Scale className="text-primary" />Resolve dispute</h3>
       <p className="text-sm text-destructive">The loser receives a permanent dispute-loss blemish. A third loss permanently bans that account and revokes private chat.</p>
       <div><label htmlFor={`winner-${order.id}`} className="text-sm">Award the held test XMR to</label><select id={`winner-${order.id}`} name="winner" required className="mt-2 h-11 w-full rounded-md border border-border bg-background px-3 text-sm"><option value="buyer">Buyer — full refund</option><option value="vendor">Vendor — order payment</option></select></div>

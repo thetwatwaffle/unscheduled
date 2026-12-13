@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { ExternalLink, FileCheck2, ShieldCheck } from "lucide-react";
+import { FileCheck2, ShieldCheck } from "lucide-react";
+import { PrivateEvidenceFile } from "@/components/private-evidence";
 import { AccountFrame } from "@/components/account-frame";
 import { TestXmrOrderActions } from "@/components/test-xmr-order-actions";
 import { CancelOrderControl } from "@/components/cancel-order-control";
@@ -94,7 +95,7 @@ function OrderDetailPage() {
 
     {order.dispute_reason && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">Buyer dispute</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{order.dispute_reason}</p>{order.dispute_winner && <p className="mt-4 text-sm text-primary">Awarded to the {order.dispute_winner}. {order.close_reason}</p>}</section>}
 
-    {shipment && <section className="mt-8 border-t border-border pt-6"><h2 className="flex items-center gap-2 font-display text-2xl"><FileCheck2 className="text-primary" />Shipping evidence</h2><p className="mt-3 text-sm capitalize text-primary">{shipment.review_status}{shipment.late_submission ? " · submitted after the 72-hour target" : ""}</p><p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{shipment.evidence_text}</p>{shipment.evidence_path && (shipment.evidenceUrl ? <a href={shipment.evidenceUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex min-h-11 items-center gap-2 text-sm text-primary">Open private evidence <ExternalLink className="size-4" /></a> : <p className="mt-3 text-sm text-destructive">The evidence file could not be signed. Refresh to try again.</p>)}{shipment.review_note && <p className="mt-4 text-sm text-muted-foreground">Review note: {shipment.review_note}</p>}</section>}
+    {shipment && <section className="mt-8 border-t border-border pt-6"><h2 className="flex items-center gap-2 font-display text-2xl"><FileCheck2 className="text-primary" />Shipping evidence</h2><p className="mt-3 text-sm capitalize text-primary">{shipment.review_status}{shipment.late_submission ? " · submitted after the 72-hour target" : ""}</p><p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6">{shipment.evidence_text}</p>{shipment.evidence_path && <PrivateEvidenceFile path={shipment.evidence_path} />}{shipment.review_note && <p className="mt-4 text-sm text-muted-foreground">Review note: {shipment.review_note}</p>}</section>}
 
     <TestXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />
     <MainnetXmrOrderActions order={order} shipment={shipment} isBuyer={isBuyer} isVendor={Boolean(isVendor)} isAdmin={account.isAdmin} canReviewShipping={canReviewShipping} />

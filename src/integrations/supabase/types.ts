@@ -2827,6 +2827,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      can_read_page_text: { Args: { _route_path: string }; Returns: boolean }
       can_review_login_security: {
         Args: Record<PropertyKey, never>
         Returns: boolean

@@ -49,8 +49,6 @@ export const getVendorApplications = createServerFn({ method: "POST" }).middlewa
   if (active.error || !active.data || role.error || !role.data) throw new Error("Admin access required.");
   const result = await context.supabase.from("vendor_applications").select("*").order("created_at", { ascending: false });
   if (result.error) throw new Error("Applications could not be loaded.");
-  return Promise.all(result.data.map(async (application) => {
-    const urls = await context.supabase.storage.from("vendor-applications").createSignedUrls(application.evidence_paths, 300);
-    return { ...application, evidenceUrls: urls.data?.map((item) => item.signedUrl).filter((url): url is string => Boolean(url)) ?? [] };
-  }));
+  // Screenshots are fetched by the reviewer's own session when opened; no shareable links are issued here.
+  return result.data;
 });
