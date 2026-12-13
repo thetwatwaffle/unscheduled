@@ -1,3 +1,6 @@
+// SimpleWebAuthn's certificate parser uses tsyringe, which requires this polyfill
+// before the Worker evaluates any server routes.
+import "reflect-metadata";
 import "./lib/error-capture";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
