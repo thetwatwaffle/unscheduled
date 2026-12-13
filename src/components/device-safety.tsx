@@ -4,6 +4,7 @@ import { Lock, ShieldAlert, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { deviceUnlockOptions, type DeviceUnlockStatus } from "@/lib/device-unlock";
 import { Button } from "@/components/ui/button";
+import { PasskeySettings, PasskeyUnlock } from "@/components/unlock-passkeys";
 import { Input } from "@/components/ui/input";
 import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
@@ -96,6 +97,7 @@ function UnlockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
       <Input aria-label="Unlock code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" type="password" autoComplete="off" autoFocus className="mt-6 h-14 text-center text-2xl tracking-[0.5em]" />
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy || code.length < 4} className="mt-5 h-12 w-full">Unlock</Button>
+      <PasskeyUnlock onUnlock={onUnlock} disabled={busy} />
     </form>
   </div>;
 }
@@ -105,6 +107,7 @@ export function DeviceSafetySettings() {
   const client = useQueryClient();
   const unlock = useContext(PrivacyUnlockContext);
   const { data: hasPin } = useQuery(pinStatusOptions);
+  const [passkeyVersion, setPasskeyVersion] = useState(0);
   const [msg, setMsg] = useState(""); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -123,6 +126,7 @@ export function DeviceSafetySettings() {
       if (!remove) await unlock();
       else await client.invalidateQueries({ queryKey: deviceUnlockOptions.queryKey });
       form.reset(); setMsg(remove ? "Unlock code removed." : "Codes saved.");
+      setPasskeyVersion(version => version + 1);
       client.setQueryData(pinStatusOptions.queryKey, !remove);
       void client.invalidateQueries({ queryKey: pinStatusOptions.queryKey });
     } catch { setErr("Could not save your codes. Please try again."); }
@@ -141,7 +145,7 @@ export function DeviceSafetySettings() {
     <h2 className="flex items-center gap-2 font-display text-xl"><ShieldAlert className="shrink-0 text-primary" />Device safety</h2>
     <p className="mt-2 text-sm text-muted-foreground"><strong>Unlock code:</strong> opens this device. <strong>Emergency PIN:</strong> locks your account.</p>
     <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>
-    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Even during continuous use, enter your code again after 30 minutes. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
+    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Even during continuous use, unlock again after 30 minutes with your code or device verification. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
     <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
       {hasPin && <label className="text-sm">Current unlock code<Input name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
       <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>
@@ -153,6 +157,7 @@ export function DeviceSafetySettings() {
     </form>
     {err && <p role="alert" className="mt-3 text-sm text-destructive">{err}</p>}
     {msg && <p className="mt-3 text-sm text-primary">{msg}</p>}
+    <PasskeySettings key={passkeyVersion} hasPin={hasPin === true} />
     <div className="mt-5 flex flex-wrap gap-2 border-t border-border pt-4">
       <Button variant="outline" onClick={signOutEverywhere}><LogOut />Sign out all devices</Button>
       <Button variant="destructive" onClick={lockAccount}><Lock />Lock my account</Button>

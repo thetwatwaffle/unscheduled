@@ -1,0 +1,3 @@
+CREATE FUNCTION public.invalidate_code_passkeys() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path=public AS $$ BEGIN IF TG_OP='DELETE' OR NEW.pin_hash IS DISTINCT FROM OLD.pin_hash OR NEW.panic_hash IS DISTINCT FROM OLD.panic_hash THEN PERFORM pg_advisory_xact_lock(hashtextextended(OLD.user_id::text,77301)); DELETE FROM public.member_unlock_passkeys WHERE user_id=OLD.user_id; DELETE FROM public.member_unlock_challenges WHERE user_id=OLD.user_id; END IF; RETURN NULL; END $$;
+REVOKE EXECUTE ON FUNCTION public.invalidate_code_passkeys() FROM PUBLIC,anon,authenticated;
+CREATE TRIGGER invalidate_code_passkeys AFTER UPDATE OF pin_hash,panic_hash OR DELETE ON public.member_privacy_pins FOR EACH ROW EXECUTE FUNCTION public.invalidate_code_passkeys();

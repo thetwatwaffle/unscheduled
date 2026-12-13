@@ -568,6 +568,20 @@
       "when": 1797127494155,
       "tag": "0080_serialize_device_unlock_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1797128486295,
+      "tag": "0081_optional_passkey_device_unlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1797128669667,
+      "tag": "0082_invalidate_passkeys_on_code_changes",
+      "breakpoints": true
     }
   ]
 }

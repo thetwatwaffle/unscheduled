@@ -1807,6 +1807,93 @@ export type Database = {
           },
         ]
       }
+      member_unlock_challenges: {
+        Row: {
+          challenge: string
+          consumed: boolean
+          expires_at: string
+          id: string
+          origin: string
+          pin_version: string
+          purpose: string
+          rp_id: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          challenge: string
+          consumed?: boolean
+          expires_at?: string
+          id?: string
+          origin: string
+          pin_version: string
+          purpose: string
+          rp_id: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          challenge?: string
+          consumed?: boolean
+          expires_at?: string
+          id?: string
+          origin?: string
+          pin_version?: string
+          purpose?: string
+          rp_id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_unlock_challenges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_unlock_passkeys: {
+        Row: {
+          counter: number
+          created_at: string
+          credential_id: string
+          public_key: string
+          rp_id: string
+          transports: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          counter?: number
+          created_at?: string
+          credential_id: string
+          public_key: string
+          rp_id: string
+          transports?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          counter?: number
+          created_at?: string
+          credential_id?: string
+          public_key?: string
+          rp_id?: string
+          transports?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_unlock_passkeys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -2725,6 +2812,16 @@ export type Database = {
         Args: { _buyer: string; _expected: number; _vendor: string }
         Returns: undefined
       }
+      begin_passkey_unlock: {
+        Args: {
+          _challenge: string
+          _claims: Json
+          _origin: string
+          _purpose: string
+          _rp_id: string
+        }
+        Returns: string
+      }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
       can_manage_site_content: {
         Args: Record<PropertyKey, never>
@@ -2769,6 +2866,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      consume_passkey_unlock: {
+        Args: { _claims: Json; _id: string; _origin: string; _purpose: string }
+        Returns: Json
+      }
       create_account_invite: {
         Args: {
           _actor: string
@@ -2804,6 +2905,18 @@ export type Database = {
       }
       finalize_test_xmr_order: {
         Args: { _order_id: string }
+        Returns: undefined
+      }
+      finish_passkey_unlock: {
+        Args: {
+          _claims: Json
+          _counter: number
+          _credential_id: string
+          _id: string
+          _old_counter: number
+          _public_key: string
+          _transports: Json
+        }
         Returns: undefined
       }
       get_mainnet_xmr_balance: {
@@ -3095,6 +3208,10 @@ export type Database = {
           _public_key: string
           _user_id: string
         }
+        Returns: undefined
+      }
+      remove_unlock_passkeys: {
+        Args: { _claims: Json; _rp_id: string }
         Returns: undefined
       }
       resolve_mainnet_xmr_dispute: {

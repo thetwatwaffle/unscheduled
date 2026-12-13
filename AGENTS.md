@@ -70,3 +70,4 @@ use the editor.
 
 - Device unlock authority is a private Auth-session grant, never browser storage; separate eligible-session recovery from ordinary private access. Why: a removed screen must not expose member data.
 - Stage device enforcement with the private rollout settings; activate only after compatible clients are published and owner approval. Why: preview and published clients share Cloud.
+- Optional passkey unlock uses server-verified WebAuthn with required user verification, exact trusted origins, session-bound single-use challenges and the existing 30-minute grants; setup/removal require the current code. Why: a biometric prompt or browser flag must never grant private access.
