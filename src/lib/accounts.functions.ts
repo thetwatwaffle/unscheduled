@@ -54,6 +54,8 @@ export const loginMember = createServerFn({ method: "POST" }).inputValidator(log
 });
 
 export const getMyAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { data: auth, error: authError } = await context.supabase.auth.getUser();
@@ -85,6 +87,8 @@ export const changeMyUsername = createServerFn({ method: "POST" }).middleware([r
 });
 
 export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
@@ -103,6 +107,8 @@ export const getMemberAccounts = createServerFn({ method: "POST" }).middleware([
 });
 
 export const createMemberAccount = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createMemberSchema).handler(async ({ context, data }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (!canCreateMember(Boolean(isAdmin))) throw new Error("Admin access required.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -130,6 +136,8 @@ export const createMemberAccount = createServerFn({ method: "POST" }).middleware
 });
 
 export const setSecurityLevel = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(setSecurityLevelSchema).handler(async ({ context, data }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
   if (!canChangeSecurityLevel(Boolean(isAdmin), context.userId, data.userId)) return { success: false, message: "Only admins can change other members' security levels." };
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

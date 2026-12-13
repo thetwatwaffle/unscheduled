@@ -33,6 +33,7 @@ import { Route as AuthenticatedOrdersRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedPgpMessagesRouteImport } from './routes/_authenticated/pgp-messages'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
+import { Route as AuthenticatedUnlockRouteImport } from './routes/_authenticated/unlock'
 import { Route as AuthenticatedVaultRouteImport } from './routes/_authenticated/vault'
 import { Route as AuthenticatedVendorRouteImport } from './routes/_authenticated/vendor'
 import { Route as AuthenticatedVendorApplyRouteImport } from './routes/_authenticated/vendor-apply'
@@ -192,6 +193,11 @@ const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
 const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
   id: '/support',
   path: '/support',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedUnlockRoute = AuthenticatedUnlockRouteImport.update({
+  id: '/unlock',
+  path: '/unlock',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedVaultRoute = AuthenticatedVaultRouteImport.update({
@@ -437,6 +443,7 @@ export interface FileRoutesByFullPath {
   '/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/unlock': typeof AuthenticatedUnlockRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -500,6 +507,7 @@ export interface FileRoutesByTo {
   '/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/unlock': typeof AuthenticatedUnlockRoute
   '/vault': typeof AuthenticatedVaultRoute
   '/vendor': typeof AuthenticatedVendorRoute
   '/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -565,6 +573,7 @@ export interface FileRoutesById {
   '/_authenticated/pgp-messages': typeof AuthenticatedPgpMessagesRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
+  '/_authenticated/unlock': typeof AuthenticatedUnlockRoute
   '/_authenticated/vault': typeof AuthenticatedVaultRoute
   '/_authenticated/vendor': typeof AuthenticatedVendorRoute
   '/_authenticated/vendor-apply': typeof AuthenticatedVendorApplyRoute
@@ -630,6 +639,7 @@ export interface FileRouteTypes {
     | '/pgp-messages'
     | '/profile'
     | '/support'
+    | '/unlock'
     | '/vault'
     | '/vendor'
     | '/vendor-apply'
@@ -693,6 +703,7 @@ export interface FileRouteTypes {
     | '/pgp-messages'
     | '/profile'
     | '/support'
+    | '/unlock'
     | '/vault'
     | '/vendor'
     | '/vendor-apply'
@@ -757,6 +768,7 @@ export interface FileRouteTypes {
     | '/_authenticated/pgp-messages'
     | '/_authenticated/profile'
     | '/_authenticated/support'
+    | '/_authenticated/unlock'
     | '/_authenticated/vault'
     | '/_authenticated/vendor'
     | '/_authenticated/vendor-apply'
@@ -990,6 +1002,13 @@ declare module '@tanstack/react-router' {
       path: '/support'
       fullPath: '/support'
       preLoaderRoute: typeof AuthenticatedSupportRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/unlock': {
+      id: '/_authenticated/unlock'
+      path: '/unlock'
+      fullPath: '/unlock'
+      preLoaderRoute: typeof AuthenticatedUnlockRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/vault': {
@@ -1275,6 +1294,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedPgpMessagesRoute: typeof AuthenticatedPgpMessagesRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
+  AuthenticatedUnlockRoute: typeof AuthenticatedUnlockRoute
   AuthenticatedVaultRoute: typeof AuthenticatedVaultRoute
   AuthenticatedVendorRoute: typeof AuthenticatedVendorRoute
   AuthenticatedVendorApplyRoute: typeof AuthenticatedVendorApplyRoute
@@ -1318,6 +1338,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedPgpMessagesRoute: AuthenticatedPgpMessagesRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
+  AuthenticatedUnlockRoute: AuthenticatedUnlockRoute,
   AuthenticatedVaultRoute: AuthenticatedVaultRoute,
   AuthenticatedVendorRoute: AuthenticatedVendorRoute,
   AuthenticatedVendorApplyRoute: AuthenticatedVendorApplyRoute,

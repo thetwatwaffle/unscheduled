@@ -126,6 +126,8 @@ export const reviewMainnetXmrShipment = createServerFn({ method: "POST" })
     orderId(input.orderId); if (input.reviewNote.length > 1000) throw new Error("Review note is too long."); return input;
   })
   .handler(async ({ data, context }) => {
+    const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+    await requireMemberDeviceAccess(context.supabase);
     setResponseHeader("Cache-Control", "no-store");
     const { data: allowed, error: roleError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
     const { data: moderator, error: modError } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "moderator" });

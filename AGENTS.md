@@ -67,3 +67,6 @@ use the editor.
 - Use TanStack route splitting for authenticated UI and keep public routes eager; the shared pending fallback is member-only, and loaders/access checks stay in their original routes.
 - Explicit public login links call login-location-warmup synchronously on same-tab clicks only; discard warm-up readings and retain fresh sign-in verification. Why: request browser consent during a user gesture without making the preliminary reading an access pass.
 - The landing Log in link is LoginNoticeLink: a once-per-device notice, then a discarded background watch stopped by the sign-in reading or a time cap. Why: the watch must start inside the click and must never become an access pass or announce the check.
+
+- Device unlock authority is a private Auth-session grant, never browser storage; separate eligible-session recovery from ordinary private access. Why: a removed screen must not expose member data.
+- Stage device enforcement with the private rollout settings; activate only after compatible clients are published and owner approval. Why: preview and published clients share Cloud.

@@ -9,18 +9,23 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 let storedPin: string | null;
 let client: QueryClient;
+let serverUnlocked: boolean;
 
 beforeEach(() => {
   sessionStorage.clear();
   storedPin = null;
+  serverUnlocked = false;
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, args?: { _current?: string; _pin?: string | null }) => {
+    if (name === "privacy_unlock_status") return { data: { hasPin: storedPin !== null, unlocked: storedPin === null || serverUnlocked, remainingMs: serverUnlocked ? 30 * 60_000 : 0 }, error: null };
+    if (name === "lock_privacy_session") { serverUnlocked = false; return { data: null, error: null }; }
     if (name === "privacy_pin_status") return { data: storedPin !== null, error: null };
-    if (name === "verify_privacy_pin") return { data: args?._pin === storedPin ? "ok" : "wrong", error: null };
+    if (name === "verify_privacy_pin") { serverUnlocked = args?._pin === storedPin; return { data: serverUnlocked ? "ok" : "wrong", error: null }; }
     if (name === "set_privacy_pin") {
       if (storedPin !== null && args?._current !== storedPin) return { error: { message: "Your current unlock code is incorrect." } };
       storedPin = args?._pin ?? null;
+      serverUnlocked = true;
       return { error: null };
     }
     throw new Error(`Unexpected RPC: ${name}`);
@@ -38,6 +43,7 @@ afterEach(() => {
 async function openSettings() {
   render(<QueryClientProvider client={client}><PrivacyLock><DeviceSafetySettings /></PrivacyLock></QueryClientProvider>);
   await screen.findByRole("button", { name: "Save codes" });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Save codes" })).toBeEnabled());
 }
 
 function fillNewCodes() {
@@ -82,18 +88,18 @@ describe("device safety PIN settings", () => {
     expect(rpc.mock.calls.filter(([name]) => name === "set_privacy_pin")).toEqual([
       ["set_privacy_pin", { _current: "", _pin: "483726", _panic: "918254" }],
     ]);
-    const idle = timers.mock.calls.filter(([, delay]) => delay === PRIVACY_LOCK_IDLE_MS).at(-1)?.[0];
+    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).at(-1)?.[0];
     expect(idle).toBeTypeOf("function");
     act(() => { if (typeof idle === "function") idle(); });
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "483726" } });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Unlock" })); });
-    expect(screen.getByRole("button", { name: "Save codes" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Save codes" })).toBeInTheDocument();
   });
 
   it("rejects changing saved codes without the correct current code", async () => {
     storedPin = "123456";
-    sessionStorage.setItem("trs-privacy-unlocked", "1");
+    serverUnlocked = true;
     await openSettings();
     fillNewCodes();
     fireEvent.change(screen.getByLabelText("Current unlock code"), { target: { value: "111111" } });
@@ -109,7 +115,7 @@ describe("device safety PIN settings", () => {
 
   it("removes saved codes and immediately returns to the initial setup form", async () => {
     storedPin = "483726";
-    sessionStorage.setItem("trs-privacy-unlocked", "1");
+    serverUnlocked = true;
     await openSettings();
     fireEvent.change(screen.getByLabelText("Current unlock code"), { target: { value: "483726" } });
     const remove = screen.getByRole("button", { name: "Remove unlock code" });
@@ -133,4 +139,68 @@ describe("device safety PIN settings", () => {
     await screen.findByText("Codes saved.");
     expect(storedPin).toBe("483726");
   });
+  it("ignores a forged browser unlock flag and requires server verification", async () => {
+    storedPin = "483726";
+    sessionStorage.setItem("trs-privacy-unlocked", "1");
+    client.setQueryData(["market", "orders"], [{ recipient_name: "Private recipient" }]);
+    render(<QueryClientProvider client={client}><PrivacyLock><DeviceSafetySettings /></PrivacyLock></QueryClientProvider>);
+    await screen.findByRole("heading", { name: "Enter your code" });
+    expect(screen.queryByRole("button", { name: "Save codes" })).not.toBeInTheDocument();
+    await waitFor(() => expect(client.getQueryData(["market", "orders"])).toBeUndefined());
+    fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "111111" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    await screen.findByRole("alert");
+    expect(screen.queryByRole("button", { name: "Save codes" })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Unlock code"), { target: { value: "483726" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock" }));
+    await screen.findByRole("button", { name: "Save codes" });
+  });
+
+  it("never shows private children when the status request fails", async () => {
+    rpc.mockRejectedValue(new Error("Offline"));
+    render(<QueryClientProvider client={client}><PrivacyLock><p>Private order details</p></PrivacyLock></QueryClientProvider>);
+    await screen.findByRole("alert");
+    expect(screen.queryByText("Private order details")).not.toBeInTheDocument();
+  });
+
+  it("keeps idle locking independent of status polling and revokes the server grant", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    const timers = vi.spyOn(window, "setTimeout");
+    await openSettings();
+    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).at(-1)?.[0];
+    expect(idle).toBeTypeOf("function");
+    const idleCount = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).length;
+    await act(async () => { client.setQueryData(["privacy-unlock-status"], { hasPin: true, unlocked: true, remainingMs: 29 * 60_000 }); });
+    expect(timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock"))).toHaveLength(idleCount);
+    await act(async () => { if (typeof idle === "function") idle(); });
+    expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith("lock_privacy_session");
+    expect(serverUnlocked).toBe(false);
+  });
+
+  it("locks when the server's maximum lifetime ends even without an idle event", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    const timers = vi.spyOn(window, "setTimeout");
+    await openSettings();
+    const expiry = timers.mock.calls.filter(([, delay]) => delay === 30 * 60_000).at(-1)?.[0];
+    expect(expiry).toBeTypeOf("function");
+    await act(async () => { if (typeof expiry === "function") expiry(); });
+    expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+    expect(serverUnlocked).toBe(false);
+  });
+
+  it("locks after a minute in the background and revokes the server grant", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    await openSettings();
+    let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    fireEvent(document, new Event("visibilitychange"));
+    now += 60_001;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+    expect(serverUnlocked).toBe(false);
+    expect(rpc).toHaveBeenCalledWith("lock_privacy_session");
+  });
+
 });

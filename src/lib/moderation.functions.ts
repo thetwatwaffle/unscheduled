@@ -7,6 +7,8 @@ import { canModerate, moderationSchema, muteExpiry } from "./moderation-schema";
 const publicAccessCheck = createMiddleware({ type: "function" }).client(({ next }) => next({ headers: { Authorization: "" } }));
 export const checkSiteAccess = createServerFn({ method: "POST" }).middleware([publicAccessCheck]).handler(() => ({ allowed: true }));
 export const moderationMembers = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { data: ownRoles, error } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
   if (error) throw new Error("Moderation access unavailable.");
   const actorLevel = resolveSecurityLevel((ownRoles ?? []).map((r) => r.role));
@@ -28,6 +30,8 @@ export const moderationMembers = createServerFn({ method: "POST" }).middleware([
   })) };
 });
 export const moderateMember = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(moderationSchema).handler(async ({ context, data }) => {
+  const { requireMemberDeviceAccess } = await import("./device-unlock.server");
+  await requireMemberDeviceAccess(context.supabase);
   const { data: actorRoles, error: actorError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
   const actor = resolveSecurityLevel((actorRoles ?? []).map((r) => r.role));
   if (actorError || actor === "member" || context.userId === data.userId) throw new Error("This moderation action is not permitted.");

@@ -540,6 +540,34 @@
       "when": 1797034875478,
       "tag": "0076_individual_invitation_access",
       "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1797126632342,
+      "tag": "0077_stage_server_device_unlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1797126942045,
+      "tag": "0078_device_unlock_limited_rollout",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1797126957116,
+      "tag": "0079_preserve_inactive_device_unlock_rollout",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1797127494155,
+      "tag": "0080_serialize_device_unlock_changes",
+      "breakpoints": true
     }
   ]
 }

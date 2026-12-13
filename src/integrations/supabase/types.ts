@@ -528,6 +528,36 @@ export type Database = {
           },
         ]
       }
+      device_unlock_settings: {
+        Row: {
+          enforcement_enabled: boolean
+          max_unlock_seconds: number
+          pilot_user_id: string | null
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          enforcement_enabled?: boolean
+          max_unlock_seconds?: number
+          pilot_user_id?: string | null
+          singleton?: boolean
+        }
+        Update: {
+          enforcement_enabled?: boolean
+          max_unlock_seconds?: number
+          pilot_user_id?: string | null
+          singleton?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "device_unlock_settings_pilot_user_id_fkey"
+            columns: ["pilot_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       discord_update_posts: {
         Row: {
           id: string
@@ -1309,6 +1339,33 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "member_agreement_acceptances_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_device_unlocks: {
+        Row: {
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          expires_at: string
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          expires_at?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_device_unlocks_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -2807,6 +2864,10 @@ export type Database = {
       }
       is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
       lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
+      lock_privacy_session: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       mainnet_remaining_fee_reserve: {
         Args: { _order_id: string }
         Returns: number
@@ -2816,6 +2877,10 @@ export type Database = {
         Returns: Json
       }
       member_account_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      member_device_access: {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
@@ -2946,6 +3011,15 @@ export type Database = {
         Returns: string
       }
       privacy_pin_status: { Args: Record<PropertyKey, never>; Returns: boolean }
+      privacy_session_eligible: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      privacy_session_unlocked: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      privacy_unlock_status: { Args: Record<PropertyKey, never>; Returns: Json }
       process_location_match: {
         Args: { _lat: number; _lng: number; _user_id: string }
         Returns: Json

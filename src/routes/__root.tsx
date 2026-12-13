@@ -1,6 +1,4 @@
 import { SessionEnforcement } from "@/components/session-enforcement";
-import { WeeklyFeedback } from "@/components/weekly-feedback";
-import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { MemberTextManager } from "@/components/member-text-editor";
 import { checkSiteAccess } from "@/lib/moderation.functions";
 import { Toaster } from "@/components/ui/sonner";
@@ -11,6 +9,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -173,13 +172,16 @@ function RootComponent() {
       <RecoverySessionContext.Provider value={recovery}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <SessionEnforcement />
-      <MemberTimeTracker />
       <Outlet />
-      <WeeklyFeedback />
-      <MemberTextManager />
+      <PublicTextManager />
       <Toaster />
       </RecoverySessionContext.Provider>
       </AccountSessionContext.Provider>
     </QueryClientProvider>
   );
+}
+
+function PublicTextManager() {
+  const memberPage = useRouterState({ select: state => state.matches.some(match => match.routeId === "/_authenticated") });
+  return memberPage ? null : <MemberTextManager />;
 }

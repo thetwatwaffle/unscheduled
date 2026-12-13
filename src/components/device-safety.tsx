@@ -1,53 +1,93 @@
-import { createContext, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldAlert, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { deviceUnlockOptions, type DeviceUnlockStatus } from "@/lib/device-unlock";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
-const UNLOCKED_KEY = "trs-privacy-unlocked";
-function markPrivacyUnlocked() { sessionStorage.setItem(UNLOCKED_KEY, "1"); }
-const PrivacyUnlockContext = createContext(markPrivacyUnlocked);
+const PrivacyUnlockContext = createContext<() => Promise<void>>(async () => {});
 const pinStatusOptions = { queryKey: ["privacy-pin-status"], queryFn: async () => {
   const { data, error } = await supabase.rpc("privacy_pin_status");
   if (error) throw new Error("Unlock code status unavailable.");
   return Boolean(data);
 } };
 
-/** Hides the member portal behind the member's unlock code after reopen, idle or backgrounding. */
+/** Server status, not browser storage, decides whether the signed-in device is unlocked. */
 export function PrivacyLock({ children }: { children: ReactNode }) {
-  const { data: hasPin } = useQuery(pinStatusOptions);
-  const [locked, setLocked] = useState(() => typeof window !== "undefined" && !sessionStorage.getItem(UNLOCKED_KEY));
+  const client = useQueryClient();
+  const status = useQuery(deviceUnlockOptions);
+  const [locked, setLocked] = useState(false);
   const hiddenAt = useRef<number | null>(null);
+  const locking = useRef(false);
+  const clearPrivateData = useCallback(async () => {
+    await client.cancelQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
+    client.removeQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
+  }, [client]);
+  const lock = useCallback(async () => {
+    if (locking.current) return;
+    locking.current = true;
+    setLocked(true);
+    client.setQueryData<DeviceUnlockStatus>(deviceUnlockOptions.queryKey, old => old ? { ...old, unlocked: false, remainingMs: 0 } : old);
+    await clearPrivateData();
+    try {
+      const result = await supabase.rpc("lock_privacy_session");
+      if (result.error) throw new Error("Device lock unavailable.");
+    } catch {
+      // Offline clients hide immediately; the server's non-renewable grant still expires.
+      // Keep the local screen locked even if an unrevoked grant is seen on a later poll.
+    } finally { locking.current = false; }
+  }, [clearPrivateData, client]);
+  const unlock = useCallback(async () => {
+    const fresh = await client.fetchQuery(deviceUnlockOptions);
+    if (fresh.hasPin && !fresh.unlocked) throw new Error("Unlock code status unavailable.");
+    client.setQueryData(["privacy-pin-status"], fresh.hasPin);
+    setLocked(false);
+  }, [client]);
   useEffect(() => {
-    if (!hasPin) return;
-    let idle = window.setTimeout(lock, PRIVACY_LOCK_IDLE_MS);
-    function lock() { sessionStorage.removeItem(UNLOCKED_KEY); setLocked(true); }
-    function activity() { window.clearTimeout(idle); idle = window.setTimeout(lock, PRIVACY_LOCK_IDLE_MS); }
+    if (!status.data?.hasPin || !status.data.unlocked || locked) return;
+    let idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_IDLE_MS);
+    function activity() { window.clearTimeout(idle); idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_IDLE_MS); }
     function visibility() {
       if (document.hidden) hiddenAt.current = Date.now();
-      else if (hiddenAt.current && Date.now() - hiddenAt.current >= PRIVACY_LOCK_HIDDEN_MS) lock();
+      else if (hiddenAt.current !== null) {
+        if (Date.now() - hiddenAt.current >= PRIVACY_LOCK_HIDDEN_MS) void lock();
+        hiddenAt.current = null;
+      }
     }
     const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
-    events.forEach((e) => window.addEventListener(e, activity, { passive: true }));
+    events.forEach(e => window.addEventListener(e, activity, { passive: true }));
+    const leaving = () => { void lock(); };
+    window.addEventListener("pagehide", leaving);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(idle); events.forEach((e) => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
-  }, [hasPin]);
-  if (hasPin === undefined) return null;
-  function unlock() { markPrivacyUnlocked(); setLocked(false); }
-  if (!hasPin || !locked) return <PrivacyUnlockContext value={unlock}>{children}</PrivacyUnlockContext>;
-  return <UnlockScreen onUnlock={unlock} />;
+    return () => { window.clearTimeout(idle); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pagehide", leaving); };
+  }, [status.data?.hasPin, status.data?.unlocked, locked, lock]);
+  useEffect(() => {
+    if (!status.data?.hasPin || !status.data.unlocked || locked) return;
+    // Polls may update the remaining lifetime but must never reset the idle timer.
+    const expiry = window.setTimeout(() => { void lock(); }, status.data.remainingMs);
+    return () => window.clearTimeout(expiry);
+  }, [status.data?.hasPin, status.data?.unlocked, status.data?.remainingMs, locked, lock]);
+  useEffect(() => {
+    if (status.isError || (status.data?.hasPin && !status.data.unlocked)) void clearPrivateData();
+  }, [status.isError, status.data?.hasPin, status.data?.unlocked, clearPrivateData]);
+  if (status.isError) return <div className="fixed inset-0 z-[100] grid place-items-center bg-background px-6"><div className="text-center"><p role="alert" className="text-sm text-destructive">Unlock code status unavailable.</p><Button variant="outline" className="mt-4" onClick={() => { void status.refetch(); }}>Try again</Button></div></div>;
+  if (!status.data) return null;
+  if (status.data.hasPin && (locked || !status.data.unlocked)) return <UnlockScreen onUnlock={unlock} />;
+  return <PrivacyUnlockContext value={unlock}>{children}</PrivacyUnlockContext>;
 }
 
-function UnlockScreen({ onUnlock }: { onUnlock: () => void }) {
+function UnlockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
   const [code, setCode] = useState(""); const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
   async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError("");
-    const { data, error: rpcError } = await supabase.rpc("verify_privacy_pin", { _pin: code });
-    setBusy(false); setCode("");
-    if (!rpcError && data === "ok") return onUnlock();
-    setError("Incorrect code.");
+    e.preventDefault(); if (busy) return; setBusy(true); setError("");
+    try {
+      const { data, error: rpcError } = await supabase.rpc("verify_privacy_pin", { _pin: code });
+      if (!rpcError && data === "ok") { await onUnlock(); return; }
+      setError("Incorrect code.");
+    } catch { setError("Could not unlock this device. Please try again."); }
+    finally { setBusy(false); setCode(""); }
   }
   return <div className="fixed inset-0 z-[100] grid place-items-center bg-background px-6">
     <form onSubmit={submit} className="w-full max-w-xs text-center">
@@ -80,7 +120,8 @@ export function DeviceSafetySettings() {
     try {
       const { error } = await supabase.rpc("set_privacy_pin", { _current: String(f.get("current") ?? ""), _pin: remove ? (null as unknown as string) : pin, _panic: remove ? (null as unknown as string) : panic });
       if (error) return setErr(error.message || "Could not save your codes.");
-      if (!remove) unlock();
+      if (!remove) await unlock();
+      else await client.invalidateQueries({ queryKey: deviceUnlockOptions.queryKey });
       form.reset(); setMsg(remove ? "Unlock code removed." : "Codes saved.");
       client.setQueryData(pinStatusOptions.queryKey, !remove);
       void client.invalidateQueries({ queryKey: pinStatusOptions.queryKey });
@@ -100,7 +141,7 @@ export function DeviceSafetySettings() {
     <h2 className="flex items-center gap-2 font-display text-xl"><ShieldAlert className="shrink-0 text-primary" />Device safety</h2>
     <p className="mt-2 text-sm text-muted-foreground"><strong>Unlock code:</strong> opens this device. <strong>Emergency PIN:</strong> locks your account.</p>
     <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>
-    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
+    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Even during continuous use, enter your code again after 30 minutes. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
     <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
       {hasPin && <label className="text-sm">Current unlock code<Input name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
       <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>
