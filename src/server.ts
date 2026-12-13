@@ -1,5 +1,4 @@
-// SimpleWebAuthn's certificate parser uses tsyringe, which requires this polyfill
-// before the Worker evaluates any server routes.
+// This must run before the shared server bundles load SimpleWebAuthn's certificate parser.
 import "reflect-metadata";
 import "./lib/error-capture";
 

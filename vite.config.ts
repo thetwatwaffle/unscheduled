@@ -18,6 +18,19 @@ Object.assign(process.env, loadEnv(process.env['NODE_ENV'] === 'production' ? 'p
 
 export default defineConfig({
   vite: {
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [{
+              name: "reflect-metadata",
+              test: /node_modules[\\/]reflect-metadata[\\/]/,
+              priority: 1000,
+            }],
+          },
+        },
+      },
+    },
     plugins: [mcpPlugin(), {
       name: "matrix-browser-event-emitter",
       enforce: "pre",
