@@ -65,3 +65,4 @@ use the editor.
 - Admin renames: service-role edits skip the username-change counter.
 - Invite management lives at /admin/invites and reuses InviteLinks; navigation, the loader and server authorization use inviteAllowance plus the self-only account_invite_permissions grant so individual invite access never grants staff or owner powers.
 - Use TanStack route splitting for authenticated UI and keep public routes eager; the shared pending fallback is member-only, and loaders/access checks stay in their original routes.
+- Explicit public login links call login-location-warmup synchronously on same-tab clicks only; discard warm-up readings and retain fresh sign-in verification. Why: request browser consent during a user gesture without making the preliminary reading an access pass.

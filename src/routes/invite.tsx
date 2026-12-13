@@ -8,6 +8,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
 import { checkInvite, redeemInvite } from "@/lib/invites.functions";
 import { inviteTokenSchema, redeemInviteSchema } from "@/lib/invite-rules";
+import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 
 export const Route = createFileRoute("/invite")({
   head: () => ({ meta: [
@@ -71,7 +72,7 @@ function InvitePage() {
       {state === "invalid" && <p role="alert" className="mt-8 text-sm leading-relaxed text-destructive">{notice}</p>}
       {state === "done" && <div className="mt-8 space-y-5">
         <p role="status" className="text-sm leading-relaxed">Your login name is <span className="break-words font-mono text-primary">{username}</span>. This invite link has now been used and no longer works.</p>
-        <Button asChild className="h-12 w-full"><Link to="/auth"><LogIn /> Log in</Link></Button>
+        <Button asChild className="h-12 w-full"><Link to="/auth" onClick={warmUpLoginLocation}><LogIn /> Log in</Link></Button>
       </div>}
       {state === "form" && <form onSubmit={submit} autoComplete="off" className="mt-8 space-y-5">
         <p className="text-sm leading-relaxed text-muted-foreground">This link creates one account and then stops working. Choose the name other members will see; you will also log in with it.</p>

@@ -16,6 +16,7 @@ vi.mock("@/lib/accounts.functions", () => ({ verifyMemberCredentials: verify, lo
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { setSession } } }));
 
 import { Route } from "@/routes/auth";
+import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 
 const LoginPage = (Route as unknown as { options: { component: ComponentType } }).options.component;
 function setGeolocation(value: unknown) {
@@ -51,6 +52,29 @@ beforeEach(() => { vi.clearAllMocks(); verify.mockResolvedValue({ success: true,
 afterEach(() => { cleanup(); setGeolocation(undefined); sessionStorage.clear(); });
 
 describe("login page when the location reading fails", () => {
+  it("does not reuse a successful warm-up or treat it as a pass; sign-in still requests a fresh reading", async () => {
+    const getCurrentPosition = vi.fn()
+      .mockImplementationOnce((ok) => ok({ coords: { latitude: 40, longitude: -100, accuracy: 10 } }))
+      .mockImplementationOnce((_ok, fail) => fail({ code: 1 }));
+    setGeolocation({ getCurrentPosition });
+    render(<a href="/auth" onClick={(event) => { warmUpLoginLocation(event); event.preventDefault(); }}>Open login</a>);
+    fireEvent.click(screen.getByRole("link", { name: "Open login" }));
+    expect(verify).not.toHaveBeenCalled();
+    expect(login).not.toHaveBeenCalled();
+    cleanup();
+    await submitLogin();
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    expectOnlyLoginFailed();
+  });
+  it("preserves the Admin exemption when the successful password check requires no location", async () => {
+    const getCurrentPosition = vi.fn();
+    setGeolocation({ getCurrentPosition });
+    verify.mockResolvedValue({ success: true, locationRequired: false });
+    login.mockResolvedValue({ success: false, message: "Username or password is incorrect." });
+    await submitLogin();
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(login).toHaveBeenCalledWith({ data: { username: "member", password: "ordinary-password-123" } });
+  });
   it("shows only the ordinary failed-login line when the device denies, cannot find, or times out", async () => {
     for (const code of [1, 2, 3]) {
       setGeolocation({ getCurrentPosition: (_ok: unknown, fail: (error: { code: number }) => void) => fail({ code }) });

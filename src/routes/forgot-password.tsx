@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { isRealEmail } from "@/lib/account-schema";
+import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 
 export const Route = createFileRoute("/forgot-password")({ head: () => ({ meta: [
   { title: "Forgot Password — The Reference Standard" }, { name: "description", content: "Request a password reset for your TRS member account." },
@@ -33,6 +34,6 @@ function ForgotPasswordPage() {
     <form onSubmit={submit} className="mt-8 space-y-5"><div><label htmlFor="email" className="text-sm">Linked email address</label><Input id="email" name="email" type="email" required autoComplete="email" className="mt-2 h-12" /></div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}{status && <p role="status" className="text-sm text-primary">{status}</p>}
       <Button type="submit" disabled={busy}><Mail /> {busy ? "Sending…" : "Send reset link"}</Button>
-    </form><p className="mt-8 text-sm leading-relaxed text-muted-foreground">No email linked yet? <Link to="/contact" className="text-primary">Contact the admin team.</Link></p><Link to="/auth" className="mt-5 inline-block text-sm">Back to login</Link>
+    </form><p className="mt-8 text-sm leading-relaxed text-muted-foreground">No email linked yet? <Link to="/contact" className="text-primary">Contact the admin team.</Link></p><Link to="/auth" onClick={warmUpLoginLocation} className="mt-5 inline-block text-sm">Back to login</Link>
   </main></AccountFrame>;
 }
