@@ -8,6 +8,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
 import { loginMember, verifyMemberCredentials } from "@/lib/accounts.functions";
 import { LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } from "@/lib/location-failsafe";
+import { stopLoginLocationWatch } from "@/lib/login-location-warmup";
 import { LocationDataAgreement } from "@/components/location-data-agreement";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
@@ -64,6 +65,7 @@ function LoginPage() {
         navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
       });
     } catch { pending.current = null; setError(LOGIN_FAILED_MESSAGE); setPhase("idle"); return; }
+    finally { stopLoginLocationWatch(); }
     await finish(credentials.username, credentials.password, { lat: position.coords.latitude, lng: position.coords.longitude, accuracy: position.coords.accuracy });
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
