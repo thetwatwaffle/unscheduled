@@ -1,9 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ClipboardList, Contact, Crown, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowUpRight, ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
+import { viewAsStatusOptions } from "@/lib/view-as";
 import { inviteAllowance } from "@/lib/invite-rules";
 import {
   showVendorApplicationLink,
@@ -95,6 +96,7 @@ function VaultPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data: store } = useSuspenseQuery(myStoreOptions);
   const sections = vaultSectionsFor(account.level);
+  const viewAs = useQuery({ ...viewAsStatusOptions, enabled: account.isAdmin });
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
       <img src={emblem.url} alt="TRS" className="mb-5 h-20 w-28 object-contain md:hidden" />
@@ -121,6 +123,10 @@ function VaultPage() {
         {account.canGenerateInvites && account.level === "member" && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/invites" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Invite links</Link>
+        </>}
+        {viewAs.data?.canUse && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/admin/view-as" className={quickLinkClass}><Eye aria-hidden className="h-4 w-4 text-primary" />View as member</Link>
         </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>

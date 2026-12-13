@@ -5,6 +5,7 @@ import { WeeklyFeedback } from "@/components/weekly-feedback";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { deviceUnlockOptions, openDeviceForNavigation } from "@/lib/device-unlock";
 import { PrivacyLock } from "@/components/device-safety";
+import { ViewAsBanner } from "@/components/view-as-banner";
 import { PgpSessionProvider } from "@/components/pgp-session";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,12 +22,16 @@ export const Route = createFileRoute("/_authenticated")({
     if (location.pathname === "/unlock" || location.pathname === AGREEMENT_PATH) return;
     const { data: accepted } = await supabase.from("member_agreement_acceptances")
       .select("version").eq("user_id", data.user.id).eq("version", MEMBER_AGREEMENT_VERSION).maybeSingle();
-    if (!accepted) throw redirect({ to: "/agreement" });
+    if (!accepted) {
+      // A pre-launch view-as session can see the page but never accepts on the member's behalf.
+      const { data: viewing } = await supabase.rpc("view_as_session_active");
+      if (viewing !== true) throw redirect({ to: "/agreement" });
+    }
   },
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
 }

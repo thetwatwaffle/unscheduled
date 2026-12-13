@@ -8,7 +8,7 @@ import { beginPasskeyRegistration, finishPasskeyAuthentication, requirePasskeySe
 const caller = { supabase: { rpc: memberRpc }, userId: "member", claims: { sub: "member", session_id: "session" } } as unknown as PasskeyCaller;
 const input = { id: "75f8fb0b-048c-47c6-a5ec-9d7de998d6b0", origin: "https://trshub.info", response: { id: "key", rawId: "key", type: "public-key", clientExtensionResults: {}, response: { clientDataJSON: "data", authenticatorData: "auth", signature: "signature" } } as AuthenticationResponseJSON };
 beforeEach(() => {
-  vi.clearAllMocks(); memberRpc.mockResolvedValue({ data: true, error: null });
+  vi.clearAllMocks(); memberRpc.mockImplementation(async (name: string) => ({ data: name !== "view_as_session_active", error: null }));
   rpc.mockImplementation(async (name: string) => name === "consume_passkey_unlock" ? { data: { challenge: "fresh-challenge", rp_id: "trshub.info" }, error: null } : { data: null, error: null });
   const builder = { select: () => builder, eq: () => builder, limit: async () => ({ data: [{ credential_id: "key", public_key: "AQID", counter: 3 }], error: null }) };
   from.mockReturnValue(builder);
@@ -21,6 +21,10 @@ describe("optional server-verified device unlock", () => {
     expect(passkeyAuthenticationSchema.safeParse({ ...input, response: {} }).success).toBe(false);
     expect(passkeyAuthenticationSchema.safeParse({ ...input, response: { ...input.response, id: "x".repeat(40_000) } }).success).toBe(false);
   });
+  it("refuses every passkey step during a view-as session", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: true, error: null, name }));
+    await expect(finishPasskeyAuthentication(caller, input)).rejects.toThrow(PASSKEY_ERROR); expect(from).not.toHaveBeenCalled();
+  });
   it.each([false, null])("refuses ineligible sessions before private credential reads (%s)", async data => {
     memberRpc.mockResolvedValue({ data, error: null });
     await expect(finishPasskeyAuthentication(caller, input)).rejects.toThrow(PASSKEY_ERROR); expect(from).not.toHaveBeenCalled();
@@ -29,12 +33,12 @@ describe("optional server-verified device unlock", () => {
     await expect(requirePasskeySession({ ...caller, claims: {} })).rejects.toThrow(PASSKEY_ERROR);
   });
   it("requires the current code for enrollment and preserves wrong/emergency code refusal", async () => {
-    memberRpc.mockImplementation(async (name: string) => ({ data: name === "verify_privacy_pin" ? "wrong" : true, error: null }));
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "verify_privacy_pin" ? "wrong" : name !== "view_as_session_active", error: null }));
     await expect(beginPasskeyRegistration(caller, input.origin, "123456")).rejects.toThrow(PASSKEY_ERROR);
     expect(generateRegistration).not.toHaveBeenCalled(); expect(rpc).not.toHaveBeenCalled();
   });
   it("requires a configured unlock code even if the session is eligible", async () => {
-    memberRpc.mockImplementation(async (name: string) => ({ data: name === "privacy_pin_status" ? false : true, error: null }));
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "privacy_pin_status" ? false : name !== "view_as_session_active", error: null }));
     await expect(beginPasskeyRegistration(caller, input.origin, "123456")).rejects.toThrow(PASSKEY_ERROR);
     expect(memberRpc).not.toHaveBeenCalledWith("verify_privacy_pin", expect.anything());
   });
@@ -57,7 +61,7 @@ describe("optional server-verified device unlock", () => {
     await expect(finishPasskeyAuthentication(caller, input)).rejects.toThrow(PASSKEY_ERROR);
   });
   it("requires the code for removal, without removing the code itself", async () => {
-    memberRpc.mockImplementation(async (name: string) => ({ data: name === "verify_privacy_pin" ? "ok" : true, error: null }));
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "verify_privacy_pin" ? "ok" : name !== "view_as_session_active", error: null }));
     await expect(removePasskeys(caller, input.origin, "123456")).resolves.toEqual({ success: true });
     expect(memberRpc).toHaveBeenCalledWith("verify_privacy_pin", { _pin: "123456" });
     expect(rpc).toHaveBeenCalledWith("remove_unlock_passkeys", { _claims: caller.claims, _rp_id: "trshub.info" });

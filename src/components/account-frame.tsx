@@ -29,7 +29,7 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
     await navigate({ to: "/auth", replace: true });
   }
   return <div className={`${signedIn ? "member-shell" : "account-shell"} min-h-screen bg-background text-foreground`}>
-    {signedIn && <header className="member-top-bar sticky top-0 z-30 flex min-h-16 items-center gap-2 border-b border-border bg-background px-3 md:hidden">
+    {signedIn && <header className="member-top-bar sticky top-[var(--view-as-offset,0px)] z-30 flex min-h-16 items-center gap-2 border-b border-border bg-background px-3 md:hidden">
       <HistoryBackButton />
       <div className="min-w-0 flex-1"><p className="text-[10px] font-mono uppercase text-muted-foreground">The Reference Standard</p><p className="truncate text-base font-semibold">{memberPageTitle(pathname)}</p></div>
       {canAccess("market") ? <Button asChild variant="ghost" size="icon" className="size-11"><Link to="/cart" aria-label="Your cart" title="Your cart"><ShoppingCart aria-hidden /></Link></Button> : null}

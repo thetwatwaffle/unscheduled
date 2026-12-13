@@ -589,6 +589,13 @@
       "when": 1797131563575,
       "tag": "0083_independent_order_review_and_private_access_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797132834394,
+      "tag": "0084_prelaunch_view_as_member",
+      "breakpoints": true
     }
   ]
 }

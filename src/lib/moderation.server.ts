@@ -26,7 +26,7 @@ export async function siteLockdownActive() {
 export async function sessionStatus(request: Request, touch = false) {
   const ipBanned = await ipIsBanned(request);
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
-  const none = { ipBanned, mutedUntil: null as string | null, accountBlocked: false, reason: null as AccessReason };
+  const none = { ipBanned, mutedUntil: null as string | null, accountBlocked: false, reason: null as AccessReason, viewAs: false };
   if (!token) return none;
   const { data: claims, error: claimError } = await supabaseAdmin.auth.getClaims(token);
   const userId = claims?.claims.sub;
@@ -51,10 +51,22 @@ export async function sessionStatus(request: Request, touch = false) {
       noPass = !pass;
     }
   }
+  // A view-as session (pre-launch Admin tool) is valid only while its record is open and the switch is on.
+  let viewAs = false; let viewAsBlocked = false;
+  if (sessionId) {
+    const { data: row, error: viewError } = await supabaseAdmin.from("member_view_as_sessions").select("session_id").eq("session_id", sessionId).maybeSingle();
+    if (viewError) throw new Error("Session check unavailable.");
+    if (row) {
+      viewAs = true;
+      const { data: valid, error: validError } = await supabaseAdmin.rpc("view_as_session_valid", { _session_id: sessionId });
+      if (validError) throw new Error("Session check unavailable.");
+      viewAsBlocked = valid !== true;
+    }
+  }
   let expired = false;
   if (sessionId && !noPass) {
     if (touch) {
-      const ip = normalizedVisitorIp(request.headers);
+      const ip = viewAs ? null : normalizedVisitorIp(request.headers);
       const { data: fresh, error } = await supabaseAdmin.rpc("touch_member_session", { _session_id: sessionId, _user_id: userId, _ip: ip ? ip : (null as unknown as string) });
       if (error) throw new Error("Session check unavailable.");
       expired = fresh === false;
@@ -63,10 +75,10 @@ export async function sessionStatus(request: Request, touch = false) {
       expired = Boolean(row && sessionExpired(row.started_at, Date.now()));
     }
   }
-  const otherBlock = Boolean(!profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale);
+  const otherBlock = Boolean(!profile || restriction?.banned_at || restriction?.ip_banned_at || restriction?.panicLocked || stale || viewAsBlocked);
   const blocked = otherBlock || lockdown || expired || noPass;
   const reason: AccessReason = lockdown ? "lockdown" : expired && !restriction?.panicLocked && !stale ? "expired" : noPass && !otherBlock ? "relogin" : blocked ? "revoked" : null;
-  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: blocked, reason };
+  return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: blocked, reason, viewAs };
 }
 export async function recordVisitorIp(userId: string, request: Request) {
   const ip = normalizedVisitorIp(request.headers);

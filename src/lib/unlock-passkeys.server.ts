@@ -10,6 +10,9 @@ function claims(c: PasskeyCaller): Json { return c.claims as Json; }
 export async function requirePasskeySession(c: PasskeyCaller) {
   const r = await c.supabase.rpc("privacy_session_eligible");
   if (r.error || r.data !== true || typeof c.claims["session_id"] !== "string") throw new Error(PASSKEY_ERROR);
+  // Device verification belongs to the member; a pre-launch view-as session can't set it up or use it.
+  const viewing = await c.supabase.rpc("view_as_session_active");
+  if (viewing.error || viewing.data !== false) throw new Error(PASSKEY_ERROR);
 }
 async function verifyCode(c: PasskeyCaller, code: string) {
   const status = await c.supabase.rpc("privacy_pin_status");

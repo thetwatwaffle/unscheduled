@@ -1894,6 +1894,37 @@ export type Database = {
           },
         ]
       }
+      member_view_as_sessions: {
+        Row: {
+          admin_id: string
+          ended_at: string | null
+          ended_reason: string | null
+          expires_at: string
+          session_id: string
+          started_at: string
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_id: string
+          ended_at?: string | null
+          ended_reason?: string | null
+          expires_at?: string
+          session_id: string
+          started_at?: string
+          target_id: string
+        }
+        Update: {
+          admin_id?: string
+          ended_at?: string | null
+          ended_reason?: string | null
+          expires_at?: string
+          session_id?: string
+          started_at?: string
+          target_id?: string
+        }
+        Relationships: []
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -2370,6 +2401,39 @@ export type Database = {
         }
         Relationships: []
       }
+      prelaunch_access_settings: {
+        Row: {
+          account_user_id: string
+          enabled: boolean
+          singleton: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          account_user_id: string
+          enabled?: boolean
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          account_user_id?: string
+          enabled?: boolean
+          singleton?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prelaunch_access_settings_account_user_id_fkey"
+            columns: ["account_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       private_chats: {
         Row: {
           created_at: string
@@ -2822,6 +2886,10 @@ export type Database = {
         }
         Returns: string
       }
+      begin_view_as_session: {
+        Args: { _admin_id: string; _session_id: string; _target_id: string }
+        Returns: undefined
+      }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
       can_manage_site_content: {
         Args: Record<PropertyKey, never>
@@ -2893,6 +2961,10 @@ export type Database = {
           _source_wallet: string
         }
         Returns: string
+      }
+      current_session_is_view_as: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       erase_expired_order_personal_info: {
         Args: Record<PropertyKey, never>
@@ -2977,6 +3049,7 @@ export type Database = {
         Returns: boolean
       }
       is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_view_as_session: { Args: { _session_id: string }; Returns: boolean }
       lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       lock_privacy_session: {
         Args: Record<PropertyKey, never>
@@ -3123,6 +3196,10 @@ export type Database = {
           _xmr_rate_usd_cents: number
         }
         Returns: string
+      }
+      prelaunch_view_as_status: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       privacy_pin_status: { Args: Record<PropertyKey, never>; Returns: boolean }
       privacy_session_eligible: {
@@ -3313,6 +3390,7 @@ export type Database = {
         Returns: undefined
       }
       set_pgp_passphrase_hint: { Args: { _hint: string }; Returns: undefined }
+      set_prelaunch_view_as: { Args: { _enabled: boolean }; Returns: undefined }
       set_privacy_pin: {
         Args: { _current: string; _panic: string; _pin: string }
         Returns: undefined
@@ -3353,6 +3431,23 @@ export type Database = {
         Returns: undefined
       }
       verify_privacy_pin: { Args: { _pin: string }; Returns: string }
+      view_as_audit: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          admin_username: string
+          ended_at: string
+          ended_reason: string
+          session_id: string
+          started_at: string
+          target_username: string
+        }[]
+      }
+      view_as_current: { Args: Record<PropertyKey, never>; Returns: Json }
+      view_as_session_active: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"
