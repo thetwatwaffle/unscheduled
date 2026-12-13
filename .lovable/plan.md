@@ -1,87 +1,40 @@
-# Retire Matrix from TRS Hub (plan only)
+# Server-enforced device unlock
 
-Owner decision: discard unused Matrix chat history; no archive. PGP messaging stays untouched.
+## Confirmed finding
 
-## 1. Inventory (verified by code search this turn)
+The current `PrivacyLock` trusts the browser's `trs-privacy-unlocked` value. The live `verify_privacy_pin` function checks the code but returns only a result; it does not establish server-side unlock authority. The live `member_session_active` function checks account and location eligibility, not a verified device unlock. The live order policies require that active session, so bypassing the screen still permits otherwise-authorized order reads.
 
-Matrix-only website code
-- Route: `src/routes/_authenticated/messages.tsx` (Private messages, matrix-js-sdk client)
-- Server functions: `src/lib/chat-matrix.functions.ts` (getChatSession, resolveChatIdentity, ensureChatAccount; reads MATRIX_REGISTRATION_SECRET)
-- Server helper: `src/lib/chat-ban.server.ts` (revokeMemberPrivateChat / deactivatePrivateChat)
-- Libs: `src/lib/chat-e2ee.ts`, `src/lib/chat-registration.ts`, `src/lib/chat-key-export.ts`, `src/lib/private-chat-queries.ts`
-- Component: `src/components/chat-key-export.tsx`
-- Tests: `src/test/chat-registration.test.ts`, `src/test/chat-key-export.test.ts`, `src/test/chat-ban.test.ts`
-- Dependencies: `matrix-js-sdk`, `@matrix-org/matrix-sdk-crypto-wasm` (package.json)
-- Build: `vite.config.ts` plugin "matrix-browser-event-emitter"
-- Docs: AGENTS.md rules (Matrix backups, Synapse server, device IDs); roadmap history lines (keep as history)
+This is a broad access-control fix, not a safe one-line screen change. Leave the finding active until the direct-access bypass is tested and closed.
 
-Callers outside Matrix code (must be edited, not deleted)
-- `src/lib/moderation.functions.ts:44` and `src/lib/account-ban.server.ts:10` import revokeMemberPrivateChat — remove the call; bans must keep working.
-- Links to `/messages`: `vault.tsx:110` ("Private Chat"), `support.tsx:102` ("Open private Admin chat" with `?member=`), `account-frame.tsx:50`, `member-mobile-navigation.tsx:12,29`. Repoint to `/pgp-messages`.
-- `src/lib/membership-tiers.ts:41` maps both `/messages` and `/pgp-messages` to feature "messages" — keep the feature key and the `/pgp-messages` mapping.
+## Proposed outcome
 
-Database (Matrix-only)
-- Tables: `chat_accounts` (matrix_user_id, matrix_password, restriction_access_token), `private_chats` (room ids), `chat_moderation_service` (access token)
-- Origin migrations: 0020, 0021, 0031, 0032, 0033 (leave files in history; retire via new migrations)
+Members with an unlock code must verify it before their signed-in session can read private member data or perform protected actions. Changing browser storage or removing the unlock screen must not grant that authority. Members without a configured code retain their existing access rules.
 
-Secrets
-- `MATRIX_REGISTRATION_SECRET` — Matrix-only.
-- `CHAT_SERVER_ROOT_PASSWORD` — ambiguous: likely the DigitalOcean server login. Do not delete until owner confirms nothing else (e.g. backups, other services) runs on that server.
+Preserve the existing screen, code lengths, emergency PIN behavior, five-wrong-code account lock, six-hour sign-in limit, account restrictions, location-check requirement, role permissions and site-lockdown exemption. Do not publish automatically.
 
-External
-- DNS: `chat.trshub.info` record (Cloudflare)
-- DigitalOcean server ($12/month): Synapse, its Postgres/SQLite DB, media store, homeserver.yaml, signing key, Caddy site for chat.trshub.info
-- Monero testnet bridge runs separately (MONERO_TESTNET_BRIDGE_URL); confirm it is not on the same server before destroying it.
+## Implementation order
 
-Do NOT remove (shared / not Matrix)
-- Community chat: `src/routes/_authenticated/chat.tsx`, `src/lib/chat.functions.ts`, tables `chat_rooms`, `chat_messages`, `chat_categories`, `chat_room_access`, `ring_chat_rooms`, migrations 0019/0022/0035 — website-database chat, not Matrix.
-- All PGP: `/pgp-messages`, `src/lib/pgp-*.ts`, `src/components/pgp-settings.tsx`, `pgp_public_keys`, `pgp_key_backups`, `pgp_messages`, `register_pgp_keys`, `openpgp` dependency.
-- Feature key "messages" and its tier/overrides rows.
+1. Inventory all private table policies, storage operations, callable database functions and server handlers, including privileged handlers that use a service client. Identify the minimal control operations that must work while device-locked: status, code verification, sign-out and emergency account lock.
+2. Add private server-owned unlock grants bound to the verified user and Auth session identifier. Browser roles must not be able to create or extend grants directly. Successful code verification creates a bounded grant; wrong or emergency codes do not. Code changes/removal invalidate affected grants safely, while a successful save keeps the current device usable.
+3. Separate account/session eligibility from device-unlock eligibility to avoid circular checks. Verification and recovery must still require an otherwise-valid session, even though ordinary private access additionally requires an unlock grant. Treat a device lock separately from account revocation so normal unlock does not force a new login.
+4. Enforce device-unlock eligibility at private data and action boundaries, including direct order reads, messaging, protected storage and privileged server actions. Keep role and ownership checks; an unlock grants no new permissions. Review exceptions individually rather than allowing all authenticated requests.
+5. Replace the browser-storage unlock authority with server status. Hide protected content while status is unknown or locked. On normal idle/background locking, revoke the current session's unlock grant, cancel private requests and clear private cached data and in-memory decrypted messages. A reload must consult server status rather than trust a local flag.
+6. Coordinate deployment because preview and the published app share Lovable Cloud. Stage additive changes first; do not enable mandatory enforcement until compatible client/control paths are ready and the owner approves activation. Explain any unavoidable effect on existing signed-in devices before activation.
 
-PGP copy to update
-- `src/routes/_authenticated/pgp-messages.tsx:86` "Separate from Matrix · End-to-end encrypted · Signed messages" → "End-to-end encrypted · Signed messages". Vault label "PGP Chat" may become "Private messages".
+## Timing and security limits
 
-## 2. Staged order
+Preserve the normal five-minute idle and one-minute background screen behavior. A hostile browser can suppress lifecycle events, so those events alone cannot be a server security boundary. Use server-clock expiry with a bounded verified-unlock lifetime; agree the maximum lifetime with the owner before activation, explaining any additional code prompts. Never renew unlock authority merely because a browser claims to be unlocked.
 
-Stage A — Website code removal (reversible by git restore) · Checkpoint 1: owner approves
-1. Replace `/messages` route with a redirect to `/pgp-messages` (keeps old bookmarks; carries `member` search param if PGP page supports picking a recipient, else drops it).
-2. Repoint nav/vault/support links; update PGP copy.
-3. Remove Matrix call from both ban paths; keep all other ban steps.
-4. Delete Matrix libs, component, tests, vite plugin; remove both npm packages.
-5. Update AGENTS.md: replace Matrix rules with "Private messaging is PGP-only; Matrix retired".
-Test gate: typecheck/build OK, full vitest suite passes, ban/IP-ban tests pass, browser check: Vault, mobile nav, Support admin link open PGP messages; `/messages` redirects; PGP send/decrypt still works with two test members.
-Rollback point: git restore the commit; publish previous version.
+Already-displayed information, downloaded copies and previously issued signed file links cannot be recalled. Clear local private state on normal locking, but do not promise erasure from a hostile device. A still-valid unlocked session remains usable during its allowed window.
 
-Stage B — Publish (owner publishes) · Checkpoint 2
-Live site no longer talks to Matrix. Synapse still running, so rollback is still simple.
+## Verification
 
-Stage C — Final verification before destruction (read-only) · Checkpoint 3
-- Count rows in `chat_accounts`, `private_chats`, `chat_moderation_service`; confirm owners are members (not staff test accounts needing notice).
-- On the server: count Synapse rooms/events/media size; confirm owner accepts discard.
-- Confirm no other service on the DigitalOcean server; confirm ownership of CHAT_SERVER_ROOT_PASSWORD.
+- Database integration tests: locked sessions cannot read their otherwise-authorized orders or member data, invoke private actions, or mint protected storage links; altered browser storage grants nothing.
+- Test valid/wrong/emergency codes, five wrong attempts, expired grants, distinct Auth sessions, code save/removal and members without codes.
+- Preserve existing account-restriction, lockdown, Admin exemption and fresh login-location checks; verify recovery operations do not become unrestricted access paths.
+- Browser tests: reopen, idle/background lock, successful unlock, immediate lock after saving codes, removal and failure states. Confirm no private page flashes before server status resolves.
+- Run the full suite, typecheck and production build. Recheck this security finding; mark it fixed only once enforcement is exercised successfully.
 
-Stage D — Database retirement (IRREVERSIBLE except via 14-day snapshot restore) · Checkpoint 4: explicit yes
-- Migration 1: revoke grants, drop policies; delete rows from the three tables; mark tables DEPRECATED.
-- Optional later Migration 2: drop tables (breaking, needs separate approval).
-Test gate: build OK, app works, security scan no new findings.
+## Approval
 
-Stage E — Secrets · Checkpoint 5
-- Delete MATRIX_REGISTRATION_SECRET. CHAT_SERVER_ROOT_PASSWORD only after Stage F if server destroyed.
-
-Stage F — External decommission (owner performs; IRREVERSIBLE) · Checkpoint 6
-1. Stop Synapse and Caddy site; wait 7 days for complaints (rollback: start again).
-2. Destroy server/volumes and its snapshots (discards chat DB, media, signing key — per owner choice, no archive).
-3. Remove `chat.trshub.info` DNS record and any Cloudflare rules for it.
-4. Cancel DigitalOcean billing for that server.
-
-## 3. Rollback summary
-- A/B: fully reversible (git, republish).
-- C: read-only.
-- D: only by restoring a whole-database snapshot within ~14 days (rolls back everything else too).
-- F: none once the server is destroyed.
-
-## 4. Blockers / owner confirmations
-1. Approval to start Stage A.
-2. Whether Support's "Open private Admin chat" should open PGP with the admin preselected (needs PGP recipient param if absent).
-3. What CHAT_SERVER_ROOT_PASSWORD is for and what else runs on the DigitalOcean server.
-4. Final go for Stage D and Stage F after counts.
+Approve this broader access-control work before implementation. No app code, live data or security policy has been changed for this finding yet.
