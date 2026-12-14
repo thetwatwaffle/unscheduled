@@ -19,7 +19,7 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
-    "@lovable.dev/ai-gateway": "^0.1.21",
+    "@lovable.dev/ai-gateway": "0.2.1",
     "@lovable.dev/email-js": "0.14.0",
     "@lovable.dev/mcp-js": "^3.6.2",
     "@lovable.dev/webhooks-js": "0.0.3",
