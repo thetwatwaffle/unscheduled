@@ -7,6 +7,8 @@ import { HistoryBackButton } from "@/components/history-back-button";
 import { MemberMobileNavigation, memberPageTitle } from "@/components/member-mobile-navigation";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
+import { myStoreOptions } from "@/lib/market-queries";
+import { showVendorApplicationLink } from "@/lib/vault-tools";
 import { memberAccessOptions } from "@/lib/member-access-queries";
 import { hasFeatureAccess, type MemberFeature } from "@/lib/membership-tiers";
 import { MemberAccessGate } from "@/components/member-access-gate";
@@ -15,6 +17,7 @@ import emblem from "@/assets/trs-emblem.png.asset.json";
 export function AccountFrame({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
   const queryClient = useQueryClient();
   const account = useQuery({ ...myAccountOptions, enabled: signedIn });
+  const store = useQuery({ ...myStoreOptions, enabled: signedIn });
   const access = useQuery({ ...memberAccessOptions, enabled: signedIn });
   const navigate = useNavigate();
   const canAccess = (feature: MemberFeature) => {
@@ -54,7 +57,7 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
         <Button asChild variant="ghost" size="icon"><Link to="/" aria-label="Back to home"><ArrowLeft /></Link></Button>}
     </header>
     {signedIn ? <MemberAccessGate>{children}</MemberAccessGate> : children}
-    {signedIn && <MemberMobileNavigation onSignOut={signOut} canAccess={canAccess} />}
+    {signedIn && <MemberMobileNavigation onSignOut={signOut} canAccess={canAccess} showAccountSettings={account.data?.level !== "member"} showVendorApplication={Boolean(account.data && store.isSuccess && account.data.level === "member" && showVendorApplicationLink(account.data.level, Boolean(store.data)))} />}
     <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
       {signedIn ? <Link to="/support">Contact Us</Link> : <Link to="/contact">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
     </footer>

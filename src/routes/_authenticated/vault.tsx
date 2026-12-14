@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, ShoppingBag, Store, User } from "lucide-react";
+import { ArrowUpRight, ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, Settings, ShoppingBag, Store, User } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
@@ -128,7 +128,11 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/view-as" className={quickLinkClass}><Eye aria-hidden className="h-4 w-4 text-primary" />View as member</Link>
         </>}
-        {showVendorApplicationLink(account.level, Boolean(store)) && <>
+        {account.level === "member" && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/account" className={quickLinkClass}><Settings aria-hidden className="h-4 w-4 text-primary" />Account settings</Link>
+        </>}
+        {account.level !== "member" && showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-apply" className={quickLinkClass}><ClipboardList aria-hidden className="h-4 w-4 text-primary" />Apply for Vendor Account</Link>
         </>}

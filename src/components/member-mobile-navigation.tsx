@@ -19,6 +19,7 @@ const moreDestinations = [
   { to: "/orders", label: "My orders", icon: ClipboardList, feature: "orders" },
   { to: "/membership", label: "Membership", icon: Crown, feature: null },
   { to: "/account", label: "Account settings", icon: Settings, feature: null },
+  { to: "/vendor-apply", label: "Apply for Vendor Account", icon: ClipboardList, feature: null },
   { to: "/support", label: "Contact Us", icon: Contact, feature: null },
 ] as const;
 
@@ -42,11 +43,11 @@ export function memberPageTitle(path: string) {
   return "The Reference Standard";
 }
 
-export function MemberMobileNavigation({ onSignOut, canAccess }: { onSignOut: () => Promise<void>; canAccess: (feature: MemberFeature) => boolean }) {
+export function MemberMobileNavigation({ onSignOut, canAccess, showAccountSettings = true, showVendorApplication = false }: { onSignOut: () => Promise<void>; canAccess: (feature: MemberFeature) => boolean; showAccountSettings?: boolean; showVendorApplication?: boolean }) {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const visibleDestinations = destinations.filter((item) => !item.feature || canAccess(item.feature));
-  const visibleMore = moreDestinations.filter((item) => !item.feature || canAccess(item.feature));
+  const visibleMore = moreDestinations.filter((item) => (!item.feature || canAccess(item.feature)) && (item.to !== "/account" || showAccountSettings) && (item.to !== "/vendor-apply" || showVendorApplication));
   return <>
     <nav aria-label="Mobile member navigation" className="member-bottom-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-border bg-background md:hidden" style={{ gridTemplateColumns: `repeat(${visibleDestinations.length + 1}, minmax(0, 1fr))` }}>
       {visibleDestinations.map(({ to, label, icon: Icon }) => {
