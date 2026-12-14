@@ -40,7 +40,10 @@ export const postDiscordAnnouncement = createServerFn({ method: "POST" }).middle
   const connectionKey = process.env["DISCORD_API_KEY"];
   if (!gatewayKey || !connectionKey) throw new Error("Discord connection is not configured.");
   const { sendDiscordAnnouncement } = await import("./discord.server");
-  return sendDiscordAnnouncement({ gatewayKey, connectionKey }, announcementPayload(data));
+  const posted = await sendDiscordAnnouncement({ gatewayKey, connectionKey }, announcementPayload(data));
+  // Best effort: a failed alert must not turn a posted announcement into an error.
+  await context.supabase.rpc("enqueue_announcement_push").then(() => undefined, () => undefined);
+  return posted;
 });
 
 export const postDiscordUpdate = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(discordUpdateSchema).handler(async ({ context, data }) => {
@@ -60,6 +63,7 @@ export const postDiscordUpdate = createServerFn({ method: "POST" }).middleware([
   const content = buildUpdateAnnouncement(data.version, data.notes);
   const { sendDiscordAnnouncement } = await import("./discord.server");
   const sent = await sendDiscordAnnouncement({ gatewayKey, connectionKey }, announcementPayload({ kind: "announcement", content, requestId: data.requestId }));
+  await context.supabase.rpc("enqueue_announcement_push").then(() => undefined, () => undefined);
   const { data: recorded, error: recordError } = await context.supabase.from("discord_update_posts").insert({
     request_id: data.requestId,
     version: data.version,

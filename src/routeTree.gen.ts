@@ -70,6 +70,7 @@ import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/sit
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
 import { Route as ApiPublicJobsProcessMainnetOrdersRouteImport } from './routes/api/public/jobs/process-mainnet-orders'
+import { Route as ApiPublicJobsSendNotificationsRouteImport } from './routes/api/public/jobs/send-notifications'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -409,6 +410,12 @@ const ApiPublicJobsProcessMainnetOrdersRoute =
     path: '/api/public/jobs/process-mainnet-orders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicJobsSendNotificationsRoute =
+  ApiPublicJobsSendNotificationsRouteImport.update({
+    id: '/api/public/jobs/send-notifications',
+    path: '/api/public/jobs/send-notifications',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -487,6 +494,7 @@ export interface FileRoutesByFullPath {
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
+  '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -552,6 +560,7 @@ export interface FileRoutesByTo {
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
+  '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -619,6 +628,7 @@ export interface FileRoutesById {
   '/_authenticated/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
+  '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -686,6 +696,7 @@ export interface FileRouteTypes {
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
+    | '/api/public/jobs/send-notifications'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -751,6 +762,7 @@ export interface FileRouteTypes {
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
+    | '/api/public/jobs/send-notifications'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -817,6 +829,7 @@ export interface FileRouteTypes {
     | '/_authenticated/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
+    | '/api/public/jobs/send-notifications'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -842,6 +855,7 @@ export interface RootRouteChildren {
   ApiPublicSiteAccessRoute: typeof ApiPublicSiteAccessRoute
   ApiPublicJobsCleanupMarketImagesRoute: typeof ApiPublicJobsCleanupMarketImagesRoute
   ApiPublicJobsProcessMainnetOrdersRoute: typeof ApiPublicJobsProcessMainnetOrdersRoute
+  ApiPublicJobsSendNotificationsRoute: typeof ApiPublicJobsSendNotificationsRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1276,6 +1290,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsProcessMainnetOrdersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/jobs/send-notifications': {
+      id: '/api/public/jobs/send-notifications'
+      path: '/api/public/jobs/send-notifications'
+      fullPath: '/api/public/jobs/send-notifications'
+      preLoaderRoute: typeof ApiPublicJobsSendNotificationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -1420,6 +1441,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsCleanupMarketImagesRoute: ApiPublicJobsCleanupMarketImagesRoute,
   ApiPublicJobsProcessMainnetOrdersRoute:
     ApiPublicJobsProcessMainnetOrdersRoute,
+  ApiPublicJobsSendNotificationsRoute: ApiPublicJobsSendNotificationsRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

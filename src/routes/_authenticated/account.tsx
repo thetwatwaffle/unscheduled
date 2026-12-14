@@ -6,6 +6,7 @@ import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activ
 import { myStoreOptions } from "@/lib/market-queries";
 import { DeviceSafetySettings } from "@/components/device-safety";
 import { PgpSettings } from "@/components/pgp-settings";
+import { PushNotificationSettings } from "@/components/push-notification-settings";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +100,7 @@ function AccountPage() {
       </div>
       {disputeLosses && <section className="mt-8 border border-border p-5"><h2 className="flex items-center gap-2 font-display text-xl"><TriangleAlert className="text-primary" />Market dispute record</h2><p className={`mt-3 text-sm ${disputeLosses.length ? "text-destructive" : "text-muted-foreground"}`}>{disputeLosses.length} lost {disputeLosses.length === 1 ? "dispute" : "disputes"}. {DISPUTE_LOSS_BAN_THRESHOLD} lost disputes result in a permanent ban.</p>{disputeLosses.length > 0 && <ul className="mt-4 space-y-3">{disputeLosses.map((loss) => <li key={loss.id} className="border-l-2 border-destructive pl-3"><p className="break-all font-mono text-xs text-muted-foreground">{loss.order_id}</p><p className="mt-1 text-sm">Awarded to the {loss.winner_side} · {new Date(loss.created_at).toLocaleDateString()}</p><p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-muted-foreground">{loss.reason}</p></li>)}</ul>}</section>}
       <div className="mt-8"><DeviceSafetySettings /></div>
+      <PushNotificationSettings />
       <PgpSettings userId={account.id} name={account.profile.display_name} />
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Users className="text-primary" />Login username</h2>

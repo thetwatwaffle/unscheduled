@@ -66,6 +66,7 @@
     "embla-carousel-react": "^8.6.0",
     "entities": "4.5.0",
     "events": "^3.3.0",
+    "firebase": "^13.5.0",
     "input-otp": "^1.4.2",
     "lossless-json": "^4.3.4",
     "lucide-react": "^0.575.0",

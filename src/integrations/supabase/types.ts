@@ -1640,6 +1640,36 @@ export type Database = {
           },
         ]
       }
+      member_push_devices: {
+        Row: {
+          created_at: string
+          last_seen_at: string
+          token: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          last_seen_at?: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_seen_at?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_push_devices_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_sessions: {
         Row: {
           ip: unknown
@@ -2633,6 +2663,33 @@ export type Database = {
         }
         Relationships: []
       }
+      push_outbox: {
+        Row: {
+          created_at: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_outbox_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_lockdown: {
         Row: {
           changed_at: string
@@ -2920,6 +2977,13 @@ export type Database = {
           id: string
         }[]
       }
+      claim_push_outbox: {
+        Args: { _limit: number }
+        Returns: {
+          kind: string
+          token: string
+        }[]
+      }
       claim_unused_market_images: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2965,6 +3029,14 @@ export type Database = {
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      enqueue_announcement_push: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      enqueue_push: {
+        Args: { _except?: string; _kind: string; _users: string[] }
+        Returns: undefined
       }
       erase_expired_order_personal_info: {
         Args: Record<PropertyKey, never>
@@ -3090,6 +3162,7 @@ export type Database = {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
       }
+      my_push_devices: { Args: Record<PropertyKey, never>; Returns: string[] }
       online_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3288,6 +3361,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      register_push_device: { Args: { _token: string }; Returns: undefined }
+      remove_push_device: { Args: { _token: string }; Returns: undefined }
       remove_unlock_passkeys: {
         Args: { _claims: Json; _rp_id: string }
         Returns: undefined

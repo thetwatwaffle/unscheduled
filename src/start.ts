@@ -64,7 +64,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => 
   const response = result instanceof Response ? result : result.response;
   const headers = new Headers(response.headers);
   const backend = backendOrigins();
-  headers.set("Content-Security-Policy", `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: ${backend.http}; media-src 'self' blob:; connect-src 'self' ${backend.http} ${backend.ws}; worker-src 'self' blob:; manifest-src 'self'`);
+  headers.set("Content-Security-Policy", `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: ${backend.http}; media-src 'self' blob:; connect-src 'self' ${backend.http} ${backend.ws} https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com; worker-src 'self' blob:; manifest-src 'self'`);
   headers.set("X-Frame-Options", "DENY");
   headers.set("Permissions-Policy", "camera=(), microphone=(), geolocation=(self), payment=(), usb=()");
   const outgoingResponse = new Response(response.body, {
