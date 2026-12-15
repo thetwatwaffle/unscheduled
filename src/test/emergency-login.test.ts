@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { rpc, signIn, restriction, signOut, lockdownActive } = vi.hoisted(() => ({ rpc: vi.fn(), signIn: vi.fn(), restriction: vi.fn(), signOut: vi.fn(), lockdownActive: vi.fn() }));
 vi.mock("@tanstack/react-start", () => ({
+  createMiddleware: () => ({ client: () => ({}) }),
   createServerFn: () => {
     const builder = { inputValidator: () => builder, middleware: () => builder, handler: (fn: unknown) => fn };
     return builder;

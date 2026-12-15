@@ -1,10 +1,13 @@
-import { createServerFn } from "@tanstack/react-start";
+import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { adminRenameMemberSchema, canRenameMember, canChangeSecurityLevel, canCreateMember, changeUsernameSchema, createMemberSchema, loginSchema, normalizeUsername, resolveSecurityLevel, setSecurityLevelSchema } from "./account-schema";
 
 // Intentionally public authentication boundary: never return an email lookup.
+// A previous session must not prevent a new password/location-checked sign-in.
+// This only clears the outgoing bearer; all login and IP checks still run.
+const publicLogin = createMiddleware({ type: "function" }).client(({ next }) => next({ headers: { Authorization: "" } }));
 // Step 1 of member login: proves the password without handing out a session.
-export const verifyMemberCredentials = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
+export const verifyMemberCredentials = createServerFn({ method: "POST" }).middleware([publicLogin]).inputValidator(loginSchema).handler(async ({ data }) => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession } = await import("./member-login.server");
@@ -19,7 +22,7 @@ export const verifyMemberCredentials = createServerFn({ method: "POST" }).inputV
 
 // Step 2: every account except the Admin account must send a location reading, which is
 // checked once after the password and never stored or logged.
-export const loginMember = createServerFn({ method: "POST" }).inputValidator(loginSchema).handler(async ({ data }) => {
+export const loginMember = createServerFn({ method: "POST" }).middleware([publicLogin]).inputValidator(loginSchema).handler(async ({ data }) => {
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
