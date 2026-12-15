@@ -19,8 +19,9 @@ const partyOf = (...names: string[]): Party =>
   names.reduce((p, n, i) => addPlayer(p, `id${i}`, n), emptyParty());
 
 describe("party setup", () => {
-  it("needs at least 2 players and allows at most 12", () => {
-    expect(canStart(partyOf("Ana"))).toBe(false);
+  it("needs at least 1 player and allows at most 12", () => {
+    expect(canStart(emptyParty())).toBe(false);
+    expect(canStart(partyOf("Ana"))).toBe(true);
     expect(canStart(partyOf("Ana", "Bo"))).toBe(true);
     const twelve = partyOf(...Array.from({ length: 12 }, (_, i) => `P${i}`));
     expect(twelve.players).toHaveLength(12);
@@ -46,6 +47,16 @@ describe("party setup", () => {
 });
 
 describe("turns and podium", () => {
+  it("lets a single player race straight to the podium", () => {
+    let p = startParty(partyOf("Ana"));
+    expect(p.phase).toBe("handoff");
+    expect(p.turn).toBe(0);
+    p = advanceTurn(recordRun(p, "id0", 40000));
+    expect(p.phase).toBe("podium");
+    expect(rankings(p).map((r) => [r.rank, r.player.name])).toEqual([[1, "Ana"]]);
+    expect(parseParty(JSON.stringify(p))).toEqual(p);
+  });
+
   it("takes players one by one, then shows the podium", () => {
     let p = startParty(partyOf("Ana", "Bo"));
     expect(p.phase).toBe("handoff");

@@ -1,6 +1,6 @@
 // Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
 
-export const MIN_PLAYERS = 2;
+export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 12;
 export const MAX_NAME_LENGTH = 14;
 export const STORAGE_KEY = "waffle-dash:party:v1";

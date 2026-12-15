@@ -103,7 +103,7 @@ export function WaffleDashApp() {
       <GameScreen
         key={view.run}
         playerName={current.name}
-        turnLabel={`Runner ${party.turn + 1} of ${party.players.length}`}
+        turnLabel={party.players.length === 1 ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length}`}
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onFinish={(timeMs) => {

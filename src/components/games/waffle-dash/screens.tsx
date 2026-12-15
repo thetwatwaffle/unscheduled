@@ -145,7 +145,7 @@ export function Lobby({
 
         {party.players.length === 0 ? (
           <p className="mt-4 rounded-2xl border-[3px] border-dashed border-border p-4 text-center text-sm text-muted-foreground">
-            Add {MIN_PLAYERS} to {MAX_PLAYERS} players. You&apos;ll take turns on the same course.
+            Add {MIN_PLAYERS} to {MAX_PLAYERS} players. Everyone races the same course.
           </p>
         ) : (
           <ol className="mt-4 space-y-2" aria-label="Players in running order">
@@ -186,7 +186,7 @@ export function Lobby({
           Start race
         </ArcadeButton>
         {!ready && (
-          <p className="mt-2 text-center text-sm text-muted-foreground">Add at least {MIN_PLAYERS} players to start.</p>
+          <p className="mt-2 text-center text-sm text-muted-foreground">Add a player to start.</p>
         )}
       </Card>
 
@@ -258,18 +258,21 @@ export function Handoff({
   onQuit: () => void;
 }) {
   const rows = rankings(party);
+  const solo = party.players.length === 1;
   return (
     <Shell>
       <Logo small />
       <Card className="animate-pop-in mt-5 text-center">
         <p className="font-display text-sm tracking-wide text-muted-foreground uppercase">
-          Runner {party.turn + 1} of {party.players.length} · Pass the device to
+          {solo ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length} · Pass the device to`}
         </p>
         <h2 className="arcade-title mt-2 text-5xl leading-tight break-words text-secondary" data-testid="handoff-name">
           {player.name}
         </h2>
         <p className="mt-3 text-sm text-muted-foreground">
-          Everyone else, eyes off the screen! Same course for every runner: 3 laps, fastest time wins.
+          {solo
+            ? "Same course every time: 3 laps, fastest time wins."
+            : "Everyone else, eyes off the screen! Same course for every runner: 3 laps, fastest time wins."}
         </p>
         <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" onClick={onGo}>
           I&apos;m {player.name} — Go!
