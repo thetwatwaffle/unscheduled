@@ -11,6 +11,9 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
 }));
 
+const { paused } = vi.hoisted(() => ({ paused: vi.fn(() => false) }));
+vi.mock("@/lib/location-failsafe", async (original) => ({ ...(await original<typeof import("@/lib/location-failsafe")>()), locationCheckPaused: paused }));
+
 import { LoginNoticeLink } from "@/components/login-notice-link";
 import { stopLoginLocationWatch } from "@/lib/login-location-warmup";
 
@@ -19,6 +22,7 @@ const watchPosition = vi.fn(() => 7);
 const clearWatch = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
+  paused.mockReturnValue(false);
   window.localStorage.clear();
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition, clearWatch } });
 });
@@ -33,6 +37,14 @@ const clickLogin = () => fireEvent.click(screen.getByRole("link", { name: "Log i
 const callbacks = () => (watchPosition.mock.calls as unknown as [[() => void, (error: { code: number }) => void, unknown]])[0];
 
 describe("landing Log in notice", () => {
+  it("paused check: Log in goes straight to the login page with no notice and no location request", () => {
+    paused.mockReturnValue(true);
+    render(<LoginNoticeLink />);
+    clickLogin();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(navigate).toHaveBeenCalledWith({ to: "/auth" });
+    expect(watchPosition).not.toHaveBeenCalled();
+  });
   it("shows the vague notice on the first click without navigating or asking for location", () => {
     render(<LoginNoticeLink />);
     clickLogin();

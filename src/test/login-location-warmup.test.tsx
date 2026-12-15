@@ -1,11 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+const { paused } = vi.hoisted(() => ({ paused: vi.fn(() => false) }));
+vi.mock("@/lib/location-failsafe", async (original) => ({ ...(await original<typeof import("@/lib/location-failsafe")>()), locationCheckPaused: paused }));
 import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 
 const original = Object.getOwnPropertyDescriptor(navigator, "geolocation");
 const getCurrentPosition = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
+  paused.mockReturnValue(false);
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { getCurrentPosition } });
 });
 afterEach(() => {
@@ -22,6 +25,11 @@ function link(target?: string) {
 }
 
 describe("login link location warm-up", () => {
+  it("paused check: clicking a login link asks for no location", () => {
+    paused.mockReturnValue(true);
+    fireEvent.click(link());
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+  });
   it("starts synchronously on click, never on render, with a fresh high-accuracy request", () => {
     const element = link();
     expect(getCurrentPosition).not.toHaveBeenCalled();

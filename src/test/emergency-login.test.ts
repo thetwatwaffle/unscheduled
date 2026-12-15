@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { rpc, signIn, restriction, signOut, lockdownActive } = vi.hoisted(() => ({ rpc: vi.fn(), signIn: vi.fn(), restriction: vi.fn(), signOut: vi.fn(), lockdownActive: vi.fn() }));
+const { paused } = vi.hoisted(() => ({ paused: vi.fn(() => false) }));
+vi.mock("@/lib/location-failsafe", async (original) => ({ ...(await original<typeof import("@/lib/location-failsafe")>()), locationCheckPaused: paused }));
 vi.mock("@tanstack/react-start", () => ({
   createMiddleware: () => ({ client: () => ({}) }),
   createServerFn: () => {
@@ -31,6 +33,7 @@ const memberId = "11111111-1111-4111-8111-111111111111";
 
 beforeEach(() => {
   vi.clearAllMocks();
+  paused.mockReturnValue(false);
   vi.stubEnv("SUPABASE_URL", "https://example.invalid");
   vi.stubEnv("SUPABASE_PUBLISHABLE_KEY", "test-only-not-a-real-key");
   signIn.mockResolvedValue({ data: { session: null }, error: { code: "invalid_credentials" } });
@@ -54,6 +57,22 @@ describe("dual-purpose emergency sign-in", () => {
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("record_location_check_pass", { _session_id: "22222222-2222-4222-8222-222222222222", _user_id: memberId });
     expect(rpc.mock.calls.some(([name]) => name === "try_emergency_pin_lock")).toBe(false);
+  });
+
+  it("paused check: a correct password signs in with no location, still records the session pass and skips the match", async () => {
+    paused.mockReturnValue(true);
+    const session = { data: { session: { access_token: accessToken, refresh_token: "test-only-refresh" }, user: { id: memberId } }, error: null };
+    signIn.mockResolvedValue(session);
+    expect(await verify({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: true, locationRequired: false });
+    expect(await login({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: true, accessToken, refreshToken: "test-only-refresh" });
+    expect(rpc).toHaveBeenCalledWith("record_location_check_pass", { _session_id: "22222222-2222-4222-8222-222222222222", _user_id: memberId });
+    expect(rpc.mock.calls.some(([name]) => name === "process_location_match")).toBe(false);
+  });
+
+  it("paused check: a wrong password is still refused", async () => {
+    paused.mockReturnValue(true);
+    expect(await login({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: false, message: "Username or password is incorrect." });
+    expect(rpc.mock.calls.some(([name]) => name === "record_location_check_pass")).toBe(false);
   });
 
   it("refuses a member login that sends no location, before checking the password", async () => {

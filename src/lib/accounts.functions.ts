@@ -17,7 +17,8 @@ export const verifyMemberCredentials = createServerFn({ method: "POST" }).middle
   if (!signed.ok) return { success: false as const, message: signed.message };
   await revokeNewSession(signed.accessToken);
   const { isLockdownExempt } = await import("./device-safety");
-  return { success: true as const, locationRequired: !isLockdownExempt(signed.userId) };
+  const { locationCheckPaused } = await import("./location-failsafe");
+  return { success: true as const, locationRequired: !locationCheckPaused() && !isLockdownExempt(signed.userId) };
 });
 
 // Step 2: every account except the Admin account must send a location reading, which is
@@ -26,11 +27,12 @@ export const loginMember = createServerFn({ method: "POST" }).middleware([public
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
-  const { checkLoginLocation, LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } = await import("./location-failsafe");
+  const { checkLoginLocation, locationCheckPaused, LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } = await import("./location-failsafe");
+  const paused = locationCheckPaused();
   const { isLockdownExempt } = await import("./device-safety");
   const pre = await precheckMemberLogin(data);
   if (!pre.ok) return { success: false as const, message: pre.message };
-  const located = pre.exempt ? null : checkLoginLocation(data.location);
+  const located = pre.exempt || paused ? null : checkLoginLocation(data.location);
   if (located && !located.ok) return { success: false as const, message: located.message };
   const signed = await signInMember(pre.identity, data.password);
   if (!signed.ok) return { success: false as const, message: signed.message };
@@ -39,15 +41,18 @@ export const loginMember = createServerFn({ method: "POST" }).middleware([public
     const refused = { success: false as const, message: LOGIN_FAILED_MESSAGE };
     const unavailable = { success: false as const, message: SIGN_IN_ERROR_MESSAGE };
     const sessionId = sessionIdFromAccessToken(signed.accessToken);
-    if (!located || !located.ok) { await revokeNewSession(signed.accessToken); return refused; }
+    if (!paused && (!located || !located.ok)) { await revokeNewSession(signed.accessToken); return refused; }
     if (!sessionId) { await revokeNewSession(signed.accessToken); return unavailable; }
     const { checkLoginLocationMatch, recordLocationPass } = await import("./location-failsafe.server");
-    const action = await checkLoginLocationMatch(signed.userId, located.location);
-    if (action !== "allow") {
-      await revokeNewSession(signed.accessToken);
-      // A match has already locked the site and alerted the Admin; the member is told nothing different.
-      return action === "lockdown" ? refused : unavailable;
+    if (located?.ok) {
+      const action = await checkLoginLocationMatch(signed.userId, located.location);
+      if (action !== "allow") {
+        await revokeNewSession(signed.accessToken);
+        // A match has already locked the site and alerted the Admin; the member is told nothing different.
+        return action === "lockdown" ? refused : unavailable;
+      }
     }
+    // While the check is paused the sign-in still gets its pass row, so the session counts as active.
     if (!(await recordLocationPass(sessionId, signed.userId))) { await revokeNewSession(signed.accessToken); return unavailable; }
   }
   const { recordVisitorIp, recordLoginHistory } = await import("./moderation.server");

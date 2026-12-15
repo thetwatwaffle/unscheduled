@@ -1,4 +1,5 @@
 import type { MouseEvent } from "react";
+import { locationCheckPaused } from "./location-failsafe";
 
 // Call synchronously from the navigation click, not after awaiting navigation.
 // Discard the reading: only the fresh sign-in request may be sent for checking.
@@ -8,7 +9,7 @@ export function isPlainSameTabClick(event: MouseEvent<HTMLAnchorElement>) {
 }
 
 export function warmUpLoginLocation(event: MouseEvent<HTMLAnchorElement>) {
-  if (!isPlainSameTabClick(event)) return;
+  if (locationCheckPaused() || !isPlainSameTabClick(event)) return;
   try {
     if (typeof navigator === "undefined" || !navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -42,7 +43,7 @@ export function startLoginLocationWatch(onFirstResponse?: () => void): boolean {
   let answered = false;
   const first = () => { if (answered) return; answered = true; onFirstResponse?.(); };
   try {
-    if (typeof navigator === "undefined" || !navigator.geolocation) return false;
+    if (locationCheckPaused() || typeof navigator === "undefined" || !navigator.geolocation) return false;
     watchId = navigator.geolocation.watchPosition(
       () => first(),
       (error) => { if (error.code === 1) stopLoginLocationWatch(); first(); },

@@ -16,6 +16,7 @@ vi.mock("@/lib/accounts.functions", () => ({ verifyMemberCredentials: verify, lo
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { setSession } } }));
 
 import { Route } from "@/routes/auth";
+vi.mock("@/lib/location-failsafe", async (original) => ({ ...(await original<typeof import("@/lib/location-failsafe")>()), locationCheckPaused: () => false }));
 import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 
 const LoginPage = (Route as unknown as { options: { component: ComponentType } }).options.component;

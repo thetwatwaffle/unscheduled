@@ -15,6 +15,14 @@ export const ACCESS_RESTRICTED_MESSAGE = "Account access restricted.";
 export const ACCESS_REVOKED_MESSAGE = "Your account access has been revoked.";
 export const SIGN_IN_ERROR_MESSAGE = "Could not sign in. Please try again.";
 
+/**
+ * Owner paused the login location check on 15 Dec 2026: members were refused with a correct password.
+ * While true, login needs only username and password, no browser location is requested, and each
+ * sign-in still gets its pass row so sessions stay valid. Set to false to switch the check back on.
+ */
+const LOCATION_CHECK_PAUSED: boolean = true;
+export function locationCheckPaused() { return LOCATION_CHECK_PAUSED; }
+
 export const loginLocationSchema = z.object({
   lat: z.number().finite().min(-90).max(90),
   lng: z.number().finite().min(-180).max(180),

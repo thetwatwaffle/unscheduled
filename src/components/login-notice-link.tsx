@@ -2,6 +2,7 @@ import { useRef, useState, type MouseEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { locationCheckPaused } from "@/lib/location-failsafe";
 import {
   hasSeenLoginNotice, isPlainSameTabClick, markLoginNoticeSeen, startLoginLocationWatch,
 } from "@/lib/login-location-warmup";
@@ -18,7 +19,8 @@ export function LoginNoticeLink({ className }: { className?: string }) {
   const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   function onClick(event: MouseEvent<HTMLAnchorElement>) {
-    if (!isPlainSameTabClick(event)) return;
+    // Paused check: a plain link, no notice and no location request.
+    if (locationCheckPaused() || !isPlainSameTabClick(event)) return;
     if (hasSeenLoginNotice()) { startLoginLocationWatch(); return; }
     event.preventDefault();
     setOpen(true);
