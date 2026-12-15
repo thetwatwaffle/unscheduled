@@ -67,6 +67,7 @@ const iconBtn =
 // ----------------------------------------------------------------------------------------
 export function Lobby({
   party,
+  memberId,
   soundOn,
   onToggleSound,
   onAdd,
@@ -77,6 +78,7 @@ export function Lobby({
   onHelp,
 }: {
   party: Party;
+  memberId: string;
   soundOn: boolean;
   onToggleSound: () => void;
   onAdd: (name: string) => void;
@@ -113,9 +115,10 @@ export function Lobby({
             {party.players.length}/{MAX_PLAYERS}
           </p>
         </div>
+        <p className="mt-2 text-sm text-muted-foreground">Your TRS username is ready to race. Start now, or add other players below.</p>
         <form onSubmit={submit} className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
           <label htmlFor="player-name" className="sr-only">
-            Player name
+            Additional player name
           </label>
           <input
             id="player-name"
@@ -126,7 +129,7 @@ export function Lobby({
             }}
             maxLength={MAX_NAME_LENGTH}
             disabled={full}
-            placeholder={full ? "Table is full" : "Add a player name"}
+            placeholder={full ? "Table is full" : "Add another player (optional)"}
             autoComplete="off"
             enterKeyHint="done"
             aria-describedby={error ? "name-error" : undefined}
@@ -171,7 +174,7 @@ export function Lobby({
                   >
                     <Chevron />
                   </button>
-                  <button type="button" className={cn(iconBtn, "text-destructive")} onClick={() => onRemove(p.id)} aria-label={`Remove ${p.name}`}>
+                  <button type="button" className={cn(iconBtn, "text-destructive")} disabled={p.id === memberId} onClick={() => onRemove(p.id)} aria-label={`Remove ${p.name}`}>
                     <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" aria-hidden>
                       <path d="M6 6l12 12M18 6L6 18" />
                     </svg>

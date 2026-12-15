@@ -12,6 +12,7 @@ import {
   recordRun,
   removePlayer,
   startParty,
+  withMemberPlayer,
   type Party,
 } from "@/games/waffle-dash/party";
 
@@ -19,6 +20,23 @@ const partyOf = (...names: string[]): Party =>
   names.reduce((p, n, i) => addPlayer(p, `id${i}`, n), emptyParty());
 
 describe("party setup", () => {
+  it("starts with the full TRS username without a separate name entry", () => {
+    const member = { id: "member-1", name: "HURRICANESMOKEZ-TRS" };
+    const p = withMemberPlayer(emptyParty(), member);
+    expect(p.players).toEqual([member]);
+    expect(canStart(p)).toBe(true);
+    expect(startParty(p).phase).toBe("handoff");
+    expect(withMemberPlayer(parseParty(JSON.stringify(p)), member).players).toEqual([member]);
+  });
+
+  it("updates the member username without losing a saved result or adding a second player", () => {
+    const member = { id: "member-1", name: "OldName" };
+    const saved = recordRun(startParty(withMemberPlayer(emptyParty(), member)), member.id, 40000);
+    const updated = withMemberPlayer(saved, { ...member, name: "NewName" });
+    expect(updated.players).toEqual([{ id: member.id, name: "NewName" }]);
+    expect(updated.results[member.id]?.timeMs).toBe(40000);
+    expect(updated.phase).toBe("handoff");
+  });
   it("needs at least 1 player and allows at most 12", () => {
     expect(canStart(emptyParty())).toBe(false);
     expect(canStart(partyOf("Ana"))).toBe(true);

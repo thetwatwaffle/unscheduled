@@ -12,6 +12,7 @@ import {
   removePlayer,
   startParty,
   STORAGE_KEY,
+  withMemberPlayer,
   type Party,
 } from "@/games/waffle-dash/party";
 import { GameScreen } from "./GameScreen";
@@ -24,7 +25,9 @@ const SEEN_KEY = "waffle-dash:seen-how-to";
 
 type View = { kind: "party" } | { kind: "race"; run: number } | { kind: "result"; timeMs: number };
 
-export function WaffleDashApp() {
+export function WaffleDashApp({ memberId, memberName }: { memberId: string; memberName: string }) {
+  const member = { id: memberId, name: memberName };
+  const storageKey = `${STORAGE_KEY}:${memberId}`;
   const [loaded, setLoaded] = useState(false);
   const [party, setParty] = useState<Party>(emptyParty);
   const [view, setView] = useState<View>({ kind: "party" });
@@ -35,24 +38,25 @@ export function WaffleDashApp() {
   // Browser storage is read after hydration so the server and first client render match.
   useEffect(() => {
     try {
-      setParty(parseParty(window.localStorage.getItem(STORAGE_KEY)));
+      setParty(withMemberPlayer(parseParty(window.localStorage.getItem(storageKey)), { id: memberId, name: memberName }));
       const on = window.localStorage.getItem(SOUND_KEY) !== "off";
       setSoundOn(on);
       sfx.enabled = on;
     } catch {
       // storage unavailable: play without saving
+      setParty(withMemberPlayer(emptyParty(), { id: memberId, name: memberName }));
     }
     setLoaded(true);
-  }, []);
+  }, [storageKey, memberId, memberName]);
 
   useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(party));
+      window.localStorage.setItem(storageKey, JSON.stringify(party));
     } catch {
       // ignore
     }
-  }, [party, loaded]);
+  }, [party, loaded, storageKey]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -164,7 +168,7 @@ export function WaffleDashApp() {
         }}
         onNewParty={() => {
           tap();
-          setParty(emptyParty());
+          setParty(withMemberPlayer(emptyParty(), member));
         }}
       />
     );
@@ -172,6 +176,7 @@ export function WaffleDashApp() {
     screen = (
       <Lobby
         party={party}
+        memberId={memberId}
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onAdd={(name) => {
@@ -181,6 +186,7 @@ export function WaffleDashApp() {
           setParty((p) => addPlayer(p, id, name));
         }}
         onRemove={(id) => {
+          if (id === memberId) return;
           tap();
           setParty((p) => removePlayer(p, id));
         }}
@@ -202,7 +208,7 @@ export function WaffleDashApp() {
         onClear={() => {
           tap();
           if (window.confirm("Start a new party? This removes all players and times from this device."))
-            setParty(emptyParty());
+            setParty(withMemberPlayer(emptyParty(), member));
         }}
         onHelp={() => {
           tap();

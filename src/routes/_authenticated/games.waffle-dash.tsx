@@ -1,10 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { WaffleDashPage } from "@/components/games/waffle-dash/WaffleDashPage";
+import { myAccountOptions } from "@/lib/account-queries";
 
 const TITLE = "Waffle Dash — TRS Games";
-const DESCRIPTION = "A members-only pass-and-play arcade race for 2 to 12 players around the breakfast table.";
+const DESCRIPTION = "A members-only arcade race for 1 to 12 players around the breakfast table.";
 
 export const Route = createFileRoute("/_authenticated/games/waffle-dash")({
+  loader: ({ context }) => context.queryClient.ensureQueryData(myAccountOptions),
+  errorComponent: () => <p className="p-6">Waffle Dash could not load your account. Please refresh.</p>,
+  notFoundComponent: () => <p className="p-6">Game not found.</p>,
   head: () => ({
     meta: [
       { title: TITLE },

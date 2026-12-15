@@ -33,6 +33,13 @@ export interface Ranking {
 
 export const emptyParty = (): Party => ({ players: [], results: {}, turn: 0, phase: "lobby", seq: 0 });
 
+/** Account identity is supplied by the protected page, never by a typed guest name. */
+export function withMemberPlayer(party: Party, member: Player): Party {
+  const existing = party.players.find((player) => player.id === member.id);
+  if (existing) return { ...party, players: party.players.map((player) => player.id === member.id ? member : player) };
+  return { ...emptyParty(), players: [member, ...party.players.filter((player) => player.name.toLowerCase() !== member.name.toLowerCase()).slice(0, MAX_PLAYERS - 1)] };
+}
+
 export type NameCheck = { ok: true; name: string } | { ok: false; error: string };
 
 export function checkName(party: Party, raw: string): NameCheck {
