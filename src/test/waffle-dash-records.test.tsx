@@ -36,7 +36,7 @@ describe("account record rules", () => {
 });
 
 describe("account best on the game screens", () => {
-  const lobby = (a: AccountRecord) => render(<Lobby party={withMemberPlayer(emptyParty(), member)} memberId={member.id} account={a} soundOn onToggleSound={vi.fn()} onAdd={vi.fn()} onRemove={vi.fn()} onMove={vi.fn()} onStart={vi.fn()} onClear={vi.fn()} onHelp={vi.fn()} />);
+  const lobby = (a: AccountRecord) => render(<Lobby party={withMemberPlayer(emptyParty(), member)} memberId={member.id} account={a} soundOn onToggleSound={vi.fn()} onAdd={vi.fn()} onRemove={vi.fn()} onMove={vi.fn()} onCharacter={vi.fn()} onStart={vi.fn()} onClear={vi.fn()} onHelp={vi.fn()} />);
 
   it("shows loading, empty and stored states", () => {
     lobby(account({ load: "loading" }));

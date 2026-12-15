@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import {
   canStart,
+  characterIdOf,
   checkName,
   formatGap,
   formatTime,
@@ -16,7 +17,8 @@ import {
 } from "@/games/waffle-dash/party";
 import type { AccountRecord } from "@/games/waffle-dash/records";
 import { cn } from "@/lib/utils";
-import { ArcadeButton, Confetti, SoundButton, WaffleHero } from "./ui";
+import { getCharacter } from "@/games/waffle-dash/characters";
+import { ArcadeButton, CharacterAvatar, CharacterPicker, Confetti, SoundButton, WaffleHero } from "./ui";
 
 export const LOCAL_NOTE =
   "Pass-and-play on one device. Only your own best time is saved to your TRS account; other players and their times stay in this browser on this device — there is no online multiplayer.";
@@ -140,12 +142,14 @@ export function Lobby({
   onAdd,
   onRemove,
   onMove,
+  onCharacter,
   onStart,
   onClear,
   onHelp,
 }: {
   party: Party;
   memberId: string;
+  onCharacter: (id: string, characterId: string) => void;
   account?: AccountRecord | undefined;
   soundOn: boolean;
   onToggleSound: () => void;
@@ -161,6 +165,8 @@ export function Lobby({
   /** Spoken to screen readers when the list changes. */
   const [note, setNote] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
+  const [pickFor, setPickFor] = useState<string | null>(null);
+  const picking = party.players.find((p) => p.id === pickFor);
   const count = (n: number) => `${n} ${n === 1 ? "player" : "players"}`;
   const full = party.players.length >= MAX_PLAYERS;
   const ready = canStart(party);
@@ -241,12 +247,26 @@ export function Lobby({
             {party.players.map((p, i) => (
               <li
                 key={p.id}
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-muted py-1.5 pr-1.5 pl-3"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-muted py-1.5 pr-1.5 pl-1.5"
               >
-                <span className="flex size-8 items-center justify-center rounded-full bg-secondary font-display text-base tabular-nums">
-                  {i + 1}
+                <button
+                  type="button"
+                  className={cn(iconBtn, "relative")}
+                  onClick={() => setPickFor(p.id)}
+                  aria-label={`Character for ${p.name}: ${getCharacter(p.characterId).name}. Change`}
+                >
+                  <CharacterAvatar characterId={characterIdOf(p)} size={34} />
+                  <span
+                    aria-hidden
+                    className="absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full border-2 border-foreground bg-secondary font-display text-[11px] leading-none tabular-nums"
+                  >
+                    {i + 1}
+                  </span>
+                </button>
+                <span className="min-w-0">
+                  <span className="block truncate text-lg leading-tight font-extrabold">{p.name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{getCharacter(p.characterId).name}</span>
                 </span>
-                <span className="truncate text-lg font-extrabold">{p.name}</span>
                 <span className="flex gap-1">
                   <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(p, i, -1)} aria-label={`Move ${p.name} up`}>
                     <Chevron up />
@@ -286,6 +306,18 @@ export function Lobby({
           {note}
         </p>
       </Card>
+      {picking && (
+        <CharacterPicker
+          playerName={picking.name}
+          selectedId={characterIdOf(picking)}
+          onClose={() => setPickFor(null)}
+          onPick={(characterId) => {
+            onCharacter(picking.id, characterId);
+            setNote(`${picking.name} races as ${getCharacter(characterId).name}.`);
+            setPickFor(null);
+          }}
+        />
+      )}
 
       <div className="mt-5 flex items-center justify-center gap-3">
         <ArcadeButton onClick={onHelp}>How to play</ArcadeButton>
@@ -330,7 +362,10 @@ function Standings({ rows, highlight, from = 0 }: { rows: Ranking[]; highlight?:
           >
             {r.rank}
           </span>
-          <span className="truncate text-base font-extrabold">{r.player.name}</span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <CharacterAvatar characterId={characterIdOf(r.player)} size={28} />
+            <span className="truncate text-base font-extrabold">{r.player.name}</span>
+          </span>
           <span className="font-display text-lg tabular-nums">{formatTime(r.timeMs)}</span>
         </li>
       ))}
@@ -370,6 +405,10 @@ export function Handoff({
         <h2 className="arcade-title mt-2 text-5xl leading-tight break-words text-secondary" data-testid="handoff-name">
           {player.name}
         </h2>
+        <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground" data-testid="handoff-character">
+          <CharacterAvatar characterId={characterIdOf(player)} size={40} />
+          Racing as {getCharacter(player.characterId).name}
+        </p>
         <ol className="mt-3 flex flex-wrap items-center justify-center gap-1.5" aria-hidden data-testid="run-order">
           {party.players.map((p, i) => (
             <li
@@ -453,7 +492,7 @@ export function RunResultScreen({
     <Shell clear>
       <Card className="animate-pop-in text-center">
         <div className="flex justify-center">
-          <WaffleHero size={96} cheer={v.leads} />
+          <WaffleHero size={96} cheer={v.leads} characterId={characterIdOf(player)} />
         </div>
         <p
           className={cn(
@@ -532,9 +571,10 @@ export function Podium({ party, onRematch, onNewParty }: { party: Party; onRemat
                   <span className="rounded-full border-[3px] border-foreground bg-gold px-3 font-display text-xs tracking-wide uppercase">
                     Champion
                   </span>
-                  <WaffleHero size={84} cheer />
+                  <WaffleHero size={84} cheer characterId={characterIdOf(r.player)} />
                 </>
               )}
+              {s.rank !== 1 && <CharacterAvatar characterId={characterIdOf(r.player)} size={48} />}
               <p className="w-full truncate font-display text-xl sm:text-2xl">{r.player.name}</p>
               <p className="font-display text-base text-muted-foreground tabular-nums sm:text-lg">{formatTime(r.timeMs)}</p>
               <div

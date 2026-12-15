@@ -1,4 +1,5 @@
 // Everything on screen is drawn procedurally with Canvas 2D. No image assets.
+import { DEFAULT_CHARACTER_ID } from "./characters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
   invincibleLeft,
@@ -156,6 +157,21 @@ function limb(
 }
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
+export type RunnerPainter = (ctx: CanvasRenderingContext2D, o: WaffleOpts) => void;
+
+/**
+ * One painter per playable character id. Each takes the same pose options, so a new look plugs
+ * into the race, the lobby and the results without touching the engine.
+ */
+const PAINTERS: Record<string, RunnerPainter> = { [DEFAULT_CHARACTER_ID]: (ctx, o) => drawWaffle(ctx, o) };
+
+export const hasRunnerPainter = (characterId: string) => Object.hasOwn(PAINTERS, characterId);
+
+/** Draws the chosen character; an unknown id falls back to the classic waffle. */
+export function drawRunner(ctx: CanvasRenderingContext2D, characterId: string, o: WaffleOpts) {
+  (PAINTERS[characterId] ?? drawWaffle)(ctx, o);
+}
 
 export function drawWaffle(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
   ctx.save();
@@ -1319,7 +1335,7 @@ export class Renderer {
   private lightW = 0;
   private lightH = 0;
 
-  constructor(ctx: CanvasRenderingContext2D) {
+  constructor(ctx: CanvasRenderingContext2D, private characterId: string = DEFAULT_CHARACTER_ID) {
     const t = this.track;
     for (let i = 0; i < t.n; i++) {
       const x = t.xs[i] ?? 0;
@@ -1560,7 +1576,7 @@ export class Renderer {
     if (!blink) {
       if (safe && calm) ctx.globalAlpha = 0.55;
       const sq = Math.max(-0.22, Math.min(0.22, fx.sq));
-      drawWaffle(ctx, {
+      drawRunner(ctx, this.characterId, {
         x: px,
         y: py,
         size: 31 * sc,

@@ -2,7 +2,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
-import { drawIcon, drawWaffle } from "@/games/waffle-dash/render";
+import { CHARACTERS, DEFAULT_CHARACTER_ID, getCharacter } from "@/games/waffle-dash/characters";
+import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
 import { cn } from "@/lib/utils";
 
 const arcadeButton = cva(
@@ -116,13 +117,15 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
   return ref;
 }
 
-/** The waffle runner, running on the spot. Decorative. */
+/** A runner on the spot, drawn as the given character (the classic waffle by default). Decorative. */
 export function WaffleHero({
   size = 150,
   className,
   cheer = false,
+  characterId = DEFAULT_CHARACTER_ID,
 }: {
   size?: number;
+  characterId?: string;
   className?: string;
   /** Sprint face the whole time, for a winner. */
   cheer?: boolean;
@@ -130,7 +133,7 @@ export function WaffleHero({
   const ref = useCanvas(
     size,
     (ctx, t) => {
-      drawWaffle(ctx, {
+      drawRunner(ctx, characterId, {
         x: size / 2,
         y: size / 2,
         size: size * 0.29,
@@ -149,6 +152,83 @@ export function WaffleHero({
     true,
   );
   return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={className} />;
+}
+
+/** A small still portrait of a character, for lists. Decorative: the name is always written beside it. */
+export function CharacterAvatar({ characterId, size = 36, className }: { characterId: string; size?: number; className?: string }) {
+  const ref = useCanvas(
+    size,
+    (ctx) =>
+      drawRunner(ctx, characterId, { x: size / 2, y: size * 0.47, size: size * 0.3, run: 0, stride: 0, sx: 1, sy: 1, tilt: 0, spin: 0, mood: "happy", glow: 0, time: 0.4, look: 0 }),
+    false,
+  );
+  return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={cn("shrink-0", className)} />;
+}
+
+/** Pick a look for one player. Every character runs the same race; only the artwork differs. */
+export function CharacterPicker({
+  playerName,
+  selectedId,
+  onPick,
+  onClose,
+}: {
+  playerName: string;
+  selectedId: string;
+  onPick: (characterId: string) => void;
+  onClose: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef, onClose);
+  const selected = getCharacter(selectedId).id;
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="wd-character-title" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className="wd-card animate-pop-in flex max-h-full w-full max-w-md flex-col rounded-3xl border-[3px] border-foreground bg-card p-4 shadow-chunk focus-visible:outline-hidden"
+      >
+        <h2 id="wd-character-title" className="text-center font-display text-2xl break-words uppercase">
+          Character for {playerName}
+        </h2>
+        <p className="mt-1 text-center text-sm text-muted-foreground">Looks only — every character runs at the same speed.</p>
+        <ul className="mt-3 grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3" aria-label="Characters">
+          {CHARACTERS.map((c) => {
+            const ready = c.status === "ready";
+            const on = c.id === selected;
+            return (
+              <li key={c.id}>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  aria-pressed={ready ? on : undefined}
+                  {...(on ? { "data-autofocus": true } : {})}
+                  onClick={() => onPick(c.id)}
+                  className={cn(
+                    "flex size-full min-h-32 flex-col items-center justify-start gap-1 rounded-2xl border-[3px] p-2 text-center focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-hidden",
+                    ready ? "wd-bevel border-foreground shadow-chunk-sm active:translate-y-0.5" : "border-dashed border-border",
+                    on ? "bg-secondary" : ready ? "bg-card" : "bg-muted",
+                  )}
+                >
+                  {ready ? (
+                    <CharacterAvatar characterId={c.id} size={64} />
+                  ) : (
+                    <span aria-hidden className="flex size-16 items-center justify-center rounded-full bg-background font-display text-3xl text-muted-foreground">
+                      ?
+                    </span>
+                  )}
+                  <span className="font-display text-base leading-tight uppercase">{c.name}</span>
+                  <span className="text-xs text-muted-foreground">{ready ? (on ? "Selected" : c.blurb) : "Art coming soon"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <ArcadeButton variant="butter" size="lg" className="mt-3" onClick={onClose}>
+          Done
+        </ArcadeButton>
+      </div>
+    </div>
+  );
 }
 
 export function ItemIcon({ kind, size = 44, className }: { kind: ObjKind; size?: number; className?: string }) {

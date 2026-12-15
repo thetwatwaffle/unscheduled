@@ -1,18 +1,19 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { CHARACTER_ID, parseSaveReply, TRACK_ID, type SaveReply } from "@/games/waffle-dash/records";
+import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
+import { parseSaveReply, TRACK_ID, type SaveReply } from "@/games/waffle-dash/records";
 
 /** The signed-in member's own best time; row-level security returns no one else's. */
-export const waffleDashRecordOptions = (memberId: string) =>
+export const waffleDashRecordOptions = (memberId: string, characterId: string = DEFAULT_CHARACTER_ID) =>
   queryOptions({
-    queryKey: ["waffle-dash-record", memberId, TRACK_ID, CHARACTER_ID],
+    queryKey: ["waffle-dash-record", memberId, TRACK_ID, characterId],
     queryFn: async (): Promise<number | null> => {
       const { data, error } = await supabase
         .from("waffle_dash_records")
         .select("best_time_ms")
         .eq("user_id", memberId)
         .eq("track_id", TRACK_ID)
-        .eq("character_id", CHARACTER_ID)
+        .eq("character_id", characterId)
         .maybeSingle();
       if (error) throw new Error("Could not load the Waffle Dash record.");
       return data?.best_time_ms ?? null;
@@ -22,9 +23,9 @@ export const waffleDashRecordOptions = (memberId: string) =>
   });
 
 /** Resolves to null whenever the database did not confirm the save. Never throws. */
-export async function submitWaffleDashRun(timeMs: number): Promise<SaveReply | null> {
+export async function submitWaffleDashRun(timeMs: number, characterId: string = DEFAULT_CHARACTER_ID): Promise<SaveReply | null> {
   try {
-    const { data, error } = await supabase.rpc("record_waffle_dash_run", { _track_id: TRACK_ID, _character_id: CHARACTER_ID, _time_ms: timeMs });
+    const { data, error } = await supabase.rpc("record_waffle_dash_run", { _track_id: TRACK_ID, _character_id: characterId, _time_ms: timeMs });
     return error ? null : parseSaveReply(data);
   } catch {
     return null;

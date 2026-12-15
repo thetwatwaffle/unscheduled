@@ -5,12 +5,14 @@ import {
   addPlayer,
   advanceTurn,
   backToLobby,
+  characterIdOf,
   emptyParty,
   movePlayer,
   parseParty,
   recordRun,
   removePlayer,
   runVerdict,
+  setCharacter,
   startParty,
   STORAGE_KEY,
   withMemberPlayer,
@@ -27,7 +29,18 @@ const SEEN_KEY = "waffle-dash:seen-how-to";
 
 type View = { kind: "party" } | { kind: "race"; run: number } | { kind: "result"; timeMs: number };
 
-export function WaffleDashApp({ memberId, memberName, record }: { memberId: string; memberName: string; record?: AccountRecord | undefined }) {
+export function WaffleDashApp({
+  memberId,
+  memberName,
+  record,
+  onMemberCharacter,
+}: {
+  memberId: string;
+  memberName: string;
+  record?: AccountRecord | undefined;
+  /** Tells the page which character the member races as, so their account best follows it. */
+  onMemberCharacter?: ((characterId: string) => void) | undefined;
+}) {
   const member = { id: memberId, name: memberName };
   const storageKey = `${STORAGE_KEY}:${memberId}`;
   const [loaded, setLoaded] = useState(false);
@@ -107,6 +120,11 @@ export function WaffleDashApp({ memberId, memberName, record }: { memberId: stri
   };
 
   const current = party.players[party.turn];
+  const memberPlayer = party.players.find((p) => p.id === memberId);
+  const memberCharacter = memberPlayer ? characterIdOf(memberPlayer) : null;
+  useEffect(() => {
+    if (loaded && memberCharacter) onMemberCharacter?.(memberCharacter);
+  }, [loaded, memberCharacter, onMemberCharacter]);
 
   if (!loaded) {
     return (
@@ -124,6 +142,7 @@ export function WaffleDashApp({ memberId, memberName, record }: { memberId: stri
       <GameScreen
         key={view.run}
         playerName={current.name}
+        characterId={characterIdOf(current)}
         turnLabel={party.players.length === 1 ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length}`}
         soundOn={soundOn}
         onToggleSound={toggleSound}
@@ -212,6 +231,10 @@ export function WaffleDashApp({ memberId, memberName, record }: { memberId: stri
           if (id === memberId) return;
           tap();
           setParty((p) => removePlayer(p, id));
+        }}
+        onCharacter={(id, characterId) => {
+          tap();
+          setParty((p) => setCharacter(p, id, characterId));
         }}
         onMove={(id, dir) => {
           tap();

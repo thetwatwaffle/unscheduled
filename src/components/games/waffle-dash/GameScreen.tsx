@@ -21,6 +21,8 @@ import { ArcadeButton, ItemIcon, prefersReducedMotion, SoundButton, useDialogFoc
 
 interface Props {
   playerName: string;
+  /** Look only. Defaults to the classic waffle. */
+  characterId?: string | undefined;
   turnLabel: string;
   soundOn: boolean;
   onToggleSound: () => void;
@@ -64,7 +66,7 @@ const CHIP =
 /** Brief freeze on impact so a hit lands with weight. The race clock counts steps, so it pauses too. */
 const HIT_STOP = { fork: 0.09, butter: 0.05, smash: 0.05 } as const;
 
-export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
+export function GameScreen({ playerName, characterId, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -154,7 +156,7 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
     const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
     const game: GameState = createGame();
-    const renderer = new Renderer(ctx);
+    const renderer = new Renderer(ctx, characterId);
     const fx = new Fx();
     fx.reduced = prefersReducedMotion();
     let needsDraw = true;
@@ -424,7 +426,7 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       window.clearTimeout(finishTimer);
       ro.disconnect();
     };
-  }, [runKey]);
+  }, [runKey, characterId]);
 
   // --- keyboard, scroll and zoom locking --------------------------------------------
   useEffect(() => {

@@ -1,5 +1,7 @@
 // Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
 
+import { DEFAULT_CHARACTER_ID, isPlayableCharacter, resolveCharacterId } from "./characters";
+
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 12;
 export const MAX_NAME_LENGTH = 14;
@@ -8,6 +10,8 @@ export const STORAGE_KEY = "waffle-dash:party:v1";
 export interface Player {
   id: string;
   name: string;
+  /** Look only; absent means the classic waffle. Never affects the race. */
+  characterId?: string;
 }
 
 export interface RunResult {
@@ -36,7 +40,8 @@ export const emptyParty = (): Party => ({ players: [], results: {}, turn: 0, pha
 /** Account identity is supplied by the protected page, never by a typed guest name. */
 export function withMemberPlayer(party: Party, member: Player): Party {
   const existing = party.players.find((player) => player.id === member.id);
-  if (existing) return { ...party, players: party.players.map((player) => player.id === member.id ? member : player) };
+  // The member's saved character choice survives a username change.
+  if (existing) return { ...party, players: party.players.map((player) => player.id === member.id ? { ...player, name: member.name } : player) };
   return { ...emptyParty(), players: [member, ...party.players.filter((player) => player.name.toLowerCase() !== member.name.toLowerCase()).slice(0, MAX_PLAYERS - 1)] };
 }
 
@@ -56,6 +61,21 @@ export function addPlayer(party: Party, id: string, name: string): Party {
   const check = checkName(party, name);
   if (!check.ok) return party;
   return { ...party, players: [...party.players, { id, name: check.name }] };
+}
+
+export const characterIdOf = (player: Player): string => resolveCharacterId(player.characterId);
+
+/** Characters are chosen at the table, before the round starts; art-pending ones cannot be picked. */
+export function setCharacter(party: Party, playerId: string, characterId: string): Party {
+  if (party.phase !== "lobby" || !isPlayableCharacter(characterId)) return party;
+  return {
+    ...party,
+    players: party.players.map((p) => {
+      if (p.id !== playerId) return p;
+      const { characterId: _old, ...rest } = p;
+      return characterId === DEFAULT_CHARACTER_ID ? rest : { ...rest, characterId };
+    }),
+  };
 }
 
 export function removePlayer(party: Party, id: string): Party {
@@ -169,7 +189,11 @@ export function parseParty(raw: string | null): Party {
         const id = q["id"];
         const name = q["name"];
         if (typeof id === "string" && typeof name === "string" && name.trim() && players.length < MAX_PLAYERS)
-          players.push({ id, name: name.slice(0, MAX_NAME_LENGTH) });
+        {
+          const characterId = q["characterId"];
+          const look = isPlayableCharacter(characterId) && characterId !== DEFAULT_CHARACTER_ID ? { characterId } : {};
+          players.push({ id, name: name.slice(0, MAX_NAME_LENGTH), ...look });
+        }
       }
     }
     const results: Record<string, RunResult> = {};

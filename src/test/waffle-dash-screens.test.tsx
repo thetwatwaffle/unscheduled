@@ -54,6 +54,7 @@ describe("Waffle Dash screens", () => {
         onAdd={(name) => (party = addPlayer(party, `id${party.players.length}`, name))}
         onRemove={noop}
         onMove={noop}
+        onCharacter={noop}
         onStart={noop}
         onClear={noop}
         onHelp={noop}
