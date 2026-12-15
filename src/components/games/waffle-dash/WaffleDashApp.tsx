@@ -10,6 +10,7 @@ import {
   parseParty,
   recordRun,
   removePlayer,
+  runVerdict,
   startParty,
   STORAGE_KEY,
   withMemberPlayer,
@@ -18,7 +19,7 @@ import {
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
 import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
-import { WaffleHero } from "./ui";
+import { ConfirmDialog, WaffleHero } from "./ui";
 
 const SOUND_KEY = "waffle-dash:sound";
 const SEEN_KEY = "waffle-dash:seen-how-to";
@@ -33,7 +34,9 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
   const [view, setView] = useState<View>({ kind: "party" });
   const [soundOn, setSoundOn] = useState(true);
   const [help, setHelp] = useState<null | "info" | "before-start">(null);
+  const [ask, setAsk] = useState<null | "end" | "clear">(null);
   const ids = useRef(0);
+  const firstScreen = useRef(true);
 
   // Browser storage is read after hydration so the server and first client render match.
   useEffect(() => {
@@ -60,7 +63,20 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [view.kind, party.phase, party.turn]);
+    // The button that led here is gone, so keyboard and screen-reader users would be dropped at
+    // the top of the page: put them on the new screen instead. Never on first load, never mid-race.
+    if (firstScreen.current) {
+      if (loaded) firstScreen.current = false;
+      return;
+    }
+    if (view.kind === "race") return;
+    const active = document.activeElement;
+    if (active && active !== document.body) return;
+    document.querySelector<HTMLElement>("[data-wd-screen]")?.focus({ preventScroll: true });
+  }, [view.kind, party.phase, party.turn, loaded]);
+
+  // Leaving the game silences it; the next tap inside the game wakes the sound again.
+  useEffect(() => () => sfx.pause(), []);
 
   const toggleSound = useCallback(() => {
     setSoundOn((on) => {
@@ -111,6 +127,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onFinish={(timeMs) => {
+          if (runVerdict(recordRun(party, current.id, timeMs), current.id, timeMs).leads) sfx.best();
           setParty((p) => recordRun(p, current.id, timeMs));
           setView({ kind: "result", timeMs });
         }}
@@ -129,6 +146,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         next={party.players[party.turn + 1] ?? null}
         onNext={() => {
           tap();
+          if (!party.players[party.turn + 1]) sfx.podium();
           setParty((p) => advanceTurn(p));
           setView({ kind: "party" });
         }}
@@ -153,8 +171,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         }}
         onQuit={() => {
           tap();
-          if (window.confirm("End this party? Times recorded so far will be cleared. Players stay on the list."))
-            setParty((p) => backToLobby(p));
+          setAsk("end");
         }}
       />
     );
@@ -207,8 +224,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         }}
         onClear={() => {
           tap();
-          if (window.confirm("Start a new party? This removes all players and times from this device."))
-            setParty(withMemberPlayer(emptyParty(), member));
+          setAsk("clear");
         }}
         onHelp={() => {
           tap();
@@ -235,6 +251,26 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
             setHelp(null);
           }}
         />
+      )}
+      {ask && (
+        <ConfirmDialog
+          title={ask === "end" ? "End this party?" : "Start a new party?"}
+          confirmLabel={ask === "end" ? "End party" : "Clear the table"}
+          cancelLabel={ask === "end" ? "Keep racing" : "Keep these players"}
+          onCancel={() => {
+            tap();
+            setAsk(null);
+          }}
+          onConfirm={() => {
+            tap();
+            setParty((p) => (ask === "end" ? backToLobby(p) : withMemberPlayer(emptyParty(), member)));
+            setAsk(null);
+          }}
+        >
+          {ask === "end"
+            ? "Times recorded so far will be cleared. Players stay on the list."
+            : "This removes the other players and all times from this device. You stay on the list."}
+        </ConfirmDialog>
       )}
     </>
   );

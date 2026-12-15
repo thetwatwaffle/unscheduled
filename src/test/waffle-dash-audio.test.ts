@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SoundGate } from "@/games/waffle-dash/audio";
+
+const param = () => ({ value: 0, setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined });
+const node = () => ({ gain: param(), frequency: param(), type: "", buffer: null, loop: false, connect: <T>(n: T) => n });
+
+class FakeAudio {
+  static made: FakeAudio[] = [];
+  state = "running";
+  currentTime = 0;
+  sampleRate = 8000;
+  destination = node();
+  voices = 0;
+  suspend = vi.fn(async () => {
+    this.state = "suspended";
+  });
+  resume = vi.fn(async () => {
+    this.state = "running";
+  });
+  constructor() {
+    FakeAudio.made.push(this);
+  }
+  createGain = () => node();
+  createBiquadFilter = () => node();
+  createDynamicsCompressor = () => ({
+    ...node(),
+    threshold: param(),
+    knee: param(),
+    ratio: param(),
+    attack: param(),
+    release: param(),
+  });
+  createBuffer = () => ({ getChannelData: () => new Float32Array(4000) });
+  private voice = () => {
+    this.voices++;
+    return { ...node(), start: () => undefined, stop: () => undefined };
+  };
+  createOscillator = () => this.voice();
+  createBufferSource = () => this.voice();
+}
+
+const load = async () => (await import("@/games/waffle-dash/audio")).sfx;
+
+beforeEach(() => {
+  FakeAudio.made = [];
+  vi.resetModules();
+  vi.stubGlobal("AudioContext", FakeAudio);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+describe("Waffle Dash sound", () => {
+  it("lets a cue through once, then holds repeats until its gap has passed", () => {
+    const gate = new SoundGate();
+    expect(gate.allow("syrup", 10, 0.6)).toBe(true);
+    expect(gate.allow("syrup", 10.3, 0.6)).toBe(false);
+    expect(gate.allow("fork", 10.3, 0.6)).toBe(true); // other cues are not held back
+    expect(gate.allow("syrup", 10.7, 0.6)).toBe(true);
+  });
+
+  it("makes no audio at all while sound is off", async () => {
+    const sfx = await load();
+    sfx.enabled = false;
+    sfx.unlock();
+    sfx.finish();
+    sfx.fork();
+    expect(FakeAudio.made).toHaveLength(0);
+  });
+
+  it("stays silent until a tap has unlocked audio", async () => {
+    const sfx = await load();
+    sfx.go();
+    expect(FakeAudio.made).toHaveLength(0);
+  });
+
+  it("does not stack the same cue on itself", async () => {
+    const sfx = await load();
+    sfx.unlock();
+    const ctx = FakeAudio.made[0];
+    expect(ctx).toBeDefined();
+    if (!ctx) return;
+    sfx.syrup();
+    const once = ctx.voices;
+    expect(once).toBeGreaterThan(0);
+    sfx.syrup();
+    sfx.syrup();
+    expect(ctx.voices).toBe(once);
+    ctx.currentTime = 1;
+    sfx.syrup();
+    expect(ctx.voices).toBe(once * 2);
+  });
+
+  it("stops making sound the moment it is switched off mid-game", async () => {
+    const sfx = await load();
+    sfx.unlock();
+    const ctx = FakeAudio.made[0];
+    if (!ctx) throw new Error("no audio");
+    sfx.enabled = false;
+    sfx.boost();
+    sfx.podium();
+    expect(ctx.voices).toBe(0);
+  });
+
+  it("suspends while paused and wakes on resume", async () => {
+    const sfx = await load();
+    sfx.unlock();
+    const ctx = FakeAudio.made[0];
+    if (!ctx) throw new Error("no audio");
+    sfx.pause();
+    expect(ctx.suspend).toHaveBeenCalledTimes(1);
+    sfx.pause(); // already suspended: nothing more to do
+    expect(ctx.suspend).toHaveBeenCalledTimes(1);
+    sfx.resume();
+    expect(ctx.resume).toHaveBeenCalledTimes(1);
+  });
+});

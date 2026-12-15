@@ -109,6 +109,42 @@ export function rankings(party: Party): Ranking[] {
   return rows.map((row, i) => ({ rank: i + 1, player: row.player, timeMs: row.r.timeMs }));
 }
 
+export interface RunVerdict {
+  /** The player's place on the table after this run (1 = fastest). */
+  place: number;
+  /** The time that counts for the player: their fastest run so far. */
+  bestMs: number;
+  /** True when this run is the one that counts (a first run or a faster one). */
+  setBest: boolean;
+  /** True when this run put the player at the top of the table. */
+  leads: boolean;
+  /** How far the player's counting time is behind the leader (0 for the leader). */
+  behindMs: number;
+  leader: Player | null;
+}
+
+/** Sums up a run that has just been recorded with recordRun. */
+export function runVerdict(party: Party, playerId: string, timeMs: number): RunVerdict {
+  const rows = rankings(party);
+  const result = party.results[playerId];
+  const row = rows.find((r) => r.player.id === playerId);
+  const top = rows[0];
+  const bestMs = result?.timeMs ?? timeMs;
+  const place = row?.rank ?? 1;
+  const setBest = result !== undefined && result.seq === party.seq;
+  return {
+    place,
+    bestMs,
+    setBest,
+    leads: place === 1 && setBest,
+    behindMs: top ? Math.max(0, bestMs - top.timeMs) : 0,
+    leader: top?.player ?? null,
+  };
+}
+
+/** A gap between two times, e.g. "0.412s". */
+export const formatGap = (ms: number) => `${(Math.max(0, Math.round(ms)) / 1000).toFixed(3)}s`;
+
 export const backToLobby = (party: Party): Party => ({ ...party, results: {}, turn: 0, phase: "lobby", seq: 0 });
 
 export function formatTime(ms: number): string {

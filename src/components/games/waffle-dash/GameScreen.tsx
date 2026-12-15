@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { sfx } from "@/games/waffle-dash/audio";
+import { ActionBuffer, brakeInput, joystickVector, steerInput, type JoyVector } from "@/games/waffle-dash/controls";
 import {
   boostLeft,
   createGame,
@@ -16,7 +17,7 @@ import { formatTime } from "@/games/waffle-dash/party";
 import { Fx, PLAYER_Y, Renderer, viewScale } from "@/games/waffle-dash/render";
 import { LAPS } from "@/games/waffle-dash/track";
 import { cn } from "@/lib/utils";
-import { ArcadeButton, ItemIcon, SoundButton } from "./ui";
+import { ArcadeButton, ItemIcon, prefersReducedMotion, SoundButton, useDialogFocus } from "./ui";
 
 interface Props {
   playerName: string;
@@ -31,8 +32,8 @@ interface Hud {
   lap: number;
   jam: number;
   bacon: number;
-  boost: number;
-  inv: number;
+  boost: boolean;
+  inv: boolean;
   sticky: boolean;
   stun: boolean;
   slip: boolean;
@@ -44,8 +45,8 @@ const HUD0: Hud = {
   lap: 1,
   jam: 0,
   bacon: 0,
-  boost: 0,
-  inv: 0,
+  boost: false,
+  inv: false,
   sticky: false,
   stun: false,
   slip: false,
@@ -54,6 +55,14 @@ const HUD0: Hud = {
 };
 
 const JOY_RADIUS = 52;
+const JOY_REST = {
+  left: "calc(4.75rem + env(safe-area-inset-left))",
+  bottom: "calc(-2.25rem + env(safe-area-inset-bottom))",
+} as const;
+const CHIP =
+  "rounded-full border-[3px] border-foreground px-3 py-0.5 font-display text-sm uppercase tabular-nums";
+/** Brief freeze on impact so a hit lands with weight. The race clock counts steps, so it pauses too. */
+const HIT_STOP = { fork: 0.09, butter: 0.05, smash: 0.05 } as const;
 
 export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -62,8 +71,14 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
   const progressRef = useRef<HTMLDivElement>(null);
   const joyBaseRef = useRef<HTMLDivElement>(null);
   const joyKnobRef = useRef<HTMLDivElement>(null);
-  const input = useRef({ left: false, right: false, down: false, jx: 0, jy: 0, boost: false, bacon: false });
-  const joy = useRef<{ id: number; ox: number; oy: number } | null>(null);
+  const invTimeRef = useRef<HTMLSpanElement>(null);
+  const boostTimeRef = useRef<HTMLSpanElement>(null);
+  const announceRef = useRef<HTMLParagraphElement>(null);
+  const input = useRef({ left: false, right: false, down: false, jx: 0, jy: 0 });
+  const boostBuf = useRef(new ActionBuffer());
+  const baconBuf = useRef(new ActionBuffer());
+  const joyVec = useRef<JoyVector>({ kx: 0, ky: 0, x: 0, y: 0 });
+  const joy = useRef<{ id: number; ox: number; oy: number; el: HTMLElement } | null>(null);
   const pausedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
@@ -72,32 +87,79 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
   const [hud, setHud] = useState<Hud>(HUD0);
   const [finishMs, setFinishMs] = useState<number | null>(null);
   const [runKey, setRunKey] = useState(0);
+  const [started, setStarted] = useState(false);
   const finishedRef = useRef(false);
 
-  const setPaused = useCallback((v: boolean) => {
-    if (finishedRef.current) return;
-    pausedRef.current = v;
-    setPausedState(v);
+  /** Returns the on-screen stick to rest and forgets the finger that held it. */
+  const releaseStick = useCallback(() => {
+    input.current.jx = 0;
+    input.current.jy = 0;
+    const j = joy.current;
+    joy.current = null;
+    if (j) {
+      try {
+        j.el.releasePointerCapture(j.id);
+      } catch {
+        // the pointer is already gone
+      }
+    }
+    if (joyKnobRef.current) joyKnobRef.current.style.transform = "";
+    const base = joyBaseRef.current;
+    if (base) {
+      // back to its resting corner (clearing these would drop the stick to the screen edge)
+      base.style.left = JOY_REST.left;
+      base.style.bottom = JOY_REST.bottom;
+      base.style.top = "";
+      base.style.opacity = "";
+    }
   }, []);
 
+  /** Lets go of every held control, so nothing stays stuck after a pause, a lost touch or a tab switch. */
+  const releaseControls = useCallback(() => {
+    const i = input.current;
+    i.left = i.right = i.down = false;
+    boostBuf.current.clear();
+    baconBuf.current.clear();
+    releaseStick();
+  }, [releaseStick]);
+  const setPaused = useCallback(
+    (v: boolean) => {
+      if (finishedRef.current || pausedRef.current === v) return;
+      pausedRef.current = v;
+      setPausedState(v);
+      releaseControls();
+      if (v) sfx.pause();
+      else sfx.resume();
+    },
+    [releaseControls],
+  );
+
   const restart = () => {
+    sfx.resume();
     sfx.click();
+    releaseControls();
     finishedRef.current = false;
     pausedRef.current = false;
     setPausedState(false);
     setFinishMs(null);
     setHud(HUD0);
+    setStarted(false);
     setRunKey((k) => k + 1);
   };
 
   // --- main loop ----------------------------------------------------------------------
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    // The table is painted edge to edge every frame, so the canvas needs no transparency.
+    const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
     const game: GameState = createGame();
     const renderer = new Renderer(ctx);
     const fx = new Fx();
+    fx.reduced = prefersReducedMotion();
+    let needsDraw = true;
+    let freeze = 0;
+    let beat = 0;
     let w = 1;
     let h = 1;
     let dpr = 1;
@@ -108,14 +170,24 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       h = Math.max(1, rect.height);
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
+      needsDraw = true;
     };
     resize();
     const ro = new ResizeObserver(resize);
     ro.observe(canvas);
 
     let finishTimer = 0;
-    let hudKey = "";
+    let hudKey = -1;
+    let shownCs = -1;
+    let shownProgress = -1;
+    let shownInv = -1;
+    let shownBoost = -1;
     sfx.tick();
+    /** Spoken once per change, for players who cannot see the countdown. */
+    const say = (text: string) => {
+      if (announceRef.current) announceRef.current.textContent = text;
+    };
+    say("Get ready. 3");
 
     const handle = (ev: EventType) => {
       const sc = viewScale(w, h);
@@ -124,21 +196,26 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       switch (ev) {
         case "tick":
           sfx.tick();
+          say(String(Math.ceil(game.countdown)));
           break;
         case "go":
           sfx.go();
+          say("Go!");
+          setStarted(true);
           fx.popup(w / 2, h * 0.4, "GO!", "#ffe45c");
           fx.squash(-0.5);
           break;
         case "jam":
           sfx.jam();
           fx.burst(px, py, ["#e5383b", "#ff8fa0", "#fff4dc"], 14, 260, true);
+          fx.ring(px, py, 62 * sc, "#ff8fa0");
           fx.popup(px, py - 60, "+JAM", "#ff8fa0");
           fx.squash(0.4);
           break;
         case "bacon_pick":
           sfx.baconPick();
           fx.burst(px, py, ["#ffc940", "#f39a82", "#fff4dc"], 14, 260, true);
+          fx.ring(px, py, 62 * sc, "#ffc940");
           fx.popup(px, py - 60, "+BACON", "#ffc940");
           fx.squash(0.4);
           break;
@@ -152,6 +229,7 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
         case "bacon":
           sfx.bacon();
           fx.burst(px, py, ["#ffe45c", "#ffffff", "#ffc940"], 30, 420, true);
+          fx.ring(px, py, 110 * sc, "#ffe45c");
           fx.popup(px, py - 104, "INVINCIBLE!", "#ffe45c");
           fx.flash = 0.7;
           fx.flashColor = "255,214,64";
@@ -169,7 +247,9 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
         case "fork":
           sfx.fork();
           fx.burst(px, py, ["#ffffff", "#e5383b", "#d5dbe4"], 22, 420, true);
+          fx.ring(px, py, 96 * sc, "#ffffff");
           fx.popup(px, py - 60, "OUCH!", "#ff6b6b");
+          freeze = HIT_STOP.fork;
           fx.shake = 1;
           fx.flash = 0.9;
           fx.flashColor = "229,56,59";
@@ -179,21 +259,25 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
           sfx.butter();
           fx.burst(px, py, ["#ffe45c", "#fff2a1"], 16, 300);
           fx.popup(px, py - 60, "WHOA!", "#ffe45c");
+          freeze = HIT_STOP.butter;
           fx.shake = Math.max(fx.shake, 0.6);
           fx.squash(0.5);
           break;
         case "smash":
           sfx.smash();
           fx.burst(px, py - 20, ["#ffe45c", "#ffffff", "#d5dbe4"], 18, 420, true);
+          fx.ring(px, py - 20, 84 * sc, "#ffe45c");
           fx.popup(px, py - 60, "SMASH!", "#ffe45c");
+          freeze = HIT_STOP.smash;
           fx.shake = Math.max(fx.shake, 0.5);
           break;
         case "lap":
-          sfx.lap();
+          sfx.lap(game.lap === LAPS);
           fx.popup(w / 2, h * 0.32, game.lap === LAPS ? "FINAL LAP!" : `LAP ${game.lap}`, "#ffffff");
           break;
         case "finish": {
           sfx.finish();
+          say("");
           finishedRef.current = true;
           const colors = ["#e5383b", "#ffe45c", "#3f9b4b", "#4a5bbf", "#ff9f1c", "#ffffff"];
           for (let i = 0; i < 5; i++) fx.burst(w * (0.15 + i * 0.175), h * 0.3, colors, 22, 520, i % 2 === 0, 500);
@@ -215,15 +299,23 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       last = now;
       const time = now / 1000;
       const running = !pausedRef.current;
+      if (!running && !needsDraw) return; // paused: nothing moves, so nothing is redrawn
       if (running && game.status !== "finished") {
-        acc += dt;
+        if (freeze > 0) freeze -= dt;
+        else acc += dt;
         const i = input.current;
-        while (acc >= STEP) {
-          const x = Math.max(-1, Math.min(1, (i.right ? 1 : 0) - (i.left ? 1 : 0) + i.jx));
-          const brake = Math.max(i.down ? 1 : 0, i.jy > 0.3 ? Math.min(1, (i.jy - 0.3) / 0.6) : 0);
-          step(game, { x, brake, boost: i.boost, bacon: i.bacon });
-          i.boost = false;
-          i.bacon = false;
+        while (acc >= STEP && freeze <= 0) {
+          const live = game.status === "running";
+          if (!live) {
+            boostBuf.current.clear();
+            baconBuf.current.clear();
+          }
+          step(game, {
+            x: steerInput(i.left, i.right, i.jx),
+            brake: brakeInput(i.down, i.jy),
+            boost: live && boostBuf.current.take(),
+            bacon: live && baconBuf.current.take(),
+          });
           acc -= STEP;
           if (game.events.length > 0) {
             for (const ev of game.events) handle(ev);
@@ -238,6 +330,20 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
         const pace = moving ? game.p.speed / game.baseSpeed : 0;
         fx.stride += (Math.min(1.25, pace * 1.05) - fx.stride) * Math.min(1, dt * 9);
         fx.run += dt * (5 + pace * 9);
+        // each half turn of the gait is one foot landing: kick up a puff there
+        const nextBeat = Math.floor(fx.run / Math.PI);
+        if (nextBeat !== beat) {
+          beat = nextBeat;
+          if (pace > 0.55 && !isStunned(game)) {
+            const side = beat % 2 === 0 ? -1 : 1;
+            fx.puff(
+              w / 2 + (game.p.d + side * 12) * sc,
+              h * PLAYER_Y + 38 * sc,
+              side,
+              boostLeft(game) > 0 ? "#e5383b" : game.p.sticky ? "#9a4a10" : "#cfa869",
+            );
+          }
+        }
         if (isSlipping(game)) fx.spin += dt * 17;
         else if (fx.spin !== 0) {
           fx.spin %= Math.PI * 2;
@@ -246,27 +352,69 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
         }
         fx.update(dt, moving ? game.p.speed * sc : 0);
       }
+      needsDraw = running;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       renderer.draw(ctx, w, h, game, fx, time);
 
-      if (timerRef.current) timerRef.current.textContent = game.elapsed.toFixed(2);
-      if (progressRef.current) progressRef.current.style.width = `${Math.min(100, (game.p.dist / game.total) * 100)}%`;
-      const next: Hud = {
-        lap: game.lap,
-        jam: game.p.jam,
-        bacon: game.p.bacon,
-        boost: Math.ceil(boostLeft(game) * 10) / 10,
-        inv: Math.ceil(invincibleLeft(game) * 10) / 10,
-        sticky: game.p.sticky,
-        stun: isStunned(game),
-        slip: isSlipping(game),
-        canBoost: game.status === "running" && game.p.jam > 0 && boostLeft(game) <= 0 && !isStunned(game),
-        canBacon: game.status === "running" && game.p.bacon > 0 && invincibleLeft(game) <= 0,
-      };
-      const key = JSON.stringify(next);
+      // The clock, the bar and the countdowns are written straight to the page; React only
+      // re-renders when a pickup count or a status actually changes.
+      const cs = Math.floor(game.elapsed * 100 + 1e-6);
+      if (cs !== shownCs) {
+        shownCs = cs;
+        if (timerRef.current) timerRef.current.textContent = (cs / 100).toFixed(2);
+      }
+      const progress = Math.min(1000, Math.floor((game.p.dist / game.total) * 1000));
+      if (progress !== shownProgress) {
+        const bar = progressRef.current;
+        if (bar) {
+          bar.style.width = `${progress / 10}%`;
+          if (Math.floor(progress / 10) !== Math.floor(shownProgress / 10))
+            bar.parentElement?.setAttribute("aria-valuenow", String(Math.floor(progress / 10)));
+        }
+        shownProgress = progress;
+      }
+      const boost = boostLeft(game);
+      const inv = invincibleLeft(game);
+      const invTenths = Math.ceil(inv * 10);
+      if (invTenths !== shownInv) {
+        shownInv = invTenths;
+        if (invTimeRef.current) invTimeRef.current.textContent = `${(invTenths / 10).toFixed(1)}s`;
+      }
+      const boostTenths = Math.ceil(boost * 10);
+      if (boostTenths !== shownBoost) {
+        shownBoost = boostTenths;
+        if (boostTimeRef.current) boostTimeRef.current.textContent = `${(boostTenths / 10).toFixed(1)}s`;
+      }
+      const live = game.status === "running";
+      const stun = isStunned(game);
+      const slip = isSlipping(game);
+      const canBoost = live && game.p.jam > 0 && boost <= 0 && !stun;
+      const canBacon = live && game.p.bacon > 0 && inv <= 0;
+      const key =
+        game.lap |
+        (game.p.jam << 3) |
+        (game.p.bacon << 6) |
+        ((boost > 0 ? 1 : 0) << 9) |
+        ((inv > 0 ? 1 : 0) << 10) |
+        ((game.p.sticky ? 1 : 0) << 11) |
+        ((stun ? 1 : 0) << 12) |
+        ((slip ? 1 : 0) << 13) |
+        ((canBoost ? 1 : 0) << 14) |
+        ((canBacon ? 1 : 0) << 15);
       if (key !== hudKey) {
         hudKey = key;
-        setHud(next);
+        setHud({
+          lap: game.lap,
+          jam: game.p.jam,
+          bacon: game.p.bacon,
+          boost: boost > 0,
+          inv: inv > 0,
+          sticky: game.p.sticky,
+          stun,
+          slip,
+          canBoost,
+          canBacon,
+        });
       }
     };
     raf = requestAnimationFrame(frame);
@@ -281,6 +429,11 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
   // --- keyboard, scroll and zoom locking --------------------------------------------
   useEffect(() => {
     const set = (e: KeyboardEvent, down: boolean) => {
+      // Browser shortcuts (Ctrl+D, Cmd+A, Alt+Left...) belong to the browser, not the race.
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const pauseKey = e.code === "KeyP" || e.code === "Escape";
+      // While paused the keyboard drives the menu: Space and the arrows must reach its buttons.
+      if (pausedRef.current && !pauseKey) return;
       const i = input.current;
       switch (e.code) {
         case "ArrowLeft":
@@ -299,11 +452,11 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
         case "KeyW":
           break;
         case "Space":
-          if (down && !e.repeat) i.boost = true;
+          if (down && !e.repeat) boostBuf.current.press();
           break;
         case "ShiftLeft":
         case "ShiftRight":
-          if (down && !e.repeat) i.bacon = true;
+          if (down && !e.repeat) baconBuf.current.press();
           break;
         case "KeyP":
         case "Escape":
@@ -322,9 +475,10 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
     const hide = () => {
       if (document.hidden) setPaused(true);
     };
+    // Leaving the window (another app, another tab, a notification) stops the clock.
     const blur = () => {
-      const i = input.current;
-      i.left = i.right = i.down = false;
+      releaseControls();
+      setPaused(true);
     };
     window.addEventListener("keydown", kd);
     window.addEventListener("keyup", ku);
@@ -347,19 +501,27 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       document.removeEventListener("touchmove", stop);
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.overscrollBehavior = prevOverscroll;
+      sfx.resume();
     };
-  }, [setPaused]);
+  }, [setPaused, releaseControls]);
 
   // --- joystick -----------------------------------------------------------------------
-  const moveKnob = (dx: number, dy: number) => {
-    if (joyKnobRef.current) joyKnobRef.current.style.transform = `translate(${dx}px, ${dy}px)`;
-  };
   const joyDown = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (joy.current) return;
+    if (pausedRef.current) return;
+    // A second finger never steals the stick, but a stick whose finger vanished is taken over.
+    if (joy.current && e.pointerType !== "mouse" && joy.current.id !== e.pointerId) {
+      if (e.isPrimary) releaseStick();
+      else return;
+    } else if (joy.current) return;
     sfx.unlock();
-    e.currentTarget.setPointerCapture(e.pointerId);
-    joy.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY };
-    const zone = e.currentTarget.getBoundingClientRect();
+    const el = e.currentTarget;
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // capture is a nicety; the stick still works inside its zone
+    }
+    joy.current = { id: e.pointerId, ox: e.clientX, oy: e.clientY, el };
+    const zone = el.getBoundingClientRect();
     const base = joyBaseRef.current;
     if (base) {
       base.style.left = `${e.clientX - zone.left}px`;
@@ -371,59 +533,49 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
   const joyMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const j = joy.current;
     if (!j || j.id !== e.pointerId) return;
-    let dx = e.clientX - j.ox;
-    let dy = e.clientY - j.oy;
-    const len = Math.hypot(dx, dy);
-    if (len > JOY_RADIUS) {
-      dx = (dx / len) * JOY_RADIUS;
-      dy = (dy / len) * JOY_RADIUS;
-    }
-    const nx = dx / JOY_RADIUS;
-    const ny = dy / JOY_RADIUS;
-    input.current.jx = Math.abs(nx) < 0.12 ? 0 : nx;
-    input.current.jy = ny;
-    moveKnob(dx, dy);
+    const v = joystickVector(e.clientX - j.ox, e.clientY - j.oy, JOY_RADIUS, joyVec.current);
+    input.current.jx = v.x;
+    input.current.jy = v.y;
+    if (joyKnobRef.current) joyKnobRef.current.style.transform = `translate(${v.kx}px, ${v.ky}px)`;
   };
   const joyUp = (e: ReactPointerEvent<HTMLDivElement>) => {
     const j = joy.current;
     if (!j || j.id !== e.pointerId) return;
-    joy.current = null;
-    input.current.jx = 0;
-    input.current.jy = 0;
-    moveKnob(0, 0);
-    const base = joyBaseRef.current;
-    if (base) {
-      base.style.left = "";
-      base.style.top = "";
-      base.style.bottom = "";
-      base.style.opacity = "";
-    }
+    releaseStick();
   };
 
-  const press = (which: "boost" | "bacon") => (e: ReactPointerEvent<HTMLButtonElement>) => {
-    e.preventDefault();
+  const press = (which: "boost" | "bacon") => () => {
+    if (pausedRef.current || finishedRef.current) return;
     sfx.unlock();
-    input.current[which] = true;
+    (which === "boost" ? boostBuf : baconBuf).current.press();
   };
 
-  const effects: { label: string; tone: string }[] = [];
-  if (hud.inv > 0) effects.push({ label: `Invincible ${hud.inv.toFixed(1)}s`, tone: "bg-gold text-foreground" });
-  if (hud.boost > 0) effects.push({ label: `Jam boost ${hud.boost.toFixed(1)}s`, tone: "bg-primary text-primary-foreground" });
-  if (hud.stun) effects.push({ label: "Forked! Stunned", tone: "bg-foreground text-background" });
-  if (hud.slip) effects.push({ label: "Buttered! Sliding", tone: "bg-secondary text-secondary-foreground" });
-  if (hud.sticky) effects.push({ label: "Sticky syrup: slow", tone: "bg-syrup text-background" });
+  const controlsOff = paused || finishMs !== null;
 
   return (
     <div
       ref={rootRef}
-      className="fixed inset-0 touch-none overflow-hidden bg-foreground select-none"
+      className="fixed inset-0 touch-none overflow-hidden overscroll-none bg-foreground select-none"
+      style={{ WebkitTouchCallout: "none" }}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 size-full" aria-label="Race track" />
+      <canvas ref={canvasRef} className="absolute inset-0 size-full" role="img" aria-label="Race track" />
+
+      <p ref={announceRef} className="sr-only" aria-live="assertive" aria-atomic="true" />
+      {!started && finishMs === null && !paused && (
+        <p
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-[60%] mx-auto w-fit max-w-[90%] truncate rounded-full border-[3px] border-foreground bg-card px-5 py-1 font-display text-lg uppercase shadow-chunk-sm"
+          data-testid="get-ready"
+        >
+          Get ready, {playerName}!
+        </p>
+      )}
 
       {/* HUD */}
       <div
         className="pointer-events-none absolute inset-x-0 top-0 flex flex-col gap-2 px-3"
+        inert={paused}
         style={{
           paddingTop: "max(0.6rem, env(safe-area-inset-top))",
           paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
@@ -443,11 +595,12 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
                 0.00
               </span>
             </p>
-            <p className="text-xs leading-tight uppercase">
-              Lap {hud.lap}/{LAPS}
+            <p className="text-xs leading-tight uppercase" aria-live="polite">
+              {hud.lap === LAPS ? "Final lap" : `Lap ${hud.lap}/${LAPS}`}
             </p>
           </div>
-          <div className="pointer-events-auto flex gap-2 justify-self-end">
+          {/* on the narrowest phones the two buttons shrink a little so they never crowd the clock */}
+          <div className="pointer-events-auto flex gap-2 justify-self-end max-[359px]:gap-1 max-[359px]:[&>button]:size-10">
             <SoundButton on={soundOn} onToggle={onToggleSound} />
             <ArcadeButton size="icon" aria-label="Pause" onClick={() => setPaused(true)}>
               <svg viewBox="0 0 24 24" className="size-6" fill="currentColor" aria-hidden>
@@ -458,54 +611,74 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
           </div>
         </div>
         <div
-          className="h-4 overflow-hidden rounded-full border-[3px] border-foreground bg-card"
+          className="wd-well relative h-4 overflow-hidden rounded-full border-[3px] border-foreground bg-card"
           role="progressbar"
           aria-label="Race progress"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={0}
         >
-          <div ref={progressRef} className="h-full rounded-full bg-primary" style={{ width: "0%" }} />
-        </div>
-        <div className="flex flex-wrap justify-center gap-1.5" aria-live="polite">
-          {effects.map((fxItem) => (
+          <div ref={progressRef} className="wd-bevel h-full rounded-full bg-primary" style={{ width: "0%" }} />
+          {/* one mark per lap, so the bar reads as three laps at a glance */}
+          {Array.from({ length: LAPS - 1 }, (_, i) => (
             <span
-              key={fxItem.label.replace(/[\d.]+s/, "")}
-              className={cn(
-                "rounded-full border-[3px] border-foreground px-3 py-0.5 font-display text-sm uppercase tabular-nums",
-                fxItem.tone,
-              )}
-            >
-              {fxItem.label}
-            </span>
+              key={i}
+              aria-hidden
+              className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-foreground/70"
+              style={{ left: `${((i + 1) / LAPS) * 100}%` }}
+            />
           ))}
+        </div>
+        <div className="flex flex-wrap justify-center gap-1.5" role="status">
+          {hud.inv && (
+            <span className={cn(CHIP, "bg-gold text-foreground")}>
+              Invincible{" "}
+              <span ref={invTimeRef} aria-hidden>
+                3.0s
+              </span>
+            </span>
+          )}
+          {hud.boost && (
+            <span className={cn(CHIP, "bg-primary text-primary-foreground")}>
+              Jam boost{" "}
+              <span ref={boostTimeRef} aria-hidden>
+                2.0s
+              </span>
+            </span>
+          )}
+          {hud.stun && <span className={cn(CHIP, "bg-foreground text-background")}>Forked! Stunned</span>}
+          {hud.slip && <span className={cn(CHIP, "bg-secondary text-secondary-foreground")}>Buttered! Sliding</span>}
+          {hud.sticky && <span className={cn(CHIP, "bg-syrup text-background")}>Sticky syrup: slow</span>}
         </div>
       </div>
 
       {/* Touch controls */}
       <div
         className="absolute bottom-0 left-0 h-[55%] w-1/2 touch-none"
+        inert={controlsOff}
         onPointerDown={joyDown}
         onPointerMove={joyMove}
         onPointerUp={joyUp}
         onPointerCancel={joyUp}
+        onLostPointerCapture={joyUp}
         data-testid="joystick-zone"
         aria-label="Steering joystick: drag left or right to steer, pull back to brake"
         role="application"
       >
         <div
           ref={joyBaseRef}
-          className="absolute size-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-foreground bg-card/55 opacity-80"
-          style={{
-            left: "calc(4.75rem + env(safe-area-inset-left))",
-            bottom: "calc(-2.25rem + env(safe-area-inset-bottom))",
-          }}
+          className="wd-well absolute size-28 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-foreground bg-card/55 opacity-80"
+          style={JOY_REST}
         >
           <div
             ref={joyKnobRef}
-            className="absolute inset-0 m-auto size-14 rounded-full border-[3px] border-foreground bg-secondary shadow-chunk-sm"
+            className="wd-dome absolute inset-0 m-auto size-14 rounded-full border-[3px] border-foreground bg-secondary shadow-chunk-sm"
           />
         </div>
       </div>
       <div
         className="absolute right-0 bottom-0 flex items-end gap-3"
+        inert={controlsOff}
         style={{
           paddingRight: "max(0.9rem, env(safe-area-inset-right))",
           paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
@@ -534,7 +707,7 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       </div>
 
       {finishMs !== null && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-foreground/35">
+        <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-foreground/35">
           <div className="animate-pop-in text-center">
             <p className="arcade-title text-6xl text-secondary uppercase sm:text-7xl">Finish!</p>
             <p className="arcade-title mt-2 text-4xl text-card tabular-nums">{formatTime(finishMs)}</p>
@@ -543,39 +716,68 @@ export function GameScreen({ playerName, turnLabel, soundOn, onToggleSound, onFi
       )}
 
       {paused && finishMs === null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="pause-title"
-          className="absolute inset-0 z-10 flex items-center justify-center bg-foreground/65 p-4"
-        >
-          <div className="animate-pop-in w-full max-w-xs rounded-3xl border-[3px] border-foreground bg-card p-5 text-center shadow-chunk">
-            <h2 id="pause-title" className="font-display text-3xl uppercase">
-              Paused
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">{playerName}, the clock is stopped.</p>
-            <div className="mt-4 flex flex-col gap-3">
-              <ArcadeButton
-                variant="primary"
-                size="lg"
-                autoFocus
-                onClick={() => {
-                  sfx.click();
-                  setPaused(false);
-                }}
-              >
-                Resume
-              </ArcadeButton>
-              <ArcadeButton variant="butter" size="lg" onClick={restart}>
-                Restart run
-              </ArcadeButton>
-              <ArcadeButton size="lg" onClick={onQuit}>
-                Quit run
-              </ArcadeButton>
-            </div>
-          </div>
-        </div>
+        <PauseMenu
+          playerName={playerName}
+          onResume={() => {
+            sfx.click();
+            setPaused(false);
+          }}
+          onRestart={restart}
+          onQuit={onQuit}
+        />
       )}
+    </div>
+  );
+}
+
+function PauseMenu({
+  playerName,
+  onResume,
+  onRestart,
+  onQuit,
+}: {
+  playerName: string;
+  onResume: () => void;
+  onRestart: () => void;
+  onQuit: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Esc and P are handled by the race's own key listener, so the hook only looks after focus.
+  useDialogFocus(boxRef);
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pause-title"
+      aria-describedby="pause-text"
+      className="absolute inset-0 z-10 flex items-center justify-center bg-foreground/65 p-4"
+      style={{
+        paddingTop: "max(1rem, env(safe-area-inset-top))",
+        paddingBottom: "max(1rem, env(safe-area-inset-bottom))",
+      }}
+    >
+      <div
+        ref={boxRef}
+        className="wd-card animate-pop-in max-h-full w-full max-w-xs overflow-y-auto rounded-3xl border-[3px] border-foreground bg-card p-5 text-center shadow-chunk"
+      >
+        <h2 id="pause-title" className="font-display text-3xl uppercase">
+          Paused
+        </h2>
+        <p id="pause-text" className="mt-1 text-sm text-muted-foreground">
+          {playerName}, the clock is stopped.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          <ArcadeButton variant="primary" size="lg" data-autofocus onClick={onResume}>
+            Resume
+          </ArcadeButton>
+          <ArcadeButton variant="butter" size="lg" onClick={onRestart}>
+            Restart run
+          </ArcadeButton>
+          <ArcadeButton size="lg" onClick={onQuit}>
+            Quit run
+          </ArcadeButton>
+        </div>
+      </div>
     </div>
   );
 }
@@ -597,22 +799,29 @@ function ActionButton({
   count: number;
   ready: boolean;
   tone: string;
-  onPress: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPress: () => void;
 }) {
+  // Never natively disabled: a tap just before the item is usable is remembered for a moment.
   return (
     <button
       type="button"
-      disabled={!ready}
-      onPointerDown={onPress}
+      aria-disabled={!ready}
+      onPointerDown={(e: ReactPointerEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        onPress();
+      }}
+      onClick={(e) => {
+        if (e.detail === 0) onPress(); // keyboard activation; touches are handled on pointer down
+      }}
       aria-label={`${label}: ${hint}. ${count} held.`}
       className={cn(
-        "relative flex size-[5.5rem] touch-none flex-col items-center justify-center rounded-full border-[3px] border-foreground font-display uppercase shadow-chunk transition-transform select-none active:translate-y-1 active:shadow-chunk-sm",
+        "wd-dome relative flex size-[clamp(4.5rem,22vw,5.5rem)] touch-none flex-col items-center justify-center rounded-full border-[3px] border-foreground font-display uppercase shadow-chunk transition-transform select-none active:translate-y-1 active:shadow-chunk-sm",
         ready ? cn(tone, "animate-wobble") : "bg-card/70 text-muted-foreground shadow-chunk-sm",
       )}
     >
       <ItemIcon kind={kind} size={30} className={ready ? "" : "opacity-50"} />
       <span className="text-base leading-none">{label}</span>
-      <span className="font-sans text-[0.6rem] leading-tight font-extrabold normal-case">{hint}</span>
+      <span className="font-sans text-[0.6rem] leading-tight font-extrabold normal-case max-[380px]:hidden">{hint}</span>
       <span
         className="absolute -top-1 -right-1 flex size-7 items-center justify-center rounded-full border-[3px] border-foreground bg-card text-sm text-foreground tabular-nums"
         data-testid={`${kind}-count`}

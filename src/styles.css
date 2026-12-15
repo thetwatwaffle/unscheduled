@@ -437,6 +437,77 @@
   font-family: "Nunito", system-ui, sans-serif;
 }
 
+/* Waffle Dash depth: one soft light from the upper left. Only on the game page (not its catalog tile).
+   Everything here is a static shadow or gradient: no blur filters and no new motion. */
+.wd-depth {
+  --wd-lit: oklch(1 0 0 / 0.55);
+  --wd-shade: oklch(0.27 0.055 50 / 0.13);
+  --wd-cast: oklch(0.27 0.055 50 / 0.38);
+  --shadow-chunk:
+    inset 0 2px 0 0 var(--wd-lit), inset 0 -3px 0 0 var(--wd-shade), 0 6px 0 0 var(--foreground),
+    5px 13px 14px -6px var(--wd-cast);
+  --shadow-chunk-sm:
+    inset 0 2px 0 0 var(--wd-lit), inset 0 -2px 0 0 var(--wd-shade), 0 2px 0 0 var(--foreground),
+    3px 6px 7px -3px var(--wd-cast);
+}
+/* raised face: lit corner at the upper left, a little shade at the lower right */
+.wd-depth .wd-bevel {
+  background-image: linear-gradient(155deg, oklch(1 0 0 / 0.3), oklch(1 0 0 / 0) 42%, var(--wd-shade));
+}
+/* card: a soft sheen falling across the top */
+.wd-depth .wd-card {
+  background-image: linear-gradient(165deg, oklch(1 0 0 / 0.55), oklch(1 0 0 / 0) 32%);
+}
+/* round, domed pieces: joystick knob, action buttons, rank badges */
+.wd-depth .wd-dome {
+  background-image:
+    radial-gradient(circle at 32% 26%, oklch(1 0 0 / 0.55), oklch(1 0 0 / 0) 52%),
+    radial-gradient(circle at 72% 82%, oklch(0.27 0.055 50 / 0.2), oklch(0.27 0.055 50 / 0) 58%);
+}
+/* sunk-in pieces: text box, progress track, joystick socket, list rows */
+.wd-depth .wd-well {
+  /* a gradient, not a box-shadow, so the focus ring on the text box stays intact */
+  background-image: linear-gradient(oklch(0.27 0.055 50 / 0.17) 0 3px, oklch(0.27 0.055 50 / 0) 3px 100%);
+}
+/* podium block: a lit top face, a front face that darkens toward the lower right */
+.wd-depth .wd-tier {
+  position: relative;
+  background-image: linear-gradient(100deg, oklch(1 0 0 / 0.28), oklch(1 0 0 / 0) 45%, oklch(0.27 0.055 50 / 0.16));
+}
+.wd-depth .wd-tier::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 0.7rem;
+  border-radius: 0.75rem 0.75rem 0 0;
+  background: oklch(1 0 0 / 0.42);
+  border-bottom: 3px solid oklch(0.27 0.055 50 / 0.28);
+}
+.wd-depth .arcade-title {
+  text-shadow:
+    0 0.06em 0 var(--foreground),
+    0 0.12em 0 var(--foreground),
+    0.04em 0.24em 0.1em oklch(0.27 0.055 50 / 0.28);
+}
+.wd-depth .bg-gingham {
+  background-image:
+    radial-gradient(120% 80% at 10% 0%, oklch(1 0 0 / 0.4), oklch(1 0 0 / 0) 60%),
+    radial-gradient(110% 90% at 100% 100%, oklch(0.27 0.055 50 / 0.12), oklch(0.27 0.055 50 / 0) 55%),
+    linear-gradient(90deg, var(--gingham) 50%, transparent 50%),
+    linear-gradient(var(--gingham) 50%, transparent 50%);
+  background-size:
+    100% 100%,
+    100% 100%,
+    56px 56px,
+    56px 56px;
+}
+@media (hover: hover) {
+  .wd-depth button.wd-bevel:hover:not(:disabled),
+  .wd-depth a.wd-bevel:hover {
+    filter: brightness(1.05);
+  }
+}
+
 @utility shadow-chunk {
   box-shadow: var(--shadow-chunk);
 }

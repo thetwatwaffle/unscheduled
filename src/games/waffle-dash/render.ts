@@ -1,6 +1,7 @@
 // Everything on screen is drawn procedurally with Canvas 2D. No image assets.
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
+  invincibleLeft,
   isBlinking,
   isBoosting,
   isInvincible,
@@ -11,6 +12,8 @@ import {
 import { getTrack, HALF_W, newTrackPoint, sampleTrack, type Track } from "./track";
 
 const TAU = Math.PI * 2;
+/** Seconds of invincibility left at which the glow starts to stutter as a warning. */
+export const INV_WARNING = 0.8;
 export const DISPLAY_FONT = '"Lilita One", "Nunito", system-ui, sans-serif';
 /** Vertical position of the runner on screen, as a fraction of the canvas height. */
 export const PLAYER_Y = 0.76;
@@ -42,6 +45,20 @@ function fillStroke(ctx: CanvasRenderingContext2D, fill: string, stroke?: string
   }
 }
 const OUTLINE = "#4a2a14";
+
+/**
+ * The game is lit from the upper left of the screen. The camera turns with the track, so anything
+ * drawn in table coordinates asks here where "down and to the right on screen" currently points.
+ * `angle` is the track heading at the runner; (sx, sy) is the offset wanted on screen.
+ */
+export function lightOffset(angle: number, sx: number, sy: number, out: { x: number; y: number }) {
+  const phi = Math.PI / 2 + angle;
+  const c = Math.cos(phi);
+  const k = Math.sin(phi);
+  out.x = sx * c - sy * k;
+  out.y = sx * k + sy * c;
+  return out;
+}
 
 // ---------------------------------------------------------------------------------------
 // The waffle runner
@@ -83,6 +100,9 @@ function sneaker(ctx: CanvasRenderingContext2D, x: number, y: number, s: number,
   ctx.quadraticCurveTo(9.5, -9, 8, 3);
   ctx.closePath();
   fillStroke(ctx, "#e5383b", OUTLINE, 2.2);
+  ctx.fillStyle = "rgba(255,255,255,0.4)";
+  ell(ctx, -4.6, -4.4, 2.3, 1.2, -0.7);
+  ctx.fill();
   ctx.beginPath();
   ctx.moveTo(-6.6, 2);
   ctx.quadraticCurveTo(0, -4.5, 6.6, 2);
@@ -122,6 +142,17 @@ function limb(
   ctx.strokeStyle = GOLD;
   ctx.lineWidth = width;
   ctx.stroke();
+  // a rounded limb: shaded along its lower right, lit along its upper left
+  ctx.save();
+  ctx.translate(0.9, 1.1);
+  ctx.strokeStyle = "rgba(190,110,20,0.35)";
+  ctx.lineWidth = width * 0.55;
+  ctx.stroke();
+  ctx.translate(-2, -2.3);
+  ctx.strokeStyle = "rgba(255,244,200,0.75)";
+  ctx.lineWidth = width * 0.3;
+  ctx.stroke();
+  ctx.restore();
 }
 
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -160,8 +191,12 @@ export function drawWaffle(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
 
   // ground shadow tightens while the runner is airborne
   const sh = 1 - hop * 0.04;
-  ctx.fillStyle = "rgba(70,35,10,0.28)";
-  ell(ctx, 0, 40, 28 * sh, 7 * sh);
+  // a wide soft shadow thrown down and to the right, and a darker core where the feet touch
+  ctx.fillStyle = "rgba(70,35,10,0.17)";
+  ell(ctx, 5, 42, 31 * sh, 8.5 * sh);
+  ctx.fill();
+  ctx.fillStyle = "rgba(70,35,10,0.3)";
+  ell(ctx, 1, 40.5, 20 * sh, 4.8 * sh);
   ctx.fill();
 
   ctx.rotate(o.tilt + o.spin + sL * 0.05 * stride);
@@ -205,6 +240,9 @@ export function drawWaffle(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
     limb(ctx, sx0, sy0, ex, ey, hx, hy, 6);
     circle(ctx, hx, hy, 5.8 * (1 + 0.16 * Math.max(0, a)));
     fillStroke(ctx, "#ffd76a", GOLD_EDGE, 2.4);
+    ctx.fillStyle = "rgba(255,250,225,0.7)";
+    circle(ctx, hx - 1.9, hy - 2, 1.9);
+    ctx.fill();
   };
   arm(-1, false);
   arm(1, false);
@@ -233,21 +271,46 @@ export function drawWaffle(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
     ctx.restore();
   }
 
-  const bodyFill = ctx.createLinearGradient(0, -28, 0, 28);
-  bodyFill.addColorStop(0, "#ffd76a");
-  bodyFill.addColorStop(1, "#f4ab3c");
+  // the waffle is a thick slab seen a little from above: its browned side shows below and to the right
+  rr(ctx, -26.5, -23, 56, 56, 13);
+  fillStroke(ctx, "#c47b1d", GOLD_EDGE, 3.5);
+  const bodyFill = ctx.createLinearGradient(-26, -28, 22, 28);
+  bodyFill.addColorStop(0, "#ffe391");
+  bodyFill.addColorStop(0.5, "#fbc656");
+  bodyFill.addColorStop(1, "#f0a334");
   rr(ctx, -28, -28, 56, 56, 13);
   ctx.fillStyle = bodyFill;
   ctx.fill();
   ctx.strokeStyle = GOLD_EDGE;
   ctx.lineWidth = 3.5;
   ctx.stroke();
+  // rounded bevel: warm light along the top and left rim, shade along the bottom and right
+  ctx.lineCap = "round";
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "rgba(255,250,225,0.75)";
+  ctx.beginPath();
+  ctx.moveTo(-24.6, 16);
+  ctx.lineTo(-24.6, -16);
+  ctx.quadraticCurveTo(-24.6, -24.6, -16, -24.6);
+  ctx.lineTo(15, -24.6);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(165,93,22,0.3)";
+  ctx.beginPath();
+  ctx.moveTo(24.6, -15);
+  ctx.lineTo(24.6, 16);
+  ctx.quadraticCurveTo(24.6, 24.6, 16, 24.6);
+  ctx.lineTo(-15, 24.6);
+  ctx.stroke();
   for (let i = 0; i < 3; i++) {
     for (let j = 0; j < 3; j++) {
       const px = -23.5 + i * 17;
       const py = -23.5 + j * 17;
       rr(ctx, px, py, 13, 13, 3.5);
-      ctx.fillStyle = "#d2882a";
+      ctx.fillStyle = "#c57a22";
+      ctx.fill();
+      // the pocket's floor: in shadow under its top-left walls, lit toward the lower right
+      rr(ctx, px + 3.2, py + 3.6, 9.4, 9, 2.5);
+      ctx.fillStyle = "#de9a38";
       ctx.fill();
       ctx.lineWidth = 2;
       ctx.strokeStyle = "#a35f18";
@@ -470,6 +533,10 @@ function drawSyrup(ctx: CanvasRenderingContext2D, o: CourseObj, time: number) {
     const k = 0.93 + 0.09 * Math.sin(o.id * 1.7 + i * 2.3) + 0.025 * Math.sin(time * 2 + i);
     pts.push([Math.cos(a) * rx * k, Math.sin(a) * ry * k]);
   }
+  // a thick puddle: its shadow peeks out below and to the right
+  ctx.fillStyle = "rgba(60,30,10,0.2)";
+  ell(ctx, 4, 6, rx * 0.99, ry * 0.99);
+  ctx.fill();
   ctx.beginPath();
   for (let i = 0; i < pts.length; i++) {
     const a = pts[i];
@@ -490,9 +557,15 @@ function drawSyrup(ctx: CanvasRenderingContext2D, o: CourseObj, time: number) {
   ell(ctx, -4, -2, rx, ry);
   ctx.fill();
   ctx.restore();
-  ctx.strokeStyle = "rgba(255,224,170,0.8)";
-  ctx.lineWidth = 4;
+  // domed surface: darker toward the lower right rim, one glossy streak toward the light
+  ctx.strokeStyle = "rgba(70,28,4,0.35)";
+  ctx.lineWidth = 5;
   ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx * 0.74, ry * 0.7, 0, 0.05 * Math.PI, 0.55 * Math.PI);
+  ctx.stroke();
+  ctx.strokeStyle = "rgba(255,224,170,0.85)";
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(-rx * 0.2, -ry * 0.1, rx * 0.45, Math.PI * 1.1, Math.PI * 1.5);
   ctx.stroke();
@@ -512,9 +585,15 @@ function drawButter(ctx: CanvasRenderingContext2D, o: CourseObj, time: number) {
   ctx.fill();
   ctx.save();
   ctx.rotate(0.3 + Math.sin(time * 2 + o.id) * 0.12);
-  rr(ctx, -19, -15, 38, 30, 6);
+  // a pat with height: shadow on the melted pool, a deeper yellow side, then the lit top
+  rr(ctx, -15, -7, 38, 30, 6);
+  ctx.fillStyle = "rgba(150,100,0,0.28)";
+  ctx.fill();
+  rr(ctx, -19, -10, 38, 30, 6);
+  fillStroke(ctx, "#e2b22c", "#a87a12", 3.5);
+  rr(ctx, -19, -16, 38, 30, 6);
   fillStroke(ctx, "#ffe45c", "#a87a12", 3.5);
-  rr(ctx, -14, -11, 20, 8, 4);
+  rr(ctx, -14, -12, 20, 8, 4);
   ctx.fillStyle = "rgba(255,255,255,0.75)";
   ctx.fill();
   ctx.restore();
@@ -528,6 +607,14 @@ function drawJam(ctx: CanvasRenderingContext2D, time: number, id: number) {
   ctx.scale(pulse, pulse);
   rr(ctx, -17, -14, 34, 34, 9);
   fillStroke(ctx, "#d7263d", OUTLINE, 3);
+  // a round glass jar: darker down its right side and along its base
+  ctx.fillStyle = "rgba(110,10,30,0.32)";
+  ctx.beginPath();
+  ctx.roundRect(8.5, -12, 7, 30.5, [0, 7, 7, 0]);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.roundRect(-15.5, 14, 31, 4.5, [0, 0, 7, 7]);
+  ctx.fill();
   rr(ctx, -12, -4, 24, 16, 4);
   fillStroke(ctx, "#fff4dc", "#c9a56a", 1.5);
   ctx.fillStyle = "#e5383b";
@@ -539,14 +626,17 @@ function drawJam(ctx: CanvasRenderingContext2D, time: number, id: number) {
   ctx.fillStyle = "#3f9b4b";
   ell(ctx, 0, -1, 4, 1.8);
   ctx.fill();
-  rr(ctx, -19, -24, 38, 12, 4);
+  // lid with a rim: the lower band is the side of the lid
+  rr(ctx, -19, -21, 38, 12, 4);
+  fillStroke(ctx, "#dcc79c", OUTLINE, 3);
+  rr(ctx, -19, -25, 38, 12, 4);
   fillStroke(ctx, "#fff4dc", OUTLINE, 3);
   ctx.strokeStyle = "#e5383b";
   ctx.lineWidth = 2;
   ctx.beginPath();
   for (let x = -13; x <= 13; x += 6.5) {
-    ctx.moveTo(x, -22);
-    ctx.lineTo(x, -14);
+    ctx.moveTo(x, -23);
+    ctx.lineTo(x, -15);
   }
   ctx.stroke();
   ctx.fillStyle = "rgba(255,255,255,0.7)";
@@ -571,9 +661,14 @@ function drawBacon(ctx: CanvasRenderingContext2D, time: number, id: number) {
   };
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  wave(0);
+  // a thick rasher: outline and a darker cooked edge sit a little below the top face
+  wave(1.6);
   ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 24;
+  ctx.lineWidth = 26;
+  ctx.stroke();
+  wave(3.2);
+  ctx.strokeStyle = "#8f2620";
+  ctx.lineWidth = 18;
   ctx.stroke();
   wave(0);
   ctx.strokeStyle = "#c2372f";
@@ -601,26 +696,28 @@ function forkShape(ctx: CanvasRenderingContext2D, length: number) {
   ctx.roundRect(54, -6.5, length - 54, 13, 6.5);
 }
 
-function drawFork(ctx: CanvasRenderingContext2D, o: CourseObj, time: number) {
+/** `calm` (reduced motion) keeps the warning lane and its ! badge steady instead of flashing. */
+export function drawFork(ctx: CanvasRenderingContext2D, o: CourseObj, time: number, calm = false) {
   const ext = forkExtension(o, time);
   const warn = forkWarning(o, time);
   // danger lane
   if (warn || ext > 0) {
-    const alpha = warn ? 0.14 + 0.1 * Math.sin(time * 30) : 0.12 * ext;
+    const alpha = warn ? (calm ? 0.22 : 0.14 + 0.1 * Math.sin(time * 30)) : 0.12 * ext;
     ctx.fillStyle = `rgba(229,56,59,${Math.max(0, alpha)})`;
     const x0 = o.side === 1 ? HALF_W - o.reach : -HALF_W;
     ctx.fillRect(x0, -22, o.reach, 44);
   }
   ctx.save();
-  const wiggle = warn ? Math.sin(time * 46) * 5 : 0;
+  const wiggle = warn && !calm ? Math.sin(time * 46) * 5 : 0;
   const tip = HALF_W - ext * o.reach - 8 + wiggle;
   ctx.translate(o.side * tip, 0);
   ctx.scale(o.side, 1);
   const L = o.reach + 150;
   ctx.save();
-  ctx.translate(5, 7);
+  // the fork hovers over the lane: its shadow falls down and to the right on screen for both sides
+  ctx.translate(7 * o.side, 11);
   forkShape(ctx, L);
-  ctx.fillStyle = "rgba(60,30,10,0.25)";
+  ctx.fillStyle = "rgba(60,30,10,0.24)";
   ctx.fill();
   ctx.restore();
   forkShape(ctx, L);
@@ -635,7 +732,7 @@ function drawFork(ctx: CanvasRenderingContext2D, o: CourseObj, time: number) {
   ctx.restore();
   if (warn) {
     const bx = o.side * (HALF_W - 34);
-    const s = 1 + 0.15 * Math.sin(time * 30);
+    const s = calm ? 1.1 : 1 + 0.15 * Math.sin(time * 30);
     ctx.save();
     ctx.translate(bx, 0);
     ctx.scale(s, s);
@@ -1001,8 +1098,13 @@ interface Particle {
   color: string;
   text: string | null;
   star: boolean;
+  /** An expanding outline ring: a clear "something just happened here" marker. */
+  ring: boolean;
   gravity: number;
 }
+
+/** Hard cap so a busy stretch can never pile up particles and slow a phone down. */
+export const MAX_PARTICLES = 220;
 
 export class Fx {
   parts: Particle[] = [];
@@ -1014,9 +1116,12 @@ export class Fx {
   spin = 0;
   run = 0;
   stride = 0;
+  /** Set from the player's reduced-motion preference: no shake, gentle flashes, fewer particles. */
+  reduced = false;
 
   burst(x: number, y: number, colors: string[], n: number, speed: number, stars = false, gravity = 0) {
-    for (let i = 0; i < n; i++) {
+    const count = this.reduced ? Math.ceil(n / 3) : n;
+    for (let i = 0; i < count && this.parts.length < MAX_PARTICLES; i++) {
       const a = Math.random() * TAU;
       const v = speed * (0.35 + Math.random() * 0.65);
       const max = 0.4 + Math.random() * 0.5;
@@ -1031,13 +1136,55 @@ export class Fx {
         color: colors[i % colors.length] ?? "#fff",
         text: null,
         star: stars,
+        ring: false,
         gravity,
       });
     }
   }
 
   popup(x: number, y: number, text: string, color: string) {
-    this.parts.push({ x, y, vx: 0, vy: -70, life: 1, max: 1, size: 26, color, text, star: false, gravity: 0 });
+    this.parts.push({
+      x,
+      y,
+      vx: 0,
+      vy: this.reduced ? 0 : -70,
+      life: 1,
+      max: 1,
+      size: 26,
+      color,
+      text,
+      star: false,
+      ring: false,
+      gravity: 0,
+    });
+  }
+
+  /** Expanding outline ring that grows to `size` pixels and fades. */
+  ring(x: number, y: number, size: number, color: string) {
+    if (this.reduced || this.parts.length >= MAX_PARTICLES) return;
+    this.parts.push({ x, y, vx: 0, vy: 0, life: 0.32, max: 0.32, size, color, text: null, star: false, ring: true, gravity: 0 });
+  }
+
+  /** A little crumb puff kicked up where a foot lands. */
+  puff(x: number, y: number, dir: number, color: string) {
+    if (this.reduced) return;
+    for (let i = 0; i < 2 && this.parts.length < MAX_PARTICLES; i++) {
+      const max = 0.26 + i * 0.08;
+      this.parts.push({
+        x: x + (i - 0.5) * 5,
+        y,
+        vx: dir * (26 + i * 30),
+        vy: -14 - i * 10,
+        life: max,
+        max,
+        size: 3.2 + i * 1.6,
+        color,
+        text: null,
+        star: false,
+        ring: false,
+        gravity: 0,
+      });
+    }
   }
 
   squash(amount: number) {
@@ -1055,7 +1202,11 @@ export class Fx {
         p.vy *= 1 - 2.5 * dt;
       }
     }
-    if (this.parts.length > 0) this.parts = this.parts.filter((p) => p.life > 0);
+    // drop dead particles in place: no new array every frame
+    let keep = 0;
+    for (const p of this.parts) if (p.life > 0) this.parts[keep++] = p;
+    this.parts.length = keep;
+    if (this.reduced) this.shake = 0;
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.flash = Math.max(0, this.flash - dt * 2.8);
     // squash & stretch spring
@@ -1082,6 +1233,12 @@ export class Fx {
         ctx.fillStyle = p.color;
         ctx.fillText(p.text, 0, 0);
         ctx.restore();
+      } else if (p.ring) {
+        ctx.globalAlpha = k;
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2 + 5 * k;
+        circle(ctx, p.x, p.y, p.size * (1 - k * k));
+        ctx.stroke();
       } else {
         ctx.globalAlpha = k;
         ctx.fillStyle = p.color;
@@ -1157,6 +1314,10 @@ export class Renderer {
   private decor: Decor[] = [];
   private tp = newTrackPoint();
   private op = newTrackPoint();
+  private lo = { x: 0, y: 0 };
+  private light: CanvasGradient | null = null;
+  private lightW = 0;
+  private lightH = 0;
 
   constructor(ctx: CanvasRenderingContext2D) {
     const t = this.track;
@@ -1197,7 +1358,7 @@ export class Renderer {
     const sc = viewScale(w, h);
     const p = g.p;
     const tp = sampleTrack(this.track, p.dist, this.tp);
-    const shake = fx.shake * fx.shake * 16;
+    const shake = fx.reduced ? 0 : fx.shake * fx.shake * 16;
     const cx = w / 2 + (Math.random() - 0.5) * shake;
     const cy = h * PLAYER_Y + (Math.random() - 0.5) * shake;
     const viewR = Math.hypot(w, h) / sc;
@@ -1213,11 +1374,16 @@ export class Renderer {
     ctx.fillRect(tp.x - viewR, tp.y - viewR, viewR * 2, viewR * 2);
 
     // gingham cloth in the middle of the table
+    const lo = lightOffset(tp.angle, 1, 1.7, this.lo);
     ctx.save();
+    ctx.translate(lo.x * 11, lo.y * 11);
     ctx.rotate(-0.07);
-    rr(ctx, -752, -512, 1520, 1040, 30);
+    rr(ctx, -770, -530, 1520, 1040, 30);
     ctx.fillStyle = "rgba(60,30,10,0.25)";
     ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.rotate(-0.07);
     rr(ctx, -770, -530, 1520, 1040, 30);
     ctx.fillStyle = this.gingham ?? "#fff6e4";
     ctx.fill();
@@ -1226,12 +1392,21 @@ export class Renderer {
     ctx.stroke();
     ctx.restore();
 
-    // race lane
+    // race lane (butt caps: round ones left over from other drawing would smear the kerb stripes together)
     ctx.lineJoin = "round";
+    ctx.lineCap = "butt";
+    // The course is a raised slab: a soft shadow on the table, then its side wall, both pushed
+    // down and to the right on screen whichever way the track is heading.
     ctx.save();
-    ctx.translate(8, 12);
-    ctx.strokeStyle = "rgba(60,30,10,0.28)";
-    ctx.lineWidth = HALF_W * 2 + 40;
+    ctx.translate(lo.x * 13, lo.y * 13);
+    ctx.strokeStyle = "rgba(60,30,10,0.26)";
+    ctx.lineWidth = HALF_W * 2 + 42;
+    ctx.stroke(this.path);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(lo.x * 5, lo.y * 5);
+    ctx.strokeStyle = "#b78a55";
+    ctx.lineWidth = HALF_W * 2 + 36;
     ctx.stroke(this.path);
     ctx.restore();
     ctx.strokeStyle = "#fff8ea";
@@ -1244,8 +1419,15 @@ export class Renderer {
     ctx.strokeStyle = "#4a2a14";
     ctx.lineWidth = HALF_W * 2 + 6;
     ctx.stroke(this.path);
-    ctx.strokeStyle = "#fdecc8";
+    // the lane sits a little below its kerbs: shaded at the edges, lit along the middle
+    ctx.strokeStyle = "#efd6a6";
     ctx.lineWidth = HALF_W * 2;
+    ctx.stroke(this.path);
+    ctx.strokeStyle = "#f8e3b8";
+    ctx.lineWidth = HALF_W * 2 - 14;
+    ctx.stroke(this.path);
+    ctx.strokeStyle = "#fdecc8";
+    ctx.lineWidth = HALF_W * 2 - 34;
     ctx.stroke(this.path);
     ctx.strokeStyle = "#f3d7a0";
     ctx.lineWidth = 8;
@@ -1290,17 +1472,21 @@ export class Renderer {
         ctx.save();
         ctx.translate(q.x, q.y);
         ctx.rotate(q.angle + Math.PI / 2);
-        if (o.kind === "fork") drawFork(ctx, o, g.elapsed);
+        if (o.kind === "fork") drawFork(ctx, o, g.elapsed, fx.reduced);
         else {
           ctx.translate(o.d, 0);
           if (o.kind === "syrup") drawSyrup(ctx, o, time);
           else if (o.kind === "butter") drawButter(ctx, o, time);
           else {
-            ctx.fillStyle = "rgba(60,30,10,0.2)";
-            ell(ctx, 4, 8, 22, 20);
+            // pickups float just off the lane; the shadow stays on it and tightens as they rise
+            const lift = fx.reduced ? 4 : 4.5 + 2.5 * Math.sin(time * 3.2 + o.id);
+            ctx.fillStyle = "rgba(60,30,10,0.24)";
+            ell(ctx, 5, 14, 22 - lift * 0.6, 9.5 - lift * 0.3);
             ctx.fill();
-            if (o.kind === "jam") drawJam(ctx, time, o.id);
-            else drawBacon(ctx, time, o.id);
+            ctx.translate(0, -lift);
+            const t = fx.reduced ? 0 : time;
+            if (o.kind === "jam") drawJam(ctx, t, o.id);
+            else drawBacon(ctx, t, o.id);
           }
         }
         ctx.restore();
@@ -1316,10 +1502,25 @@ export class Renderer {
     const stunned = isStunned(g);
     const slipping = isSlipping(g);
 
+    // morning light: warm at the top of the table, falling off toward the edges of the screen
+    if (this.lightW !== w || this.lightH !== h) {
+      this.lightW = w;
+      this.lightH = h;
+      const light = ctx.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.3, w / 2, h * 0.55, Math.hypot(w, h) * 0.62);
+      light.addColorStop(0, "rgba(60,28,8,0)");
+      light.addColorStop(1, "rgba(60,28,8,0.3)");
+      this.light = light;
+    }
+    if (this.light) {
+      ctx.fillStyle = this.light;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const calm = fx.reduced;
     if (boosting) {
       ctx.strokeStyle = "rgba(255,255,255,0.75)";
       ctx.lineCap = "round";
-      for (let i = 0; i < 14; i++) {
+      for (let i = 0; i < (calm ? 0 : 14); i++) {
         const x = Math.random() * w;
         const y = Math.random() * h;
         const len = 40 + Math.random() * 90;
@@ -1336,16 +1537,28 @@ export class Renderer {
       ctx.beginPath();
       ctx.moveTo(px - 20 * sc, py + 10 * sc);
       ctx.lineTo(px + 20 * sc, py + 10 * sc);
-      ctx.lineTo(px + (Math.random() - 0.5) * 10, py + (110 + Math.random() * 40) * sc);
+      ctx.lineTo(px + (calm ? 0 : (Math.random() - 0.5) * 10), py + (calm ? 130 : 110 + Math.random() * 40) * sc);
       ctx.closePath();
       ctx.fill();
+      // speed echoes: fading body shapes left behind the sprinting runner
+      const b = 29 * sc;
+      for (let k = 3; k >= 1; k--) {
+        ctx.fillStyle = `rgba(249,195,87,${0.3 - k * 0.07})`;
+        rr(ctx, px - b, py - b + k * 15 * sc, b * 2, b * 2, 13 * sc);
+        ctx.fill();
+      }
     }
 
     fx.draw(ctx);
 
     const mood: Mood = stunned ? "ouch" : slipping ? "dizzy" : p.sticky ? "sticky" : boosting ? "boost" : "happy";
-    const blink = isBlinking(g) && Math.floor(time * 16) % 2 === 0;
+    const safe = isBlinking(g);
+    const blink = safe && !calm && Math.floor(time * 16) % 2 === 0;
+    // The glow stutters in the last moments of invincibility so its end never comes as a surprise.
+    const invLeft = invincibleLeft(g);
+    const glow = !inv ? 0 : invLeft > INV_WARNING || calm ? 1 : Math.floor(invLeft * 10) % 2 === 0 ? 1 : 0.35;
     if (!blink) {
+      if (safe && calm) ctx.globalAlpha = 0.55;
       const sq = Math.max(-0.22, Math.min(0.22, fx.sq));
       drawWaffle(ctx, {
         x: px,
@@ -1358,16 +1571,17 @@ export class Renderer {
         tilt: Math.max(-0.45, Math.min(0.45, p.vd / 900)),
         spin: fx.spin,
         mood,
-        glow: inv ? 1 : 0,
+        glow,
         time,
         look: p.vd / 300,
       });
+      ctx.globalAlpha = 1;
     }
 
     if (inv) {
       const edge = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.hypot(w, h) * 0.6);
       edge.addColorStop(0, "rgba(255,200,40,0)");
-      edge.addColorStop(1, `rgba(255,200,40,${0.3 + 0.12 * Math.sin(time * 14)})`);
+      edge.addColorStop(1, `rgba(255,200,40,${(0.3 + (calm ? 0 : 0.12 * Math.sin(time * 14))) * glow})`);
       ctx.fillStyle = edge;
       ctx.fillRect(0, 0, w, h);
     }
@@ -1376,14 +1590,14 @@ export class Renderer {
       ctx.fillRect(0, 0, w, h);
     }
     if (fx.flash > 0) {
-      ctx.fillStyle = `rgba(${fx.flashColor},${Math.min(0.5, fx.flash * 0.5)})`;
+      ctx.fillStyle = `rgba(${fx.flashColor},${Math.min(calm ? 0.16 : 0.5, fx.flash * 0.5)})`;
       ctx.fillRect(0, 0, w, h);
     }
 
     if (g.status === "countdown") {
       const n = Math.ceil(g.countdown);
       const f = g.countdown - Math.floor(g.countdown);
-      const s = 1 + f * 0.6;
+      const s = calm ? 1 : 1 + f * 0.6;
       ctx.save();
       ctx.translate(w / 2, h * 0.4);
       ctx.scale(s, s);
@@ -1393,6 +1607,9 @@ export class Renderer {
       ctx.lineJoin = "round";
       ctx.lineWidth = 16;
       ctx.strokeStyle = OUTLINE;
+      // extruded numeral: two stacked copies of the outline give it a thick base
+      ctx.strokeText(String(n), 0, 12);
+      ctx.strokeText(String(n), 0, 6);
       ctx.strokeText(String(n), 0, 0);
       ctx.fillStyle = "#ffe45c";
       ctx.fillText(String(n), 0, 0);

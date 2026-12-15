@@ -2,15 +2,28 @@
 
 type Wave = OscillatorType;
 
+/** Stops one cue from stacking on itself (a syrup puddle re-entered, a double tap). Pure, so it is testable. */
+export class SoundGate {
+  private last = new Map<string, number>();
+
+  allow(name: string, now: number, gap: number): boolean {
+    const t = this.last.get(name);
+    if (t !== undefined && now >= t && now - t < gap) return false;
+    this.last.set(name, now);
+    return true;
+  }
+}
+
 class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+  private gate = new SoundGate();
   enabled = true;
 
-  /** Call from a user gesture so mobile browsers allow audio. */
+  /** Call from a user gesture so mobile browsers allow audio. With sound off, nothing is created. */
   unlock() {
-    if (typeof window === "undefined") return;
+    if (typeof window === "undefined" || !this.enabled) return;
     if (!this.ctx) {
       const Ctor =
         window.AudioContext ??
@@ -22,14 +35,36 @@ class Sfx {
         return;
       }
       this.master = this.ctx.createGain();
-      this.master.gain.value = 0.5;
-      this.master.connect(this.ctx.destination);
+      this.master.gain.value = 0.55;
+      // A gentle limiter: overlapping cues (a finish fanfare over a boost) never clip.
+      const limiter = this.ctx.createDynamicsCompressor();
+      limiter.threshold.value = -14;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 6;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.2;
+      this.master.connect(limiter).connect(this.ctx.destination);
       const len = Math.floor(this.ctx.sampleRate * 0.5);
       this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
       const data = this.noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
-    if (this.ctx.state === "suspended") void this.ctx.resume();
+    this.resume();
+  }
+
+  /** Silence anything still ringing while the race is paused or the tab is in the background. */
+  pause() {
+    if (this.ctx?.state === "running") void this.ctx.suspend().catch(() => undefined);
+  }
+
+  resume() {
+    if (this.ctx?.state === "suspended") void this.ctx.resume().catch(() => undefined);
+  }
+
+  /** True when this cue may sound now: sound is on, audio is unlocked and it is not repeating itself. */
+  private can(name: string, gap = 0.05): boolean {
+    if (!this.ctx || !this.master || !this.enabled) return false;
+    return this.gate.allow(name, this.ctx.currentTime, gap);
   }
 
   private tone(freq: number, dur: number, type: Wave, vol: number, slideTo?: number, delay = 0) {
@@ -67,60 +102,97 @@ class Sfx {
     src.stop(t + dur + 0.03);
   }
 
+  // Menu taps stay quiet; pickups are bright and short; hazards are low and dull, so the two
+  // families are told apart by ear without either drowning the other.
   click() {
-    this.tone(520, 0.07, "square", 0.12, 760);
+    if (!this.can("click", 0.04)) return;
+    this.tone(560, 0.06, "triangle", 0.14, 780);
   }
   tick() {
-    this.tone(440, 0.14, "square", 0.2);
+    if (!this.can("tick", 0.2)) return;
+    this.tone(523, 0.13, "triangle", 0.26);
+    this.tone(523, 0.08, "square", 0.05);
   }
   go() {
-    this.tone(880, 0.35, "square", 0.22);
-    this.tone(1320, 0.35, "triangle", 0.18);
+    if (!this.can("go", 0.5)) return;
+    this.tone(1047, 0.42, "triangle", 0.26);
+    this.tone(1047, 0.3, "square", 0.07);
+    this.tone(1568, 0.36, "triangle", 0.12, undefined, 0.04);
   }
   jam() {
-    this.tone(660, 0.09, "triangle", 0.3);
-    this.tone(990, 0.12, "triangle", 0.3, undefined, 0.07);
+    if (!this.can("jam")) return;
+    this.tone(660, 0.09, "triangle", 0.26);
+    this.tone(990, 0.12, "triangle", 0.26, undefined, 0.07);
   }
   baconPick() {
-    this.tone(520, 0.08, "square", 0.16);
-    this.tone(780, 0.08, "square", 0.16, undefined, 0.07);
-    this.tone(1040, 0.14, "square", 0.16, undefined, 0.14);
+    if (!this.can("baconPick")) return;
+    this.tone(523, 0.08, "triangle", 0.22);
+    this.tone(784, 0.08, "triangle", 0.22, undefined, 0.07);
+    this.tone(1047, 0.14, "triangle", 0.22, undefined, 0.14);
+    this.tone(1047, 0.1, "square", 0.05, undefined, 0.14);
   }
   boost() {
-    this.tone(180, 0.45, "sawtooth", 0.2, 900);
-    this.noise(0.4, 0.18, 1800, "highpass");
+    if (!this.can("boost", 0.15)) return;
+    this.tone(180, 0.42, "sawtooth", 0.14, 900);
+    this.noise(0.35, 0.11, 1800, "highpass");
   }
   bacon() {
-    this.noise(0.6, 0.22, 5200, "highpass");
-    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, "square", 0.14, undefined, i * 0.06));
+    if (!this.can("bacon", 0.15)) return;
+    this.noise(0.5, 0.12, 5200, "highpass");
+    [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.16, "square", 0.1, undefined, i * 0.06));
   }
   baconEnd() {
-    this.tone(700, 0.18, "triangle", 0.18, 350);
+    if (!this.can("baconEnd", 0.2)) return;
+    this.tone(660, 0.09, "triangle", 0.2);
+    this.tone(440, 0.16, "triangle", 0.2, undefined, 0.09);
   }
   syrup() {
-    this.tone(160, 0.3, "sine", 0.35, 70);
-    this.noise(0.2, 0.1, 400, "lowpass");
+    if (!this.can("syrup", 0.6)) return;
+    this.tone(160, 0.28, "sine", 0.3, 70);
+    this.noise(0.18, 0.07, 400, "lowpass");
   }
   fork() {
-    this.tone(120, 0.3, "square", 0.3, 45);
-    this.noise(0.25, 0.3, 2600);
-    this.tone(1900, 0.2, "triangle", 0.12, 1500);
+    if (!this.can("fork", 0.2)) return;
+    this.tone(120, 0.28, "square", 0.22, 45);
+    this.noise(0.2, 0.2, 2600);
+    this.tone(1900, 0.16, "triangle", 0.09, 1500);
   }
   butter() {
-    this.tone(900, 0.5, "sine", 0.28, 220);
+    if (!this.can("butter", 0.2)) return;
+    this.tone(900, 0.45, "sine", 0.22, 220);
   }
   smash() {
-    this.noise(0.15, 0.25, 3200);
-    this.tone(1400, 0.1, "triangle", 0.16, 2000);
+    if (!this.can("smash", 0.08)) return;
+    this.noise(0.14, 0.18, 3200);
+    this.tone(1400, 0.1, "triangle", 0.14, 2000);
   }
-  lap() {
-    this.tone(660, 0.1, "square", 0.16);
-    this.tone(880, 0.18, "square", 0.16, undefined, 0.1);
+  /** The final lap gets one extra, higher note. */
+  lap(final = false) {
+    if (!this.can("lap", 0.3)) return;
+    this.tone(660, 0.1, "triangle", 0.22);
+    this.tone(880, 0.16, "triangle", 0.22, undefined, 0.1);
+    if (final) this.tone(1175, 0.24, "triangle", 0.22, undefined, 0.2);
   }
   finish() {
-    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) =>
-      this.tone(f, i === 6 ? 0.5 : 0.14, "square", 0.18, undefined, i * 0.11),
-    );
+    if (!this.can("finish", 1)) return;
+    [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => {
+      this.tone(f, i === 6 ? 0.5 : 0.14, "triangle", 0.22, undefined, i * 0.11);
+      this.tone(f, i === 6 ? 0.3 : 0.1, "square", 0.05, undefined, i * 0.11);
+    });
+  }
+  /** A short sparkle when a run takes the lead. */
+  best() {
+    if (!this.can("best", 1)) return;
+    [1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, i === 3 ? 0.32 : 0.1, "triangle", 0.2, undefined, i * 0.08));
+  }
+  /** Podium fanfare. */
+  podium() {
+    if (!this.can("podium", 2)) return;
+    [523, 523, 523, 659, 784, 659, 784].forEach((f, i) => {
+      const at = [0, 0.14, 0.28, 0.42, 0.6, 0.86, 1][i] ?? 0;
+      this.tone(f, i === 6 ? 0.7 : 0.13, "triangle", 0.22, undefined, at);
+      if (i >= 4) this.tone(f / 2, i === 6 ? 0.6 : 0.2, "square", 0.05, undefined, at);
+    });
   }
 }
 

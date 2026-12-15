@@ -1,12 +1,12 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { useEffect, useRef, type ComponentProps } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
 
-import type { ObjKind } from "@/games/waffle-dash/course";
+import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
 import { drawIcon, drawWaffle } from "@/games/waffle-dash/render";
 import { cn } from "@/lib/utils";
 
 const arcadeButton = cva(
-  "inline-flex items-center justify-center gap-2 rounded-2xl border-[3px] border-foreground font-display uppercase tracking-wide shadow-chunk transition-transform select-none active:translate-y-1 active:shadow-chunk-sm disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60",
+  "wd-bevel inline-flex items-center justify-center gap-2 rounded-2xl border-[3px] border-foreground font-display uppercase tracking-wide shadow-chunk transition-transform select-none active:translate-y-1 active:shadow-chunk-sm disabled:pointer-events-none disabled:opacity-45 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60",
   {
     variants: {
       variant: {
@@ -36,6 +36,61 @@ export function ArcadeButton({
   return <button type={type} className={cn(arcadeButton({ variant, size }), className)} {...props} />;
 }
 
+export const prefersReducedMotion = () =>
+  typeof window !== "undefined" &&
+  typeof window.matchMedia === "function" &&
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Keyboard focus for a pop-up: moves focus into it when it opens, keeps Tab inside it while it is
+ * open, and hands focus back to whatever opened it when it closes.
+ */
+export function useDialogFocus(ref: RefObject<HTMLElement | null>, onEscape?: () => void) {
+  const escape = useRef(onEscape);
+  escape.current = onEscape;
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const items = () => Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE));
+    (box.querySelector<HTMLElement>("[data-autofocus]") ?? items()[0] ?? box).focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && escape.current) {
+        e.preventDefault();
+        escape.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const list = items();
+      const first = list[0];
+      const last = list[list.length - 1];
+      if (!first || !last) {
+        e.preventDefault();
+        return;
+      }
+      const active = document.activeElement;
+      if (!box.contains(active)) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      if (before && before !== document.body && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, [ref]);
+}
+
 function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: number) => void, animate: boolean) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
@@ -48,7 +103,7 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
     canvas.width = size * dpr;
     canvas.height = size * dpr;
     let raf = 0;
-    const still = !animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = !animate || prefersReducedMotion();
     const frame = (now: number) => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, size, size);
@@ -62,11 +117,20 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
 }
 
 /** The waffle runner, running on the spot. Decorative. */
-export function WaffleHero({ size = 150, className }: { size?: number; className?: string }) {
+export function WaffleHero({
+  size = 150,
+  className,
+  cheer = false,
+}: {
+  size?: number;
+  className?: string;
+  /** Sprint face the whole time, for a winner. */
+  cheer?: boolean;
+}) {
   const ref = useCanvas(
     size,
     (ctx, t) => {
-            drawWaffle(ctx, {
+      drawWaffle(ctx, {
         x: size / 2,
         y: size / 2,
         size: size * 0.29,
@@ -76,7 +140,7 @@ export function WaffleHero({ size = 150, className }: { size?: number; className
         sy: 1,
         tilt: Math.sin(t * 2.2) * 0.12,
         spin: 0,
-        mood: Math.floor(t / 3) % 3 === 2 ? "boost" : "happy",
+        mood: cheer || Math.floor(t / 3) % 3 === 2 ? "boost" : "happy",
         glow: 0,
         time: t,
         look: Math.sin(t * 2.2),
@@ -101,4 +165,114 @@ export function SoundButton({ on, onToggle }: { on: boolean; onToggle: () => voi
       </svg>
     </ArcadeButton>
   );
+}
+
+/** A yes/no question in the game's own style, used instead of the browser's grey box. */
+export function ConfirmDialog({
+  title,
+  children,
+  confirmLabel,
+  cancelLabel = "Keep playing",
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  children: ReactNode;
+  confirmLabel: string;
+  cancelLabel?: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef, onCancel);
+  return (
+    <div
+      role="alertdialog"
+      aria-modal="true"
+      aria-labelledby="wd-confirm-title"
+      aria-describedby="wd-confirm-text"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4"
+    >
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className="wd-card animate-pop-in max-h-full w-full max-w-sm overflow-y-auto rounded-3xl border-[3px] border-foreground bg-card p-5 text-center shadow-chunk focus-visible:outline-hidden"
+      >
+        <h2 id="wd-confirm-title" className="font-display text-2xl uppercase">
+          {title}
+        </h2>
+        <p id="wd-confirm-text" className="mt-2 text-sm text-muted-foreground">
+          {children}
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          <ArcadeButton variant="butter" size="lg" data-autofocus onClick={onCancel}>
+            {cancelLabel}
+          </ArcadeButton>
+          <ArcadeButton variant="primary" size="lg" onClick={onConfirm}>
+            {confirmLabel}
+          </ArcadeButton>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CONFETTI = ["#e5383b", "#ffe45c", "#ffc940", "#c26a1c", "#fff4dc", "#ff8fa0"];
+
+/** One short shower of breakfast-coloured confetti. Never shown to players who prefer reduced motion. */
+export function Confetti({ pieces = 70, seconds = 3.4 }: { pieces?: number; seconds?: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas || prefersReducedMotion()) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = Math.max(1, canvas.clientWidth);
+    const h = Math.max(1, canvas.clientHeight);
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const rng = mulberry32(1215);
+    const parts = Array.from({ length: pieces }, (_, i) => ({
+      x: rng() * w,
+      y: -20 - rng() * h * 0.5,
+      vx: (rng() - 0.5) * 70,
+      vy: 150 + rng() * 190,
+      rot: rng() * 6.28,
+      vr: (rng() - 0.5) * 9,
+      size: 6 + rng() * 7,
+      color: CONFETTI[i % CONFETTI.length] ?? "#fff",
+    }));
+    let raf = 0;
+    let start = 0;
+    let last = 0;
+    const frame = (now: number) => {
+      if (!start) {
+        start = now;
+        last = now;
+      }
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      const age = (now - start) / 1000;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      if (age >= seconds) return; // finished: the last frame is blank and the loop ends
+      ctx.globalAlpha = Math.min(1, (seconds - age) / 0.6);
+      for (const p of parts) {
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.rot += p.vr * dt;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        ctx.restore();
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [pieces, seconds]);
+  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-10 size-full" />;
 }

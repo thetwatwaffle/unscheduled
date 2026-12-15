@@ -198,7 +198,8 @@ export function step(g: GameState, input: Input): void {
       if (invincible) {
         o.taken = true;
         g.events.push("smash");
-      } else if (n >= p.safeUntil) {
+      } else if (n >= p.safeUntil && n >= p.slipUntil) {
+        // A runner who is already sliding glides over the next pat instead of chaining slips.
         o.taken = true;
         p.slipUntil = n + secs(0.9);
         p.vd = (dd > 0 ? -1 : 1) * 520; // fling sideways, away from the pat

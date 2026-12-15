@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WaffleDashApp } from "@/components/games/waffle-dash/WaffleDashApp";
 
-vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, unlock: vi.fn(), click: vi.fn() } }));
+vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, unlock: vi.fn(), click: vi.fn(), pause: vi.fn(), best: vi.fn(), podium: vi.fn() } }));
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
@@ -20,6 +20,9 @@ describe("member game identity", () => {
     expect(screen.getByRole("button", { name: "Remove HURRICANESMOKEZ" })).toBeDisabled();
     expect(screen.getByLabelText("Additional player name")).toHaveValue("");
     fireEvent.click(screen.getByRole("button", { name: "New party" }));
+    // the game now asks in its own pop-up instead of the browser's
+    fireEvent.click(screen.getByRole("button", { name: "Clear the table" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(start).toBeEnabled();
     fireEvent.click(start);
     expect(await screen.findByTestId("handoff-name")).toHaveTextContent("HURRICANESMOKEZ");
