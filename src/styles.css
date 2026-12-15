@@ -48,6 +48,11 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-neon-pink: var(--neon-pink);
+  --color-gold: var(--gold);
+  --color-silver: var(--silver);
+  --color-bronze: var(--bronze);
+  --color-syrup: var(--syrup);
+  --color-bacon: var(--bacon);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -87,6 +92,11 @@
   --primary: oklch(0.72 0.19 305);
   /* Thin outline around the login box. */
   --neon-pink: #ff2bd6;
+  --gold: oklch(0.84 0.16 88);
+  --gold-bright: oklch(0.93 0.13 95);
+  --gold-deep: oklch(0.64 0.14 68);
+  --gold-ink: oklch(0.2 0.05 70);
+  --gold-glow: oklch(0.84 0.17 88 / 60%);
   --primary-foreground: oklch(0.08 0 0);
   --secondary: oklch(0.17 0.014 300);
   --secondary-foreground: oklch(0.92 0.006 285);
@@ -125,6 +135,11 @@
   --primary: oklch(0.72 0.19 305);
   /* Thin outline around the login box. */
   --neon-pink: #ff2bd6;
+  --gold: oklch(0.84 0.16 88);
+  --gold-bright: oklch(0.93 0.13 95);
+  --gold-deep: oklch(0.64 0.14 68);
+  --gold-ink: oklch(0.2 0.05 70);
+  --gold-glow: oklch(0.84 0.17 88 / 60%);
   --primary-foreground: oklch(0.08 0 0);
   --secondary: oklch(0.17 0.014 300);
   --secondary-foreground: oklch(0.984 0.003 247.858);
@@ -296,5 +311,197 @@
   .member-shell *, .member-menu {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+
+/* Games: the gold arcade entrance on the Vault and the catalog heading. */
+.games-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.75rem;
+  padding: 0 2.5rem;
+  overflow: hidden;
+  border: 1px solid var(--gold-bright);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--gold-bright), var(--gold) 45%, var(--gold-deep));
+  color: var(--gold-ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.32em;
+  text-indent: 0.32em;
+  box-shadow: inset 0 1px 0 oklch(1 0 0 / 55%), inset 0 -3px 0 oklch(0 0 0 / 18%), 0 0 22px 0 var(--gold-glow), 0 0 64px -8px var(--gold-glow);
+  animation: games-glow 2.2s ease-in-out infinite alternate;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+.games-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, oklch(1 0 0 / 55%) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: games-shine 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+.games-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.games-button:active {
+  transform: translateY(1px);
+}
+.games-button:focus-visible {
+  outline: 2px solid var(--gold-bright);
+  outline-offset: 4px;
+}
+.games-button svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.games-title {
+  color: var(--gold);
+  text-shadow: 0 0 18px var(--gold-glow), 0 0 48px var(--gold-glow);
+}
+@keyframes games-glow {
+  from {
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 55%), inset 0 -3px 0 oklch(0 0 0 / 18%), 0 0 14px 0 var(--gold-glow), 0 0 40px -10px var(--gold-glow);
+  }
+  to {
+    box-shadow: inset 0 1px 0 oklch(1 0 0 / 55%), inset 0 -3px 0 oklch(0 0 0 / 18%), 0 0 30px 2px var(--gold-glow), 0 0 80px -4px var(--gold-glow);
+  }
+}
+@keyframes games-shine {
+  0%, 55% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+@media (max-width: 767px) {
+  .games-button {
+    display: flex;
+    width: 100%;
+  }
+}
+.game-tile {
+  transition: transform 0.18s ease;
+}
+.game-tile:hover {
+  transform: translateY(-4px) rotate(-0.4deg);
+}
+
+/* Waffle Dash: its own breakfast palette, applied only inside the game and its tile. */
+.waffle-dash {
+  --radius: 1rem;
+  --background: oklch(0.955 0.045 88);
+  --foreground: oklch(0.27 0.055 50);
+  --card: oklch(0.985 0.022 90);
+  --card-foreground: oklch(0.27 0.055 50);
+  --popover: oklch(0.985 0.022 90);
+  --popover-foreground: oklch(0.27 0.055 50);
+  --primary: oklch(0.6 0.215 24);
+  --primary-foreground: oklch(0.985 0.022 90);
+  --secondary: oklch(0.89 0.155 95);
+  --secondary-foreground: oklch(0.27 0.055 50);
+  --muted: oklch(0.915 0.05 85);
+  --muted-foreground: oklch(0.44 0.055 55);
+  --accent: oklch(0.76 0.15 68);
+  --accent-foreground: oklch(0.27 0.055 50);
+  --destructive: oklch(0.55 0.22 27);
+  --destructive-foreground: oklch(0.985 0.022 90);
+  --border: oklch(0.8 0.07 78);
+  --input: oklch(0.8 0.07 78);
+  --ring: oklch(0.6 0.215 24);
+  --syrup: oklch(0.42 0.11 50);
+  --bacon: oklch(0.66 0.17 28);
+  --gold: oklch(0.85 0.165 90);
+  --silver: oklch(0.86 0.012 250);
+  --bronze: oklch(0.7 0.115 55);
+  --gingham: oklch(0.6 0.215 24 / 0.13);
+  --shadow-chunk: 0 6px 0 0 var(--foreground);
+  --shadow-chunk-sm: 0 2px 0 0 var(--foreground);
+  color: var(--foreground);
+  font-family: "Nunito", system-ui, sans-serif;
+  font-weight: 700;
+  -webkit-tap-highlight-color: transparent;
+}
+.waffle-dash .font-display {
+  font-family: "Lilita One", "Nunito", system-ui, sans-serif;
+}
+.waffle-dash .font-sans {
+  font-family: "Nunito", system-ui, sans-serif;
+}
+
+@utility shadow-chunk {
+  box-shadow: var(--shadow-chunk);
+}
+
+@utility shadow-chunk-sm {
+  box-shadow: var(--shadow-chunk-sm);
+}
+
+@utility bg-gingham {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(90deg, var(--gingham) 50%, transparent 50%),
+    linear-gradient(var(--gingham) 50%, transparent 50%);
+  background-size: 56px 56px;
+}
+
+@utility arcade-title {
+  font-family: "Lilita One", "Nunito", system-ui, sans-serif;
+  -webkit-text-stroke: 0.09em var(--foreground);
+  paint-order: stroke fill;
+  text-shadow: 0 0.09em 0 var(--foreground);
+  letter-spacing: 0.02em;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.7) translateY(12px);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@utility animate-pop-in {
+  animation: pop-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@utility animate-wobble {
+  animation: wobble 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop-in,
+  .animate-wobble,
+  .games-button,
+  .games-button::after {
+    animation: none;
+  }
+  .game-tile {
+    transition: none;
   }
 }

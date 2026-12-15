@@ -1,0 +1,405 @@
+import { useState, type FormEvent, type ReactNode } from "react";
+
+import {
+  canStart,
+  checkName,
+  formatTime,
+  MAX_NAME_LENGTH,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  rankings,
+  type Party,
+  type Player,
+  type Ranking,
+} from "@/games/waffle-dash/party";
+import { cn } from "@/lib/utils";
+import { ArcadeButton, SoundButton, WaffleHero } from "./ui";
+
+export const LOCAL_NOTE =
+  "Pass-and-play on one device. Players and times are saved only in this browser on this device — there is no online multiplayer.";
+
+function Shell({ children, wide = false }: { children: ReactNode; wide?: boolean }) {
+  return (
+    <main
+      className="bg-gingham flex min-h-dvh flex-col items-center px-4"
+      style={{
+        paddingTop: "max(1.25rem, env(safe-area-inset-top))",
+        paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
+      }}
+    >
+      <div className={cn("my-auto w-full", wide ? "max-w-2xl" : "max-w-md")}>{children}</div>
+    </main>
+  );
+}
+
+function Card({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <section className={cn("rounded-3xl border-[3px] border-foreground bg-card p-4 shadow-chunk sm:p-5", className)}>
+      {children}
+    </section>
+  );
+}
+
+function Logo({ small = false }: { small?: boolean }) {
+  return (
+    <header className="flex flex-col items-center text-center">
+      <WaffleHero size={small ? 96 : 150} />
+      <h1 className={cn("arcade-title leading-none text-secondary uppercase", small ? "text-4xl" : "text-6xl sm:text-7xl")}>
+        Waffle Dash
+      </h1>
+      <p
+        className={cn(
+          "mt-3 rounded-full border-[3px] border-foreground bg-primary px-4 py-1 font-display tracking-wide text-primary-foreground uppercase",
+          small ? "text-xs" : "text-sm sm:text-base",
+        )}
+      >
+        Breakfast Table Marathon
+      </p>
+    </header>
+  );
+}
+
+const iconBtn =
+  "flex size-11 shrink-0 items-center justify-center rounded-xl border-[3px] border-foreground bg-card text-foreground transition-transform active:translate-y-0.5 disabled:opacity-30 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60";
+
+// ----------------------------------------------------------------------------------------
+// Lobby
+// ----------------------------------------------------------------------------------------
+export function Lobby({
+  party,
+  soundOn,
+  onToggleSound,
+  onAdd,
+  onRemove,
+  onMove,
+  onStart,
+  onClear,
+  onHelp,
+}: {
+  party: Party;
+  soundOn: boolean;
+  onToggleSound: () => void;
+  onAdd: (name: string) => void;
+  onRemove: (id: string) => void;
+  onMove: (id: string, dir: -1 | 1) => void;
+  onStart: () => void;
+  onClear: () => void;
+  onHelp: () => void;
+}) {
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const full = party.players.length >= MAX_PLAYERS;
+  const ready = canStart(party);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const check = checkName(party, name);
+    if (!check.ok) {
+      setError(check.error);
+      return;
+    }
+    onAdd(check.name);
+    setName("");
+    setError(null);
+  };
+
+  return (
+    <Shell>
+      <Logo />
+      <Card className="mt-6">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="font-display text-2xl uppercase">Who&apos;s racing?</h2>
+          <p className="text-sm text-muted-foreground tabular-nums" data-testid="player-count">
+            {party.players.length}/{MAX_PLAYERS}
+          </p>
+        </div>
+        <form onSubmit={submit} className="mt-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+          <label htmlFor="player-name" className="sr-only">
+            Player name
+          </label>
+          <input
+            id="player-name"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError(null);
+            }}
+            maxLength={MAX_NAME_LENGTH}
+            disabled={full}
+            placeholder={full ? "Table is full" : "Add a player name"}
+            autoComplete="off"
+            enterKeyHint="done"
+            aria-describedby={error ? "name-error" : undefined}
+            aria-invalid={error ? true : undefined}
+            className="min-h-12 min-w-0 rounded-2xl border-[3px] border-foreground bg-background px-4 text-lg font-extrabold placeholder:text-muted-foreground focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-hidden disabled:opacity-50"
+          />
+          <ArcadeButton type="submit" variant="butter" disabled={full}>
+            Add
+          </ArcadeButton>
+        </form>
+        {error && (
+          <p id="name-error" role="alert" className="mt-2 text-sm text-destructive">
+            {error}
+          </p>
+        )}
+
+        {party.players.length === 0 ? (
+          <p className="mt-4 rounded-2xl border-[3px] border-dashed border-border p-4 text-center text-sm text-muted-foreground">
+            Add {MIN_PLAYERS} to {MAX_PLAYERS} players. You&apos;ll take turns on the same course.
+          </p>
+        ) : (
+          <ol className="mt-4 space-y-2" aria-label="Players in running order">
+            {party.players.map((p, i) => (
+              <li
+                key={p.id}
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 rounded-2xl bg-muted py-1.5 pr-1.5 pl-3"
+              >
+                <span className="flex size-8 items-center justify-center rounded-full bg-secondary font-display text-base tabular-nums">
+                  {i + 1}
+                </span>
+                <span className="truncate text-lg font-extrabold">{p.name}</span>
+                <span className="flex gap-1">
+                  <button type="button" className={iconBtn} disabled={i === 0} onClick={() => onMove(p.id, -1)} aria-label={`Move ${p.name} up`}>
+                    <Chevron up />
+                  </button>
+                  <button
+                    type="button"
+                    className={iconBtn}
+                    disabled={i === party.players.length - 1}
+                    onClick={() => onMove(p.id, 1)}
+                    aria-label={`Move ${p.name} down`}
+                  >
+                    <Chevron />
+                  </button>
+                  <button type="button" className={cn(iconBtn, "text-destructive")} onClick={() => onRemove(p.id)} aria-label={`Remove ${p.name}`}>
+                    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" aria-hidden>
+                      <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                  </button>
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+
+        <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" disabled={!ready} onClick={onStart}>
+          Start race
+        </ArcadeButton>
+        {!ready && (
+          <p className="mt-2 text-center text-sm text-muted-foreground">Add at least {MIN_PLAYERS} players to start.</p>
+        )}
+      </Card>
+
+      <div className="mt-5 flex items-center justify-center gap-3">
+        <ArcadeButton onClick={onHelp}>How to play</ArcadeButton>
+        <SoundButton on={soundOn} onToggle={onToggleSound} />
+        {party.players.length > 0 && <ArcadeButton onClick={onClear}>New party</ArcadeButton>}
+      </div>
+      <p className="mx-auto mt-5 max-w-sm text-center text-xs text-muted-foreground">{LOCAL_NOTE}</p>
+    </Shell>
+  );
+}
+
+function Chevron({ up = false }: { up?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={cn("size-5", up && "rotate-180")} fill="none" stroke="currentColor" strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 9l6 6 6-6" />
+    </svg>
+  );
+}
+
+// ----------------------------------------------------------------------------------------
+// Standings list shared by handoff, result and podium
+// ----------------------------------------------------------------------------------------
+const MEDAL = ["bg-gold", "bg-silver", "bg-bronze"];
+
+function Standings({ rows, highlight, from = 0 }: { rows: Ranking[]; highlight?: string | null; from?: number }) {
+  return (
+    <ol className="space-y-1.5" start={from + 1}>
+      {rows.slice(from).map((r) => (
+        <li
+          key={r.player.id}
+          data-testid="standing-row"
+          className={cn(
+            "grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-2xl px-3 py-2",
+            r.player.id === highlight ? "bg-secondary" : "bg-muted",
+          )}
+        >
+          <span
+            className={cn(
+              "flex size-8 items-center justify-center rounded-full border-[3px] border-foreground font-display text-sm tabular-nums",
+              MEDAL[r.rank - 1] ?? "bg-card",
+            )}
+          >
+            {r.rank}
+          </span>
+          <span className="truncate text-base font-extrabold">{r.player.name}</span>
+          <span className="font-display text-lg tabular-nums">{formatTime(r.timeMs)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// ----------------------------------------------------------------------------------------
+// Handoff
+// ----------------------------------------------------------------------------------------
+export function Handoff({
+  party,
+  player,
+  onGo,
+  onHelp,
+  onQuit,
+}: {
+  party: Party;
+  player: Player;
+  onGo: () => void;
+  onHelp: () => void;
+  onQuit: () => void;
+}) {
+  const rows = rankings(party);
+  return (
+    <Shell>
+      <Logo small />
+      <Card className="animate-pop-in mt-5 text-center">
+        <p className="font-display text-sm tracking-wide text-muted-foreground uppercase">
+          Runner {party.turn + 1} of {party.players.length} · Pass the device to
+        </p>
+        <h2 className="arcade-title mt-2 text-5xl leading-tight break-words text-secondary" data-testid="handoff-name">
+          {player.name}
+        </h2>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Everyone else, eyes off the screen! Same course for every runner: 3 laps, fastest time wins.
+        </p>
+        <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" onClick={onGo}>
+          I&apos;m {player.name} — Go!
+        </ArcadeButton>
+      </Card>
+      {rows.length > 0 && (
+        <Card className="mt-4">
+          <h3 className="mb-2 font-display text-lg uppercase">Times to beat</h3>
+          <Standings rows={rows} />
+        </Card>
+      )}
+      <div className="mt-5 flex justify-center gap-3">
+        <ArcadeButton onClick={onHelp}>How to play</ArcadeButton>
+        <ArcadeButton onClick={onQuit}>End party</ArcadeButton>
+      </div>
+      <p className="mx-auto mt-5 max-w-sm text-center text-xs text-muted-foreground">{LOCAL_NOTE}</p>
+    </Shell>
+  );
+}
+
+// ----------------------------------------------------------------------------------------
+// Single-run result
+// ----------------------------------------------------------------------------------------
+export function RunResultScreen({
+  party,
+  player,
+  timeMs,
+  next,
+  onNext,
+  onRetry,
+}: {
+  party: Party;
+  player: Player;
+  timeMs: number;
+  next: Player | null;
+  onNext: () => void;
+  onRetry: () => void;
+}) {
+  const rows = rankings(party);
+  const best = party.results[player.id]?.timeMs ?? timeMs;
+  const place = rows.find((r) => r.player.id === player.id)?.rank ?? 1;
+  return (
+    <Shell>
+      <Card className="animate-pop-in text-center">
+        <p className="font-display text-sm tracking-wide text-muted-foreground uppercase">{player.name} finished in</p>
+        <h1 className="arcade-title mt-1 text-6xl text-secondary tabular-nums" data-testid="run-time">
+          {formatTime(timeMs)}
+        </h1>
+        <p className="mt-3 text-sm text-muted-foreground">
+          {best < timeMs
+            ? `Your best still counts: ${formatTime(best)}.`
+            : `Currently ${place === 1 ? "leading the table" : `in place ${place}`}.`}
+        </p>
+        <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" onClick={onNext}>
+          {next ? `Next: ${next.name}` : "See the podium"}
+        </ArcadeButton>
+        <ArcadeButton className="mt-3 w-full" onClick={onRetry}>
+          Run again (best time counts)
+        </ArcadeButton>
+      </Card>
+      <Card className="mt-4">
+        <h2 className="mb-2 font-display text-lg uppercase">Standings so far</h2>
+        <Standings rows={rows} highlight={player.id} />
+      </Card>
+    </Shell>
+  );
+}
+
+// ----------------------------------------------------------------------------------------
+// Podium
+// ----------------------------------------------------------------------------------------
+const STEPS: { rank: number; height: string; tone: string; label: string; order: string }[] = [
+  { rank: 2, height: "h-24", tone: "bg-silver", label: "2nd", order: "order-1" },
+  { rank: 1, height: "h-36", tone: "bg-gold", label: "1st", order: "order-2" },
+  { rank: 3, height: "h-16", tone: "bg-bronze", label: "3rd", order: "order-3" },
+];
+
+export function Podium({ party, onRematch, onNewParty }: { party: Party; onRematch: () => void; onNewParty: () => void }) {
+  const rows = rankings(party);
+  return (
+    <Shell wide>
+      <header className="text-center">
+        <h1 className="arcade-title text-5xl text-secondary uppercase sm:text-6xl">Podium</h1>
+        <p className="mt-3 text-sm text-muted-foreground">Fastest time wins. Ties go to whoever finished their run first.</p>
+      </header>
+
+      <div className="mt-6 grid grid-cols-3 items-end gap-2 sm:gap-4" aria-label="Top three">
+        {STEPS.map((s, i) => {
+          const r = rows[s.rank - 1];
+          if (!r) return <div key={s.rank} className={s.order} />;
+          return (
+            <div
+              key={s.rank}
+              className={cn("animate-pop-in flex min-w-0 flex-col items-center text-center", s.order)}
+              style={{ animationDelay: `${(2 - i) * 0.15}s` }}
+              data-testid={`podium-${s.rank}`}
+            >
+              {s.rank === 1 && <WaffleHero size={84} />}
+              <p className="w-full truncate font-display text-xl sm:text-2xl">{r.player.name}</p>
+              <p className="font-display text-base text-muted-foreground tabular-nums sm:text-lg">{formatTime(r.timeMs)}</p>
+              <div
+                className={cn(
+                  "mt-2 flex w-full items-start justify-center rounded-t-2xl border-[3px] border-foreground pt-2 shadow-chunk",
+                  s.height,
+                  s.tone,
+                )}
+              >
+                <span className="font-display text-3xl uppercase">{s.label}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {rows.length > 3 && (
+        <Card className="mt-8">
+          <h2 className="mb-2 font-display text-lg uppercase">Rest of the table</h2>
+          <Standings rows={rows} from={3} />
+        </Card>
+      )}
+
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
+        <ArcadeButton variant="primary" size="lg" onClick={onRematch}>
+          Rematch, same players
+        </ArcadeButton>
+        <ArcadeButton variant="butter" size="lg" onClick={onNewParty}>
+          New party
+        </ArcadeButton>
+      </div>
+      <p className="mx-auto mt-5 max-w-sm text-center text-xs text-muted-foreground">{LOCAL_NOTE}</p>
+    </Shell>
+  );
+}

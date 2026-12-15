@@ -1,0 +1,235 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+
+import { sfx } from "@/games/waffle-dash/audio";
+import {
+  addPlayer,
+  advanceTurn,
+  backToLobby,
+  emptyParty,
+  movePlayer,
+  parseParty,
+  recordRun,
+  removePlayer,
+  startParty,
+  STORAGE_KEY,
+  type Party,
+} from "@/games/waffle-dash/party";
+import { GameScreen } from "./GameScreen";
+import { HowToPlay } from "./HowToPlay";
+import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
+import { WaffleHero } from "./ui";
+
+const SOUND_KEY = "waffle-dash:sound";
+const SEEN_KEY = "waffle-dash:seen-how-to";
+
+type View = { kind: "party" } | { kind: "race"; run: number } | { kind: "result"; timeMs: number };
+
+export function WaffleDashApp() {
+  const [loaded, setLoaded] = useState(false);
+  const [party, setParty] = useState<Party>(emptyParty);
+  const [view, setView] = useState<View>({ kind: "party" });
+  const [soundOn, setSoundOn] = useState(true);
+  const [help, setHelp] = useState<null | "info" | "before-start">(null);
+  const ids = useRef(0);
+
+  // Browser storage is read after hydration so the server and first client render match.
+  useEffect(() => {
+    try {
+      setParty(parseParty(window.localStorage.getItem(STORAGE_KEY)));
+      const on = window.localStorage.getItem(SOUND_KEY) !== "off";
+      setSoundOn(on);
+      sfx.enabled = on;
+    } catch {
+      // storage unavailable: play without saving
+    }
+    setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!loaded) return;
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(party));
+    } catch {
+      // ignore
+    }
+  }, [party, loaded]);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view.kind, party.phase, party.turn]);
+
+  const toggleSound = useCallback(() => {
+    setSoundOn((on) => {
+      const next = !on;
+      sfx.enabled = next;
+      try {
+        window.localStorage.setItem(SOUND_KEY, next ? "on" : "off");
+      } catch {
+        // ignore
+      }
+      if (next) {
+        sfx.unlock();
+        sfx.click();
+      }
+      return next;
+    });
+  }, []);
+
+  const tap = () => {
+    sfx.unlock();
+    sfx.click();
+  };
+
+  const beginParty = () => {
+    setParty((p) => startParty(p));
+    setView({ kind: "party" });
+  };
+
+  const current = party.players[party.turn];
+
+  if (!loaded) {
+    return (
+      <main className="bg-gingham flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
+        <WaffleHero size={150} />
+        <h1 className="arcade-title text-6xl leading-none text-secondary uppercase sm:text-7xl">Waffle Dash</h1>
+        <p className="font-display tracking-wide text-muted-foreground uppercase">Setting the table…</p>
+      </main>
+    );
+  }
+
+  let screen;
+  if (view.kind === "race" && current) {
+    screen = (
+      <GameScreen
+        key={view.run}
+        playerName={current.name}
+        turnLabel={`Runner ${party.turn + 1} of ${party.players.length}`}
+        soundOn={soundOn}
+        onToggleSound={toggleSound}
+        onFinish={(timeMs) => {
+          setParty((p) => recordRun(p, current.id, timeMs));
+          setView({ kind: "result", timeMs });
+        }}
+        onQuit={() => {
+          tap();
+          setView({ kind: "party" });
+        }}
+      />
+    );
+  } else if (view.kind === "result" && current) {
+    screen = (
+      <RunResultScreen
+        party={party}
+        player={current}
+        timeMs={view.timeMs}
+        next={party.players[party.turn + 1] ?? null}
+        onNext={() => {
+          tap();
+          setParty((p) => advanceTurn(p));
+          setView({ kind: "party" });
+        }}
+        onRetry={() => {
+          tap();
+          setView({ kind: "race", run: Date.now() });
+        }}
+      />
+    );
+  } else if (party.phase === "handoff" && current) {
+    screen = (
+      <Handoff
+        party={party}
+        player={current}
+        onGo={() => {
+          tap();
+          setView({ kind: "race", run: Date.now() });
+        }}
+        onHelp={() => {
+          tap();
+          setHelp("info");
+        }}
+        onQuit={() => {
+          tap();
+          if (window.confirm("End this party? Times recorded so far will be cleared. Players stay on the list."))
+            setParty((p) => backToLobby(p));
+        }}
+      />
+    );
+  } else if (party.phase === "podium") {
+    screen = (
+      <Podium
+        party={party}
+        onRematch={() => {
+          tap();
+          beginParty();
+        }}
+        onNewParty={() => {
+          tap();
+          setParty(emptyParty());
+        }}
+      />
+    );
+  } else {
+    screen = (
+      <Lobby
+        party={party}
+        soundOn={soundOn}
+        onToggleSound={toggleSound}
+        onAdd={(name) => {
+          tap();
+          ids.current += 1;
+          const id = `p${Date.now().toString(36)}${ids.current}`;
+          setParty((p) => addPlayer(p, id, name));
+        }}
+        onRemove={(id) => {
+          tap();
+          setParty((p) => removePlayer(p, id));
+        }}
+        onMove={(id, dir) => {
+          tap();
+          setParty((p) => movePlayer(p, id, dir));
+        }}
+        onStart={() => {
+          tap();
+          let seen = false;
+          try {
+            seen = window.localStorage.getItem(SEEN_KEY) === "1";
+          } catch {
+            // ignore
+          }
+          if (seen) beginParty();
+          else setHelp("before-start");
+        }}
+        onClear={() => {
+          tap();
+          if (window.confirm("Start a new party? This removes all players and times from this device."))
+            setParty(emptyParty());
+        }}
+        onHelp={() => {
+          tap();
+          setHelp("info");
+        }}
+      />
+    );
+  }
+
+  return (
+    <>
+      {screen}
+      {help && (
+        <HowToPlay
+          closeLabel={help === "before-start" ? "Got it — let's race" : "Got it"}
+          onClose={() => {
+            tap();
+            try {
+              window.localStorage.setItem(SEEN_KEY, "1");
+            } catch {
+              // ignore
+            }
+            if (help === "before-start") beginParty();
+            setHelp(null);
+          }}
+        />
+      )}
+    </>
+  );
+}

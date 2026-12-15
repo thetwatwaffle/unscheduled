@@ -1,0 +1,154 @@
+// Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
+
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 12;
+export const MAX_NAME_LENGTH = 14;
+export const STORAGE_KEY = "waffle-dash:party:v1";
+
+export interface Player {
+  id: string;
+  name: string;
+}
+
+export interface RunResult {
+  /** Best elapsed time in milliseconds (lower is better). */
+  timeMs: number;
+  /** Order in which that best run was completed; used for tie-breaks. */
+  seq: number;
+}
+
+export interface Party {
+  players: Player[];
+  results: Record<string, RunResult>;
+  turn: number;
+  phase: "lobby" | "handoff" | "podium";
+  seq: number;
+}
+
+export interface Ranking {
+  rank: number;
+  player: Player;
+  timeMs: number;
+}
+
+export const emptyParty = (): Party => ({ players: [], results: {}, turn: 0, phase: "lobby", seq: 0 });
+
+export type NameCheck = { ok: true; name: string } | { ok: false; error: string };
+
+export function checkName(party: Party, raw: string): NameCheck {
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (!name) return { ok: false, error: "Type a name first." };
+  if (name.length > MAX_NAME_LENGTH) return { ok: false, error: `Names can be up to ${MAX_NAME_LENGTH} characters.` };
+  if (party.players.length >= MAX_PLAYERS) return { ok: false, error: `The table is full (${MAX_PLAYERS} players).` };
+  if (party.players.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+    return { ok: false, error: "That name is already racing." };
+  return { ok: true, name };
+}
+
+export function addPlayer(party: Party, id: string, name: string): Party {
+  const check = checkName(party, name);
+  if (!check.ok) return party;
+  return { ...party, players: [...party.players, { id, name: check.name }] };
+}
+
+export function removePlayer(party: Party, id: string): Party {
+  const results = { ...party.results };
+  delete results[id];
+  return { ...party, players: party.players.filter((p) => p.id !== id), results };
+}
+
+export function movePlayer(party: Party, id: string, dir: -1 | 1): Party {
+  const i = party.players.findIndex((p) => p.id === id);
+  const j = i + dir;
+  const a = party.players[i];
+  const b = party.players[j];
+  if (!a || !b) return party;
+  const players = [...party.players];
+  players[i] = b;
+  players[j] = a;
+  return { ...party, players };
+}
+
+export const canStart = (party: Party) => party.players.length >= MIN_PLAYERS && party.players.length <= MAX_PLAYERS;
+
+/** Begins a fresh round: clears scores and hands the device to the first player. */
+export function startParty(party: Party): Party {
+  if (!canStart(party)) return party;
+  return { ...party, results: {}, turn: 0, phase: "handoff", seq: 0 };
+}
+
+/** Records a finished run. Only a strictly faster time replaces a player's best. */
+export function recordRun(party: Party, playerId: string, timeMs: number): Party {
+  const seq = party.seq + 1;
+  const prev = party.results[playerId];
+  if (prev && prev.timeMs <= timeMs) return { ...party, seq };
+  return { ...party, seq, results: { ...party.results, [playerId]: { timeMs, seq } } };
+}
+
+export function advanceTurn(party: Party): Party {
+  const next = party.turn + 1;
+  if (next >= party.players.length) return { ...party, phase: "podium" };
+  return { ...party, turn: next, phase: "handoff" };
+}
+
+/** Fastest time first; equal times go to whoever completed their run earlier. */
+export function rankings(party: Party): Ranking[] {
+  const rows: { player: Player; r: RunResult }[] = [];
+  for (const player of party.players) {
+    const r = party.results[player.id];
+    if (r) rows.push({ player, r });
+  }
+  rows.sort((a, b) => a.r.timeMs - b.r.timeMs || a.r.seq - b.r.seq);
+  return rows.map((row, i) => ({ rank: i + 1, player: row.player, timeMs: row.r.timeMs }));
+}
+
+export const backToLobby = (party: Party): Party => ({ ...party, results: {}, turn: 0, phase: "lobby", seq: 0 });
+
+export function formatTime(ms: number): string {
+  const total = Math.max(0, Math.round(ms));
+  const m = Math.floor(total / 60000);
+  const s = Math.floor((total % 60000) / 1000);
+  const milli = String(total % 1000).padStart(3, "0");
+  return m > 0 ? `${m}:${String(s).padStart(2, "0")}.${milli}` : `${s}.${milli}s`;
+}
+
+export function parseParty(raw: string | null): Party {
+  if (!raw) return emptyParty();
+  try {
+    const v: unknown = JSON.parse(raw);
+    if (typeof v !== "object" || v === null) return emptyParty();
+    const o = v as Record<string, unknown>;
+    const players: Player[] = [];
+    if (Array.isArray(o["players"])) {
+      for (const p of o["players"] as unknown[]) {
+        if (typeof p !== "object" || p === null) continue;
+        const q = p as Record<string, unknown>;
+        const id = q["id"];
+        const name = q["name"];
+        if (typeof id === "string" && typeof name === "string" && name.trim() && players.length < MAX_PLAYERS)
+          players.push({ id, name: name.slice(0, MAX_NAME_LENGTH) });
+      }
+    }
+    const results: Record<string, RunResult> = {};
+    const rawResults = o["results"];
+    if (typeof rawResults === "object" && rawResults !== null) {
+      for (const p of players) {
+        const r = (rawResults as Record<string, unknown>)[p.id];
+        if (typeof r !== "object" || r === null) continue;
+        const rr = r as Record<string, unknown>;
+        const timeMs = rr["timeMs"];
+        const seq = rr["seq"];
+        if (typeof timeMs === "number" && typeof seq === "number" && timeMs > 0) results[p.id] = { timeMs, seq };
+      }
+    }
+    let phase: Party["phase"] = o["phase"] === "handoff" || o["phase"] === "podium" ? o["phase"] : "lobby";
+    let turn = typeof o["turn"] === "number" ? Math.floor(o["turn"]) : 0;
+    if (players.length < MIN_PLAYERS) phase = "lobby";
+    if (turn < 0 || turn >= players.length) turn = 0;
+    if (phase === "podium" && players.some((p) => !results[p.id])) phase = "lobby";
+    const seq = typeof o["seq"] === "number" ? o["seq"] : 0;
+    return { players, results, turn, phase, seq };
+  } catch {
+    return emptyParty();
+  }
+}

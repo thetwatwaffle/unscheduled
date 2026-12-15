@@ -39,6 +39,7 @@ export function memberPageTitle(path: string) {
   if (path === "/profile") return "Your profile";
   if (path === "/cart") return "Your cart";
   if (path === "/membership") return "Membership";
+  if (path.startsWith("/games")) return "Games";
   if (path === "/escrow") return "XMR escrow";
   return "The Reference Standard";
 }
