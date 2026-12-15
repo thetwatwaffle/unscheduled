@@ -14,11 +14,72 @@ import {
   type Player,
   type Ranking,
 } from "@/games/waffle-dash/party";
+import type { AccountRecord } from "@/games/waffle-dash/records";
 import { cn } from "@/lib/utils";
 import { ArcadeButton, Confetti, SoundButton, WaffleHero } from "./ui";
 
 export const LOCAL_NOTE =
-  "Pass-and-play on one device. Players and times are saved only in this browser on this device — there is no online multiplayer.";
+  "Pass-and-play on one device. Only your own best time is saved to your TRS account; other players and their times stay in this browser on this device — there is no online multiplayer.";
+
+const linkBtn = "font-extrabold underline underline-offset-2 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60";
+
+/** The signed-in member's stored best. Never shown for local guest players. */
+function AccountBest({ account, className }: { account: AccountRecord; className?: string }) {
+  return (
+    <p className={cn("rounded-2xl bg-muted px-3 py-2 text-center text-sm", className)} data-testid="account-best">
+      {account.load === "loading" ? (
+        "Loading your best time…"
+      ) : account.load === "error" ? (
+        <>
+          Couldn&apos;t load your account best.{" "}
+          <button type="button" className={linkBtn} onClick={account.retryLoad}>
+            Retry
+          </button>
+        </>
+      ) : account.bestMs === null ? (
+        "No account best yet."
+      ) : (
+        <>
+          Your account best: <strong className="font-display text-lg tabular-nums">{formatTime(account.bestMs)}</strong>
+        </>
+      )}
+      {account.save.status === "failed" && (
+        <span className="mt-1 block text-destructive" data-testid="account-unsaved">
+          Your run of {formatTime(account.save.timeMs)} is not saved to your account.{" "}
+          <button type="button" className={linkBtn} onClick={account.retrySave}>
+            Try saving again
+          </button>
+        </span>
+      )}
+    </p>
+  );
+}
+
+/** Says "saved" only after the database confirmed it. */
+function AccountSave({ account }: { account: AccountRecord }) {
+  const s = account.save;
+  if (s.status === "idle") return null;
+  return (
+    <p className={cn("mt-3 rounded-2xl bg-muted px-3 py-2 text-sm", s.status === "failed" && "text-destructive")} role="status" data-testid="account-save">
+      {s.status === "saving" ? (
+        "Saving to your TRS account…"
+      ) : s.status === "saved" ? (
+        "New account best — saved to your TRS account."
+      ) : s.status === "kept" ? (
+        `Your account best still stands: ${formatTime(s.bestMs)}.`
+      ) : s.status === "view-as" ? (
+        "Runs are not saved while viewing as a member."
+      ) : (
+        <>
+          Not saved to your account.{" "}
+          <button type="button" className={linkBtn} onClick={account.retrySave}>
+            Try saving again
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
 
 /** `clear` leaves room for the "Games" link on screens whose content starts in the top-left corner. */
 function Shell({ children, wide = false, clear = false }: { children: ReactNode; wide?: boolean; clear?: boolean }) {
@@ -73,6 +134,7 @@ const iconBtn =
 export function Lobby({
   party,
   memberId,
+  account,
   soundOn,
   onToggleSound,
   onAdd,
@@ -84,6 +146,7 @@ export function Lobby({
 }: {
   party: Party;
   memberId: string;
+  account?: AccountRecord | undefined;
   soundOn: boolean;
   onToggleSound: () => void;
   onAdd: (name: string) => void;
@@ -218,6 +281,7 @@ export function Lobby({
               : `${party.players.length} runners, one device, about 45 seconds each. Fastest time wins.`
             : "Add a player to start."}
         </p>
+        {account && <AccountBest account={account} className="mt-3" />}
         <p className="sr-only" role="status">
           {note}
         </p>
@@ -280,12 +344,15 @@ function Standings({ rows, highlight, from = 0 }: { rows: Ranking[]; highlight?:
 export function Handoff({
   party,
   player,
+  account,
   onGo,
   onHelp,
   onQuit,
 }: {
   party: Party;
   player: Player;
+  /** Passed only when this runner is the signed-in member. */
+  account?: AccountRecord | undefined;
   onGo: () => void;
   onHelp: () => void;
   onQuit: () => void;
@@ -324,6 +391,7 @@ export function Handoff({
             solo ? "No time on the board yet. Set your best." : "You run first, so you set the time to beat."
           )}
         </p>
+        {account && <AccountBest account={account} className="mt-2" />}
         <p className="mt-3 text-sm text-muted-foreground">
           {solo
             ? "Same course every time: 3 laps, fastest time wins."
@@ -355,12 +423,15 @@ export function RunResultScreen({
   party,
   player,
   timeMs,
+  account,
   next,
   onNext,
   onRetry,
 }: {
   party: Party;
   player: Player;
+  /** Passed only when this runner is the signed-in member. */
+  account?: AccountRecord | undefined;
   timeMs: number;
   next: Player | null;
   onNext: () => void;
@@ -400,6 +471,7 @@ export function RunResultScreen({
         <p className="mt-3 text-sm text-muted-foreground" data-testid="run-detail">
           {detail}
         </p>
+        {account && <AccountSave account={account} />}
         <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" onClick={onNext}>
           {next ? `Next: ${next.name}` : "See the podium"}
         </ArcadeButton>

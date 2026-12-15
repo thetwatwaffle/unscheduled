@@ -16,6 +16,7 @@ import {
   withMemberPlayer,
   type Party,
 } from "@/games/waffle-dash/party";
+import type { AccountRecord } from "@/games/waffle-dash/records";
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
 import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
@@ -26,7 +27,7 @@ const SEEN_KEY = "waffle-dash:seen-how-to";
 
 type View = { kind: "party" } | { kind: "race"; run: number } | { kind: "result"; timeMs: number };
 
-export function WaffleDashApp({ memberId, memberName }: { memberId: string; memberName: string }) {
+export function WaffleDashApp({ memberId, memberName, record }: { memberId: string; memberName: string; record?: AccountRecord | undefined }) {
   const member = { id: memberId, name: memberName };
   const storageKey = `${STORAGE_KEY}:${memberId}`;
   const [loaded, setLoaded] = useState(false);
@@ -129,6 +130,8 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         onFinish={(timeMs) => {
           if (runVerdict(recordRun(party, current.id, timeMs), current.id, timeMs).leads) sfx.best();
           setParty((p) => recordRun(p, current.id, timeMs));
+          // Only the signed-in member's own finished run goes to their account; guests stay local.
+          if (current.id === memberId) record?.submit(timeMs);
           setView({ kind: "result", timeMs });
         }}
         onQuit={() => {
@@ -143,6 +146,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
         party={party}
         player={current}
         timeMs={view.timeMs}
+        account={current.id === memberId ? record : undefined}
         next={party.players[party.turn + 1] ?? null}
         onNext={() => {
           tap();
@@ -161,6 +165,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
       <Handoff
         party={party}
         player={current}
+        account={current.id === memberId ? record : undefined}
         onGo={() => {
           tap();
           setView({ kind: "race", run: Date.now() });
@@ -194,6 +199,7 @@ export function WaffleDashApp({ memberId, memberName }: { memberId: string; memb
       <Lobby
         party={party}
         memberId={memberId}
+        account={record}
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onAdd={(name) => {

@@ -11,7 +11,7 @@ export const gameCatalog = [
     title: "Waffle Dash",
     tagline: "Breakfast Table Marathon",
     description: "Race a waffle three laps around the breakfast table. Dodge forks, syrup and butter, grab jam and bacon, and post the fastest time.",
-    players: "2–12 players · pass and play on one device",
+    players: "1–12 players · pass and play on one device",
     themeClass: "waffle-dash",
     cover: { url: waffleDashCover.url, width: 1200, height: 900, alt: "A grinning waffle in red sneakers sprinting across a gingham tablecloth past bacon, butter, jam and a fork" },
   },
