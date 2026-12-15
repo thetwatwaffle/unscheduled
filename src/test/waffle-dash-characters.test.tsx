@@ -12,19 +12,22 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe("character roster", () => {
-  it("keeps the classic waffle as the default and lists the nine owner characters", () => {
+  it("keeps the classic waffle as the default and lists the owner's characters", () => {
     expect(DEFAULT_CHARACTER_ID).toBe("classic-waffle");
     expect(CHARACTERS[0]?.id).toBe("classic-waffle");
-    expect(CHARACTERS).toHaveLength(10);
-    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(10);
-    for (const c of CHARACTERS) expect(c.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
+    expect(CHARACTERS).toHaveLength(14);
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(14);
+    for (const c of CHARACTERS) expect(c.id).toMatch(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
   });
 
   it("has artwork for every playable character and falls back to the waffle otherwise", () => {
     for (const c of CHARACTERS) if (c.status === "ready") expect(hasRunnerPainter(c.id)).toBe(true);
-    expect(isPlayableCharacter("classic-waffle")).toBe(true);
-    expect(isPlayableCharacter("kryptic")).toBe(false);
-    expect(resolveCharacterId("kryptic")).toBe("classic-waffle");
+    for (const id of ["classic-waffle", "kryptic", "rasta-scientist", "funky-skunky", "tentacle-wizard", "masked-operative", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare"]) expect(isPlayableCharacter(id)).toBe(true);
+    for (const id of ["waffle-professor", "grey-alien", "dj-speaker"]) {
+      expect(isPlayableCharacter(id)).toBe(false);
+      expect(hasRunnerPainter(id)).toBe(false);
+      expect(resolveCharacterId(id)).toBe("classic-waffle");
+    }
     expect(getCharacter("nope").id).toBe("classic-waffle");
   });
 
@@ -41,8 +44,9 @@ describe("a player's character", () => {
   it("defaults to the classic waffle and refuses characters without finished art", () => {
     const p = table();
     expect(p.players.map(characterIdOf)).toEqual(["classic-waffle", "classic-waffle"]);
-    expect(setCharacter(p, "guest-1", "kryptic")).toBe(p);
+    expect(setCharacter(p, "guest-1", "grey-alien")).toBe(p);
     expect(setCharacter(p, "guest-1", "made-up")).toBe(p);
+    expect(setCharacter(p, "guest-1", "joe-b").players.map(characterIdOf)).toEqual(["classic-waffle", "joe-b"]);
   });
 
   it("cannot change once the round has started", () => {
@@ -51,23 +55,23 @@ describe("a player's character", () => {
   });
 
   it("drops an unknown or unfinished character from a saved party", () => {
-    const saved = JSON.stringify({ ...table(), players: [{ ...member, characterId: "kryptic" }, { id: "guest-1", name: "Guest", characterId: 7 }] });
+    const saved = JSON.stringify({ ...table(), players: [{ ...member, characterId: "dj-speaker" }, { id: "guest-1", name: "Guest", characterId: 7 }] });
     expect(parseParty(saved).players).toEqual([member, { id: "guest-1", name: "Guest" }]);
   });
 });
 
 describe("character picker", () => {
-  it("opens from a player's row, offers the waffle and shows the rest as not ready", () => {
+  it("opens from a player's row, offers the finished characters and shows the rest as not ready", () => {
     const onCharacter = vi.fn();
     render(<Lobby party={withMemberPlayer(emptyParty(), { id: "m", name: "Ann" })} memberId="m" soundOn onToggleSound={vi.fn()} onAdd={vi.fn()} onRemove={vi.fn()} onMove={vi.fn()} onCharacter={onCharacter} onStart={vi.fn()} onClear={vi.fn()} onHelp={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Character for Ann: Classic Waffle. Change" }));
     const dialog = screen.getByRole("dialog", { name: "Character for Ann" });
     const tiles = within(within(dialog).getByRole("list", { name: "Characters" })).getAllByRole("button");
-    expect(tiles).toHaveLength(10);
-    expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(1);
-    expect(within(dialog).getByRole("button", { name: /Kryptic/ })).toBeDisabled();
-    fireEvent.click(within(dialog).getByRole("button", { name: /Classic Waffle/ }));
-    expect(onCharacter).toHaveBeenCalledWith("m", "classic-waffle");
+    expect(tiles).toHaveLength(14);
+    expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(11);
+    expect(within(dialog).getByRole("button", { name: /Grey Alien/ })).toBeDisabled();
+    fireEvent.click(within(dialog).getByRole("button", { name: /Nymphmare/ }));
+    expect(onCharacter).toHaveBeenCalledWith("m", "nymphmare");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

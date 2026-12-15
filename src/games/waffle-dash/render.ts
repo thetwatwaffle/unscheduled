@@ -1,5 +1,6 @@
 // Everything on screen is drawn procedurally with Canvas 2D. No image assets.
 import { DEFAULT_CHARACTER_ID } from "./characters";
+import { CHARACTER_PAINTERS } from "./painters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
   invincibleLeft,
@@ -164,7 +165,7 @@ export type RunnerPainter = (ctx: CanvasRenderingContext2D, o: WaffleOpts) => vo
  * One painter per playable character id. Each takes the same pose options, so a new look plugs
  * into the race, the lobby and the results without touching the engine.
  */
-const PAINTERS: Record<string, RunnerPainter> = { [DEFAULT_CHARACTER_ID]: (ctx, o) => drawWaffle(ctx, o) };
+const PAINTERS: Record<string, RunnerPainter> = { ...CHARACTER_PAINTERS, [DEFAULT_CHARACTER_ID]: (ctx, o) => drawWaffle(ctx, o) };
 
 export const hasRunnerPainter = (characterId: string) => Object.hasOwn(PAINTERS, characterId);
 

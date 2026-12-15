@@ -16,15 +16,19 @@ export const DEFAULT_CHARACTER_ID = "classic-waffle";
 
 export const CHARACTERS: readonly Character[] = [
   { id: DEFAULT_CHARACTER_ID, name: "Classic Waffle", blurb: "The original runner in red sneakers.", status: "ready" },
-  { id: "kryptic", name: "Kryptic", blurb: "Hooded purple alchemist.", status: "art-pending" },
-  { id: "rasta-scientist", name: "Rasta Scientist", blurb: "White coat, big ideas.", status: "art-pending" },
+  { id: "kryptic", name: "Kryptic", blurb: "Hooded purple alchemist.", status: "ready" },
+  { id: "rasta-scientist", name: "Rasta Scientist", blurb: "White coat, big ideas.", status: "ready" },
   { id: "waffle-professor", name: "Waffle Professor", blurb: "Yellow waffle in a graduation cap.", status: "art-pending" },
-  { id: "funky-skunky", name: "Funky Skunky", blurb: "Skunk scientist.", status: "art-pending" },
-  { id: "tentacle-wizard", name: "Tentacle Wizard", blurb: "Pink tentacled wizard.", status: "art-pending" },
-  { id: "masked-operative", name: "Masked Operative", blurb: "Masked tactical runner.", status: "art-pending" },
+  { id: "funky-skunky", name: "Funky Skunky", blurb: "Skunk scientist in gold shades.", status: "ready" },
+  { id: "tentacle-wizard", name: "Tentacle Wizard", blurb: "Pink tentacled wizard.", status: "ready" },
+  { id: "masked-operative", name: "Masked Operative", blurb: "Masked tactical runner.", status: "ready" },
   { id: "grey-alien", name: "Grey Alien", blurb: "Formal suit and hat.", status: "art-pending" },
   { id: "dj-speaker", name: "DJ Speaker", blurb: "Brings the bass.", status: "art-pending" },
-  { id: "straw-hat", name: "Straw Hat", blurb: "Peace, love and a straw hat.", status: "art-pending" },
+  { id: "straw-hat", name: "Straw Hat", blurb: "Peace, love and a straw hat.", status: "ready" },
+  { id: "thinklikeh20", name: "Thinklikeh20", blurb: "Wild-haired scientist with a cigar.", status: "ready" },
+  { id: "syrup", name: "Syrup", blurb: "Smooth syrup drop in shades.", status: "ready" },
+  { id: "joe-b", name: "Joe B", blurb: "Rottweiler in a lab coat.", status: "ready" },
+  { id: "nymphmare", name: "Nymphmare", blurb: "Platinum hair and a black cat.", status: "ready" },
 ];
 
 const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
