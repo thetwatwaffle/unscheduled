@@ -209,7 +209,7 @@ export function CharacterPicker({
                   aria-pressed={ready ? on : undefined}
                   {...(on ? { "data-autofocus": true } : {})}
                   onClick={() => {
-                    if (c.id === DEFAULT_CHARACTER_ID) sfx.voice();
+                    sfx.voice(c.id);
                     onPick(c.id);
                   }}
                   className={cn(

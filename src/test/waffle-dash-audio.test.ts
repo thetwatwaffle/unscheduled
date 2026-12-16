@@ -39,7 +39,7 @@ class FakeAudio {
   createBufferSource = () => this.voice();
 }
 
-/** Stands in for the browser's audio element so the recorded waffle voice can be watched. */
+/** Stands in for the browser's audio element so the recorded character voices can be watched. */
 class FakeClip {
   static made: FakeClip[] = [];
   src = "";
@@ -131,17 +131,52 @@ describe("Waffle Dash sound", () => {
 
   it("plays the recorded waffle voice from its stored address", async () => {
     const sfx = await load();
-    sfx.voice();
+    sfx.voice("classic-waffle");
     const clip = FakeClip.made[0];
     expect(clip).toBeDefined();
     expect(clip?.src).toContain("twat-waffler.mp3");
     expect(clip?.play).toHaveBeenCalledTimes(1);
   });
 
-  it("never plays the recorded waffle voice while sound is off", async () => {
+  it("plays Nymphmare's recorded voice from its stored address", async () => {
+    const sfx = await load();
+    sfx.voice("nymphmare");
+    const clip = FakeClip.made[0];
+    expect(clip).toBeDefined();
+    expect(clip?.src).toContain("nymphmare.mp3");
+    expect(clip?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays Professor Provolone's recorded voice from its stored address", async () => {
+    const sfx = await load();
+    sfx.voice("waffle-professor");
+    const clip = FakeClip.made[0];
+    expect(clip).toBeDefined();
+    expect(clip?.src).toContain("provolone.mp3");
+    expect(clip?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("stays silent for a character with no recorded voice", async () => {
+    const sfx = await load();
+    sfx.voice("kryptic");
+    expect(FakeClip.made).toHaveLength(0);
+  });
+
+  it("readies every recorded voice when a tap unlocks audio", async () => {
+    const sfx = await load();
+    sfx.unlock();
+    const sources = FakeClip.made.map((clip) => clip.src).join(" ");
+    expect(sources).toContain("twat-waffler.mp3");
+    expect(sources).toContain("nymphmare.mp3");
+    expect(sources).toContain("provolone.mp3");
+  });
+
+  it("never plays a recorded voice while sound is off", async () => {
     const sfx = await load();
     sfx.enabled = false;
-    sfx.voice();
+    sfx.voice("classic-waffle");
+    sfx.voice("nymphmare");
+    sfx.voice("waffle-professor");
     expect(FakeClip.made).toHaveLength(0);
   });
 });

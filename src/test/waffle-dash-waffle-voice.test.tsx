@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// The synth is replaced so the test can watch for the one cue the waffle tile is allowed to raise.
+// The synth is replaced so the test can watch which character's cue its tile is allowed to raise.
 vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, voice: vi.fn() } }));
 
 import { sfx } from "@/games/waffle-dash/audio";
@@ -28,18 +28,24 @@ const openPicker = (onPick = vi.fn()) => {
   return onPick;
 };
 
-describe("waffle voice clip", () => {
-  it("plays the recorded clip when the classic waffle is picked", () => {
+describe("character voice clips", () => {
+  it.each([
+    ["Classic Waffle", "classic-waffle"],
+    ["Nymphmare", "nymphmare"],
+    ["Professor Provolone", "waffle-professor"],
+  ])("plays the recorded clip when %s is picked", (label, characterId) => {
     const onPick = openPicker();
-    fireEvent.click(screen.getByRole("button", { name: /Classic Waffle/i }));
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(label, "i") }));
     expect(voice).toHaveBeenCalledTimes(1);
-    expect(onPick).toHaveBeenCalledWith("classic-waffle");
+    expect(voice).toHaveBeenCalledWith(characterId);
+    expect(onPick).toHaveBeenCalledWith(characterId);
   });
 
-  it("stays silent when any other character is picked", () => {
+  it("hands a character with no recorded clip to the sound module, which plays nothing", () => {
     const onPick = openPicker();
     fireEvent.click(screen.getByRole("button", { name: /Kryptic/i }));
-    expect(voice).not.toHaveBeenCalled();
+    expect(voice).toHaveBeenCalledTimes(1);
+    expect(voice).toHaveBeenCalledWith("kryptic");
     expect(onPick).toHaveBeenCalledWith("kryptic");
   });
 });

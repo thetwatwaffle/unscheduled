@@ -1,6 +1,16 @@
-// Tiny WebAudio synth: every sound effect is generated, plus one recorded clip for the waffle.
+// Tiny WebAudio synth: every sound effect is generated, plus recorded voice clips for a few characters.
 
-import voiceClip from "@/assets/games/twat-waffler.mp3.asset.json";
+import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
+import nymphmareVoice from "@/assets/games/nymphmare.mp3.asset.json";
+import provoloneVoice from "@/assets/games/provolone.mp3.asset.json";
+import waffleVoice from "@/assets/games/twat-waffler.mp3.asset.json";
+
+/** Recorded voices keyed by character id: picking that character plays its clip. */
+const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
+  [DEFAULT_CHARACTER_ID, waffleVoice.url],
+  ["nymphmare", nymphmareVoice.url],
+  ["waffle-professor", provoloneVoice.url],
+]);
 
 type Wave = OscillatorType;
 
@@ -20,7 +30,7 @@ class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
-  private clip: HTMLAudioElement | null = null;
+  private clips = new Map<string, HTMLAudioElement>();
   private gate = new SoundGate();
   enabled = true;
 
@@ -53,7 +63,7 @@ class Sfx {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
     this.resume();
-    this.prepareClip();
+    this.prepareClips();
   }
 
   /** Silence anything still ringing while the race is paused or the tab is in the background. */
@@ -200,12 +210,12 @@ class Sfx {
   }
 
   /**
-   * The owner's recorded voice, played when the classic waffle is picked. It goes through the
-   * browser's own audio element rather than the synth, and stays silent while sound is off.
+   * The owner's recorded voices, played when their character is picked. They go through the
+   * browser's own audio element rather than the synth, and stay silent while sound is off.
    */
-  voice() {
+  voice(characterId: string) {
     if (!this.enabled) return;
-    const clip = this.prepareClip();
+    const clip = this.prepareClip(characterId);
     if (!clip) return;
     try {
       clip.currentTime = 0;
@@ -216,15 +226,23 @@ class Sfx {
     }
   }
 
-  /** Readies the recorded clip once, so the first pick is not left waiting on a download. */
-  private prepareClip(): HTMLAudioElement | null {
+  /** Readies every recorded clip once, so the first pick is not left waiting on a download. */
+  private prepareClips() {
+    for (const id of VOICE_CLIPS.keys()) this.prepareClip(id);
+  }
+
+  /** The clip for one character, or null when that character has no recorded voice. */
+  private prepareClip(characterId: string): HTMLAudioElement | null {
     if (typeof window === "undefined" || typeof window.Audio !== "function") return null;
-    if (!this.clip) {
-      this.clip = new window.Audio(voiceClip.url);
-      this.clip.preload = "auto";
-      this.clip.volume = 0.9;
-    }
-    return this.clip;
+    const url = VOICE_CLIPS.get(characterId);
+    if (!url) return null;
+    const ready = this.clips.get(characterId);
+    if (ready) return ready;
+    const clip = new window.Audio(url);
+    clip.preload = "auto";
+    clip.volume = 0.9;
+    this.clips.set(characterId, clip);
+    return clip;
   }
 }
 
