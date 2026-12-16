@@ -37,7 +37,7 @@ afterEach(cleanup);
 
 const progress = (over: Partial<RaceProgress> = {}): RaceProgress => ({ racesFinished: 0, secretUnlocked: false, countRace: vi.fn(), celebrate: false, dismissCelebration: vi.fn(), ...over });
 
-describe("which races count towards Santa Waffle", () => {
+describe("which races count towards Santa TwatWaffler", () => {
   it("counts the member's own finished run, never a guest's or a run they quit", async () => {
     const p = progress();
     render(<WaffleDashApp memberId="member-1" memberName="Member" progress={p} />);
@@ -62,7 +62,7 @@ describe("the unlock pop-up", () => {
   it("shows the owner's exact words with confetti and closes", async () => {
     const p = progress({ racesFinished: 5, secretUnlocked: true, celebrate: true });
     const { container } = render(<WaffleDashApp memberId="member-1" memberName="Member" progress={p} />);
-    const dialog = await screen.findByRole("dialog", { name: "Congratulations, You unlocked Santa Waffle!" });
+    const dialog = await screen.findByRole("dialog", { name: "Congratulations, You unlocked Santa TwatWaffler!" });
     expect(dialog).toBeTruthy();
     expect(container.querySelectorAll("canvas.pointer-events-none")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Ho ho go!" }));
@@ -137,7 +137,7 @@ describe("database replies and rules", () => {
     expect(parseRaceReply(null)).toBeNull();
   });
 
-  it("keeps Santa Waffle's times locked in the database until 5 races", () => {
+  it("keeps Santa TwatWaffler's times locked in the database until 5 races", () => {
     const sql = readFileSync("drizzle/migrations/0089_waffle_dash_santa_unlock.sql", "utf8");
     expect(sql).toMatch(/_character_id = 'santa-waffle' AND COALESCE\(.*races_finished.*, 0\) < 5/s);
     expect(sql).toContain("REVOKE ALL ON public.waffle_dash_progress FROM PUBLIC, anon, authenticated");

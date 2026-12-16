@@ -130,3 +130,6 @@
 - [x] Allow disputes 48 hours after either extension for non-delivery, wrong items, or unequal out-of-stock replacements; updated the owner rule, database guard, buyer controls, and timing tests. Verified first-extension rejection at 47 hours and a wrong-item dispute opening at 49 hours, with finalization paused.
 - [x] Keep an XMR-only escrow warning visible in the cart and require manual-payment buyers to acknowledge that TRS provides no staff dispute help or transaction liability coverage, with applicable-law compliance remaining the buyer's and vendor's responsibility. Verified server rejection without acknowledgement, acknowledged order storage/display, and no phone-layout overflow. Full suite: 161 tests passed.
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
+
+## Games
+- [x] Rename the Waffle Dash roster to the owner's names: Professor Provolone, Human, Teejmo, JayDaRasta, DerpaCheef, Pseyesjay, Trom, and the secret Santa TwatWaffler. Character ids unchanged, so saved bests still point at the same runner.

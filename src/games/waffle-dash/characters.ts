@@ -14,7 +14,7 @@ export interface Character {
   readonly unlockRaces?: number;
 }
 
-/** Must match the Santa Waffle check in record_waffle_dash_run. */
+/** Must match the secret-character check in record_waffle_dash_run. */
 export const SECRET_UNLOCK_RACES = 5;
 export const SECRET_CHARACTER_ID = "santa-waffle";
 
@@ -23,19 +23,19 @@ export const DEFAULT_CHARACTER_ID = "classic-waffle";
 export const CHARACTERS: readonly Character[] = [
   { id: DEFAULT_CHARACTER_ID, name: "Classic Waffle", blurb: "The original runner in red sneakers.", status: "ready" },
   { id: "kryptic", name: "Kryptic", blurb: "Hooded purple alchemist.", status: "ready" },
-  { id: "rasta-scientist", name: "Rasta Scientist", blurb: "White coat, big ideas.", status: "ready" },
-  { id: "waffle-professor", name: "Waffle Professor", blurb: "Smiley scholar in a graduation cap.", status: "ready" },
+  { id: "rasta-scientist", name: "JayDaRasta", blurb: "White coat, big ideas.", status: "ready" },
+  { id: "waffle-professor", name: "Professor Provolone", blurb: "Smiley scholar in a graduation cap.", status: "ready" },
   { id: "funky-skunky", name: "Funky Skunky", blurb: "Skunk scientist in gold shades.", status: "ready" },
-  { id: "tentacle-wizard", name: "Tentacle Wizard", blurb: "Pink tentacled wizard.", status: "ready" },
-  { id: "masked-operative", name: "Masked Operative", blurb: "Masked tactical runner.", status: "ready" },
-  { id: "grey-alien", name: "Grey Alien", blurb: "Tuxedo, bow tie and a fedora.", status: "ready" },
-  { id: "dj-speaker", name: "DJ Speaker", blurb: "Brings the bass.", status: "ready" },
-  { id: "straw-hat", name: "Straw Hat", blurb: "Peace, love and a straw hat.", status: "ready" },
+  { id: "tentacle-wizard", name: "DerpaCheef", blurb: "Pink tentacled wizard.", status: "ready" },
+  { id: "masked-operative", name: "Pseyesjay", blurb: "Masked tactical runner.", status: "ready" },
+  { id: "grey-alien", name: "Human", blurb: "Tuxedo, bow tie and a fedora.", status: "ready" },
+  { id: "dj-speaker", name: "Teejmo", blurb: "Brings the bass.", status: "ready" },
+  { id: "straw-hat", name: "Trom", blurb: "Peace, love and a straw hat.", status: "ready" },
   { id: "thinklikeh20", name: "Thinklikeh20", blurb: "Wild-haired scientist with a cigar.", status: "ready" },
   { id: "syrup", name: "Syrup", blurb: "Smooth syrup drop in shades.", status: "ready" },
   { id: "joe-b", name: "Joe B", blurb: "Rottweiler in a lab coat.", status: "ready" },
   { id: "nymphmare", name: "Nymphmare", blurb: "Platinum hair and a black cat.", status: "ready" },
-  { id: SECRET_CHARACTER_ID, name: "Santa Waffle", blurb: "Secret runner with a sack of presents.", status: "ready", unlockRaces: SECRET_UNLOCK_RACES },
+  { id: SECRET_CHARACTER_ID, name: "Santa TwatWaffler", blurb: "Secret runner with a sack of presents.", status: "ready", unlockRaces: SECRET_UNLOCK_RACES },
 ];
 
 const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));

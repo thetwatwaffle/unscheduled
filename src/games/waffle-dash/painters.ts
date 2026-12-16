@@ -552,7 +552,7 @@ const kryptic: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Rasta Scientist: striped beanie, beaded locks, white coat
+// JayDaRasta: striped beanie, beaded locks, white coat
 // ---------------------------------------------------------------------------------------
 const RASTA: readonly [string, string, string] = ["#d62828", "#ffd23f", "#2a9d3f"];
 const rasta: Look = {
@@ -686,7 +686,7 @@ const skunky: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Tentacle Wizard: pink tentacled head, purple and crimson robes
+// DerpaCheef: pink tentacled head, purple and crimson robes
 // ---------------------------------------------------------------------------------------
 const PINK = "#ea4c9c";
 const PINK_EDGE = "#7a1247";
@@ -768,7 +768,7 @@ const wizard: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Masked Operative: ghillie hood, face mask, red lenses
+// Pseyesjay: ghillie hood, face mask, red lenses
 // ---------------------------------------------------------------------------------------
 const MOSS = "#5c6b2a";
 const MOSS_EDGE = "#262e10";
@@ -860,7 +860,7 @@ const operative: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Straw Hat: conical straw hat, face mask, layered poncho
+// Trom: conical straw hat, face mask, layered poncho
 // ---------------------------------------------------------------------------------------
 function ponchoBack(ctx: CanvasRenderingContext2D, s: number) {
   poly(ctx, [-14, 2, -31 - s, 22, -23, 24, -25 - s, 32, -13, 28, -9 - s, 36, 0, 30, 9 - s, 36, 13, 28, 25 - s, 32, 23, 24, 31 - s, 22, 14, 2]);
@@ -1351,7 +1351,7 @@ const nymphmare: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Waffle Professor: smiley scholar in a mortarboard, glasses and a red bow tie
+// Professor Provolone: smiley scholar in a mortarboard, glasses and a red bow tie
 // ---------------------------------------------------------------------------------------
 function bowTie(ctx: CanvasRenderingContext2D, y: number, fill: string, edge: string) {
   for (const side of [-1, 1]) {
@@ -1433,7 +1433,7 @@ const professor: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Grey Alien: tuxedo, bow tie and a fedora
+// Human: tuxedo, bow tie and a fedora
 // ---------------------------------------------------------------------------------------
 const GREY = "#aaa7b3";
 const GREY_EDGE = "#3b3745";
@@ -1556,7 +1556,7 @@ const greyAlien: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// DJ Speaker: speaker cabinet with pink and purple hair and bass shades
+// Teejmo: speaker cabinet with pink and purple hair and bass shades
 // ---------------------------------------------------------------------------------------
 const djSpeaker: Look = {
   edge: INK,
@@ -1664,7 +1664,7 @@ const djSpeaker: Look = {
 };
 
 // ---------------------------------------------------------------------------------------
-// Santa Waffle: the secret runner, with a sack of presents
+// Santa TwatWaffler: the secret runner, with a sack of presents
 // ---------------------------------------------------------------------------------------
 const SANTA = "#d92b2b";
 const SANTA_EDGE = "#5c0f14";

@@ -68,14 +68,14 @@ describe("character picker", () => {
     const tiles = within(within(dialog).getByRole("list", { name: "Characters" })).getAllByRole("button");
     expect(tiles).toHaveLength(14);
     expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(14);
-    expect(within(dialog).queryByRole("button", { name: /Santa Waffle/ })).toBeNull();
+    expect(within(dialog).queryByRole("button", { name: /Santa TwatWaffler/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: /Nymphmare/ }));
     expect(onCharacter).toHaveBeenCalledWith("m", "nymphmare");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
 
-describe("Santa Waffle, the secret character", () => {
+describe("Santa TwatWaffler, the secret character", () => {
   it("is the only secret and unlocks after 5 finished races", () => {
     expect(CHARACTERS.filter((c) => c.unlockRaces !== undefined).map((c) => [c.id, c.unlockRaces])).toEqual([["santa-waffle", 5]]);
     expect(isCharacterUnlocked("santa-waffle", 4)).toBe(false);
@@ -96,6 +96,6 @@ describe("Santa Waffle, the secret character", () => {
   it("appears in the picker once unlocked", () => {
     render(<Lobby party={withMemberPlayer(emptyParty(), { id: "m", name: "Ann" })} memberId="m" racesFinished={5} soundOn onToggleSound={vi.fn()} onAdd={vi.fn()} onRemove={vi.fn()} onMove={vi.fn()} onCharacter={vi.fn()} onStart={vi.fn()} onClear={vi.fn()} onHelp={vi.fn()} />);
     fireEvent.click(screen.getByRole("button", { name: "Character for Ann: Classic Waffle. Change" }));
-    expect(within(screen.getByRole("dialog", { name: "Character for Ann" })).getByRole("button", { name: /Santa Waffle/ })).toBeEnabled();
+    expect(within(screen.getByRole("dialog", { name: "Character for Ann" })).getByRole("button", { name: /Santa TwatWaffler/ })).toBeEnabled();
   });
 });

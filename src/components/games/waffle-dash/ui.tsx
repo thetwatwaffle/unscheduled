@@ -360,10 +360,11 @@ export function Confetti({ pieces = 70, seconds = 3.4, className = "z-10" }: { p
   return <canvas ref={ref} aria-hidden className={cn("pointer-events-none fixed inset-0 size-full", className)} />;
 }
 
-/** Shown once, right after the race that unlocks Santa Waffle. */
+/** Shown once, right after the race that unlocks the secret character. */
 export function UnlockDialog({ onClose }: { onClose: () => void }) {
   const boxRef = useRef<HTMLDivElement>(null);
   useDialogFocus(boxRef, onClose);
+  const secretName = getCharacter(SECRET_CHARACTER_ID).name;
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="wd-unlock-title" aria-describedby="wd-unlock-text" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4">
       <div
@@ -373,10 +374,10 @@ export function UnlockDialog({ onClose }: { onClose: () => void }) {
       >
         <WaffleHero size={150} characterId={SECRET_CHARACTER_ID} cheer />
         <h2 id="wd-unlock-title" className="font-display text-2xl leading-tight uppercase">
-          Congratulations, You unlocked Santa Waffle!
+          Congratulations, You unlocked {secretName}!
         </h2>
         <p id="wd-unlock-text" className="mt-2 text-sm text-muted-foreground">
-          Pick Santa Waffle from the character list before your next race.
+          Pick {secretName} from the character list before your next race.
         </p>
         <ArcadeButton variant="primary" size="lg" className="mt-4 w-full" data-autofocus onClick={onClose}>
           Ho ho go!
