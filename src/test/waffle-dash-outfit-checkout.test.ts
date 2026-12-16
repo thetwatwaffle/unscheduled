@@ -70,8 +70,10 @@ describe("Waffle Dash outfit-pack checkout", () => {
     expect(outfitSalesAllowed("live", false, true)).toBe(true);
   });
 
-  it("keeps real-money sales closed until the owner opens them", () => {
-    expect(OUTFIT_PACK_SALES_OPEN).toBe(false);
+  it("has real-money sales open, as the owner asked once every pack was wearable", () => {
+    expect(OUTFIT_PACK_SALES_OPEN).toBe(true);
+    expect(outfitSalesAllowed("live", false)).toBe(true);
+    expect(outfitSalesAllowed("sandbox", false)).toBe(false);
   });
 });
 
