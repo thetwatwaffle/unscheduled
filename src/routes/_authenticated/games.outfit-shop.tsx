@@ -8,7 +8,7 @@ import { OutfitPackCheckout } from "@/components/games/outfit-pack-checkout";
 import { CharacterAvatar } from "@/components/games/waffle-dash/ui";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { OUTFIT_PACK_OUTFITS, OUTFIT_PACK_PRICE_LABEL, PACK_CHARACTERS, ownsPack } from "@/games/waffle-dash/outfits";
+import { OUTFIT_PACK_OUTFITS, OUTFIT_PACK_PRICE_LABEL, PACK_CHARACTERS, ownsPack, packOnSale } from "@/games/waffle-dash/outfits";
 import { myAccountOptions } from "@/lib/account-queries";
 import { getStripeEnvironment } from "@/lib/stripe";
 import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
@@ -52,10 +52,10 @@ function OutfitShopPage() {
   const [buying, setBuying] = useState<string | null>(null);
   const [waiting, setWaiting] = useState(Boolean(returned));
   useEffect(() => {
-    if (!returned) return;
+    if (!waiting) return;
     const timer = window.setTimeout(() => setWaiting(false), CONFIRM_WINDOW_MS);
     return () => window.clearTimeout(timer);
-  }, [returned]);
+  }, [waiting]);
   const { data: packs = [] } = useQuery({ ...outfitPacksOptions, refetchInterval: waiting ? CONFIRM_POLL_MS : false });
   const userId = account.id;
   const environment = paymentEnvironment();
@@ -68,10 +68,10 @@ function OutfitShopPage() {
       <header className="border-b border-border pb-8">
         <Link to="/games" className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />Back to Games</Link>
         <h1 className="games-title mt-4 flex items-center gap-4 font-display text-5xl font-semibold tracking-widest sm:text-6xl"><Shirt aria-hidden className="size-10 shrink-0 sm:size-12" />OUTFIT SHOP</h1>
-        <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">Each Waffle Dash character has one pack of five outfits for {OUTFIT_PACK_PRICE_LABEL}: {OUTFIT_PACK_OUTFITS.join(", ")}. Outfits are looks only and never change how a character races. A pack is saved to your TRS account, not this device.</p>
+        <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">Each Waffle Dash character has one pack of five outfits for {OUTFIT_PACK_PRICE_LABEL}: {OUTFIT_PACK_OUTFITS.join(", ")}. Outfits are looks only and never change how a character races. A pack is saved to your TRS account, not this device. You can also buy and try on outfits inside Waffle Dash, under the character preview.</p>
         {!canBuy && <p role="status" className="mt-4 font-mono text-xs uppercase tracking-widest text-foreground">Coming soon — packs are not on sale yet.</p>}
       </header>
-      {returned && <p role="status" className="mt-8 rounded-md border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
+      {(returned || waiting) && <p role="status" className="mt-8 rounded-md border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         {waiting ? "Thanks! Your pack appears here as soon as the payment is confirmed, usually within a few seconds." : "If your new pack is not marked Owned yet, refresh this page in a minute. Delayed payment methods can take longer."}
       </p>}
       <section aria-label="Outfit packs" className="grid gap-6 py-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -84,7 +84,7 @@ function OutfitShopPage() {
               <p className="text-sm text-muted-foreground">Five outfits · {OUTFIT_PACK_PRICE_LABEL}</p>
               {owned
                 ? <p className="mt-3 inline-flex items-center gap-1 text-sm font-bold"><Check aria-hidden className="size-4" />Owned</p>
-                : !canBuy ? <p className="mt-3 text-sm font-bold text-muted-foreground">Coming soon</p>
+                : !canBuy || !packOnSale(character.id) ? <p className="mt-3 text-sm font-bold text-muted-foreground">Coming soon</p>
                 : <Button className="mt-3" size="sm" onClick={() => setBuying(character.id)} aria-label={`Buy the ${character.name} outfit pack for ${OUTFIT_PACK_PRICE_LABEL}`}>Buy {OUTFIT_PACK_PRICE_LABEL}</Button>}
             </div>
           </article>;
@@ -97,7 +97,7 @@ function OutfitShopPage() {
           <DialogTitle>{buyingCharacter?.name} outfit pack</DialogTitle>
           <DialogDescription>One payment of {OUTFIT_PACK_PRICE_LABEL} plus any tax. The pack unlocks on your TRS account once the payment is confirmed.</DialogDescription>
         </DialogHeader>
-        {buyingCharacter && <OutfitPackCheckout key={buyingCharacter.id} characterId={buyingCharacter.id} />}
+        {buyingCharacter && <OutfitPackCheckout key={buyingCharacter.id} characterId={buyingCharacter.id} onComplete={() => { setBuying(null); setWaiting(true); }} />}
       </DialogContent>
     </Dialog>
   </AccountFrame>;

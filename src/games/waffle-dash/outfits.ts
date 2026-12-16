@@ -23,6 +23,8 @@ export const isOutfitId = (id: unknown): id is string => typeof id === "string" 
 
 /** Characters whose five outfits are drawn in the game (`OUTFIT_ATLASES`). The rest of the roster follows. */
 export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([DEFAULT_CHARACTER_ID]);
+/** A pack is sold only once its outfits can be worn. The server refuses checkout for the rest. */
+export const packOnSale = (characterId: unknown): characterId is string => isPackCharacterId(characterId) && WEARABLE_CHARACTERS.has(characterId);
 export const canWearOutfit = (characterId: string, outfitId: unknown): outfitId is string => WEARABLE_CHARACTERS.has(characterId) && isOutfitId(outfitId);
 
 /** A look is a character plus an optional outfit, written "character@outfit". Only drawing code reads it. */

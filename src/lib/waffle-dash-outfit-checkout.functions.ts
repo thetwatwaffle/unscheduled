@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { isPackCharacterId } from "@/games/waffle-dash/outfits";
+import { isPackCharacterId, packOnSale } from "@/games/waffle-dash/outfits";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { createOutfitPackSession } from "@/lib/waffle-dash-outfit-checkout.server";
 import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
@@ -16,6 +16,7 @@ export const createOutfitPackCheckout = createServerFn({ method: "POST" })
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "no-store");
     if (!isPackCharacterId(data.characterId)) return { error: "That outfit pack does not exist." };
+    if (!packOnSale(data.characterId)) return { error: "This outfit pack is not on sale yet." };
     const { supabase, userId } = context;
     const [active, viewAs, admin, owned] = await Promise.all([
       supabase.rpc("member_session_active"),

@@ -1,8 +1,11 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { outfitPacksOptions } from "@/lib/waffle-dash-outfits";
+import { getStripeEnvironment } from "@/lib/stripe";
+import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
+import { OutfitPackCheckout } from "@/components/games/outfit-pack-checkout";
 import { myAccountOptions } from "@/lib/account-queries";
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
 import { DEFAULT_TRACK_ID } from "@/games/waffle-dash/tracks";
@@ -16,8 +19,24 @@ export function WaffleDashPage() {
   const [trackId, setTrackId] = useState(DEFAULT_TRACK_ID);
   const record = useAccountRecord(account.id, characterId, trackId);
   const progress = useRaceProgress(account.id);
+  // After a payment, look for the new pack every two seconds for half a minute.
+  const [awaitingPack, setAwaitingPack] = useState(false);
+  useEffect(() => {
+    if (!awaitingPack) return;
+    const timer = window.setTimeout(() => setAwaitingPack(false), 30_000);
+    return () => window.clearTimeout(timer);
+  }, [awaitingPack]);
+  const packs = useQuery({ ...outfitPacksOptions, refetchInterval: awaitingPack ? 2_000 : false });
+  const outfitShop = useMemo(() => {
+    let canBuy = false;
+    try { canBuy = outfitSalesAllowed(getStripeEnvironment(), account.isAdmin); } catch { /* payments are not set up in this build */ }
+    return {
+      canBuy,
+      onPaid: () => setAwaitingPack(true),
+      renderCheckout: (packCharacterId: string, onPaid: () => void) => <OutfitPackCheckout key={packCharacterId} characterId={packCharacterId} onComplete={onPaid} />,
+    };
+  }, [account.isAdmin]);
   // Admins can read every member's packs, so keep only this account's. A failed read means no outfits.
-  const packs = useQuery(outfitPacksOptions);
   const ownedPacks = useMemo(
     () => (packs.isPending ? undefined : new Set((packs.data ?? []).filter((p) => p.userId === account.id).map((p) => p.characterId))),
     [packs.isPending, packs.data, account.id],
@@ -27,6 +46,6 @@ export function WaffleDashPage() {
     <Link to="/games" className="absolute left-3 top-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border-[3px] border-foreground bg-card wd-bevel px-3 font-display text-sm uppercase tracking-wide text-foreground shadow-chunk-sm focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60">
       <ArrowLeft aria-hidden className="size-4" />Games
     </Link>
-    <WaffleDashApp key={account.id} memberId={account.id} memberName={account.profile.display_name} record={record} progress={progress} onMemberCharacter={setCharacterId} onTrack={setTrackId} ownedPacks={ownedPacks} openingSelection />
+    <WaffleDashApp key={account.id} memberId={account.id} memberName={account.profile.display_name} record={record} progress={progress} onMemberCharacter={setCharacterId} onTrack={setTrackId} ownedPacks={ownedPacks} outfitShop={outfitShop} openingSelection />
   </div>;
 }

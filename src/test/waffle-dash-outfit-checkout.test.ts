@@ -28,6 +28,7 @@ describe("Waffle Dash outfit-pack checkout", () => {
       line_items: [{ price: "price_1", quantity: 1 }],
       mode: "payment",
       ui_mode: "embedded_page",
+      redirect_on_completion: "if_required",
       customer: "cus_1",
       return_url: "https://trshub.info/games/outfit-shop?session_id={CHECKOUT_SESSION_ID}",
       managed_payments: { enabled: true },

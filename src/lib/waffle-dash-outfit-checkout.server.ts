@@ -45,6 +45,8 @@ export async function createOutfitPackSession(stripe: Stripe, input: { userId: s
     line_items: [{ price: price.id, quantity: 1 }],
     mode: "payment",
     ui_mode: "embedded_page",
+    // Card payments finish in place, so a member buying inside the game never leaves it.
+    redirect_on_completion: "if_required",
     return_url: outfitShopReturnUrl(input.origin),
     customer,
     payment_intent_data: { description: product.name },

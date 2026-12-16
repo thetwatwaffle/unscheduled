@@ -28,7 +28,7 @@ import { WEARABLE_CHARACTERS } from "@/games/waffle-dash/outfits";
 import type { AccountRecord, RaceProgress } from "@/games/waffle-dash/records";
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
-import { OpeningSelectionOverlay } from "./OpeningSelectionOverlay";
+import { OpeningSelectionOverlay, type OutfitShop } from "./OpeningSelectionOverlay";
 import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
 import { ConfirmDialog, UnlockDialog, WaffleHero } from "./ui";
 
@@ -45,6 +45,7 @@ export function WaffleDashApp({
   onMemberCharacter,
   onTrack,
   ownedPacks,
+  outfitShop,
   openingSelection = false,
 }: {
   memberId: string;
@@ -58,6 +59,8 @@ export function WaffleDashApp({
   onTrack?: ((trackId: string) => void) | undefined;
   /** Characters whose outfit pack the member owns; undefined while that is still loading. Guests never wear outfits. */
   ownedPacks?: ReadonlySet<string> | undefined;
+  /** How the in-game outfit shop takes payment; without it the shop button is not shown. */
+  outfitShop?: Pick<OutfitShop, "canBuy" | "renderCheckout" | "onPaid"> | undefined;
   /** Temporary character-then-track experiment; the original lobby remains the default. */
   openingSelection?: boolean;
 }) {
@@ -156,6 +159,15 @@ export function WaffleDashApp({
     if (!canOutfit) return;
     tap();
     setParty((p) => setOutfit(p, memberId, outfitId));
+  };
+
+  // From the character screen: the character may have just changed, so ownership is checked for the one named.
+  const wearOutfit = (characterId: string, outfitId: string | null) => {
+    if (!ownedPacks?.has(characterId)) return;
+    setParty((p) => {
+      const me = p.players.find((q) => q.id === memberId);
+      return me && characterIdOf(me) === characterId ? setOutfit(p, memberId, outfitId) : p;
+    });
   };
 
   const trackId = trackIdOf(party);
@@ -336,6 +348,7 @@ export function WaffleDashApp({
           onToggleSound={toggleSound}
           onCharacter={(characterId) => changeCharacter(memberId, characterId)}
           onTrack={changeTrack}
+          outfits={outfitShop ? { ...outfitShop, owned: ownedPacks, selectedOutfitId: memberPlayer.outfitId ?? null, onWear: wearOutfit } : undefined}
           onClose={() => {
             tap();
             setSelectionOpen(false);
