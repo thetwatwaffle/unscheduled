@@ -16,6 +16,11 @@ describe("Games area", () => {
     expect(isMemberRoute(routeIdFor("/games"))).toBe(true);
   });
 
+  it("keeps Top scores behind member sign-in", () => {
+    expect(routeIdFor("/games/top-scores")).toBe("/_authenticated/games/top-scores");
+    expect(isMemberRoute(routeIdFor("/games/top-scores"))).toBe(true);
+  });
+
   it("lists Waffle Dash first and opens it inside TRS Hub", () => {
     expect(gameCatalog[0].title).toBe("Waffle Dash");
     expect(gameCatalog[0].to).toBe("/games/waffle-dash");

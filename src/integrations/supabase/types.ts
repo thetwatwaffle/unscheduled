@@ -3600,6 +3600,16 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      waffle_dash_top_scores: {
+        Args: { _track_id: string }
+        Returns: {
+          achieved_at: string
+          best_time_ms: number
+          character_id: string
+          display_name: string
+          rank: number
+        }[]
+      }
     }
     Enums: {
       app_role: "admin" | "member" | "moderator" | "staff"

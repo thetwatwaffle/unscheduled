@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
 import { parseRaceReply, parseSaveReply, TRACK_ID, type RaceReply, type SaveReply } from "@/games/waffle-dash/records";
+import { parseTopScores, type TopScore } from "@/games/waffle-dash/top-scores";
 
 /** The signed-in member's own best time; row-level security returns no one else's. */
 export const waffleDashRecordOptions = (memberId: string, characterId: string = DEFAULT_CHARACTER_ID, trackId: string = TRACK_ID) =>
@@ -54,3 +55,16 @@ export async function submitWaffleDashRace(): Promise<RaceReply | null> {
     return null;
   }
 }
+
+/** The 10 fastest members on one track (each member's best run); any active member may read it. */
+export const waffleDashTopScoresOptions = (trackId: string) =>
+  queryOptions({
+    queryKey: ["waffle-dash-top-scores", trackId],
+    queryFn: async (): Promise<TopScore[]> => {
+      const { data, error } = await supabase.rpc("waffle_dash_top_scores", { _track_id: trackId });
+      if (error) throw new Error("Could not load the top scores.");
+      return parseTopScores(data);
+    },
+    staleTime: 30_000,
+    retry: 1,
+  });
