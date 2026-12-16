@@ -33,6 +33,8 @@ describe("character voice clips", () => {
     ["Classic Waffle", "classic-waffle"],
     ["Nymphmare", "nymphmare"],
     ["Professor Provolone", "waffle-professor"],
+    ["JayDaRasta", "rasta-scientist"],
+    ["Thinklikeh20", "thinklikeh20"],
   ])("plays the recorded clip when %s is picked", (label, characterId) => {
     const onPick = openPicker();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label, "i") }));

@@ -162,6 +162,25 @@ describe("Waffle Dash sound", () => {
     expect(FakeClip.made).toHaveLength(0);
   });
 
+  it.each([
+    ["rasta-scientist", "jay-da-rasta.mp3"],
+    ["thinklikeh20", "thinklikeh20.mp3"],
+  ])("plays %s's recorded voice from its stored address", async (characterId, filename) => {
+    const sfx = await load();
+    sfx.voice(characterId);
+    const clip = FakeClip.made[0];
+    expect(clip?.src).toContain(filename);
+    expect(clip?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps both new voices silent when sound is off", async () => {
+    const sfx = await load();
+    sfx.enabled = false;
+    sfx.voice("rasta-scientist");
+    sfx.voice("thinklikeh20");
+    expect(FakeClip.made).toHaveLength(0);
+  });
+
   it("readies every recorded voice when a tap unlocks audio", async () => {
     const sfx = await load();
     sfx.unlock();
@@ -169,6 +188,8 @@ describe("Waffle Dash sound", () => {
     expect(sources).toContain("twat-waffler.mp3");
     expect(sources).toContain("nymphmare.mp3");
     expect(sources).toContain("provolone.mp3");
+    expect(sources).toContain("jay-da-rasta.mp3");
+    expect(sources).toContain("thinklikeh20.mp3");
   });
 
   it("never plays a recorded voice while sound is off", async () => {
