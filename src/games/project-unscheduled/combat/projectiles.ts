@@ -1,5 +1,5 @@
 /** The player's bullets: a pool of arcade bodies that hit walls, props and targets. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEMS_ATLAS } from "../assetManifest";
 import { BUFF_BLAST_RADIUS, BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { PropSystem } from "../dungeon/props";

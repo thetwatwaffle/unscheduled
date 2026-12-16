@@ -1,5 +1,5 @@
 /** Title screen. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { FACTIONS, GAME_SUBTITLE, GAME_TITLE } from "../config";
 import { SCENES } from "../events";
 import { COLORS, FONT, makeButton, restartOnResize } from "./ui";

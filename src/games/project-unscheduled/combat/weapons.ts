@@ -2,7 +2,7 @@
  * The weapons the player is holding: two slots, the in-hand sprite, firing,
  * the laser beam and swapping. Weapon data comes from the registry (../weapons).
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
 import { BULLET_HEIGHT, HAND_HEIGHT, ITEM_SCALE } from "../config";
 import type { WeaponState } from "../events";

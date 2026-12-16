@@ -3,7 +3,7 @@
  * and FIRE, SWAP (use) and SKILL buttons on the right. It only writes to the
  * shared PadState; the game scene reads it.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { UI_ATLAS } from "../assetManifest";
 import { FONT } from "../scenes/ui";
 import { stickVector, type PadState, type UseLabel } from "./pad";

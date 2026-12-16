@@ -3,7 +3,7 @@
  * touches it: bars, coins, powder, stage, minimap, weapon slots, skill ring,
  * the stand-on pop-up, and the pause, buff and run-summary screens.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEM_FRAMES, ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
 import type { BossStatus } from "../bosses";
 import { getBuff } from "../buffs";

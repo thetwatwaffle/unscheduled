@@ -3,7 +3,7 @@
  * sends its waves, opens it when the last enemy falls, and looks after
  * chests and the exit portal.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEM_FRAMES, ITEMS_ATLAS } from "../assetManifest";
 import type { EnemySystem } from "../combat/enemySystem";
 import { between, chestLoot } from "../combat/loot";

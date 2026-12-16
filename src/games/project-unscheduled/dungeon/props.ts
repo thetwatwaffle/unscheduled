@@ -1,5 +1,5 @@
 /** Props (crates, desks, plants…): drawing, solid bodies, and breaking the destructible ones. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { BARREL_BLAST, PROP_HP, TILE } from "../config";
 import type { ThemeDef, TilesetProp } from "../themes";
 import { colliderRect } from "./colliders";

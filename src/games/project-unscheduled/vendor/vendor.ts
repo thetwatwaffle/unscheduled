@@ -1,5 +1,5 @@
 /** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
 import type { Rng } from "../combat/rules";
 import { blip } from "../combat/sound";

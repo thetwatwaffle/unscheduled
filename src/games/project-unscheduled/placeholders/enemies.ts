@@ -5,7 +5,7 @@
  * so it can point at the player. Everything here is keyed by
  * sprite.placeholder, so real art replaces it by setting sprite.url.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { EnemyDef, EnemyShape } from "../enemies";
 
 type G = Phaser.GameObjects.Graphics;

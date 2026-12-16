@@ -6,7 +6,7 @@
  * Attacks are tied to the frames of his animations (the entry's `events`): the
  * animation runs the attack, and what happens on a marked frame is in onFrame.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { animMs, bossAnimId, BossHealth, bossTempo, fanAngles, msUntilFrame, resolveBossAnim, ringAngles, type BossDef, type BossStatus, type PatternId } from "../bosses";
 import type { Hit, Hittable } from "../combat/damage";
 import type { EnemyShots } from "../combat/enemyShots";

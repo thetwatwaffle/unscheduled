@@ -1,5 +1,5 @@
 /** One map: builds it, runs the player, combat, enemies and rooms, and owns the run's rules. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { getBoss, type BossStatus } from "../bosses";
 import { applyBuff, rollBuffs } from "../buffs";
 import { getCharacter, type CharacterDef } from "../characters";

@@ -2,7 +2,7 @@
  * Runs every enemy: spawning, calling each one's behavior preset, the helpers
  * a behavior can use (path, sight, fire, summon...), contact damage and drops.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { getBehavior } from "../behaviors";
 import { buildFlowField, flowStep, type FlowField } from "../behaviors/pathing";
 import type { Agent, BehaviorCtx } from "../behaviors/types";

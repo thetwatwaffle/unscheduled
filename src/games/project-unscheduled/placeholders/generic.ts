@@ -1,5 +1,5 @@
 /** Runtime placeholder art, drawn with Phaser Graphics for assets that have no file yet. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { PlaceholderSpec } from "../assetManifest";
 
 type G = Phaser.GameObjects.Graphics;

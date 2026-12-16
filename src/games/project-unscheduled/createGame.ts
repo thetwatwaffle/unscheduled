@@ -1,5 +1,5 @@
 /** Builds the Phaser game. Only ever loaded by ProjectUnscheduledPage through a dynamic import(). */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { DEBUG } from "./config";
 import { REG_HOST } from "./events";
 import { BootScene } from "./scenes/BootScene";

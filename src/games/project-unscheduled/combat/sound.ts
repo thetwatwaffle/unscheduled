@@ -3,7 +3,7 @@
  * allows audio (the first tap, click or key press), when sound is switched off,
  * or when the browser has no Web Audio.
  */
-import type Phaser from "phaser";
+import type * as Phaser from "phaser";
 
 function context(scene: Phaser.Scene): AudioContext | null {
   const ctx = (scene.sound as Phaser.Sound.WebAudioSoundManager).context as AudioContext | undefined;

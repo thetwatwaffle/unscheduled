@@ -1,5 +1,5 @@
 /** Small shared UI helpers for the menu-style scenes, built on the UI atlas. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { UI_ATLAS } from "../assetManifest";
 
 export const FONT = '"Trebuchet MS", system-ui, sans-serif';

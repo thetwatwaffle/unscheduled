@@ -1,5 +1,5 @@
 /** The player sprite: movement, facing, animations and skill timing. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { animKey, type AnimName, type CharacterDef } from "../characters";
 import { CHARACTER_SCALE, PLAYER_ACCEL, SPEED_SCALE } from "../config";
 import { dirFromVector, dirVector, type Dir8 } from "../directions";

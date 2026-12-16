@@ -46,6 +46,8 @@ describe("Waffle Dash outfit-pack checkout", () => {
 
   it("only returns to this site", () => {
     expect(outfitShopReturnUrl("https://www.trshub.info")).toContain("https://www.trshub.info/games/outfit-shop");
+    expect(outfitShopReturnUrl("https://0eef939c-7e3c-5553-8456-a12174bdef38.lovableproject.com")).toContain(".lovableproject.com/games/outfit-shop");
+    expect(() => outfitShopReturnUrl("https://lovableproject.com.evil.example")).toThrow();
     expect(() => outfitShopReturnUrl("https://evil.example")).toThrow();
     expect(() => outfitShopReturnUrl("http://trshub.info")).toThrow();
     expect(() => outfitShopReturnUrl("https://trshub.info.evil.example")).toThrow();
@@ -70,5 +72,15 @@ describe("Waffle Dash outfit-pack checkout", () => {
 
   it("keeps real-money sales closed until the owner opens them", () => {
     expect(OUTFIT_PACK_SALES_OPEN).toBe(false);
+  });
+});
+
+describe("view-as check at checkout", () => {
+  it("lets an ordinary session pay and blocks view-as or unreadable answers", async () => {
+    const { viewAsActive } = await import("@/lib/waffle-dash-outfit-checkout.functions");
+    expect(viewAsActive({ active: false })).toBe(false);
+    expect(viewAsActive({ active: true })).toBe(true);
+    expect(viewAsActive(null)).toBe(true);
+    expect(viewAsActive({})).toBe(true);
   });
 });

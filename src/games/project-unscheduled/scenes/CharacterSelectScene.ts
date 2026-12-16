@@ -1,5 +1,5 @@
 /** Pick a character: one card per entry in the characters registry. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { animKey, CHARACTERS, type CharacterDef } from "../characters";
 import { FRAME } from "../config";
 import { SCENES } from "../events";

@@ -3,7 +3,7 @@
  * it does each frame comes from its behavior preset (behaviors/), which sees
  * it only through the Agent interface.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { Agent, Memory } from "../behaviors/types";
 import type { Hit, Hittable } from "../combat/damage";
 import { shieldBlocks } from "../combat/rules";

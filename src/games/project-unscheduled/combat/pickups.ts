@@ -1,5 +1,5 @@
 /** Things lying on the floor: coins, energy, hearts, the objective powders, and weapons. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
 import { COIN_MAGNET_TILES, ITEM_SCALE, TILE } from "../config";
 import type { RunState } from "../run";

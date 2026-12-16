@@ -3,7 +3,7 @@
  * room). It stands still, shows its health, drops a few coins and comes back.
  * It is not an enemy: it never attacks and rooms do not count it.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { Hit, Hittable } from "../combat/damage";
 import { CHARACTER_SCALE } from "../config";
 

@@ -1,5 +1,5 @@
 /** Professor Provolone's Cheese Wall: a slab that rises across the aim and stops enemy bullets for a few seconds. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { CHEESE_WALL, TILE } from "../config";
 import { distToSegment } from "./rules";
 

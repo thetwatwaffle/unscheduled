@@ -1,5 +1,5 @@
 /** The one player setting so far: sound on or off, remembered on this device. */
-import type Phaser from "phaser";
+import type * as Phaser from "phaser";
 import { setVoiceVolume } from "./voice";
 
 const KEY = "project-unscheduled:muted";

@@ -3,7 +3,7 @@
  * fight, the death sequence and its loot, and the level-clear moment when both
  * powders are picked up.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { animMs, resolveBossAnim, type BossDef, type BossStatus } from "../bosses";
 import type { DamageSystem } from "../combat/damage";
 import type { EnemySystem } from "../combat/enemySystem";

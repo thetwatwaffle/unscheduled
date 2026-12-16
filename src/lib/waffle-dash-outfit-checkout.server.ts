@@ -11,7 +11,7 @@ export function outfitShopReturnUrl(origin: string): string {
   let url: URL;
   try { url = new URL(origin); } catch { throw new Error("Unknown site address"); }
   const local = url.protocol === "http:" && url.hostname === "localhost";
-  const ours = url.protocol === "https:" && (ALLOWED_HOSTS.has(url.hostname) || url.hostname.endsWith(".lovable.app"));
+  const ours = url.protocol === "https:" && (ALLOWED_HOSTS.has(url.hostname) || url.hostname.endsWith(".lovable.app") || url.hostname.endsWith(".lovableproject.com"));
   if (!local && !ours) throw new Error("Unknown site address");
   return `${url.origin}${OUTFIT_SHOP_PATH}?session_id={CHECKOUT_SESSION_ID}`;
 }

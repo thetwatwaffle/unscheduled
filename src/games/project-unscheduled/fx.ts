@@ -1,5 +1,5 @@
 /** Screen effects that respect the player's "reduce motion" setting: no shake and no flash when it is on. */
-import type Phaser from "phaser";
+import type * as Phaser from "phaser";
 
 export function reducedMotion(): boolean {
   return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,5 +1,5 @@
 /** Draws a generated map with a theme's tile atlas and makes walls, water and closed gates solid. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { TILE } from "../config";
 import type { ThemeDef, TilesetData } from "../themes";
 import { buildTileLayers, type TileIds } from "./autotile";

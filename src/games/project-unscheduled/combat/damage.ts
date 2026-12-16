@@ -1,5 +1,5 @@
 /** Dealing damage: what can be hit, floating numbers, impact effects and explosions. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { itemAnim, ITEMS_ATLAS } from "../assetManifest";
 import { ITEM_SCALE, PROP_HP } from "../config";
 import { shake } from "../fx";

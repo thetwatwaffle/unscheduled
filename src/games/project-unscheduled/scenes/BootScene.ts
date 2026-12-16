@@ -1,5 +1,5 @@
 /** Loads everything in the asset manifest, fills gaps with placeholders, then opens the menu. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { allAssets, itemAnim, ITEMS_ATLAS } from "../assetManifest";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";

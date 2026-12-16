@@ -1,5 +1,5 @@
 /** Melee swings: an arc in front of the player that hits everything in reach once. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { PropSystem } from "../dungeon/props";
 import { RARITY_COLOR, type WeaponDef } from "../weapons";
 import type { DamageSystem } from "./damage";

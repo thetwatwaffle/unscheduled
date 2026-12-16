@@ -1,5 +1,5 @@
 /** Enemy bullets: a pool of red/orange shots that stop at walls and props and hurt the player. */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import { ITEMS_ATLAS } from "../assetManifest";
 import { BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { PropSystem } from "../dungeon/props";

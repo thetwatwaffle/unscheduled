@@ -4,7 +4,7 @@
  * gavel. Every frame number of the sheet points at the same drawing, so the
  * boss's animations still "play" and the fight works without the real art.
  */
-import Phaser from "phaser";
+import * as Phaser from "phaser";
 import type { BossDef } from "../bosses";
 
 export function generateBossPlaceholder(scene: Phaser.Scene, def: BossDef): void {
