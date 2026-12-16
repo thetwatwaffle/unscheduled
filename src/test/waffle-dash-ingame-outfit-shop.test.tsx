@@ -41,8 +41,8 @@ const press = (name: string | RegExp) => fireEvent.click(within(dialog()).getByR
 describe("in-game outfit shop", () => {
   it("sells only packs whose outfits can be worn", () => {
     expect(packOnSale("classic-waffle")).toBe(true);
-    expect(packOnSale("kryptic")).toBe(false);
-    expect(packOnSale("santa")).toBe(false);
+    expect(packOnSale("kryptic")).toBe(true);
+    expect(packOnSale("santa-waffle")).toBe(false);
     expect(packOnSale("nobody")).toBe(false);
   });
 
@@ -85,14 +85,17 @@ describe("in-game outfit shop", () => {
     expect(within(dialog()).queryByRole("button", { name: /Buy pack/ })).toBeNull();
   });
 
-  it("offers no Buy button when sales are closed or the outfits are not drawn yet", () => {
+  it("offers no Buy button when sales are closed", () => {
     open(shop({ canBuy: false }));
     press("Character outfits");
     expect(within(dialog()).queryByRole("button", { name: /Buy pack/ })).toBeNull();
-    cleanup();
+  });
+
+  it("sells another character's pack from that character's preview", () => {
     open(shop());
     press(/Kryptic/i);
     press("Character outfits");
-    expect(within(dialog()).queryByRole("button", { name: /Buy pack/ })).toBeNull();
+    press(/Buy pack/);
+    expect(within(dialog()).getByRole("button", { name: "Pay for kryptic" })).toBeTruthy();
   });
 });

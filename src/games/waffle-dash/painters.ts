@@ -2,22 +2,22 @@
 // Every painter poses the same shared figure, so a look never changes size, stride or timing.
 import type { RunnerPainter, WaffleOpts } from "./render";
 
-const TAU = Math.PI * 2;
-const INK = "#1b1020";
+export const TAU = Math.PI * 2;
+export const INK = "#1b1020";
 
-function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+export function circle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
   ctx.beginPath();
   ctx.arc(x, y, r, 0, TAU);
 }
-function ell(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, rot = 0) {
+export function ell(ctx: CanvasRenderingContext2D, x: number, y: number, rx: number, ry: number, rot = 0) {
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, rot, 0, TAU);
 }
-function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+export function rr(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, r);
 }
-function paint(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, stroke?: string, lw = 2.2) {
+export function paint(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, stroke?: string, lw = 2.2) {
   ctx.fillStyle = fill;
   ctx.fill();
   if (stroke) {
@@ -27,7 +27,7 @@ function paint(ctx: CanvasRenderingContext2D, fill: string | CanvasGradient, str
   }
 }
 /** Traces a closed outline from flat x, y pairs. */
-function poly(ctx: CanvasRenderingContext2D, pts: readonly number[]) {
+export function poly(ctx: CanvasRenderingContext2D, pts: readonly number[]) {
   ctx.beginPath();
   for (let i = 0; i + 1 < pts.length; i += 2) {
     const x = pts[i] ?? 0;
@@ -37,7 +37,7 @@ function poly(ctx: CanvasRenderingContext2D, pts: readonly number[]) {
   }
   ctx.closePath();
 }
-function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, points: number) {
+export function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, points: number) {
   ctx.beginPath();
   for (let i = 0; i < points * 2; i++) {
     const a = (i * Math.PI) / points - Math.PI / 2;
@@ -48,7 +48,7 @@ function star(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, po
   ctx.closePath();
 }
 /** A rounded outlined tube: limbs, tentacles, locks of hair. */
-function tube(ctx: CanvasRenderingContext2D, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, width: number, fill: string, edge: string) {
+export function tube(ctx: CanvasRenderingContext2D, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, width: number, fill: string, edge: string) {
   ctx.lineCap = "round";
   ctx.beginPath();
   ctx.moveTo(x0, y0);
@@ -60,9 +60,22 @@ function tube(ctx: CanvasRenderingContext2D, x0: number, y0: number, cx: number,
   ctx.lineWidth = width;
   ctx.stroke();
 }
+/** Dashed bands across a tube drawn with the same points. */
+function stripe(ctx: CanvasRenderingContext2D, x0: number, y0: number, cx: number, cy: number, x1: number, y1: number, width: number, color: string) {
+  ctx.save();
+  ctx.lineCap = "butt";
+  ctx.setLineDash([2.6, 3.4]);
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.quadraticCurveTo(cx, cy, x1, y1);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.stroke();
+  ctx.restore();
+}
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
-interface Pose {
+export interface Pose {
   o: WaffleOpts;
   going: number;
   hit: boolean;
@@ -72,24 +85,29 @@ interface Pose {
   /** Cloth and hair swing, roughly -0.3 to 0.3. */
   sway: number;
 }
-interface Shoe {
+export interface Shoe {
   upper: string;
   toe: string;
   sole: string;
   trim: string;
 }
-interface Look {
+export interface Look {
   edge: string;
   pants: string;
   sleeve: string;
   hand: string;
   shoe: Shoe;
+  /** Optional dashed stripe along the sleeves or trouser legs. */
+  sleeveStripe?: string;
+  pantsStripe?: string;
+  /** Drawn over each hand (side -1 left, 1 right): something held, or an effect around the fist. */
+  fist?: (ctx: CanvasRenderingContext2D, side: number, x: number, y: number, p: Pose) => void;
   behind?: (ctx: CanvasRenderingContext2D, p: Pose) => void;
   torso: (ctx: CanvasRenderingContext2D, p: Pose) => void;
   head: (ctx: CanvasRenderingContext2D, p: Pose) => void;
 }
 
-function shoe(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, c: Shoe, edge: string) {
+export function shoe(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, rot: number, c: Shoe, edge: string) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(rot);
@@ -120,7 +138,7 @@ function shoe(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, ro
 }
 
 /** The same figure for every character: glow, shadow, running legs, pumping arms and the hit pose. */
-function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
+export function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
   ctx.save();
   ctx.translate(o.x, o.y);
   const u = o.size / 30;
@@ -182,6 +200,7 @@ function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
     const footY = 40 - 15 * lift - 3 * back;
     const s = 1 + 0.22 * lift - 0.1 * back;
     tube(ctx, side * 7.5, hipY, side * (10 + 9 * lift), (hipY + footY) / 2 - 2 * lift, footX, footY - 8 * s, 7.5, L.pants, L.edge);
+    if (L.pantsStripe) stripe(ctx, side * 7.5, hipY, side * (10 + 9 * lift), (hipY + footY) / 2 - 2 * lift, footX, footY - 8 * s, 7.5, L.pantsStripe);
     shoe(ctx, footX, footY, s, side * 0.32 * lift, L.shoe, L.edge);
   };
   const arm = (side: number, front: boolean) => {
@@ -201,8 +220,10 @@ function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
       ey = by;
     }
     tube(ctx, sx0, sy0, ex, ey, hx, hy, 6.5, L.sleeve, L.edge);
+    if (L.sleeveStripe) stripe(ctx, sx0, sy0, ex, ey, hx, hy, 6.5, L.sleeveStripe);
     circle(ctx, hx, hy, 5.4 * (1 + 0.16 * Math.max(0, a)));
     paint(ctx, L.hand, L.edge, 2.2);
+    L.fist?.(ctx, side, hx, hy, p);
   };
 
   leg(-1, false);
@@ -1670,7 +1691,7 @@ const SANTA = "#d92b2b";
 const SANTA_EDGE = "#5c0f14";
 const FURW = "#fffdf6";
 const FUR_EDGE = "#a79fb2";
-function fur(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+export function fur(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
   rr(ctx, x, y, w, h, h / 2);
   paint(ctx, FURW, FUR_EDGE, 1.6);
 }
@@ -1777,6 +1798,24 @@ const painter =
   (look: Look): RunnerPainter =>
   (ctx, o) =>
     figure(ctx, o, look);
+
+/** The looks behind the painters, so paid outfits can dress the same figure (`outfit-painters.ts`). */
+export const CHARACTER_LOOKS: Record<string, Look> = {
+  kryptic: kryptic,
+  "rasta-scientist": rasta,
+  "funky-skunky": skunky,
+  "tentacle-wizard": wizard,
+  "masked-operative": operative,
+  "straw-hat": strawHat,
+  thinklikeh20: thinklike,
+  syrup: syrup,
+  "joe-b": joeB,
+  nymphmare: nymphmare,
+  "waffle-professor": professor,
+  "grey-alien": greyAlien,
+  "dj-speaker": djSpeaker,
+  "santa-waffle": santaWaffle,
+};
 
 /** Keyed by the permanent character ids in `characters.ts`. */
 export const CHARACTER_PAINTERS: Record<string, RunnerPainter> = {

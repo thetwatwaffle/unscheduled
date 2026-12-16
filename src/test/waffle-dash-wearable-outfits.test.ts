@@ -16,10 +16,12 @@ describe("Waffle Dash wearable outfits", () => {
     expect(lookIdOf(me(setOutfit(table(), member.id, "not-an-outfit")))).toBe("classic-waffle");
   });
 
-  it("drops the outfit when the character changes and refuses outfits for characters without art", () => {
+  it("drops the outfit when the character changes and refuses outfits for a character without a pack", () => {
     const kryptic = setCharacter(setOutfit(table(), member.id, "xmas"), member.id, "kryptic");
     expect(me(kryptic).outfitId).toBeUndefined();
-    expect(lookIdOf(me(setOutfit(kryptic, member.id, "xmas")))).toBe("kryptic");
+    expect(lookIdOf(me(setOutfit(kryptic, member.id, "xmas")))).toBe("kryptic@xmas");
+    const santa = setCharacter(table(), member.id, "santa-waffle");
+    expect(me(setOutfit(santa, member.id, "xmas")).outfitId).toBeUndefined();
   });
 
   it("only changes outfits at the table, never mid-round", () => {
@@ -43,14 +45,17 @@ describe("Waffle Dash wearable outfits", () => {
     expect(me(parseParty(saved.replace("custom-1", "gold-plated"))).outfitId).toBeUndefined();
   });
 
-  it("has a sprite sheet for every outfit of every wearable character", () => {
-    for (const characterId of WEARABLE_CHARACTERS) for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId(characterId, slot.id)]?.url).toBeTruthy();
-    expect(Object.keys(OUTFIT_ATLASES)).toHaveLength(WEARABLE_CHARACTERS.size * OUTFIT_SLOTS.length);
+  it("has a sprite sheet for every Classic Waffle outfit", () => {
+    for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId("classic-waffle", slot.id)]?.url).toBeTruthy();
+    expect(Object.keys(OUTFIT_ATLASES)).toHaveLength(OUTFIT_SLOTS.length);
+    expect(WEARABLE_CHARACTERS.has("classic-waffle")).toBe(true);
   });
 
   it("reads a look id back and ignores an outfit the character cannot wear", () => {
     expect(parseLookId("classic-waffle@xmas")).toEqual({ characterId: "classic-waffle", outfitId: "xmas" });
-    expect(parseLookId("kryptic@xmas")).toEqual({ characterId: "kryptic" });
+    expect(parseLookId("kryptic@xmas")).toEqual({ characterId: "kryptic", outfitId: "xmas" });
+    expect(parseLookId("santa-waffle@xmas")).toEqual({ characterId: "santa-waffle" });
+    expect(parseLookId("kryptic@tuxedo")).toEqual({ characterId: "kryptic" });
     expect(parseLookId("syrup")).toEqual({ characterId: "syrup" });
   });
 });

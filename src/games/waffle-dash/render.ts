@@ -4,6 +4,7 @@ import { drawKrypticSprite } from "./kryptic-sprites";
 import { drawOutfitSprite, drawWaffleSprite } from "./waffle-sprites";
 import { lookId, parseLookId } from "./outfits";
 import { CHARACTER_PAINTERS } from "./painters";
+import { outfitPainter } from "./outfit-painters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
   invincibleLeft,
@@ -197,6 +198,8 @@ export const hasRunnerPainter = (characterId: string) => Object.hasOwn(PAINTERS,
 export function drawRunner(ctx: CanvasRenderingContext2D, look: string, o: WaffleOpts) {
   const { characterId, outfitId } = parseLookId(look);
   if (outfitId && drawOutfitSprite(ctx, lookId(characterId, outfitId), o)) return;
+  const dressed = outfitId ? outfitPainter(characterId, outfitId) : undefined;
+  if (dressed) return dressed(ctx, o);
   if (characterId === "kryptic" && drawKrypticSprite(ctx, o)) return;
   (PAINTERS[characterId] ?? drawWaffle)(ctx, o);
 }

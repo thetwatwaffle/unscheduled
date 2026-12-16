@@ -21,12 +21,6 @@ export const OUTFIT_PACK_OUTFITS = OUTFIT_SLOTS.map((o) => o.name);
 const OUTFIT_IDS = new Set<string>(OUTFIT_SLOTS.map((o) => o.id));
 export const isOutfitId = (id: unknown): id is string => typeof id === "string" && OUTFIT_IDS.has(id);
 
-/** Characters whose five outfits are drawn in the game (`OUTFIT_ATLASES`). The rest of the roster follows. */
-export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([DEFAULT_CHARACTER_ID]);
-/** A pack is sold only once its outfits can be worn. The server refuses checkout for the rest. */
-export const packOnSale = (characterId: unknown): characterId is string => isPackCharacterId(characterId) && WEARABLE_CHARACTERS.has(characterId);
-export const canWearOutfit = (characterId: string, outfitId: unknown): outfitId is string => WEARABLE_CHARACTERS.has(characterId) && isOutfitId(outfitId);
-
 /** A look is a character plus an optional outfit, written "character@outfit". Only drawing code reads it. */
 export const lookId = (characterId: string, outfitId?: string): string => (outfitId ? `${characterId}@${outfitId}` : characterId);
 export function parseLookId(look: string): { characterId: string; outfitId?: string } {
@@ -42,6 +36,15 @@ export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.
 
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);
+
+/** Characters whose five outfits are drawn in the game: Classic Waffle's sheets (`OUTFIT_ATLASES`) and the rest of the roster's dressed looks (`outfit-painters.ts`). A new character joins only once its outfits are drawn. */
+export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([
+  DEFAULT_CHARACTER_ID, "kryptic", "rasta-scientist", "waffle-professor", "funky-skunky", "tentacle-wizard", "masked-operative",
+  "grey-alien", "dj-speaker", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare",
+]);
+/** A pack is sold only once its outfits can be worn. The server refuses checkout for the rest. */
+export const packOnSale = (characterId: unknown): characterId is string => isPackCharacterId(characterId) && WEARABLE_CHARACTERS.has(characterId);
+export const canWearOutfit = (characterId: string, outfitId: unknown): outfitId is string => WEARABLE_CHARACTERS.has(characterId) && isOutfitId(outfitId);
 
 /** Permanent catalog ids, shared by test and live checkout. Never reuse one for another pack. */
 export const outfitPackProductId = (characterId: string): string => `waffle_dash_${characterId.replaceAll("-", "_")}_outfits`;
