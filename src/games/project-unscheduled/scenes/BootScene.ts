@@ -91,6 +91,7 @@ export class BootScene extends Phaser.Scene {
     }
     this.createItemAnims();
     setMuted(this.game, isMuted());
+    this.scene.launch(SCENES.Transition);
     this.scene.start(SCENES.Menu);
   }
 

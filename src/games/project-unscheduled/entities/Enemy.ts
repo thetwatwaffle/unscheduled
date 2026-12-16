@@ -5,6 +5,7 @@
  */
 import * as Phaser from "phaser";
 import type { Agent, Memory } from "../behaviors/types";
+import type { Clock } from "../clock";
 import type { Hit, Hittable } from "../combat/damage";
 import { shieldBlocks } from "../combat/rules";
 import { BULLET_HEIGHT, SPEED_SCALE } from "../config";
@@ -47,7 +48,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
   private animLockUntil = 0;
   private damaged = false;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, readonly def: EnemyDef, readonly roomId: number, private readonly hooks: EnemyHooks) {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly def: EnemyDef, readonly roomId: number, private readonly hooks: EnemyHooks, private readonly clock: Clock) {
     super(scene, x, y, def.sprite.key, 0);
     this.hp = def.hp;
     this.speed = def.speed * SPEED_SCALE;
@@ -65,7 +66,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
     this.held = this.sheet ? [] : makeHeld(scene, def);
     this.bar = scene.add.graphics();
     // Arrival: fade in; it cannot be hurt or act until it has landed.
-    this.spawnUntil = scene.time.now + SPAWN_MS;
+    this.spawnUntil = clock.now + SPAWN_MS;
     this.mem.nextFire = this.spawnUntil + 300 + Math.random() * (def.attack?.cooldownMs ?? 800);
     this.setAlpha(0);
     scene.tweens.add({ targets: this, alpha: 1, duration: SPAWN_MS });
@@ -108,7 +109,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
   }
 
   takeHit(hit: Hit): boolean {
-    const now = this.scene.time.now;
+    const now = this.clock.now;
     if (this.dead || now < this.spawnUntil) return false;
     const arc = this.def.behaviorParams.shieldArcDeg;
     if (arc && hit.kind === "bullet" && shieldBlocks(this.aim, arc, hit.dx, hit.dy)) {
@@ -137,7 +138,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
     const keep = 1 - Phaser.Math.Clamp(this.def.knockbackResist, 0, 1);
     if (this.dead || keep <= 0 || (kx === 0 && ky === 0)) return;
     this.setVelocity(kx * keep, ky * keep);
-    this.knockUntil = this.scene.time.now + KNOCK_MS;
+    this.knockUntil = this.clock.now + KNOCK_MS;
   }
 
   /** Plays the attack animation once (sheets only). */

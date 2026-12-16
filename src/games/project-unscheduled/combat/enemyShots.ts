@@ -1,10 +1,11 @@
 /** Enemy bullets: a pool of red/orange shots that stop at walls and props and hurt the player. */
 import * as Phaser from "phaser";
 import { ITEMS_ATLAS } from "../assetManifest";
+import type { Clock } from "../clock";
 import { BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { PropSystem } from "../dungeon/props";
 import type { DamageSystem } from "./damage";
-import { inArc } from "./rules";
+import { distToSegment, inArc } from "./rules";
 
 /** Enemy bullets are tinted so they never look like the player's. */
 const ENEMY_TINT = 0xff6a3d;
@@ -18,6 +19,9 @@ class Shot extends Phaser.Physics.Arcade.Sprite {
   bornAt = 0;
   /** How long it lives; a harmless shot (damage 0) fades out over this time. */
   lifeMs = MAX_LIFE_MS;
+  /** Where it was at the end of the last frame. */
+  lastX = 0;
+  lastY = 0;
 }
 
 export class EnemyShots {
@@ -30,6 +34,7 @@ export class EnemyShots {
     private readonly blocked: (x: number, y: number) => boolean,
     private readonly props: PropSystem,
     private readonly fx: DamageSystem,
+    private readonly clock: Clock,
   ) {
     this.extraBlocker = () => false;
     this.group = scene.physics.add.group({ classType: Shot, maxSize: 200, allowGravity: false });
@@ -50,8 +55,10 @@ export class EnemyShots {
     const s = this.group.get(x, y, paper ? PAPER_TEXTURE : ITEMS_ATLAS, paper ? undefined : frame) as Shot | null;
     if (!s) return;
     s.damage = damage;
-    s.bornAt = this.scene.time.now;
+    s.bornAt = this.clock.now;
     s.lifeMs = lifeMs;
+    s.lastX = x;
+    s.lastY = y;
     s.enableBody(true, x, y, true, true);
     if (paper) s.setTexture(PAPER_TEXTURE);
     else s.setTexture(ITEMS_ATLAS, frame);
@@ -74,10 +81,13 @@ export class EnemyShots {
       if (prop || this.blocked(s.x, s.y + BULLET_HEIGHT) || this.extraBlocker(s.x, s.y + BULLET_HEIGHT) || age > s.lifeMs) {
         if (prop && s.damage > 0) this.props.damage(prop, 1);
         this.kill(s, s.damage > 0);
-      } else if (s.damage > 0 && Phaser.Math.Distance.Between(s.x, s.y, target.x, target.y) <= target.r + 6) {
+      } else if (s.damage > 0 && distToSegment(target, { x: s.lastX, y: s.lastY }, s) <= target.r + 6) {
+        // Tested along the whole path flown this frame, so a fast shot cannot skip over the player.
         onHitPlayer(s.damage);
         this.kill(s);
       }
+      s.lastX = s.x;
+      s.lastY = s.y;
     }
   }
 

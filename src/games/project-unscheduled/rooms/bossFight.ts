@@ -5,6 +5,7 @@
  */
 import * as Phaser from "phaser";
 import { animMs, resolveBossAnim, type BossDef, type BossStatus } from "../bosses";
+import type { Clock } from "../clock";
 import type { DamageSystem } from "../combat/damage";
 import type { EnemySystem } from "../combat/enemySystem";
 import type { PickupKind } from "../combat/pickups.rules";
@@ -51,7 +52,7 @@ export class BossFight {
   private minions: Enemy[] = [];
   private readonly saved = new Set<PickupKind>();
 
-  constructor(private readonly scene: Phaser.Scene, private readonly d: BossFightDeps) {
+  constructor(private readonly scene: Phaser.Scene, private readonly d: BossFightDeps, private readonly clock: Clock) {
     this.room = d.dungeon.exit;
     this.boss = new Boss(scene, this.room.cx * TILE, (this.room.y + 6) * TILE, d.def, {
       player: () => d.player,
@@ -64,7 +65,7 @@ export class BossFight {
       // Once he is dying the bar is gone for good.
       changed: () => { if (this.phase === "fight") d.status(this.boss.status()); },
       died: () => this.died(),
-    });
+    }, clock);
     scene.physics.add.collider(this.boss, d.map.ground);
     scene.physics.add.collider(this.boss, d.props.solids);
     d.damage.extra.push(this.boss);
@@ -94,6 +95,7 @@ export class BossFight {
     shake(scene, 140, 0.004);
     d.freeze(true);
     d.intro(d.def);
+    // The intro is a cutscene: the game clock stands still while the player is frozen, so it runs on the scene's own timer.
     const pan = !reducedMotion();
     if (pan) {
       cam.stopFollow();
@@ -104,7 +106,7 @@ export class BossFight {
       if (pan) cam.startFollow(d.player, true, CAMERA_LERP, CAMERA_LERP);
       d.freeze(false);
       this.phase = "fight";
-      this.boss.wake(scene.time.now);
+      this.boss.wake(this.clock.now);
       d.status(this.boss.status());
     });
   }
@@ -149,13 +151,13 @@ export class BossFight {
       boss.anims.timeScale = 0.5;
     }
     for (let i = 0; i < 5; i++) {
-      scene.time.delayedCall(i * 260, () => {
+      this.clock.after(i * 260, () => {
         d.damage.fx("fx/explosion", c.x + (Math.random() - 0.5) * 110, c.y + (Math.random() - 0.5) * 110, 0, 0.9 + Math.random() * 0.6);
         sfx(scene, "explosion");
         shake(scene, 160, 0.008);
       });
     }
-    scene.time.delayedCall(death.slowMoMs, () => {
+    this.clock.after(death.slowMoMs, () => {
       scene.physics.world.timeScale = 1;
       scene.tweens.timeScale = 1;
       boss.anims.timeScale = 1;
@@ -165,7 +167,7 @@ export class BossFight {
     const deathAnim = deathKey ? d.def.sprite.anims[deathKey] : undefined;
     const deathMs = deathAnim ? animMs(deathAnim) : 0;
     const left = slow ? Math.max(0, deathMs - death.slowMoMs * 0.5) : Math.max(0, deathMs - death.slowMoMs);
-    scene.time.delayedCall(death.slowMoMs + left + 250, () => {
+    this.clock.after(death.slowMoMs + left + 250, () => {
       scene.tweens.add({ targets: boss, alpha: 0, duration: 500 });
       for (let i = 0; i < death.coins; i++) d.pickups.spawn("coin", boss.x, boss.y, 150);
       d.pickups.spawn("powder_7oh", boss.x - 46, boss.y + 30, 12);

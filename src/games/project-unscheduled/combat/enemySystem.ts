@@ -4,6 +4,7 @@
  */
 import * as Phaser from "phaser";
 import { getBehavior } from "../behaviors";
+import type { Clock } from "../clock";
 import { buildFlowField, flowStep, type FlowField } from "../behaviors/pathing";
 import type { Agent, BehaviorCtx } from "../behaviors/types";
 import { BULLET_HEIGHT, TILE } from "../config";
@@ -51,9 +52,10 @@ export class EnemySystem {
     private readonly props: PropSystem,
     private readonly damage: DamageSystem,
     private readonly hooks: EnemySystemHooks,
+    private readonly clock: Clock,
     private readonly rng: Rng = Math.random,
   ) {
-    this.shots = new EnemyShots(scene, map.blocksBullets, props, damage);
+    this.shots = new EnemyShots(scene, map.blocksBullets, props, damage, clock);
     this.lasers = scene.add.graphics().setDepth(1e6);
     scene.physics.add.collider(group, map.ground);
     scene.physics.add.collider(group, props.solids);
@@ -68,7 +70,7 @@ export class EnemySystem {
     const enemy = new Enemy(this.scene, x, y, def, roomId, {
       blocked: (bx, by) => this.damage.fx("fx/hit_spark", bx, by),
       died: (e) => this.died(e),
-    });
+    }, this.clock);
     this.group.add(enemy);
     // Turrets and other immovable enemies are never shoved by the others.
     if (def.knockbackResist >= 1 || def.speed === 0) (enemy.body as Phaser.Physics.Arcade.Body).setImmovable(true);
@@ -188,8 +190,8 @@ export class EnemySystem {
         const attack = e.def.attack;
         if (!attack) return;
         const shoot = (first: boolean) => {
-          if (e.dead || !e.active || !e.canAct(this.scene.time.now)) return;
-          e.playAttack(this.scene.time.now);
+          if (e.dead || !e.active || !e.canAct(this.clock.now)) return;
+          e.playAttack(this.clock.now);
           const m = e.muzzle();
           // Later shots of a burst follow the enemy's current aim.
           for (const dir of shotAngles(first ? angle : e.aim, attack.spreadDeg ?? 0, attack.count ?? 1, this.rng)) {
@@ -198,7 +200,7 @@ export class EnemySystem {
           blip(this.scene, 520, 30, 0.02);
         };
         shoot(true);
-        for (let i = 1; i < (attack.burst ?? 1); i++) this.scene.time.delayedCall(i * BURST_GAP_MS, () => shoot(false));
+        for (let i = 1; i < (attack.burst ?? 1); i++) this.clock.after(i * BURST_GAP_MS, () => shoot(false));
       },
       fireRing: (a, count) => {
         const e = self(a);
@@ -235,7 +237,7 @@ export class EnemySystem {
         }
         return called > 0;
       },
-      stun: (a, ms) => self(a).stun(this.scene.time.now, ms),
+      stun: (a, ms) => self(a).stun(this.clock.now, ms),
       explode: (a) => self(a).die(),
       beep: () => blip(this.scene, 1900, 60, 0.04),
     };

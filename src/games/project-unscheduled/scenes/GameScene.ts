@@ -3,6 +3,7 @@ import * as Phaser from "phaser";
 import { getBoss, type BossStatus } from "../bosses";
 import { applyBuff, rollBuffs } from "../buffs";
 import { getCharacter, type CharacterDef } from "../characters";
+import { GameClock } from "../clock";
 import { CheeseWalls } from "../combat/cheeseWall";
 import { DamageSystem } from "../combat/damage";
 import { EnemySystem } from "../combat/enemySystem";
@@ -27,7 +28,7 @@ import { EV, REG_BOSS, REG_MAP, REG_PAD, REG_RUN, REG_UI_PRESS, REG_USE, REG_WEA
 import { flash, shake } from "../fx";
 import type { MapState } from "../hud/minimap";
 import { newPad, type PadState, type UseLabel } from "../hud/pad";
-import { bossMapDef, levelBoss, getLevel, hasNextLevel, nextStage, roomRange, stageLabel, type Stage } from "../levels";
+import { bossMapDef, levelBoss, getLevel, hasNextLevel, nextStage, roomRange, stageCard, stageLabel, type Stage } from "../levels";
 import { BossFight } from "../rooms/bossFight";
 import { getOwnedUpgrades } from "../ownership";
 import { RoomDirector } from "../rooms/director";
@@ -36,9 +37,10 @@ import { isThemeId, THEMES, type ThemeDef } from "../themes";
 import { applyUpgrades } from "../upgrades";
 import { VendorSystem } from "../vendor/vendor";
 import { playVoice } from "../voice";
+import type { TransitionScene } from "./TransitionScene";
 import { FONT } from "./ui";
 
-type Keys = Record<"W" | "A" | "S" | "D" | "SPACE" | "Q" | "E" | "K", Phaser.Input.Keyboard.Key>;
+type Keys = Record<"W" | "A" | "S" | "D" | "SPACE" | "Q" | "E" | "K" | "N", Phaser.Input.Keyboard.Key>;
 
 /** What the player takes through the portal to the next map. */
 export interface Carry { run: RunState; slots: [string | null, string | null]; index: 0 | 1 }
@@ -81,6 +83,14 @@ export class GameScene extends Phaser.Scene {
   private halted = false;
   /** False while create() is still wiring the map's systems together. */
   private built = false;
+  /** This map's played time: every cooldown, spawn delay and gameplay timer reads it. A fresh one per map. */
+  clock = new GameClock();
+  /** True from the moment a transition starts until this scene is torn down: nothing can be done any more. */
+  private leaving = false;
+  /** True while the curtain is still opening on a freshly built map. */
+  private arriving = false;
+  /** Counts builds, so something that answers late (owned upgrades) never touches a later map. */
+  private buildId = 0;
 
   constructor() {
     super(SCENES.Game);
@@ -89,7 +99,14 @@ export class GameScene extends Phaser.Scene {
   create(data: GameSceneData): void {
     this.halted = false;
     this.built = false;
-    this.useSceneClock();
+    this.leaving = false;
+    this.arriving = true;
+    const build = ++this.buildId;
+    // A fresh clock at 0 for this map; the last map's clock and its timers are gone for good.
+    this.clock.clear();
+    this.clock = new GameClock();
+    this.resetShared();
+    this.resetEngine();
     this.def = getCharacter(data.characterId ?? "");
     this.levelId = data.levelId ?? 1;
     const level = getLevel(this.levelId);
@@ -105,8 +122,7 @@ export class GameScene extends Phaser.Scene {
     this.hitStopMs = 0;
     this.bossFight = null;
     this.useLabel = "SWAP";
-    this.physics.world.timeScale = 1;
-    this.tweens.timeScale = 1;
+    this.lastKillVoiceAt = -Infinity;
     const mapDef = onBoss ? bossMapDef(level) : level.maps[this.mapIndex] ?? level.maps[0];
     if (!mapDef) throw new Error("The level has no maps");
     const forced = params?.get("theme") ?? null;
@@ -137,7 +153,7 @@ export class GameScene extends Phaser.Scene {
       this.damage.blast(x, y, radius, BARREL_BLAST.enemyDamage);
       this.blastPlayer(x, y, radius, amount);
     };
-    this.pickups = new PickupSystem(this);
+    this.pickups = new PickupSystem(this, this.clock);
     // Practice targets in the start room, only with ?dev=1.
     if (isDevMode() && !onBoss) this.spawnDummies(start.cx * TILE, (start.cy - 1.5) * TILE);
     this.pickups.onCollect = (kind) => {
@@ -150,12 +166,12 @@ export class GameScene extends Phaser.Scene {
       damagePlayer: (amount) => this.damagePlayer(amount),
       drop: (x, y, loot) => this.dropLoot(x, y, loot),
       levelId: this.levelId,
-    });
+    }, this.clock);
     this.enemySystem.onDeath = () => {
       this.run.tally.kills += 1;
       // The kill line: every few kills, and never back to back.
-      if (this.run.tally.kills % KILL_VOICE.every === 0 && this.time.now - this.lastKillVoiceAt >= KILL_VOICE.minGapMs) {
-        this.lastKillVoiceAt = this.time.now;
+      if (this.run.tally.kills % KILL_VOICE.every === 0 && this.clock.now - this.lastKillVoiceAt >= KILL_VOICE.minGapMs) {
+        this.lastKillVoiceAt = this.clock.now;
         playVoice(this.def.id, "kill");
       }
     };
@@ -163,7 +179,7 @@ export class GameScene extends Phaser.Scene {
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
     this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods);
     const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots);
-    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.def.startingWeapon);
+    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.startingWeapon);
     this.rig.onChange = (state) => {
       this.registry.set(REG_WEAPONS, state);
       this.game.events.emit(EV.WeaponsChanged, state);
@@ -179,7 +195,7 @@ export class GameScene extends Phaser.Scene {
       changed: () => this.publishMap(),
       roomCleared: () => { this.run.tally.roomsCleared += 1; },
       portalEntered: () => this.offerBuffs(),
-    });
+    }, this.clock);
     this.vendor = new VendorSystem(this, {
       levelId: this.levelId, map: mapDef,
       safeRooms: () => this.dungeon.rooms.filter((r) => this.director.tracker.phase(r.id) === "cleared"),
@@ -195,7 +211,7 @@ export class GameScene extends Phaser.Scene {
         this.publishMap();
         this.publishHover();
       },
-    });
+    }, this.clock);
 
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x000000).setRoundPixels(true);
@@ -204,12 +220,13 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", this.applyZoom, this);
 
     this.cursors = this.input.keyboard?.createCursorKeys();
-    this.keys = this.input.keyboard?.addKeys("W,A,S,D,SPACE,Q,E,K") as Keys | undefined;
+    this.keys = this.input.keyboard?.addKeys("W,A,S,D,SPACE,Q,E,K,N") as Keys | undefined;
     // Right-click is not used; stop the browser menu from covering the game.
     this.input.mouse?.disableContextMenu();
 
     if (data.carry) {
-      // Arriving through a portal: the same run and weapons continue.
+      // Arriving through a portal: the same run and weapons continue, on this map's clock.
+      data.carry.run.startMap();
       this.setRun(data.carry.run);
       this.rig.load(data.carry.slots, data.carry.index);
     } else {
@@ -218,7 +235,7 @@ export class GameScene extends Phaser.Scene {
       this.setRun(new RunState(applyUpgrades(base, {})));
       this.rig.load([this.def.startingWeapon, null], 0);
       void getOwnedUpgrades().then((owned) => {
-        if (!this.scene.isActive()) return;
+        if (build !== this.buildId) return;
         const untouched = this.rig.slots[0] === this.def.startingWeapon && this.rig.slots[1] === null;
         this.setRun(new RunState(applyUpgrades(base, owned)));
         if (untouched) this.rig.load([this.run.stats.startingWeapon, null], 0);
@@ -238,7 +255,7 @@ export class GameScene extends Phaser.Scene {
         banner: (text, big) => this.game.events.emit(EV.Banner, { text, big } satisfies Banner),
         dropChest: (x, y, roomId) => this.director.dropChest(x, y, roomId, "boss"),
         levelClear: () => this.levelClear(),
-      });
+      }, this.clock);
     }
     this.publishBoss(null);
     this.registry.set(REG_USE, this.useLabel);
@@ -249,6 +266,11 @@ export class GameScene extends Phaser.Scene {
     this.game.events.on(EV.CharacterSelect, this.toCharacterSelect, this);
     this.game.events.on(EV.BuffPicked, this.buffPicked, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      // Nothing of this map may act again: its timers go, late answers are ignored, shared input is let go.
+      this.buildId++;
+      this.clock.clear();
+      this.damage.extra.length = 0;
+      this.resetShared();
       this.scale.off("resize", this.applyZoom, this);
       this.game.events.off(EV.BuffPicked, this.buffPicked, this);
       this.game.events.off(EV.Continue, this.continueRun, this);
@@ -259,23 +281,68 @@ export class GameScene extends Phaser.Scene {
     // The HUD runs as its own scene on top, unaffected by the camera zoom.
     if (this.scene.isActive(SCENES.UI)) this.scene.get(SCENES.UI).scene.restart();
     else this.scene.launch(SCENES.UI);
+
+    // The stage card on black, then the fade-in; the player can act once the curtain has opened.
+    const card = stageCard(this.levelId, this.stage, onBoss && bossDef ? bossDef.title : this.theme.name);
+    this.curtain.reveal(card, () => { if (build === this.buildId) this.arriving = false; });
+  }
+
+  private get curtain(): TransitionScene {
+    return this.scene.get(SCENES.Transition) as TransitionScene;
+  }
+
+  /** What is shared with the HUD and outlives one build of this scene: a HUD press and the touch buttons. */
+  private resetShared(): void {
+    this.registry.set(REG_UI_PRESS, false);
+    const pad = this.pad();
+    pad.x = 0;
+    pad.y = 0;
+    pad.fire = false;
+    pad.skill = false;
+    pad.use = false;
+  }
+
+  /** The engine parts a previous build may have left paused, slowed or mid-effect. Only valid while the scene is up. */
+  private resetEngine(): void {
+    this.input.keyboard?.resetKeys();
+    this.input.enabled = true;
+    this.physics.world.isPaused = false;
+    this.physics.world.timeScale = 1;
+    this.tweens.timeScale = 1;
+    this.time.timeScale = 1;
+    this.time.paused = false;
+    this.cameras.main.resetFX();
   }
 
   /**
-   * Makes this scene's clock count only the time the scene is running, so a
-   * pause (menu, buff cards) freezes every cooldown, wave timer and enemy.
+   * THE way to leave this map: input locks, the screen fades to black, then the scene is rebuilt
+   * with `next` (a fresh clock and fresh systems) or, for null, the character select opens.
    */
-  private useSceneClock(): void {
-    const clock = this.time as Phaser.Time.Clock & { sceneClock?: boolean };
-    if (clock.sceneClock) return;
-    clock.sceneClock = true;
-    const tick = clock.update.bind(clock);
-    let played = 0;
-    clock.update = (_time: number, delta: number) => tick((played += delta), delta);
+  private travel(next: GameSceneData | null): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.game.events.emit(EV.Hover, null);
+    const build = this.buildId;
+    this.curtain.cover(() => {
+      if (build !== this.buildId) return;
+      if (next) {
+        this.scene.restart(next);
+        return;
+      }
+      this.scene.stop(SCENES.UI);
+      this.scene.start(SCENES.CharacterSelect);
+      this.curtain.reveal(null);
+    });
   }
 
   override update(_time: number, delta: number): void {
-    const time = this.time.now;
+    // A transition is under way: the map holds still and nothing can be done.
+    if (this.leaving || this.arriving) {
+      this.physics.world.isPaused = this.leaving;
+      this.player.step(this.clock.now, delta, 0, 0);
+      this.reticle.setVisible(false);
+      return;
+    }
     // Hit-stop: everything holds still for a moment after a critical hit.
     if (this.hitStopMs > 0) {
       this.hitStopMs -= delta;
@@ -294,18 +361,22 @@ export class GameScene extends Phaser.Scene {
     pad.skill = false;
     pad.use = false;
     if (this.frozen) {
-      // The boss intro: stand still and watch.
-      this.player.step(time, delta, 0, 0);
+      // The boss intro: stand still and watch. The clock waits too.
+      const held = this.clock.now;
+      this.player.step(held, delta, 0, 0);
       this.reticle.setVisible(false);
-      this.run.setInvulnerable(time, 200);
-      this.bossFight?.update(time, true);
+      this.run.setInvulnerable(held, 200);
+      this.bossFight?.update(held, true);
       return;
     }
     if (this.run.dead) {
-      this.player.step(time, delta, 0, 0);
+      this.player.step(this.clock.now, delta, 0, 0);
       this.reticle.setVisible(false);
       return;
     }
+    // Played time moves on only here; timers that came due (a wave, a burst shot) run inside this call.
+    this.clock.advance(delta);
+    const time = this.clock.now;
     this.run.tally.timeMs += delta;
 
     const skillKey = Boolean(k && Phaser.Input.Keyboard.JustDown(k.SPACE)) || skillTap;
@@ -317,6 +388,11 @@ export class GameScene extends Phaser.Scene {
     }
     // Test hotkey (only with ?dev=1): K deals 1 damage.
     if (k && isDevMode() && Phaser.Input.Keyboard.JustDown(k.K)) this.damagePlayer(1);
+    // Test hotkey (only with ?dev=1): N skips to the next stage.
+    if (k && isDevMode() && Phaser.Input.Keyboard.JustDown(k.N)) {
+      this.devSkip();
+      return;
+    }
 
     // Aim: the nearest enemy in sight (generous auto-aim), else the mouse, else where the character faces.
     const pointer = this.input.activePointer;
@@ -331,7 +407,7 @@ export class GameScene extends Phaser.Scene {
       this.reticle.setPosition(circle.x, circle.y).setVisible(true).setScale(1 + Math.sin(time / 120) * 0.08);
     } else {
       this.reticle.setVisible(false);
-      if (pad.active) {
+      if (pad.active && pointer.wasTouch) {
         const v = dirVector(this.player.dir);
         aim = Math.atan2(v.y, v.x);
       } else {
@@ -341,7 +417,8 @@ export class GameScene extends Phaser.Scene {
     }
     // Hold left click (or hold a finger down) to fire at the weapon's rate.
     // Touch: only the FIRE button fires (a thumb on the joystick must not). Mouse: hold left click.
-    const trigger = pad.active ? pad.fire : pointer.isDown && pointer.leftButtonDown() && this.registry.get(REG_UI_PRESS) !== true;
+    // A mouse still fires on a touch-screen laptop after the screen was touched once.
+    const trigger = pad.fire || (!pointer.wasTouch && pointer.isDown && pointer.leftButtonDown() && this.registry.get(REG_UI_PRESS) !== true);
     // Cheese Wall rises across the aim, a little in front of the player.
     if (usedSkill && this.def.skill.id === "cheese_wall") this.cheese.spawn(this.player.x, this.player.y, aim, time, this.def.skill.durationMs);
     const doubled = this.def.skill.id === "dual_wield" && this.player.isSkillActive(time);
@@ -373,7 +450,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Skill name and cooldown for the HUD. */
   skillStatus(): { name: string; cooldownMs: number; cooldownLeftMs: number; active: boolean } {
-    const now = this.time.now;
+    const now = this.clock.now;
     return { name: this.def.skill.name, cooldownMs: this.def.skill.cooldownMs, cooldownLeftMs: this.player.skillCooldownLeft(now), active: this.player.isSkillActive(now) };
   }
 
@@ -382,7 +459,7 @@ export class GameScene extends Phaser.Scene {
     const look = getEnemy("field_agent")?.sprite;
     if (!look) return;
     for (const dx of [-2, 0, 2]) {
-      const dummy = new Dummy(this, x + dx * TILE, y, look.key, look.anims["idle_S"]?.start ?? 0, look.originY);
+      const dummy = new Dummy(this, x + dx * TILE, y, look.key, look.anims["idle_S"]?.start ?? 0, look.originY, this.clock);
       dummy.onDefeated = (px, py) => { for (let i = 0; i < 2; i++) this.pickups.spawn("coin", px, py, 30); };
       this.physics.add.collider(dummy, this.map.ground);
       this.damage.extra.push(dummy);
@@ -391,7 +468,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Every source of damage to the player goes through here. */
   damagePlayer(amount: number): void {
-    const now = this.time.now;
+    const now = this.clock.now;
     const result = this.run.damage(amount, now);
     if (result === "ignored") return;
     this.publishRun();
@@ -481,6 +558,11 @@ export class GameScene extends Phaser.Scene {
     applyBuff(id, this.run);
     this.publishRun();
     playVoice(this.def.id, "levelClear");
+    this.toNextStage();
+  }
+
+  /** On to the next map, or the boss room after the last map, with the same run and weapons. */
+  private toNextStage(): void {
     const level = getLevel(this.levelId);
     const next = nextStage(level, this.mapIndex);
     const { slots, index } = this.rig.state();
@@ -488,26 +570,35 @@ export class GameScene extends Phaser.Scene {
     if (next === "boss") {
       // A level whose boss is not in the registry simply ends in victory here.
       if (!getBoss(levelBoss(level).id)) this.endRun(true);
-      else this.scene.restart({ characterId: this.def.id, levelId: this.levelId, boss: true, carry } satisfies GameSceneData);
+      else this.travel({ characterId: this.def.id, levelId: this.levelId, boss: true, carry });
       return;
     }
-    this.scene.restart({ characterId: this.def.id, levelId: this.levelId, mapIndex: next, carry } satisfies GameSceneData);
+    this.travel({ characterId: this.def.id, levelId: this.levelId, mapIndex: next, carry });
+  }
+
+  /** Test switch (only with ?dev=1): straight to the next stage; from the boss room, back to the first map. */
+  devSkip(): void {
+    if (!isDevMode() || this.run.dead || this.halted) return;
+    if (this.stage === "boss") {
+      const { slots, index } = this.rig.state();
+      this.travel({ characterId: this.def.id, levelId: this.levelId, mapIndex: 0, carry: { run: this.run, slots, index } });
+    } else this.toNextStage();
   }
 
   /** Both powders are safe: the banner, the voice, then the run summary. */
   private levelClear(): void {
-    this.run.setInvulnerable(this.time.now, 60_000);
+    this.run.setInvulnerable(this.clock.now, 60_000);
     this.game.events.emit(EV.Banner, { text: `THE POWDER IS SAFE — LEVEL ${this.levelId} CLEAR`, big: true } satisfies Banner);
     sfx(this, "clear");
     playVoice(this.def.id, "levelClear");
-    this.time.delayedCall(2600, () => this.endRun(true));
+    this.clock.after(2600, () => this.endRun(true));
   }
 
   /** "Continue" on the victory summary: the next level, with the same run and weapons. */
   private continueRun(): void {
     if (!hasNextLevel(this.levelId)) return;
     const { slots, index } = this.rig.state();
-    this.scene.restart({ characterId: this.def.id, levelId: this.levelId + 1, mapIndex: 0, carry: { run: this.run, slots, index } } satisfies GameSceneData);
+    this.travel({ characterId: this.def.id, levelId: this.levelId + 1, mapIndex: 0, carry: { run: this.run, slots, index } });
   }
 
   private publishBoss(status: BossStatus | null): void {
@@ -535,7 +626,7 @@ export class GameScene extends Phaser.Scene {
 
   /** True when the pause menu may open (not while the buff cards or the summary are up). */
   get pausable(): boolean {
-    return !this.halted && !this.run.dead && !this.frozen;
+    return !this.halted && !this.run.dead && !this.frozen && !this.leaving && !this.arriving;
   }
 
   /** What the player is standing on: a vendor item first, else a floor weapon. */
@@ -575,12 +666,11 @@ export class GameScene extends Phaser.Scene {
 
   /** A new run always starts from the first map. */
   private retry(): void {
-    this.scene.restart({ characterId: this.def.id, levelId: 1, mapIndex: 0 } satisfies GameSceneData);
+    this.travel({ characterId: this.def.id, levelId: 1, mapIndex: 0 });
   }
 
   private toCharacterSelect(): void {
-    this.scene.stop(SCENES.UI);
-    this.scene.start(SCENES.CharacterSelect);
+    this.travel(null);
   }
 
   /** Zoom to show the wanted number of tiles; tiles land on whole pixels so the pixel art stays even. */

@@ -8,6 +8,7 @@
  */
 import * as Phaser from "phaser";
 import { animMs, bossAnimId, BossHealth, bossTempo, fanAngles, msUntilFrame, resolveBossAnim, ringAngles, type BossDef, type BossStatus, type PatternId } from "../bosses";
+import type { Clock } from "../clock";
 import type { Hit, Hittable } from "../combat/damage";
 import type { EnemyShots } from "../combat/enemyShots";
 import { rayDistance } from "../combat/rules";
@@ -60,7 +61,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
   private readonly line: Phaser.GameObjects.Graphics;
   private readonly bubble: Phaser.GameObjects.Arc;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, readonly def: BossDef, private readonly hooks: BossHooks, private readonly rng: () => number = Math.random) {
+  constructor(scene: Phaser.Scene, x: number, y: number, readonly def: BossDef, private readonly hooks: BossHooks, private readonly clock: Clock, private readonly rng: () => number = Math.random) {
     super(scene, x, y, def.sprite.key, def.sprite.anims["idle_S"]?.start ?? 0);
     this.health = new BossHealth(def);
     scene.add.existing(this);
@@ -104,7 +105,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
 
   takeHit(hit: Hit): boolean {
     if (this.dead || this.mode === "asleep") return false;
-    const now = this.scene.time.now;
+    const now = this.clock.now;
     const result = this.health.hit(hit.amount);
     this.flashUntil = now + 70;
     if (result.dead) {
@@ -220,7 +221,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
   private onFrame(frame: number): void {
     if (this.dead) return;
     const ev = this.def.sprite.events;
-    const now = this.scene.time.now;
+    const now = this.clock.now;
     if (this.playing === "attack_stamp" && this.mode === "ring") {
       if (frame === ev.attack_stamp.impact) this.slam();
       if (frame === ev.attack_stamp.shockwave && this.step === 0) this.fireRing(now);
@@ -252,7 +253,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
   /** A one-off animation finished. Only the charge waits for this. */
   private onAnimDone(): void {
     if (this.dead || this.mode !== "charge" || this.playing !== "attack_charge") return;
-    const now = this.scene.time.now;
+    const now = this.clock.now;
     this.setVelocity(0, 0);
     if (this.stunned) {
       // Out of bounces: he hit the wall for good and reels.
@@ -431,8 +432,8 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
     const key = resolveBossAnim(this.def, name, this.dir);
     if (!key) return;
     const a = this.def.sprite.anims[key];
-    if (once || this.playing !== name) this.castAt = this.scene.time.now;
-    if (once && a) this.animLockUntil = this.scene.time.now + animMs(a);
+    if (once || this.playing !== name) this.castAt = this.clock.now;
+    if (once && a) this.animLockUntil = this.clock.now + animMs(a);
     this.playing = name;
     this.anims.play(bossAnimId(this.def, key), !once);
   }

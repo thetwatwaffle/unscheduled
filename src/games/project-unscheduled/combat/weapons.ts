@@ -4,6 +4,7 @@
  */
 import * as Phaser from "phaser";
 import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import type { Clock } from "../clock";
 import { BULLET_HEIGHT, HAND_HEIGHT, ITEM_SCALE } from "../config";
 import type { WeaponState } from "../events";
 import type { RunState } from "../run";
@@ -46,6 +47,7 @@ export class WeaponRig {
     private readonly projectiles: ProjectileSystem,
     private readonly melee: MeleeSystem,
     private readonly damage: DamageSystem,
+    private readonly clock: Clock,
     startingWeapon: string,
   ) {
     this.slots = [getWeapon(startingWeapon) ? startingWeapon : null, null];
@@ -151,7 +153,7 @@ export class WeaponRig {
   }
 
   private changed(): void {
-    this.nextFireAt = Math.max(this.nextFireAt, this.scene.time.now + 150);
+    this.nextFireAt = Math.max(this.nextFireAt, this.clock.now + 150);
     this.refreshSprite();
     this.onChange(this.state());
   }
@@ -170,13 +172,15 @@ export class WeaponRig {
     if (w.kind === "melee") {
       this.swingStart = now;
       this.melee.swing(hand.x, hand.y, this.aim, w);
-      if (doubled) this.scene.time.delayedCall(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w));
+      if (doubled) this.clock.after(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w));
       return;
     }
     const proj = w.projectile;
     if (!proj) return;
     sfx(this.scene, "shot");
-    const m = this.muzzle();
+    // Pressed against a wall the muzzle can poke into it; the shot then leaves from the hand, which never is.
+    const tip = this.muzzle();
+    const m = this.blocked(tip.x, tip.y + BULLET_HEIGHT) ? hand : tip;
     if (proj.beam) {
       this.beamDamage(w, m, doubled);
       return;

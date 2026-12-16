@@ -1,5 +1,5 @@
 /** Names shared by the scenes, kept in one place to avoid typos. */
-export const SCENES = { Boot: "Boot", Menu: "Menu", CharacterSelect: "CharacterSelect", Game: "Game", UI: "UI" } as const;
+export const SCENES = { Boot: "Boot", Menu: "Menu", CharacterSelect: "CharacterSelect", Game: "Game", UI: "UI", Transition: "Transition" } as const;
 
 /** Events on game.events, used between GameScene and the HUD scene. */
 export const EV = {

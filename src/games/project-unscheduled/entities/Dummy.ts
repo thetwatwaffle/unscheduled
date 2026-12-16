@@ -4,6 +4,7 @@
  * It is not an enemy: it never attacks and rooms do not count it.
  */
 import * as Phaser from "phaser";
+import type { Clock } from "../clock";
 import type { Hit, Hittable } from "../combat/damage";
 import { CHARACTER_SCALE } from "../config";
 
@@ -18,7 +19,7 @@ export class Dummy extends Phaser.Physics.Arcade.Sprite implements Hittable {
   /** Called when it is knocked down, so the scene can drop loot. */
   onDefeated: (x: number, y: number) => void = () => undefined;
 
-  constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame: number, originY: number) {
+  constructor(scene: Phaser.Scene, x: number, y: number, texture: string, frame: number, originY: number, private readonly clock: Clock) {
     super(scene, x, y, texture, frame);
     this.home = { x, y };
     scene.add.existing(this);
@@ -41,7 +42,7 @@ export class Dummy extends Phaser.Physics.Arcade.Sprite implements Hittable {
     if (!this.active) return false;
     this.hp -= hit.amount;
     this.setVelocity(hit.kx, hit.ky);
-    if (hit.stunMs > 0) this.stunnedUntil = this.scene.time.now + hit.stunMs;
+    if (hit.stunMs > 0) this.stunnedUntil = this.clock.now + hit.stunMs;
     this.setTintFill(0xffffff);
     this.scene.time.delayedCall(60, () => { if (this.active) this.setTint(0xfbbf24); });
     if (this.hp <= 0) this.defeat();
@@ -51,7 +52,7 @@ export class Dummy extends Phaser.Physics.Arcade.Sprite implements Hittable {
   override preUpdate(time: number, delta: number): void {
     super.preUpdate(time, delta);
     this.setDepth(this.y);
-    this.setAngle(this.scene.time.now < this.stunnedUntil ? Math.sin(time / 40) * 8 : 0);
+    this.setAngle(this.clock.now < this.stunnedUntil ? Math.sin(time / 40) * 8 : 0);
     this.redraw();
   }
 
@@ -59,7 +60,7 @@ export class Dummy extends Phaser.Physics.Arcade.Sprite implements Hittable {
     this.onDefeated(this.x, this.y);
     this.disableBody(true, true);
     this.bar.clear();
-    this.scene.time.delayedCall(RESPAWN_MS, () => {
+    this.clock.after(RESPAWN_MS, () => {
       if (!this.scene) return;
       this.hp = HP;
       this.enableBody(true, this.home.x, this.home.y, true, true);

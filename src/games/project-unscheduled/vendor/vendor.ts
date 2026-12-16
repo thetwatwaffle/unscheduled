@@ -1,6 +1,7 @@
 /** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
 import * as Phaser from "phaser";
 import { ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
+import type { Clock } from "../clock";
 import type { Rng } from "../combat/rules";
 import { blip } from "../combat/sound";
 import { CHARACTER_SCALE, TILE, VENDOR } from "../config";
@@ -43,7 +44,7 @@ export class VendorSystem {
   private hovered: Slot | null = null;
   private readonly schedule: VendorSchedule;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly deps: VendorDeps, private readonly rng: Rng = Math.random) {
+  constructor(private readonly scene: Phaser.Scene, private readonly deps: VendorDeps, private readonly clock: Clock, private readonly rng: Rng = Math.random) {
     const [min, max] = VENDOR.maxPerMap;
     this.schedule = new VendorSchedule({
       intervalMs: VENDOR.intervalMs, max: min + Math.floor(rng() * (max - min + 1)),
@@ -100,7 +101,7 @@ export class VendorSystem {
     this.scene.time.delayedCall(70, () => blip(this.scene, 1760, 90));
     v.sprite.play(vendorAnim("trade_S")).chain(vendorAnim("idle_S"));
     // Sold out: he goes once the trade has played.
-    if (v.slots.every((s) => s.sold)) this.scene.time.delayedCall(1300, () => this.leave());
+    if (v.slots.every((s) => s.sold)) this.clock.after(1300, () => this.leave());
     this.deps.changed();
     return true;
   }

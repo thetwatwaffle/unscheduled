@@ -5,6 +5,7 @@
  */
 import * as Phaser from "phaser";
 import { ITEM_FRAMES, ITEMS_ATLAS } from "../assetManifest";
+import type { Clock } from "../clock";
 import type { EnemySystem } from "../combat/enemySystem";
 import { between, chestLoot } from "../combat/loot";
 import type { PickupSystem } from "../combat/pickups";
@@ -66,6 +67,7 @@ export class RoomDirector {
     private readonly pickups: PickupSystem,
     private readonly cfg: DirectorConfig,
     private readonly hooks: DirectorHooks,
+    private readonly clock: Clock,
     private readonly rng: Rng = Math.random,
   ) {
     this.tracker = new RoomTracker(dungeon.rooms);
@@ -123,10 +125,10 @@ export class RoomDirector {
   private queueWave(f: Fight, wave: number, delayMs: number): void {
     f.wave = wave;
     f.pending = true;
-    this.scene.time.delayedCall(delayMs, () => {
+    this.clock.after(delayMs, () => {
       if (this.fight !== f) return;
       this.spawnWave(f);
-      f.startedAt = this.scene.time.now;
+      f.startedAt = this.clock.now;
       f.pending = false;
     });
   }
@@ -229,6 +231,6 @@ export class RoomDirector {
     this.scene.tweens.add({ targets: this.portal, scale: 1, duration: 400, ease: "Back.easeOut" });
     this.scene.tweens.add({ targets: this.portal, angle: 360, duration: 4000, repeat: -1 });
     // After the CLEAR flash has had its moment.
-    this.scene.time.delayedCall(1300, () => this.hooks.banner("The portal is open", false));
+    this.clock.after(1300, () => this.hooks.banner("The portal is open", false));
   }
 }

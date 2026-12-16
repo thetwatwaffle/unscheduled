@@ -103,6 +103,11 @@ export function stageLabel(levelId: number, stage: Stage): string {
   return `${levelId}-${stage === "boss" ? "BOSS" : stage + 1}`;
 }
 
+/** The card shown while a stage loads: "1-2 · SWAMP", "1-BOSS · THE HEALTH CZAR". */
+export function stageCard(levelId: number, stage: Stage, name: string): string {
+  return `${stageLabel(levelId, stage)} · ${name.toUpperCase()}`;
+}
+
 /** What the portal leads to: the next map, or the boss room after the last one. */
 export function nextStage(level: LevelDef, mapIndex: number): Stage {
   return mapIndex + 1 < level.maps.length ? mapIndex + 1 : "boss";

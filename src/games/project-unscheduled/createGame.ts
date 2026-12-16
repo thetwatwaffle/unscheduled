@@ -6,6 +6,7 @@ import { BootScene } from "./scenes/BootScene";
 import { CharacterSelectScene } from "./scenes/CharacterSelectScene";
 import { GameScene } from "./scenes/GameScene";
 import { MenuScene } from "./scenes/MenuScene";
+import { TransitionScene } from "./scenes/TransitionScene";
 import { UIScene } from "./scenes/UIScene";
 
 /** What the page gives the game: a way out to the Games list, and a note of when the in-game HUD is on screen. */
@@ -23,7 +24,8 @@ export function createGame(parent: HTMLElement, host: GameHost): Phaser.Game {
     // Load images through <img> tags so missing files fail quietly and fall back to placeholders.
     loader: { imageLoadType: "HTMLImageElement" },
     banner: false,
-    scene: [BootScene, MenuScene, CharacterSelectScene, GameScene, UIScene],
+    // The transition curtain is last so it draws (and takes input) on top of everything.
+    scene: [BootScene, MenuScene, CharacterSelectScene, GameScene, UIScene, TransitionScene],
   });
   // Turning a phone can leave Phaser with the new window size noted but never applied (its rotation
   // handler resizes to the old size, then records the new one). Apply it here, once per new size.

@@ -72,6 +72,15 @@ export class RunState {
     this.livesRemaining = stats.extraLives;
   }
 
+  /**
+   * A new map starts its clock at 0, so times noted on the last map mean nothing there:
+   * no leftover invulnerability, and missing armor starts coming back after the usual delay.
+   */
+  startMap(): void {
+    this.invulnerableUntil = 0;
+    this.nextArmorAt = this.armor < this.stats.maxArmor ? ARMOR_REGEN_DELAY_MS : Infinity;
+  }
+
   isInvulnerable(now: number): boolean {
     return now < this.invulnerableUntil;
   }

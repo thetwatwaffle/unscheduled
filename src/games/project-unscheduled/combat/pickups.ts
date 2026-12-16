@@ -1,6 +1,7 @@
 /** Things lying on the floor: coins, energy, hearts, the objective powders, and weapons. */
 import * as Phaser from "phaser";
 import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import type { Clock } from "../clock";
 import { COIN_MAGNET_TILES, ITEM_SCALE, TILE } from "../config";
 import type { RunState } from "../run";
 import { getWeapon } from "../weapons";
@@ -25,7 +26,7 @@ export class PickupSystem {
   onCollect: (kind: PickupKind) => void = () => undefined;
   onHover: (weaponId: string | null) => void = () => undefined;
 
-  constructor(private readonly scene: Phaser.Scene, private readonly rng: Rng = Math.random) {}
+  constructor(private readonly scene: Phaser.Scene, private readonly clock: Clock, private readonly rng: Rng = Math.random) {}
 
   /** Drops a pickup at (x, y). scatter > 0 tosses it a little way in a random direction. */
   spawn(kind: PickupKind, x: number, y: number, scatter = 0): void {
@@ -92,6 +93,6 @@ export class PickupSystem {
     const d = scatter * (0.4 + this.rng() * 0.6);
     const x = obj.x + Math.cos(a) * d, y = obj.y + Math.sin(a) * d;
     this.scene.tweens.add({ targets: obj, x, y, duration: LAND_MS, ease: "Quad.easeOut", onUpdate: () => obj.setDepth(obj.y) });
-    return this.scene.time.now + LAND_MS;
+    return this.clock.now + LAND_MS;
   }
 }
