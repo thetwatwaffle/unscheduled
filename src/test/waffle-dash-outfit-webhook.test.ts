@@ -9,7 +9,9 @@ vi.mock("@/lib/stripe.server", () => ({
   createStripeClient: () => ({ checkout: { sessions: { retrieve } } }),
   verifyWebhook: vi.fn(),
 }));
-vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc } }));
+const adminRole = vi.fn();
+const roleQuery = { select: () => roleQuery, eq: () => roleQuery, maybeSingle: adminRole };
+vi.mock("@/integrations/supabase/client.server", () => ({ supabaseAdmin: { rpc, from: () => roleQuery } }));
 
 const userId = "6c170d4d-e3c2-401c-9fed-46a78d7c5932";
 const session = () => ({
@@ -27,6 +29,17 @@ describe("Waffle Dash outfit-pack payment fulfillment", () => {
     rpc.mockReset();
     retrieve.mockResolvedValue(session());
     rpc.mockResolvedValue({ data: { status: "fulfilled" }, error: null });
+    adminRole.mockReset();
+    adminRole.mockResolvedValue({ data: { role: "admin" }, error: null });
+  });
+
+  it("never unlocks a pack from a test payment for a non-admin, but does from a live one", async () => {
+    adminRole.mockResolvedValue({ data: null, error: null });
+    await expect(fulfillWaffleDashOutfitCheckout("cs_test_1234567890", "sandbox")).resolves.toEqual({ status: "ignored" });
+    expect(rpc).not.toHaveBeenCalled();
+    retrieve.mockResolvedValue({ ...session(), id: "cs_live_1234567890" });
+    await expect(fulfillWaffleDashOutfitCheckout("cs_live_1234567890", "live")).resolves.toEqual({ status: "fulfilled" });
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it("unlocks one matching $9.99 pack for the paid member", async () => {

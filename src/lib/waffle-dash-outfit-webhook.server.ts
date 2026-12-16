@@ -44,6 +44,12 @@ export async function fulfillWaffleDashOutfitCheckout(sessionId: string, environ
 
   // Verified provider signature above the route, then privileged access only inside this handler.
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (environment === "sandbox") {
+    // Test cards cost nothing, and preview and the live site share one database: only admins may test-unlock.
+    const role = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId).eq("role", "admin").maybeSingle();
+    if (role.error) throw role.error;
+    if (!role.data) return { status: "ignored" as const };
+  }
   const { data, error } = await supabaseAdmin.rpc("fulfill_waffle_dash_outfit_pack", {
     _checkout_session_id: session.id,
     _user_id: userId,

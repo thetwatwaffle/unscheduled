@@ -1,0 +1,36 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { isPackCharacterId } from "@/games/waffle-dash/outfits";
+import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
+import { createOutfitPackSession, sandboxPurchaseAllowed } from "@/lib/waffle-dash-outfit-checkout.server";
+
+type CheckoutResult = { clientSecret: string } | { error: string };
+
+/** Starts checkout for one outfit pack. The buyer is always the signed-in member, never a value from the browser. */
+export const createOutfitPackCheckout = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(z.object({ characterId: z.string().max(64), origin: z.string().max(200), environment: z.enum(["sandbox", "live"]) }))
+  .handler(async ({ context, data }): Promise<CheckoutResult> => {
+    const { setResponseHeader } = await import("@tanstack/react-start/server");
+    setResponseHeader("Cache-Control", "no-store");
+    if (!isPackCharacterId(data.characterId)) return { error: "That outfit pack does not exist." };
+    const { supabase, userId } = context;
+    const [active, viewAs, admin, owned] = await Promise.all([
+      supabase.rpc("member_session_active"),
+      supabase.rpc("current_session_is_view_as"),
+      supabase.rpc("has_role", { _user_id: userId, _role: "admin" }),
+      supabase.from("waffle_dash_outfit_packs").select("character_id").eq("user_id", userId).eq("character_id", data.characterId).maybeSingle(),
+    ]);
+    if (active.error || viewAs.error || admin.error || owned.error) return { error: "Account access is unavailable. Please try again." };
+    if (!active.data) return { error: "An active member session is required." };
+    if (viewAs.data) return { error: "Purchases are switched off while viewing as a member." };
+    if (owned.data) return { error: "You already own this outfit pack." };
+    if (!sandboxPurchaseAllowed(data.environment, Boolean(admin.data))) return { error: "Outfit packs are not on sale yet." };
+    try {
+      const clientSecret = await createOutfitPackSession(createStripeClient(data.environment), { userId, characterId: data.characterId, origin: data.origin });
+      return { clientSecret };
+    } catch (error) {
+      return { error: getStripeErrorMessage(error) };
+    }
+  });

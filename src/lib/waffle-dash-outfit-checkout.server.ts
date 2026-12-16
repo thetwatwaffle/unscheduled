@@ -1,0 +1,55 @@
+import type Stripe from "stripe";
+import { OUTFIT_PACK_PRICE_CENTS, outfitPackPriceId } from "@/games/waffle-dash/outfits";
+import type { StripeEnv } from "@/lib/stripe.server";
+import { OUTFIT_PACK_CHECKOUT_KIND } from "@/lib/waffle-dash-outfit-webhook.server";
+
+export const OUTFIT_SHOP_PATH = "/games/outfit-shop";
+
+const ALLOWED_HOSTS = new Set(["trshub.info", "www.trshub.info"]);
+
+/** Checkout may only return to this site's own shop page, never to an address the browser invents. */
+export function outfitShopReturnUrl(origin: string): string {
+  let url: URL;
+  try { url = new URL(origin); } catch { throw new Error("Unknown site address"); }
+  const local = url.protocol === "http:" && url.hostname === "localhost";
+  const ours = url.protocol === "https:" && (ALLOWED_HOSTS.has(url.hostname) || url.hostname.endsWith(".lovable.app"));
+  if (!local && !ours) throw new Error("Unknown site address");
+  return `${url.origin}${OUTFIT_SHOP_PATH}?session_id={CHECKOUT_SESSION_ID}`;
+}
+
+/** Test payments use no real money, so they may only ever unlock packs for admin accounts. */
+export const sandboxPurchaseAllowed = (environment: StripeEnv, isAdmin: boolean): boolean => environment === "live" || isAdmin;
+
+/** Members sign in with private aliases, so the Stripe customer carries the account id only, never an email from TRS. */
+async function resolveOrCreateCustomer(stripe: Stripe, userId: string): Promise<string> {
+  if (!/^[a-zA-Z0-9_-]+$/.test(userId)) throw new Error("Invalid userId");
+  const found = await stripe.customers.search({ query: `metadata['userId']:'${userId}'`, limit: 1 });
+  const existing = found.data[0];
+  if (existing) return existing.id;
+  return (await stripe.customers.create({ metadata: { userId } })).id;
+}
+
+/** One $9.99 pack, quantity one, for the signed-in member. The webhook re-checks all of it before unlocking. */
+export async function createOutfitPackSession(stripe: Stripe, input: { userId: string; characterId: string; origin: string }): Promise<string> {
+  const priceId = outfitPackPriceId(input.characterId);
+  const prices = await stripe.prices.list({ lookup_keys: [priceId], active: true, limit: 1 });
+  const price = prices.data[0];
+  if (!price || price.unit_amount !== OUTFIT_PACK_PRICE_CENTS || price.currency !== "usd" || price.type !== "one_time") {
+    throw new Error("This outfit pack is not available yet.");
+  }
+  const product = await stripe.products.retrieve(typeof price.product === "string" ? price.product : price.product.id);
+  const customer = await resolveOrCreateCustomer(stripe, input.userId);
+  const session = await stripe.checkout.sessions.create({
+    line_items: [{ price: price.id, quantity: 1 }],
+    mode: "payment",
+    ui_mode: "embedded_page",
+    return_url: outfitShopReturnUrl(input.origin),
+    customer,
+    payment_intent_data: { description: product.name },
+    metadata: { kind: OUTFIT_PACK_CHECKOUT_KIND, userId: input.userId, characterId: input.characterId, managed_payments: "true" },
+    // Stripe handles tax, fraud, disputes and receipts for these digital packs; not yet in the SDK's types.
+    managed_payments: { enabled: true },
+  } as Stripe.Checkout.SessionCreateParams);
+  if (!session.client_secret) throw new Error("Stripe did not return a client secret");
+  return session.client_secret;
+}

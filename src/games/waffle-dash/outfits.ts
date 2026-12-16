@@ -15,6 +15,9 @@ export const OUTFIT_SLOTS = [
   { id: "custom-2", name: "Custom 2" },
 ] as const;
 
+/** The five approved outfits in every pack, as shown to buyers. */
+export const OUTFIT_PACK_OUTFITS = ["Xmas", "Halloween", "4th of July", "Cyberpunk", "Infernal"] as const;
+
 /** One pack per regular character. Santa is seasonal and has no pack. Must match set_waffle_dash_outfit_pack. */
 export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.id !== SECRET_CHARACTER_ID);
 

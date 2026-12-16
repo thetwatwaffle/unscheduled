@@ -1,0 +1,56 @@
+import { describe, expect, it, vi } from "vitest";
+import { outfitPackPriceId } from "@/games/waffle-dash/outfits";
+import { createOutfitPackSession, outfitShopReturnUrl, sandboxPurchaseAllowed } from "@/lib/waffle-dash-outfit-checkout.server";
+
+const userId = "6c170d4d-e3c2-401c-9fed-46a78d7c5932";
+
+function fakeStripe(price: Record<string, unknown> | undefined) {
+  const create = vi.fn().mockResolvedValue({ client_secret: "cs_test_secret" });
+  const stripe = {
+    prices: { list: vi.fn().mockResolvedValue({ data: price ? [price] : [] }) },
+    products: { retrieve: vi.fn().mockResolvedValue({ name: "Kryptic Outfit Pack" }) },
+    customers: { search: vi.fn().mockResolvedValue({ data: [] }), create: vi.fn().mockResolvedValue({ id: "cus_1" }) },
+    checkout: { sessions: { create } },
+  };
+  return { stripe: stripe as never, create, customers: stripe.customers, list: stripe.prices.list };
+}
+const goodPrice = { id: "price_1", unit_amount: 999, currency: "usd", type: "one_time", product: "prod_1" };
+
+describe("Waffle Dash outfit-pack checkout", () => {
+  it("charges one $9.99 pack to the signed-in member and returns to the shop", async () => {
+    const { stripe, create, customers, list } = fakeStripe(goodPrice);
+    await expect(createOutfitPackSession(stripe, { userId, characterId: "kryptic", origin: "https://trshub.info" })).resolves.toBe("cs_test_secret");
+    expect(list).toHaveBeenCalledWith(expect.objectContaining({ lookup_keys: [outfitPackPriceId("kryptic")] }));
+    expect(customers.create).toHaveBeenCalledWith({ metadata: { userId } });
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      line_items: [{ price: "price_1", quantity: 1 }],
+      mode: "payment",
+      ui_mode: "embedded_page",
+      customer: "cus_1",
+      return_url: "https://trshub.info/games/outfit-shop?session_id={CHECKOUT_SESSION_ID}",
+      managed_payments: { enabled: true },
+      metadata: expect.objectContaining({ kind: "waffle_dash_outfit_pack", userId, characterId: "kryptic" }),
+    }));
+  });
+
+  it("refuses a missing price or one that is not $9.99", async () => {
+    for (const price of [undefined, { ...goodPrice, unit_amount: 499 }, { ...goodPrice, type: "recurring" }]) {
+      const { stripe, create } = fakeStripe(price);
+      await expect(createOutfitPackSession(stripe, { userId, characterId: "kryptic", origin: "https://trshub.info" })).rejects.toThrow();
+      expect(create).not.toHaveBeenCalled();
+    }
+  });
+
+  it("only returns to this site", () => {
+    expect(outfitShopReturnUrl("https://www.trshub.info")).toContain("https://www.trshub.info/games/outfit-shop");
+    expect(() => outfitShopReturnUrl("https://evil.example")).toThrow();
+    expect(() => outfitShopReturnUrl("http://trshub.info")).toThrow();
+    expect(() => outfitShopReturnUrl("https://trshub.info.evil.example")).toThrow();
+  });
+
+  it("lets test payments through for admins only, and live payments for every member", () => {
+    expect(sandboxPurchaseAllowed("sandbox", false)).toBe(false);
+    expect(sandboxPurchaseAllowed("sandbox", true)).toBe(true);
+    expect(sandboxPurchaseAllowed("live", false)).toBe(true);
+  });
+});

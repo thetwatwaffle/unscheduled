@@ -63,6 +63,7 @@ import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedAdminViewAsRouteImport } from './routes/_authenticated/admin.view-as'
 import { Route as AuthenticatedGamesIndexRouteImport } from './routes/_authenticated/games.index'
+import { Route as AuthenticatedGamesOutfitShopRouteImport } from './routes/_authenticated/games.outfit-shop'
 import { Route as AuthenticatedGamesTopScoresRouteImport } from './routes/_authenticated/games.top-scores'
 import { Route as AuthenticatedGamesWaffleDashRouteImport } from './routes/_authenticated/games.waffle-dash'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
@@ -373,6 +374,12 @@ const AuthenticatedGamesIndexRoute = AuthenticatedGamesIndexRouteImport.update({
   path: '/games/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGamesOutfitShopRoute =
+  AuthenticatedGamesOutfitShopRouteImport.update({
+    id: '/games/outfit-shop',
+    path: '/games/outfit-shop',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGamesTopScoresRoute =
   AuthenticatedGamesTopScoresRouteImport.update({
     id: '/games/top-scores',
@@ -520,6 +527,7 @@ export interface FileRoutesByFullPath {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -591,6 +599,7 @@ export interface FileRoutesByTo {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -664,6 +673,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/_authenticated/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/_authenticated/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/_authenticated/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
@@ -737,6 +747,7 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/games/outfit-shop'
     | '/games/top-scores'
     | '/games/waffle-dash'
     | '/market/$vendorId'
@@ -808,6 +819,7 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/games/outfit-shop'
     | '/games/top-scores'
     | '/games/waffle-dash'
     | '/market/$vendorId'
@@ -880,6 +892,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/shipping'
     | '/_authenticated/admin/testnet'
     | '/_authenticated/admin/view-as'
+    | '/_authenticated/games/outfit-shop'
     | '/_authenticated/games/top-scores'
     | '/_authenticated/games/waffle-dash'
     | '/_authenticated/market/$vendorId'
@@ -1306,6 +1319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGamesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/games/outfit-shop': {
+      id: '/_authenticated/games/outfit-shop'
+      path: '/games/outfit-shop'
+      fullPath: '/games/outfit-shop'
+      preLoaderRoute: typeof AuthenticatedGamesOutfitShopRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/games/top-scores': {
       id: '/_authenticated/games/top-scores'
       path: '/games/top-scores'
@@ -1459,6 +1479,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedAdminViewAsRoute: typeof AuthenticatedAdminViewAsRoute
+  AuthenticatedGamesOutfitShopRoute: typeof AuthenticatedGamesOutfitShopRoute
   AuthenticatedGamesTopScoresRoute: typeof AuthenticatedGamesTopScoresRoute
   AuthenticatedGamesWaffleDashRoute: typeof AuthenticatedGamesWaffleDashRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
@@ -1512,6 +1533,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminShippingRoute: AuthenticatedAdminShippingRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,
   AuthenticatedAdminViewAsRoute: AuthenticatedAdminViewAsRoute,
+  AuthenticatedGamesOutfitShopRoute: AuthenticatedGamesOutfitShopRoute,
   AuthenticatedGamesTopScoresRoute: AuthenticatedGamesTopScoresRoute,
   AuthenticatedGamesWaffleDashRoute: AuthenticatedGamesWaffleDashRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
