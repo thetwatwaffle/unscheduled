@@ -132,6 +132,7 @@
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
 
 ## Games
+- [x] Restore Kryptic's original artwork everywhere; keep the temporary atlas experiment disabled and stored. Nothing published.
 - [x] Temporary preview-only Kryptic sprite test: uploaded atlas replaces Kryptic's portrait and race artwork in development, with six pose animations and movement-facing frames; original painter retained for loading failures and production. Frame tests and browser canvas checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Redraw Waffle Dash portraits when a player changes character, so the main-screen picture follows the selected name instead of keeping the first waffle drawing. Added a regression test; all 592 tests and the build check passed. The temporary signed-in browser session was refused by existing access rules; nothing was published.
 - [x] Rename the Waffle Dash roster to the owner's names: Professor Provolone, Human, Teejmo, JayDaRasta, DerpaCheef, Pseyesjay, Trom, and the secret Santa TwatWaffler. Character ids unchanged, so saved bests still point at the same runner.

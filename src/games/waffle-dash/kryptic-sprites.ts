@@ -2,8 +2,8 @@ import sheet from "@/assets/games/kryptic-sprite-test.png.asset.json";
 import data from "@/assets/games/kryptic-sprite-test.json";
 import type { WaffleOpts } from "./render";
 
-// Temporary preview experiment: production keeps the original painter.
-export const KRYPTIC_SPRITE_TEST = import.meta.env.DEV;
+// Experiment parked at the owner's request; use the original painter everywhere.
+export const KRYPTIC_SPRITE_TEST = false;
 type Direction = "E" | "SE" | "S" | "SW" | "W" | "NW" | "N" | "NE";
 const directions: Direction[] = ["E", "SE", "S", "SW", "W", "NW", "N", "NE"];
 const cardinal: Record<Direction, Direction> = { E: "E", SE: "S", S: "S", SW: "S", W: "W", NW: "N", N: "N", NE: "N" };
