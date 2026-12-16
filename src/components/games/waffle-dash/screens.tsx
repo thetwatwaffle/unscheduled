@@ -137,6 +137,7 @@ export function Lobby({
   party,
   memberId,
   account,
+  racesFinished = 0,
   soundOn,
   onToggleSound,
   onAdd,
@@ -151,6 +152,8 @@ export function Lobby({
   memberId: string;
   onCharacter: (id: string, characterId: string) => void;
   account?: AccountRecord | undefined;
+  /** The signed-in member's finished races; decides whether the secret character is listed. */
+  racesFinished?: number;
   soundOn: boolean;
   onToggleSound: () => void;
   onAdd: (name: string) => void;
@@ -310,6 +313,7 @@ export function Lobby({
         <CharacterPicker
           playerName={picking.name}
           selectedId={characterIdOf(picking)}
+          racesFinished={racesFinished}
           onClose={() => setPickFor(null)}
           onPick={(characterId) => {
             onCharacter(picking.id, characterId);

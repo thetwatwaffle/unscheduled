@@ -1,0 +1,2 @@
+DROP POLICY "Members read their own Waffle Dash progress" ON public.waffle_dash_progress;
+CREATE POLICY "Members read their own Waffle Dash progress" ON public.waffle_dash_progress FOR SELECT TO authenticated USING (user_id = (select auth.uid()));

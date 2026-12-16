@@ -2908,6 +2908,36 @@ export type Database = {
         }
         Relationships: []
       }
+      waffle_dash_progress: {
+        Row: {
+          created_at: string
+          races_finished: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          races_finished?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          races_finished?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_records: {
         Row: {
           achieved_at: string
@@ -3389,6 +3419,10 @@ export type Database = {
       record_member_time: {
         Args: { _elapsed_ms: number; _session_id: string }
         Returns: undefined
+      }
+      record_waffle_dash_race: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       record_waffle_dash_run: {
         Args: { _character_id: string; _time_ms: number; _track_id: string }

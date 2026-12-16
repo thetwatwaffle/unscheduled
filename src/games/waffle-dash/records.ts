@@ -42,3 +42,27 @@ export interface AccountRecord {
   retryLoad: () => void;
   retrySave: () => void;
 }
+
+export type RaceReply = { status: "counted"; racesFinished: number } | { status: "view-as" };
+
+/** Only a count the database confirmed moves a member towards an unlock. */
+export function parseRaceReply(value: unknown): RaceReply | null {
+  if (typeof value !== "object" || value === null) return null;
+  const reply = value as Record<string, unknown>;
+  if (reply["status"] === "view_as") return { status: "view-as" };
+  const count = reply["races_finished"];
+  if (reply["status"] === "counted" && typeof count === "number" && Number.isInteger(count) && count >= 1) return { status: "counted", racesFinished: count };
+  return null;
+}
+
+/** What the screens need to know about the member's finished races and the secret character. */
+export interface RaceProgress {
+  /** Null until the member's count has loaded. */
+  racesFinished: number | null;
+  secretUnlocked: boolean;
+  /** Call only for the signed-in member's own finished run. */
+  countRace: () => void;
+  /** True from the race that unlocks the secret character until the pop-up is closed. */
+  celebrate: boolean;
+  dismissCelebration: () => void;
+}

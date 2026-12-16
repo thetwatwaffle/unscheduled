@@ -10,7 +10,13 @@ export interface Character {
   readonly blurb: string;
   /** "art-pending" entries are listed but cannot be picked, raced or saved. */
   readonly status: CharacterStatus;
+  /** A secret character: hidden until the member has finished this many races of their own. */
+  readonly unlockRaces?: number;
 }
+
+/** Must match the Santa Waffle check in record_waffle_dash_run. */
+export const SECRET_UNLOCK_RACES = 5;
+export const SECRET_CHARACTER_ID = "santa-waffle";
 
 export const DEFAULT_CHARACTER_ID = "classic-waffle";
 
@@ -18,17 +24,18 @@ export const CHARACTERS: readonly Character[] = [
   { id: DEFAULT_CHARACTER_ID, name: "Classic Waffle", blurb: "The original runner in red sneakers.", status: "ready" },
   { id: "kryptic", name: "Kryptic", blurb: "Hooded purple alchemist.", status: "ready" },
   { id: "rasta-scientist", name: "Rasta Scientist", blurb: "White coat, big ideas.", status: "ready" },
-  { id: "waffle-professor", name: "Waffle Professor", blurb: "Yellow waffle in a graduation cap.", status: "art-pending" },
+  { id: "waffle-professor", name: "Waffle Professor", blurb: "Smiley scholar in a graduation cap.", status: "ready" },
   { id: "funky-skunky", name: "Funky Skunky", blurb: "Skunk scientist in gold shades.", status: "ready" },
   { id: "tentacle-wizard", name: "Tentacle Wizard", blurb: "Pink tentacled wizard.", status: "ready" },
   { id: "masked-operative", name: "Masked Operative", blurb: "Masked tactical runner.", status: "ready" },
-  { id: "grey-alien", name: "Grey Alien", blurb: "Formal suit and hat.", status: "art-pending" },
-  { id: "dj-speaker", name: "DJ Speaker", blurb: "Brings the bass.", status: "art-pending" },
+  { id: "grey-alien", name: "Grey Alien", blurb: "Tuxedo, bow tie and a fedora.", status: "ready" },
+  { id: "dj-speaker", name: "DJ Speaker", blurb: "Brings the bass.", status: "ready" },
   { id: "straw-hat", name: "Straw Hat", blurb: "Peace, love and a straw hat.", status: "ready" },
   { id: "thinklikeh20", name: "Thinklikeh20", blurb: "Wild-haired scientist with a cigar.", status: "ready" },
   { id: "syrup", name: "Syrup", blurb: "Smooth syrup drop in shades.", status: "ready" },
   { id: "joe-b", name: "Joe B", blurb: "Rottweiler in a lab coat.", status: "ready" },
   { id: "nymphmare", name: "Nymphmare", blurb: "Platinum hair and a black cat.", status: "ready" },
+  { id: SECRET_CHARACTER_ID, name: "Santa Waffle", blurb: "Secret runner with a sack of presents.", status: "ready", unlockRaces: SECRET_UNLOCK_RACES },
 ];
 
 const BY_ID = new Map(CHARACTERS.map((c) => [c.id, c]));
@@ -40,3 +47,18 @@ export const isPlayableCharacter = (id: unknown): id is string => typeof id === 
 export const resolveCharacterId = (id: unknown): string => (isPlayableCharacter(id) ? id : DEFAULT_CHARACTER_ID);
 
 export const getCharacter = (id: unknown): Character => BY_ID.get(resolveCharacterId(id)) ?? FALLBACK;
+
+/** Secret characters stay locked until the member has finished enough races; everyone else is always open. */
+export function isCharacterUnlocked(id: unknown, racesFinished: number): boolean {
+  if (!isPlayableCharacter(id)) return false;
+  const need = BY_ID.get(id)?.unlockRaces;
+  return need === undefined || racesFinished >= need;
+}
+
+/** The characters a member may see and pick: a locked secret is not listed at all. */
+export const visibleCharacters = (racesFinished: number): readonly Character[] =>
+  CHARACTERS.filter((c) => c.unlockRaces === undefined || racesFinished >= c.unlockRaces);
+
+/** True for the one counted race that takes a member over the line. `before` is unknown when the count had not loaded. */
+export const justUnlockedSecret = (before: number | undefined, after: number): boolean =>
+  after >= SECRET_UNLOCK_RACES && (before === undefined ? after === SECRET_UNLOCK_RACES : before < SECRET_UNLOCK_RACES);

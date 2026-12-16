@@ -2,7 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
-import { CHARACTERS, DEFAULT_CHARACTER_ID, getCharacter } from "@/games/waffle-dash/characters";
+import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharacters } from "@/games/waffle-dash/characters";
 import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
 import { cn } from "@/lib/utils";
 
@@ -169,11 +169,14 @@ export function CharacterAvatar({ characterId, size = 36, className }: { charact
 export function CharacterPicker({
   playerName,
   selectedId,
+  racesFinished = 0,
   onPick,
   onClose,
 }: {
   playerName: string;
   selectedId: string;
+  /** A locked secret character is left out of the list entirely. */
+  racesFinished?: number;
   onPick: (characterId: string) => void;
   onClose: () => void;
 }) {
@@ -192,7 +195,7 @@ export function CharacterPicker({
         </h2>
         <p className="mt-1 text-center text-sm text-muted-foreground">Looks only — every character runs at the same speed.</p>
         <ul className="mt-3 grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3" aria-label="Characters">
-          {CHARACTERS.map((c) => {
+          {visibleCharacters(racesFinished).map((c) => {
             const ready = c.status === "ready";
             const on = c.id === selected;
             return (
@@ -300,7 +303,7 @@ export function ConfirmDialog({
 const CONFETTI = ["#e5383b", "#ffe45c", "#ffc940", "#c26a1c", "#fff4dc", "#ff8fa0"];
 
 /** One short shower of breakfast-coloured confetti. Never shown to players who prefer reduced motion. */
-export function Confetti({ pieces = 70, seconds = 3.4 }: { pieces?: number; seconds?: number }) {
+export function Confetti({ pieces = 70, seconds = 3.4, className = "z-10" }: { pieces?: number; seconds?: number; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current;
@@ -354,5 +357,32 @@ export function Confetti({ pieces = 70, seconds = 3.4 }: { pieces?: number; seco
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
   }, [pieces, seconds]);
-  return <canvas ref={ref} aria-hidden className="pointer-events-none fixed inset-0 z-10 size-full" />;
+  return <canvas ref={ref} aria-hidden className={cn("pointer-events-none fixed inset-0 size-full", className)} />;
+}
+
+/** Shown once, right after the race that unlocks Santa Waffle. */
+export function UnlockDialog({ onClose }: { onClose: () => void }) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef, onClose);
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="wd-unlock-title" aria-describedby="wd-unlock-text" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-4">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className="wd-card animate-pop-in flex max-h-full w-full max-w-sm flex-col items-center overflow-y-auto rounded-3xl border-[3px] border-foreground bg-card p-5 text-center shadow-chunk focus-visible:outline-hidden"
+      >
+        <WaffleHero size={150} characterId={SECRET_CHARACTER_ID} cheer />
+        <h2 id="wd-unlock-title" className="font-display text-2xl leading-tight uppercase">
+          Congratulations, You unlocked Santa Waffle!
+        </h2>
+        <p id="wd-unlock-text" className="mt-2 text-sm text-muted-foreground">
+          Pick Santa Waffle from the character list before your next race.
+        </p>
+        <ArcadeButton variant="primary" size="lg" className="mt-4 w-full" data-autofocus onClick={onClose}>
+          Ho ho go!
+        </ArcadeButton>
+      </div>
+      <Confetti pieces={110} seconds={5} className="z-[60]" />
+    </div>
+  );
 }

@@ -624,6 +624,20 @@
       "when": 1797378423239,
       "tag": "0088_waffle_dash_new_characters",
       "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797379481683,
+      "tag": "0089_waffle_dash_santa_unlock",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797379620928,
+      "tag": "0090_waffle_dash_progress_policy_speed",
+      "breakpoints": true
     }
   ]
 }

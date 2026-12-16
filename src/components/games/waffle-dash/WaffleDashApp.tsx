@@ -18,11 +18,12 @@ import {
   withMemberPlayer,
   type Party,
 } from "@/games/waffle-dash/party";
-import type { AccountRecord } from "@/games/waffle-dash/records";
+import { isCharacterUnlocked } from "@/games/waffle-dash/characters";
+import type { AccountRecord, RaceProgress } from "@/games/waffle-dash/records";
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
 import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
-import { ConfirmDialog, WaffleHero } from "./ui";
+import { ConfirmDialog, UnlockDialog, WaffleHero } from "./ui";
 
 const SOUND_KEY = "waffle-dash:sound";
 const SEEN_KEY = "waffle-dash:seen-how-to";
@@ -33,11 +34,14 @@ export function WaffleDashApp({
   memberId,
   memberName,
   record,
+  progress,
   onMemberCharacter,
 }: {
   memberId: string;
   memberName: string;
   record?: AccountRecord | undefined;
+  /** The member's finished-race count, which unlocks the secret character. */
+  progress?: RaceProgress | undefined;
   /** Tells the page which character the member races as, so their account best follows it. */
   onMemberCharacter?: ((characterId: string) => void) | undefined;
 }) {
@@ -126,6 +130,12 @@ export function WaffleDashApp({
     if (loaded && memberCharacter) onMemberCharacter?.(memberCharacter);
   }, [loaded, memberCharacter, onMemberCharacter]);
 
+  // The pop-up waits for the result screen, so it never covers a race in progress.
+  const celebrating = Boolean(progress?.celebrate) && view.kind !== "race";
+  useEffect(() => {
+    if (celebrating) sfx.best();
+  }, [celebrating]);
+
   if (!loaded) {
     return (
       <main className="bg-gingham flex min-h-dvh flex-col items-center justify-center gap-3 px-4 text-center">
@@ -150,7 +160,10 @@ export function WaffleDashApp({
           if (runVerdict(recordRun(party, current.id, timeMs), current.id, timeMs).leads) sfx.best();
           setParty((p) => recordRun(p, current.id, timeMs));
           // Only the signed-in member's own finished run goes to their account; guests stay local.
-          if (current.id === memberId) record?.submit(timeMs);
+          if (current.id === memberId) {
+            record?.submit(timeMs);
+            progress?.countRace();
+          }
           setView({ kind: "result", timeMs });
         }}
         onQuit={() => {
@@ -219,6 +232,7 @@ export function WaffleDashApp({
         party={party}
         memberId={memberId}
         account={record}
+        racesFinished={progress?.racesFinished ?? 0}
         soundOn={soundOn}
         onToggleSound={toggleSound}
         onAdd={(name) => {
@@ -233,6 +247,7 @@ export function WaffleDashApp({
           setParty((p) => removePlayer(p, id));
         }}
         onCharacter={(id, characterId) => {
+          if (!isCharacterUnlocked(characterId, progress?.racesFinished ?? 0)) return;
           tap();
           setParty((p) => setCharacter(p, id, characterId));
         }}
@@ -278,6 +293,14 @@ export function WaffleDashApp({
             }
             if (help === "before-start") beginParty();
             setHelp(null);
+          }}
+        />
+      )}
+      {celebrating && (
+        <UnlockDialog
+          onClose={() => {
+            tap();
+            progress?.dismissCelebration();
           }}
         />
       )}
