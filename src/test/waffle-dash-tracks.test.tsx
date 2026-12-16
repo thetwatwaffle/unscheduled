@@ -12,10 +12,11 @@ import type { SaveReply } from "@/games/waffle-dash/records";
 import { getTrack, HALF_W, newTrackPoint, sampleTrack } from "@/games/waffle-dash/track";
 import { DEFAULT_TRACK_ID, getTrackDef, INTERNET_TRACK_ID, TRACKS } from "@/games/waffle-dash/tracks";
 
-const submitRun = vi.fn<(timeMs: number, characterId?: string, trackId?: string) => Promise<SaveReply | null>>();
+const submitRun = vi.fn<(timeMs: number, characterId?: string, trackId?: string, raceId?: string) => Promise<SaveReply | null>>();
 vi.mock("@/lib/waffle-dash-records", () => ({
   waffleDashRecordOptions: (memberId: string, characterId = "classic-waffle", trackId = "breakfast-table") => ({ queryKey: ["waffle-dash-record", memberId, trackId, characterId], queryFn: () => Promise.resolve(null), retry: false }),
-  submitWaffleDashRun: (timeMs: number, characterId?: string, trackId?: string) => submitRun(timeMs, characterId, trackId),
+  submitWaffleDashRun: (timeMs: number, characterId?: string, trackId?: string, raceId?: string) => submitRun(timeMs, characterId, trackId, raceId),
+  startWaffleDashRace: (trackId?: string) => Promise.resolve({ status: "started", raceId: `race-on-${trackId ?? ""}` }),
 }));
 
 beforeEach(() => submitRun.mockReset());
@@ -120,8 +121,9 @@ describe("choosing a track", () => {
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const { result } = renderHook(() => useAccountRecord("member-1", "classic-waffle", INTERNET_TRACK_ID), { wrapper });
     await waitFor(() => expect(result.current.load).toBe("ready"));
+    result.current.begin();
     result.current.submit(44000);
-    await waitFor(() => expect(submitRun).toHaveBeenCalledWith(44000, "classic-waffle", INTERNET_TRACK_ID));
+    await waitFor(() => expect(submitRun).toHaveBeenCalledWith(44000, "classic-waffle", INTERNET_TRACK_ID, `race-on-${INTERNET_TRACK_ID}`));
     expect(submitRun).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(client.getQueryData(["waffle-dash-record", "member-1", INTERNET_TRACK_ID, "classic-waffle"])).toBe(44000));
     expect(client.getQueryData(["waffle-dash-record", "member-1", DEFAULT_TRACK_ID, "classic-waffle"])).not.toBe(44000);

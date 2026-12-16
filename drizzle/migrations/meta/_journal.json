@@ -652,6 +652,13 @@
       "when": 1797425554409,
       "tag": "0092_waffle_dash_top_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797425946669,
+      "tag": "0093_waffle_dash_race_timing",
+      "breakpoints": true
     }
   ]
 }

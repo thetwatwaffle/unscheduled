@@ -6,7 +6,7 @@ import { fasterOf, isRecordableTime, parseSaveReply, type AccountRecord, type Sa
 
 afterEach(cleanup);
 
-const account = (over: Partial<AccountRecord> = {}): AccountRecord => ({ load: "ready", bestMs: null, save: { status: "idle" }, submit: vi.fn(), retryLoad: vi.fn(), retrySave: vi.fn(), ...over });
+const account = (over: Partial<AccountRecord> = {}): AccountRecord => ({ load: "ready", bestMs: null, save: { status: "idle" }, begin: vi.fn(), submit: vi.fn(), retryLoad: vi.fn(), retrySave: vi.fn(), ...over });
 const member = { id: "member-1", name: "Member" };
 const party = () => startParty(addPlayer(withMemberPlayer(emptyParty(), member), "guest-1", "Guest"));
 

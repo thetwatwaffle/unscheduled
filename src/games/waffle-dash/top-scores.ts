@@ -1,5 +1,5 @@
 // Top scores rules. Pure: the database call lives in src/lib/waffle-dash-records.ts.
-// Times come from members' browsers, so the board shows personal bests, not verified results.
+// Each time was checked against the site's own race clock and the track's fastest possible time before it was saved.
 
 import { CHARACTERS } from "./characters";
 import { isRecordableTime } from "./records";

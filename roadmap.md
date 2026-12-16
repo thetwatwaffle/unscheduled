@@ -132,6 +132,8 @@
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
 
 ## Games
+- [x] Site-timed Waffle Dash races: the site notes each member race start, and a save is refused when faster than the track allows (34.3 s Breakfast Table, 32.1 s The Internet), shorter than the real time since the start, on another track, or a second time for one race. Game tests pass; not exercised signed in against the live database. Nothing published.
+- [ ] Switch off the older way of saving times (kept so the published game keeps saving; it only refuses impossible times). Waits on the owner publishing the timed game.
 - [x] Add the second Waffle Dash track, "The Internet": track picker on the opening screen, own layout and artwork (live wires, viruses, error pop-ups, bolts, USB sticks), per-track account bests. Race played in a test browser without errors; signed-in play and phone not checked. Nothing published.
 - [x] Replace every main waffle appearance with the approved scientist sprite: shared canvas drawing, catalog portrait and all six race poses. All 634 tests and six-pose browser rendering passed; signed-in gameplay not checked. Nothing published.
 - [x] Create and revise the six-pose waffle scientist concept sheet for artwork-first review; the second version matches the owner's existing compact retro character sheets. Saved in Files; game artwork remains unchanged, pending owner approval.

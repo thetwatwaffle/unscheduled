@@ -2938,6 +2938,39 @@ export type Database = {
           },
         ]
       }
+      waffle_dash_race_starts: {
+        Row: {
+          race_id: string
+          started_at: string
+          submitted_time_ms: number | null
+          track_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          race_id?: string
+          started_at?: string
+          submitted_time_ms?: number | null
+          track_id: string
+          user_id: string
+        }
+        Update: {
+          race_id?: string
+          started_at?: string
+          submitted_time_ms?: number | null
+          track_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_race_starts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_records: {
         Row: {
           achieved_at: string
@@ -3424,10 +3457,20 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
-      record_waffle_dash_run: {
-        Args: { _character_id: string; _time_ms: number; _track_id: string }
-        Returns: Json
-      }
+      record_waffle_dash_run:
+        | {
+            Args: { _character_id: string; _time_ms: number; _track_id: string }
+            Returns: Json
+          }
+        | {
+            Args: {
+              _character_id: string
+              _race_id: string
+              _time_ms: number
+              _track_id: string
+            }
+            Returns: Json
+          }
       register_market_image: { Args: { _path: string }; Returns: undefined }
       register_pgp_keys: {
         Args: {
@@ -3550,6 +3593,7 @@ export type Database = {
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
       set_site_lockdown: { Args: { _locked: boolean }; Returns: boolean }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
+      start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
       submit_mainnet_xmr_shipment: {
         Args: {
           _evidence_path: string
@@ -3600,6 +3644,7 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      waffle_dash_min_time_ms: { Args: { _track_id: string }; Returns: number }
       waffle_dash_top_scores: {
         Args: { _track_id: string }
         Returns: {

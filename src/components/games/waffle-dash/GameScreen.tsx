@@ -29,6 +29,8 @@ interface Props {
   turnLabel: string;
   soundOn: boolean;
   onToggleSound: () => void;
+  /** Called each time a fresh race is set up (first run and every restart), before its countdown. */
+  onRaceStart?: (() => void) | undefined;
   onFinish: (timeMs: number) => void;
   onQuit: () => void;
 }
@@ -69,7 +71,7 @@ const CHIP =
 /** Brief freeze on impact so a hit lands with weight. The race clock counts steps, so it pauses too. */
 const HIT_STOP = { fork: 0.09, butter: 0.05, smash: 0.05 } as const;
 
-export function GameScreen({ playerName, characterId, trackId, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
+export function GameScreen({ playerName, characterId, trackId, turnLabel, soundOn, onToggleSound, onRaceStart, onFinish, onQuit }: Props) {
   const labels = getTrackDef(trackId).hud;
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -88,6 +90,8 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
   const pausedRef = useRef(false);
   const onFinishRef = useRef(onFinish);
   onFinishRef.current = onFinish;
+  const onRaceStartRef = useRef(onRaceStart);
+  onRaceStartRef.current = onRaceStart;
 
   const [paused, setPausedState] = useState(false);
   const [hud, setHud] = useState<Hud>(HUD0);
@@ -160,6 +164,8 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
     const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
     const game: GameState = createGame({ trackId });
+    // The countdown that follows gives the site time to note the start before the race clock runs.
+    onRaceStartRef.current?.();
     const renderer = new Renderer(ctx, characterId, trackId);
     const cue = getTrackDef(trackId).fx;
     const fx = new Fx();

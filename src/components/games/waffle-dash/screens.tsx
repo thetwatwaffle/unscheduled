@@ -64,7 +64,7 @@ function AccountSave({ account }: { account: AccountRecord }) {
   const s = account.save;
   if (s.status === "idle") return null;
   return (
-    <p className={cn("mt-3 rounded-2xl bg-muted px-3 py-2 text-sm", s.status === "failed" && "text-destructive")} role="status" data-testid="account-save">
+    <p className={cn("mt-3 rounded-2xl bg-muted px-3 py-2 text-sm", (s.status === "failed" || s.status === "rejected") && "text-destructive")} role="status" data-testid="account-save">
       {s.status === "saving" ? (
         "Saving to your TRS account…"
       ) : s.status === "saved" ? (
@@ -73,6 +73,8 @@ function AccountSave({ account }: { account: AccountRecord }) {
         `Your account best still stands: ${formatTime(s.bestMs)}.`
       ) : s.status === "view-as" ? (
         "Runs are not saved while viewing as a member."
+      ) : s.status === "rejected" ? (
+        "The site couldn't confirm this run's timing, so it wasn't saved to your account."
       ) : (
         <>
           Not saved to your account.{" "}

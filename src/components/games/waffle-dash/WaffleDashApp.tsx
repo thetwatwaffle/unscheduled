@@ -167,6 +167,8 @@ export function WaffleDashApp({
         turnLabel={party.players.length === 1 ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length}`}
         soundOn={soundOn}
         onToggleSound={toggleSound}
+        // Only the signed-in member's own race is timed by the site; guests stay local.
+        onRaceStart={current.id === memberId ? record?.begin : undefined}
         onFinish={(timeMs) => {
           if (runVerdict(recordRun(party, current.id, timeMs), current.id, timeMs).leads) sfx.best();
           setParty((p) => recordRun(p, current.id, timeMs));
