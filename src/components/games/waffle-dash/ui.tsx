@@ -92,7 +92,7 @@ export function useDialogFocus(ref: RefObject<HTMLElement | null>, onEscape?: ()
   }, [ref]);
 }
 
-function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: number) => void, animate: boolean) {
+function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: number) => void, animate: boolean, redrawKey: string) {
   const ref = useRef<HTMLCanvasElement>(null);
   const drawRef = useRef(draw);
   drawRef.current = draw;
@@ -113,7 +113,7 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
-  }, [size, animate]);
+  }, [size, animate, redrawKey]);
   return ref;
 }
 
@@ -150,6 +150,7 @@ export function WaffleHero({
       });
     },
     true,
+    characterId,
   );
   return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={className} />;
 }
@@ -161,6 +162,7 @@ export function CharacterAvatar({ characterId, size = 36, className }: { charact
     (ctx) =>
       drawRunner(ctx, characterId, { x: size / 2, y: size * 0.47, size: size * 0.3, run: 0, stride: 0, sx: 1, sy: 1, tilt: 0, spin: 0, mood: "happy", glow: 0, time: 0.4, look: 0 }),
     false,
+    characterId,
   );
   return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={cn("shrink-0", className)} />;
 }
@@ -235,7 +237,7 @@ export function CharacterPicker({
 }
 
 export function ItemIcon({ kind, size = 44, className }: { kind: ObjKind; size?: number; className?: string }) {
-  const ref = useCanvas(size, (ctx) => drawIcon(ctx, kind, size), false);
+  const ref = useCanvas(size, (ctx) => drawIcon(ctx, kind, size), false, kind);
   return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={cn("shrink-0", className)} />;
 }
 
