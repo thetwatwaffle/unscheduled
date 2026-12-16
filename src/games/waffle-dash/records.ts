@@ -1,8 +1,10 @@
 // Account record rules. Pure: the database call lives in src/lib/waffle-dash-records.ts.
 // Times come from the member's browser, so a record is a personal best, not a verified result.
 
-/** The only track today. Bests are kept per track and per character id (see characters.ts). */
-export const TRACK_ID = "breakfast-table";
+import { DEFAULT_TRACK_ID } from "./tracks";
+
+/** The first track. Bests are kept per track id (see tracks.ts) and per character id (see characters.ts). */
+export const TRACK_ID = DEFAULT_TRACK_ID;
 /** Must match the limit in record_waffle_dash_run. */
 export const MAX_RECORD_MS = 60_000;
 

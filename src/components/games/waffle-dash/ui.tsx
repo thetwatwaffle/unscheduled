@@ -253,8 +253,8 @@ export function CharacterPicker({
   );
 }
 
-export function ItemIcon({ kind, size = 44, className }: { kind: ObjKind; size?: number; className?: string }) {
-  const ref = useCanvas(size, (ctx) => drawIcon(ctx, kind, size), false, kind);
+export function ItemIcon({ kind, size = 44, className, trackId }: { kind: ObjKind; size?: number; className?: string; trackId?: string | undefined }) {
+  const ref = useCanvas(size, (ctx) => drawIcon(ctx, kind, size, 0, trackId), false, `${trackId ?? ""}:${kind}`);
   return <canvas ref={ref} aria-hidden style={{ width: size, height: size }} className={cn("shrink-0", className)} />;
 }
 

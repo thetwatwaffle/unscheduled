@@ -1,5 +1,7 @@
-// Closed-loop centerline for the breakfast-table circuit. Positions on the course are
+// Closed-loop centerlines, one per track in tracks.ts. Positions on the course are
 // expressed as (s, d): distance along the centerline and lateral offset (d > 0 = runner's right).
+
+import { getTrackDef } from "./tracks";
 
 export const HALF_W = 150;
 export const LAPS = 3;
@@ -25,15 +27,16 @@ export interface TrackPoint {
 
 const at = (a: Float64Array, i: number): number => a[i] ?? 0;
 
-function shape(t: number): [number, number] {
-  const r = 1 + 0.16 * Math.cos(2 * t) + 0.09 * Math.sin(3 * t);
-  return [1100 * r * Math.cos(t), 820 * r * Math.sin(t)];
-}
+const cache = new Map<string, Track>();
 
-let cached: Track | null = null;
-
-export function getTrack(): Track {
+export function getTrack(trackId?: string): Track {
+  const def = getTrackDef(trackId);
+  const cached = cache.get(def.id);
   if (cached) return cached;
+  const shape = (t: number): [number, number] => {
+    const r = def.radius(t);
+    return [def.ax * r * Math.cos(t), def.ay * r * Math.sin(t)];
+  };
   const xs = new Float64Array(N);
   const ys = new Float64Array(N);
   for (let i = 0; i < N; i++) {
@@ -57,8 +60,9 @@ export function getTrack(): Track {
     txs[i] = dx / l;
     tys[i] = dy / l;
   }
-  cached = { n: N, xs, ys, txs, tys, cum, length: at(cum, N) };
-  return cached;
+  const track = { n: N, xs, ys, txs, tys, cum, length: at(cum, N) };
+  cache.set(def.id, track);
+  return track;
 }
 
 export function newTrackPoint(): TrackPoint {

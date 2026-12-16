@@ -1,4 +1,4 @@
-// Canvas 2D artwork, with a temporary preview-only Kryptic sprite experiment.
+// Canvas 2D artwork (the second track's art lives in render-internet.ts), with a temporary preview-only Kryptic sprite experiment.
 import { DEFAULT_CHARACTER_ID } from "./characters";
 import { drawKrypticSprite } from "./kryptic-sprites";
 import { drawWaffleSprite } from "./waffle-sprites";
@@ -14,6 +14,25 @@ import {
   type GameState,
 } from "./engine";
 import { getTrack, HALF_W, newTrackPoint, sampleTrack, type Track } from "./track";
+import { INTERNET_TRACK_ID } from "./tracks";
+import {
+  drawBinaryDrift,
+  drawBolt,
+  drawErrorPopup,
+  drawLiveWire,
+  drawNetCenter,
+  drawNetDecor,
+  drawNetIcon,
+  drawNetLane,
+  drawNetStartLine,
+  drawUsb,
+  drawVirus,
+  makeCircuit,
+  NET,
+  NET_DECOR_ORDER,
+  NET_DECOR_SIZE,
+  type NetDecorKind,
+} from "./render-internet";
 
 const TAU = Math.PI * 2;
 /** Seconds of invincibility left at which the glow starts to stutter as a warning. */
@@ -771,9 +790,14 @@ export function drawFork(ctx: CanvasRenderingContext2D, o: CourseObj, time: numb
 }
 
 /** Standalone icon for menus and buttons. */
-export function drawIcon(ctx: CanvasRenderingContext2D, kind: ObjKind, size: number, time = 0) {
+export function drawIcon(ctx: CanvasRenderingContext2D, kind: ObjKind, size: number, time = 0, trackId?: string) {
   ctx.save();
   ctx.translate(size / 2, size / 2);
+  if (trackId === INTERNET_TRACK_ID) {
+    drawNetIcon(ctx, kind, size);
+    ctx.restore();
+    return;
+  }
   const o: CourseObj = { id: 1, kind, s: 0, d: 0, r: 60, side: 1, period: 2, phase: 0, reach: 150, taken: false };
   if (kind === "syrup") {
     ctx.scale(size / 150, size / 150);
@@ -842,13 +866,14 @@ const DECOR_SIZE: Record<DecorKind, number> = {
   cutlery: 90,
 };
 
-interface Decor {
-  kind: DecorKind;
+interface Placed<K extends string> {
+  kind: K;
   x: number;
   y: number;
   rot: number;
   r: number;
 }
+type Decor = Placed<DecorKind>;
 
 function softShadow(ctx: CanvasRenderingContext2D, rx: number, ry: number) {
   ctx.fillStyle = "rgba(60,30,10,0.22)";
@@ -1330,11 +1355,13 @@ function makeGingham(): HTMLCanvasElement {
 }
 
 export class Renderer {
-  private track: Track = getTrack();
+  private track: Track;
+  private net: boolean;
   private path = new Path2D();
   private wood: CanvasPattern | null = null;
   private gingham: CanvasPattern | null = null;
   private decor: Decor[] = [];
+  private netDecor: Placed<NetDecorKind>[] = [];
   private tp = newTrackPoint();
   private op = newTrackPoint();
   private lo = { x: 0, y: 0 };
@@ -1342,7 +1369,9 @@ export class Renderer {
   private lightW = 0;
   private lightH = 0;
 
-  constructor(ctx: CanvasRenderingContext2D, private characterId: string = DEFAULT_CHARACTER_ID) {
+  constructor(ctx: CanvasRenderingContext2D, private characterId: string = DEFAULT_CHARACTER_ID, trackId?: string) {
+    this.net = trackId === INTERNET_TRACK_ID;
+    this.track = getTrack(trackId);
     const t = this.track;
     for (let i = 0; i < t.n; i++) {
       const x = t.xs[i] ?? 0;
@@ -1351,16 +1380,28 @@ export class Renderer {
       else this.path.lineTo(x, y);
     }
     this.path.closePath();
-    this.wood = ctx.createPattern(makeWood(), "repeat");
-    this.wood?.setTransform(new DOMMatrix().scale(0.75));
-    this.gingham = ctx.createPattern(makeGingham(), "repeat");
-    this.gingham?.setTransform(new DOMMatrix().scale(0.9));
+    if (this.net) {
+      this.wood = ctx.createPattern(makeCircuit(), "repeat");
+      this.netDecor = this.scatter(NET_DECOR_ORDER, NET_DECOR_SIZE, 505);
+    } else {
+      this.wood = ctx.createPattern(makeWood(), "repeat");
+      this.wood?.setTransform(new DOMMatrix().scale(0.75));
+      this.gingham = ctx.createPattern(makeGingham(), "repeat");
+      this.gingham?.setTransform(new DOMMatrix().scale(0.9));
+      this.decor = this.scatter(DECOR_ORDER, DECOR_SIZE, 404);
+    }
+  }
 
-    const rng = mulberry32(404);
+  /** Lays decorations out along both sides of the lane, the same way on every visit. */
+  private scatter<K extends string>(order: K[], size: Record<K, number>, seed: number): Placed<K>[] {
+    const t = this.track;
+    const out: Placed<K>[] = [];
+    const rng = mulberry32(seed);
     const count = 46;
     for (let i = 0; i < count; i++) {
-      const kind = DECOR_ORDER[i % DECOR_ORDER.length] ?? "toast";
-      const r = DECOR_SIZE[kind];
+      const kind = order[i % order.length];
+      if (kind === undefined) continue;
+      const r = size[kind];
       const s = ((i + rng() * 0.5) / count) * t.length;
       const side = i % 2 === 0 ? 1 : -1;
       // retry a few spots so plates and bottles do not pile on top of each other
@@ -1370,11 +1411,12 @@ export class Renderer {
         sampleTrack(t, along, this.op);
         const x = this.op.x - this.op.ty * off * side;
         const y = this.op.y + this.op.tx * off * side;
-        if (this.decor.some((d) => Math.hypot(d.x - x, d.y - y) < d.r - 40 + r + 14)) continue;
-        this.decor.push({ kind, x, y, rot: rng() * TAU, r: r + 40 });
+        if (out.some((d) => Math.hypot(d.x - x, d.y - y) < d.r - 40 + r + 14)) continue;
+        out.push({ kind, x, y, rot: rng() * TAU, r: r + 40 });
         break;
       }
     }
+    return out;
   }
 
   draw(ctx: CanvasRenderingContext2D, w: number, h: number, g: GameState, fx: Fx, time: number) {
@@ -1393,80 +1435,90 @@ export class Renderer {
     ctx.translate(-tp.x, -tp.y);
 
     // table top
-    ctx.fillStyle = this.wood ?? "#b9773c";
+    ctx.fillStyle = this.wood ?? (this.net ? NET.board : "#b9773c");
     ctx.fillRect(tp.x - viewR, tp.y - viewR, viewR * 2, viewR * 2);
 
-    // gingham cloth in the middle of the table
     const lo = lightOffset(tp.angle, 1, 1.7, this.lo);
-    ctx.save();
-    ctx.translate(lo.x * 11, lo.y * 11);
-    ctx.rotate(-0.07);
-    rr(ctx, -770, -530, 1520, 1040, 30);
-    ctx.fillStyle = "rgba(60,30,10,0.25)";
-    ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.rotate(-0.07);
-    rr(ctx, -770, -530, 1520, 1040, 30);
-    ctx.fillStyle = this.gingham ?? "#fff6e4";
-    ctx.fill();
-    ctx.strokeStyle = "#fff6e4";
-    ctx.lineWidth = 10;
-    ctx.stroke();
-    ctx.restore();
+    const calmBoard = fx.reduced;
+    if (this.net) drawNetCenter(ctx, time, calmBoard);
+    else {
+      // gingham cloth in the middle of the table
+      ctx.save();
+      ctx.translate(lo.x * 11, lo.y * 11);
+      ctx.rotate(-0.07);
+      rr(ctx, -770, -530, 1520, 1040, 30);
+      ctx.fillStyle = "rgba(60,30,10,0.25)";
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      ctx.rotate(-0.07);
+      rr(ctx, -770, -530, 1520, 1040, 30);
+      ctx.fillStyle = this.gingham ?? "#fff6e4";
+      ctx.fill();
+      ctx.strokeStyle = "#fff6e4";
+      ctx.lineWidth = 10;
+      ctx.stroke();
+      ctx.restore();
+    }
 
     // race lane (butt caps: round ones left over from other drawing would smear the kerb stripes together)
     ctx.lineJoin = "round";
     ctx.lineCap = "butt";
-    // The course is a raised slab: a soft shadow on the table, then its side wall, both pushed
-    // down and to the right on screen whichever way the track is heading.
-    ctx.save();
-    ctx.translate(lo.x * 13, lo.y * 13);
-    ctx.strokeStyle = "rgba(60,30,10,0.26)";
-    ctx.lineWidth = HALF_W * 2 + 42;
-    ctx.stroke(this.path);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(lo.x * 5, lo.y * 5);
-    ctx.strokeStyle = "#b78a55";
-    ctx.lineWidth = HALF_W * 2 + 36;
-    ctx.stroke(this.path);
-    ctx.restore();
-    ctx.strokeStyle = "#fff8ea";
-    ctx.lineWidth = HALF_W * 2 + 36;
-    ctx.stroke(this.path);
-    ctx.strokeStyle = "#e5383b";
-    ctx.setLineDash([46, 46]);
-    ctx.stroke(this.path);
-    ctx.setLineDash([]);
-    ctx.strokeStyle = "#4a2a14";
-    ctx.lineWidth = HALF_W * 2 + 6;
-    ctx.stroke(this.path);
-    // the lane sits a little below its kerbs: shaded at the edges, lit along the middle
-    ctx.strokeStyle = "#efd6a6";
-    ctx.lineWidth = HALF_W * 2;
-    ctx.stroke(this.path);
-    ctx.strokeStyle = "#f8e3b8";
-    ctx.lineWidth = HALF_W * 2 - 14;
-    ctx.stroke(this.path);
-    ctx.strokeStyle = "#fdecc8";
-    ctx.lineWidth = HALF_W * 2 - 34;
-    ctx.stroke(this.path);
-    ctx.strokeStyle = "#f3d7a0";
-    ctx.lineWidth = 8;
-    ctx.setLineDash([36, 54]);
-    ctx.stroke(this.path);
-    ctx.setLineDash([]);
+    if (this.net) drawNetLane(ctx, this.path, lo, time, calmBoard);
+    else {
+      // The course is a raised slab: a soft shadow on the table, then its side wall, both pushed
+      // down and to the right on screen whichever way the track is heading.
+      ctx.save();
+      ctx.translate(lo.x * 13, lo.y * 13);
+      ctx.strokeStyle = "rgba(60,30,10,0.26)";
+      ctx.lineWidth = HALF_W * 2 + 42;
+      ctx.stroke(this.path);
+      ctx.restore();
+      ctx.save();
+      ctx.translate(lo.x * 5, lo.y * 5);
+      ctx.strokeStyle = "#b78a55";
+      ctx.lineWidth = HALF_W * 2 + 36;
+      ctx.stroke(this.path);
+      ctx.restore();
+      ctx.strokeStyle = "#fff8ea";
+      ctx.lineWidth = HALF_W * 2 + 36;
+      ctx.stroke(this.path);
+      ctx.strokeStyle = "#e5383b";
+      ctx.setLineDash([46, 46]);
+      ctx.stroke(this.path);
+      ctx.setLineDash([]);
+      ctx.strokeStyle = "#4a2a14";
+      ctx.lineWidth = HALF_W * 2 + 6;
+      ctx.stroke(this.path);
+      // the lane sits a little below its kerbs: shaded at the edges, lit along the middle
+      ctx.strokeStyle = "#efd6a6";
+      ctx.lineWidth = HALF_W * 2;
+      ctx.stroke(this.path);
+      ctx.strokeStyle = "#f8e3b8";
+      ctx.lineWidth = HALF_W * 2 - 14;
+      ctx.stroke(this.path);
+      ctx.strokeStyle = "#fdecc8";
+      ctx.lineWidth = HALF_W * 2 - 34;
+      ctx.stroke(this.path);
+      ctx.strokeStyle = "#f3d7a0";
+      ctx.lineWidth = 8;
+      ctx.setLineDash([36, 54]);
+      ctx.stroke(this.path);
+      ctx.setLineDash([]);
+    }
 
     // start / finish line
     const sp = sampleTrack(this.track, 0, this.op);
     ctx.save();
     ctx.translate(sp.x, sp.y);
     ctx.rotate(sp.angle + Math.PI / 2);
-    for (let i = 0; i < 12; i++) {
-      for (let j = 0; j < 2; j++) {
-        ctx.fillStyle = (i + j) % 2 === 0 ? "#4a2a14" : "#fff8ea";
-        ctx.fillRect(-HALF_W + i * 25, -25 + j * 25, 25, 25);
+    if (this.net) drawNetStartLine(ctx);
+    else {
+      for (let i = 0; i < 12; i++) {
+        for (let j = 0; j < 2; j++) {
+          ctx.fillStyle = (i + j) % 2 === 0 ? "#4a2a14" : "#fff8ea";
+          ctx.fillRect(-HALF_W + i * 25, -25 + j * 25, 25, 25);
+        }
       }
     }
     ctx.restore();
@@ -1478,6 +1530,15 @@ export class Renderer {
       ctx.translate(d.x, d.y);
       ctx.rotate(d.rot);
       drawDecor(ctx, d);
+      ctx.restore();
+    }
+    for (let i = 0; i < this.netDecor.length; i++) {
+      const d = this.netDecor[i];
+      if (!d || Math.hypot(d.x - tp.x, d.y - tp.y) > viewR + d.r) continue;
+      ctx.save();
+      ctx.translate(d.x, d.y);
+      ctx.rotate(d.rot);
+      drawNetDecor(ctx, d.kind, i, time, fx.reduced);
       ctx.restore();
     }
 
@@ -1495,20 +1556,29 @@ export class Renderer {
         ctx.save();
         ctx.translate(q.x, q.y);
         ctx.rotate(q.angle + Math.PI / 2);
-        if (o.kind === "fork") drawFork(ctx, o, g.elapsed, fx.reduced);
-        else {
+        if (o.kind === "fork") {
+          if (this.net) drawLiveWire(ctx, o, g.elapsed, fx.reduced);
+          else drawFork(ctx, o, g.elapsed, fx.reduced);
+        } else {
           ctx.translate(o.d, 0);
-          if (o.kind === "syrup") drawSyrup(ctx, o, time);
-          else if (o.kind === "butter") drawButter(ctx, o, time);
-          else {
+          if (o.kind === "syrup") {
+            if (this.net) drawVirus(ctx, o, fx.reduced ? 0 : time);
+            else drawSyrup(ctx, o, time);
+          } else if (o.kind === "butter") {
+            if (this.net) drawErrorPopup(ctx, o, time, fx.reduced);
+            else drawButter(ctx, o, time);
+          } else {
             // pickups float just off the lane; the shadow stays on it and tightens as they rise
             const lift = fx.reduced ? 4 : 4.5 + 2.5 * Math.sin(time * 3.2 + o.id);
-            ctx.fillStyle = "rgba(60,30,10,0.24)";
-            ell(ctx, 5, 14, 22 - lift * 0.6, 9.5 - lift * 0.3);
+            ctx.fillStyle = this.net ? NET.pickupGlow : "rgba(60,30,10,0.24)";
+            ell(ctx, this.net ? 0 : 5, 14, 22 - lift * 0.6, 9.5 - lift * 0.3);
             ctx.fill();
             ctx.translate(0, -lift);
             const t = fx.reduced ? 0 : time;
-            if (o.kind === "jam") drawJam(ctx, t, o.id);
+            if (o.kind === "jam") {
+              if (this.net) drawBolt(ctx, t, o.id);
+              else drawJam(ctx, t, o.id);
+            } else if (this.net) drawUsb(ctx, t, o.id);
             else drawBacon(ctx, t, o.id);
           }
         }
@@ -1530,8 +1600,9 @@ export class Renderer {
       this.lightW = w;
       this.lightH = h;
       const light = ctx.createRadialGradient(w / 2, h * 0.55, Math.min(w, h) * 0.3, w / 2, h * 0.55, Math.hypot(w, h) * 0.62);
-      light.addColorStop(0, "rgba(60,28,8,0)");
-      light.addColorStop(1, "rgba(60,28,8,0.3)");
+      const tint = this.net ? NET.vignette : "60,28,8";
+      light.addColorStop(0, `rgba(${tint},0)`);
+      light.addColorStop(1, `rgba(${tint},${this.net ? 0.55 : 0.3})`);
       this.light = light;
     }
     if (this.light) {
@@ -1540,6 +1611,7 @@ export class Renderer {
     }
 
     const calm = fx.reduced;
+    if (this.net && !calm) drawBinaryDrift(ctx, w, h, time);
     if (boosting) {
       ctx.strokeStyle = "rgba(255,255,255,0.75)";
       ctx.lineCap = "round";
@@ -1554,8 +1626,8 @@ export class Renderer {
         ctx.stroke();
       }
       const grad = ctx.createLinearGradient(0, py, 0, py + 150 * sc);
-      grad.addColorStop(0, "rgba(229,56,59,0.75)");
-      grad.addColorStop(1, "rgba(255,160,60,0)");
+      grad.addColorStop(0, this.net ? NET.flameTop : "rgba(229,56,59,0.75)");
+      grad.addColorStop(1, this.net ? NET.flameEnd : "rgba(255,160,60,0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(px - 20 * sc, py + 10 * sc);
@@ -1610,7 +1682,7 @@ export class Renderer {
       ctx.fillRect(0, 0, w, h);
     }
     if (p.sticky) {
-      ctx.fillStyle = "rgba(122,52,9,0.14)";
+      ctx.fillStyle = this.net ? NET.stickyTint : "rgba(122,52,9,0.14)";
       ctx.fillRect(0, 0, w, h);
     }
     if (fx.flash > 0) {

@@ -3,15 +3,19 @@ import { useRef } from "react";
 import type { ObjKind } from "@/games/waffle-dash/course";
 import { ArcadeButton, ItemIcon, useDialogFocus } from "./ui";
 
-const ITEMS: { kind: ObjKind; name: string; text: string; good: boolean }[] = [
-  { kind: "jam", name: "Strawberry jam", text: "Grab it, then tap BOOST for a 2-second sprint. Hold up to 3; a fourth is used on the spot.", good: true },
-  { kind: "bacon", name: "Bacon", text: "Grab it, then tap BACON for exactly 3 seconds of glowing invincibility: smash through forks and butter, glide over syrup. Hold up to 2.", good: true },
-  { kind: "syrup", name: "Syrup puddle", text: "Sticky! Halves your speed and dulls your steering while you wade through it.", good: false },
-  { kind: "fork", name: "Forks", text: "Stab in from the sides on a rhythm. A red ! warns you just before. Getting poked stuns you and wastes any boost. Brake to let one pass.", good: false },
-  { kind: "butter", name: "Butter pat", text: "Sends you spinning sideways, almost out of control for about a second.", good: false },
+import { getTrackDef } from "@/games/waffle-dash/tracks";
+
+const ORDER: { kind: ObjKind; good: boolean }[] = [
+  { kind: "jam", good: true },
+  { kind: "bacon", good: true },
+  { kind: "syrup", good: false },
+  { kind: "fork", good: false },
+  { kind: "butter", good: false },
 ];
 
-export function HowToPlay({ onClose, closeLabel = "Got it" }: { onClose: () => void; closeLabel?: string }) {
+export function HowToPlay({ onClose, closeLabel = "Got it", trackId }: { onClose: () => void; closeLabel?: string; trackId?: string | undefined }) {
+  const track = getTrackDef(trackId);
+  const shield = track.hud.shield.toUpperCase();
   const boxRef = useRef<HTMLDivElement>(null);
   useDialogFocus(boxRef, onClose);
 
@@ -31,7 +35,7 @@ export function HowToPlay({ onClose, closeLabel = "Got it" }: { onClose: () => v
         </div>
         <div className="space-y-4 overflow-y-auto px-5 py-4 text-sm" tabIndex={0} role="group" aria-label="Instructions">
           <p className="text-base">
-            Your waffle runs by itself for 3 laps of the breakfast table. Steer around trouble, grab the good stuff, and
+            Your runner runs by itself for 3 laps {track.place}. Steer around trouble, grab the good stuff, and
             post the <strong className="text-primary">fastest time</strong>. A clean run takes about 40 seconds.
           </p>
           <div className="grid gap-2 sm:grid-cols-2">
@@ -39,21 +43,21 @@ export function HowToPlay({ onClose, closeLabel = "Got it" }: { onClose: () => v
               <h3 className="font-display text-base uppercase">Touch</h3>
               <ul className="mt-1 space-y-1 text-muted-foreground">
                 <li>Left thumb: drag the joystick to steer, pull back to brake.</li>
-                <li>Right thumb: BOOST and BACON buttons.</li>
+                <li>Right thumb: BOOST and {shield} buttons.</li>
               </ul>
             </div>
             <div className="rounded-2xl bg-muted p-3">
               <h3 className="font-display text-base uppercase">Keyboard</h3>
               <ul className="mt-1 space-y-1 text-muted-foreground">
                 <li>A / D or ← / → steer, S or ↓ brakes.</li>
-                <li>Space = BOOST, Shift = BACON, P or Esc = pause.</li>
+                <li>Space = BOOST, Shift = {shield}, P or Esc = pause.</li>
               </ul>
             </div>
           </div>
           <ul className="space-y-2">
-            {ITEMS.map((it) => (
+            {ORDER.map(({ kind, good }) => ({ kind, good, ...track.items[kind] })).map((it) => (
               <li key={it.kind} className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3">
-                <ItemIcon kind={it.kind} size={48} />
+                <ItemIcon kind={it.kind} size={48} trackId={track.id} />
                 <div className="min-w-0">
                   <h3 className="font-display text-base uppercase">
                     {it.name}{" "}

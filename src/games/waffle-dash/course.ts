@@ -32,7 +32,8 @@ export function mulberry32(seed: number): () => number {
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const OPENING: ObjKind[] = ["jam", "syrup", "fork", "bacon", "butter"];
 
-export function generateCourse(total: number, seed: number): CourseObj[] {
+/** `slipSpread`: how far from the middle of the lane a spin-out hazard can sit. */
+export function generateCourse(total: number, seed: number, slipSpread = 105): CourseObj[] {
   const rng = mulberry32(seed);
   const out: CourseObj[] = [];
   let id = 0;
@@ -70,7 +71,7 @@ export function generateCourse(total: number, seed: number): CourseObj[] {
     } else if (kind === "syrup") {
       push("syrup", s, (rng() * 2 - 1) * 85, 58 + rng() * 14);
     } else if (kind === "butter") {
-      const d = (rng() * 2 - 1) * 105;
+      const d = (rng() * 2 - 1) * slipSpread;
       push("butter", s, d, 24);
       if (p > 0.5 && rng() < 0.4) push("butter", s + 70, d > 0 ? d - 110 : d + 110, 24);
     } else if (kind === "jam") {

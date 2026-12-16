@@ -1,6 +1,7 @@
 // Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
 
 import { DEFAULT_CHARACTER_ID, isPlayableCharacter, resolveCharacterId } from "./characters";
+import { DEFAULT_TRACK_ID, getTrackDef, isTrackId } from "./tracks";
 
 export const MIN_PLAYERS = 1;
 export const MAX_PLAYERS = 12;
@@ -27,6 +28,8 @@ export interface Party {
   turn: number;
   phase: "lobby" | "handoff" | "podium";
   seq: number;
+  /** The course this party races; absent means the first track. */
+  trackId?: string;
 }
 
 export interface Ranking {
@@ -42,7 +45,16 @@ export function withMemberPlayer(party: Party, member: Player): Party {
   const existing = party.players.find((player) => player.id === member.id);
   // The member's saved character choice survives a username change.
   if (existing) return { ...party, players: party.players.map((player) => player.id === member.id ? { ...player, name: member.name } : player) };
-  return { ...emptyParty(), players: [member, ...party.players.filter((player) => player.name.toLowerCase() !== member.name.toLowerCase()).slice(0, MAX_PLAYERS - 1)] };
+  return { ...emptyParty(), ...(party.trackId ? { trackId: party.trackId } : {}), players: [member, ...party.players.filter((player) => player.name.toLowerCase() !== member.name.toLowerCase()).slice(0, MAX_PLAYERS - 1)] };
+}
+
+export const trackIdOf = (party: Party): string => getTrackDef(party.trackId).id;
+
+/** The track is chosen at the table, before the round starts, so every runner races the same one. */
+export function setTrack(party: Party, trackId: string): Party {
+  if (party.phase !== "lobby" || !isTrackId(trackId)) return party;
+  const { trackId: _old, ...rest } = party;
+  return trackId === DEFAULT_TRACK_ID ? rest : { ...rest, trackId };
 }
 
 export type NameCheck = { ok: true; name: string } | { ok: false; error: string };
@@ -214,7 +226,9 @@ export function parseParty(raw: string | null): Party {
     if (turn < 0 || turn >= players.length) turn = 0;
     if (phase === "podium" && players.some((p) => !results[p.id])) phase = "lobby";
     const seq = typeof o["seq"] === "number" ? o["seq"] : 0;
-    return { players, results, turn, phase, seq };
+    const trackId = o["trackId"];
+    const track = isTrackId(trackId) && trackId !== DEFAULT_TRACK_ID ? { trackId } : {};
+    return { players, results, turn, phase, seq, ...track };
   } catch {
     return emptyParty();
   }

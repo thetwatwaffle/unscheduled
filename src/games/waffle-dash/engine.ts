@@ -1,6 +1,7 @@
 // Pure, fixed-timestep race simulation. No DOM, no randomness beyond the seeded course.
 import { getTrack, HALF_W, LAPS } from "./track";
 import { forkExtension, generateCourse, type CourseObj } from "./course";
+import { DEFAULT_TRACK_ID, getTrackDef } from "./tracks";
 
 export const STEPS_PER_SEC = 120;
 export const STEP = 1 / STEPS_PER_SEC;
@@ -15,7 +16,7 @@ export const INVINCIBLE_SECONDS = 3;
 export const MAX_JAM = 3;
 export const MAX_BACON = 2;
 export const LAT_SPEED = 560;
-export const COURSE_SEED = 20261215;
+export const COURSE_SEED = getTrackDef(DEFAULT_TRACK_ID).seed;
 
 const secs = (n: number) => Math.round(n * STEPS_PER_SEC);
 
@@ -68,6 +69,8 @@ export interface GameState {
   total: number;
   lapLen: number;
   baseSpeed: number;
+  /** Forward speed kept while spinning out; set by the track. */
+  slipSpeed: number;
   objs: CourseObj[];
   cursor: number;
   lap: number;
@@ -77,6 +80,8 @@ export interface GameState {
 }
 
 export interface GameOptions {
+  /** Which course to race; defaults to the first track. */
+  trackId?: string | undefined;
   seed?: number;
   /** Tests can pass an explicit object list (e.g. an empty course). */
   objs?: CourseObj[];
@@ -84,7 +89,8 @@ export interface GameOptions {
 }
 
 export function createGame(opts: GameOptions = {}): GameState {
-  const track = getTrack();
+  const def = getTrackDef(opts.trackId);
+  const track = getTrack(def.id);
   const total = track.length * LAPS;
   return {
     status: "countdown",
@@ -94,7 +100,8 @@ export function createGame(opts: GameOptions = {}): GameState {
     total,
     lapLen: track.length,
     baseSpeed: total / NO_EVENT_TIME,
-    objs: opts.objs ?? generateCourse(total, opts.seed ?? COURSE_SEED),
+    slipSpeed: def.slipSpeed,
+    objs: opts.objs ?? generateCourse(total, opts.seed ?? def.seed, def.slipSpread),
     cursor: 0,
     lap: 1,
     p: {
@@ -250,7 +257,7 @@ export function step(g: GameState, input: Input): void {
   if (boosting) mult = BOOST_MULT * (sticky ? 0.8 : 1);
   else {
     if (sticky) mult *= 0.5;
-    if (slipping) mult *= 0.85;
+    if (slipping) mult *= g.slipSpeed;
     mult *= 1 - 0.4 * Math.max(0, Math.min(1, input.brake));
   }
   if (stunned) mult = 0.12;

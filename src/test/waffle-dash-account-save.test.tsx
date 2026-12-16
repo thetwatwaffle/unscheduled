@@ -6,7 +6,7 @@ import { WaffleDashApp } from "@/components/games/waffle-dash/WaffleDashApp";
 import { useAccountRecord } from "@/components/games/waffle-dash/useAccountRecord";
 import type { AccountRecord, SaveReply } from "@/games/waffle-dash/records";
 
-const submitRun = vi.fn<(timeMs: number, characterId?: string) => Promise<SaveReply | null>>();
+const submitRun = vi.fn<(timeMs: number, characterId?: string, trackId?: string) => Promise<SaveReply | null>>();
 const loadBest = vi.fn<() => Promise<number | null>>();
 
 vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, unlock: vi.fn(), click: vi.fn(), pause: vi.fn(), best: vi.fn(), podium: vi.fn() } }));
@@ -19,8 +19,8 @@ vi.mock("@/components/games/waffle-dash/GameScreen", () => ({
   ),
 }));
 vi.mock("@/lib/waffle-dash-records", () => ({
-  waffleDashRecordOptions: (memberId: string, characterId = "classic-waffle") => ({ queryKey: ["waffle-dash-record", memberId, characterId], queryFn: () => loadBest(), retry: false }),
-  submitWaffleDashRun: (timeMs: number, characterId?: string) => submitRun(timeMs, characterId),
+  waffleDashRecordOptions: (memberId: string, characterId = "classic-waffle", trackId = "breakfast-table") => ({ queryKey: ["waffle-dash-record", memberId, trackId, characterId], queryFn: () => loadBest(), retry: false }),
+  submitWaffleDashRun: (timeMs: number, characterId?: string, trackId?: string) => submitRun(timeMs, characterId, trackId),
 }));
 
 beforeEach(() => {
@@ -84,7 +84,7 @@ describe("saving to the account", () => {
     // a slower run must not replace the unsaved faster one
     act(() => result.current.submit(47000));
     await waitFor(() => expect(submitRun).toHaveBeenCalledTimes(2));
-    expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle");
+    expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle", "breakfast-table");
     await waitFor(() => expect(result.current.save).toEqual({ status: "failed", timeMs: 45000 }));
 
     submitRun.mockResolvedValue({ status: "saved", bestMs: 45000 });
@@ -100,7 +100,7 @@ describe("saving to the account", () => {
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const { result, rerender } = renderHook(({ c }: { c: string }) => useAccountRecord("member-1", c), { wrapper, initialProps: { c: "classic-waffle" } });
     act(() => result.current.submit(45000));
-    await waitFor(() => expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle"));
+    await waitFor(() => expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle", "breakfast-table"));
     rerender({ c: "reindeer" });
     act(() => result.current.submit(40000));
     expect(submitRun).toHaveBeenCalledTimes(1);

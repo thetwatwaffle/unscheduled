@@ -16,6 +16,7 @@ import {
 import { formatTime } from "@/games/waffle-dash/party";
 import { Fx, PLAYER_Y, Renderer, viewScale } from "@/games/waffle-dash/render";
 import { LAPS } from "@/games/waffle-dash/track";
+import { getTrackDef } from "@/games/waffle-dash/tracks";
 import { cn } from "@/lib/utils";
 import { ArcadeButton, ItemIcon, prefersReducedMotion, SoundButton, useDialogFocus } from "./ui";
 
@@ -23,6 +24,8 @@ interface Props {
   playerName: string;
   /** Look only. Defaults to the classic waffle. */
   characterId?: string | undefined;
+  /** Which course to race. Defaults to the first track. */
+  trackId?: string | undefined;
   turnLabel: string;
   soundOn: boolean;
   onToggleSound: () => void;
@@ -66,7 +69,8 @@ const CHIP =
 /** Brief freeze on impact so a hit lands with weight. The race clock counts steps, so it pauses too. */
 const HIT_STOP = { fork: 0.09, butter: 0.05, smash: 0.05 } as const;
 
-export function GameScreen({ playerName, characterId, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
+export function GameScreen({ playerName, characterId, trackId, turnLabel, soundOn, onToggleSound, onFinish, onQuit }: Props) {
+  const labels = getTrackDef(trackId).hud;
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const timerRef = useRef<HTMLSpanElement>(null);
@@ -155,8 +159,9 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
     // The table is painted edge to edge every frame, so the canvas needs no transparency.
     const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
-    const game: GameState = createGame();
-    const renderer = new Renderer(ctx, characterId);
+    const game: GameState = createGame({ trackId });
+    const renderer = new Renderer(ctx, characterId, trackId);
+    const cue = getTrackDef(trackId).fx;
     const fx = new Fx();
     fx.reduced = prefersReducedMotion();
     let needsDraw = true;
@@ -209,22 +214,22 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
           break;
         case "jam":
           sfx.jam();
-          fx.burst(px, py, ["#e5383b", "#ff8fa0", "#fff4dc"], 14, 260, true);
-          fx.ring(px, py, 62 * sc, "#ff8fa0");
-          fx.popup(px, py - 60, "+JAM", "#ff8fa0");
+          fx.burst(px, py, cue.pickBoost.burst, 14, 260, true);
+          fx.ring(px, py, 62 * sc, cue.pickBoost.color);
+          fx.popup(px, py - 60, cue.pickBoost.text, cue.pickBoost.color);
           fx.squash(0.4);
           break;
         case "bacon_pick":
           sfx.baconPick();
-          fx.burst(px, py, ["#ffc940", "#f39a82", "#fff4dc"], 14, 260, true);
-          fx.ring(px, py, 62 * sc, "#ffc940");
-          fx.popup(px, py - 60, "+BACON", "#ffc940");
+          fx.burst(px, py, cue.pickShield.burst, 14, 260, true);
+          fx.ring(px, py, 62 * sc, cue.pickShield.color);
+          fx.popup(px, py - 60, cue.pickShield.text, cue.pickShield.color);
           fx.squash(0.4);
           break;
         case "boost":
           sfx.boost();
-          fx.burst(px, py + 20, ["#e5383b", "#ff9f1c", "#ffe45c"], 22, 380);
-          fx.popup(px, py - 104, "JAM BOOST!", "#ff8fa0");
+          fx.burst(px, py + 20, cue.boost.burst, 22, 380);
+          fx.popup(px, py - 104, cue.boost.text, cue.boost.color);
           fx.squash(-0.7);
           fx.shake = Math.max(fx.shake, 0.45);
           break;
@@ -242,15 +247,15 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
           break;
         case "syrup":
           sfx.syrup();
-          fx.burst(px, py, ["#9a4a10", "#c26a1c"], 12, 200);
-          fx.popup(px, py - 60, "STICKY!", "#e9a45c");
+          fx.burst(px, py, cue.sticky.burst, 12, 200);
+          fx.popup(px, py - 60, cue.sticky.text, cue.sticky.color);
           fx.squash(0.6);
           break;
         case "fork":
           sfx.fork();
-          fx.burst(px, py, ["#ffffff", "#e5383b", "#d5dbe4"], 22, 420, true);
+          fx.burst(px, py, cue.stun.burst, 22, 420, true);
           fx.ring(px, py, 96 * sc, "#ffffff");
-          fx.popup(px, py - 60, "OUCH!", "#ff6b6b");
+          fx.popup(px, py - 60, cue.stun.text, cue.stun.color);
           freeze = HIT_STOP.fork;
           fx.shake = 1;
           fx.flash = 0.9;
@@ -259,8 +264,8 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
           break;
         case "butter":
           sfx.butter();
-          fx.burst(px, py, ["#ffe45c", "#fff2a1"], 16, 300);
-          fx.popup(px, py - 60, "WHOA!", "#ffe45c");
+          fx.burst(px, py, cue.slip.burst, 16, 300);
+          fx.popup(px, py - 60, cue.slip.text, cue.slip.color);
           freeze = HIT_STOP.butter;
           fx.shake = Math.max(fx.shake, 0.6);
           fx.squash(0.5);
@@ -426,7 +431,7 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
       window.clearTimeout(finishTimer);
       ro.disconnect();
     };
-  }, [runKey, characterId]);
+  }, [runKey, characterId, trackId]);
 
   // --- keyboard, scroll and zoom locking --------------------------------------------
   useEffect(() => {
@@ -642,15 +647,15 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
           )}
           {hud.boost && (
             <span className={cn(CHIP, "bg-primary text-primary-foreground")}>
-              Jam boost{" "}
+              {labels.boost}{" "}
               <span ref={boostTimeRef} aria-hidden>
                 2.0s
               </span>
             </span>
           )}
-          {hud.stun && <span className={cn(CHIP, "bg-foreground text-background")}>Forked! Stunned</span>}
-          {hud.slip && <span className={cn(CHIP, "bg-secondary text-secondary-foreground")}>Buttered! Sliding</span>}
-          {hud.sticky && <span className={cn(CHIP, "bg-syrup text-background")}>Sticky syrup: slow</span>}
+          {hud.stun && <span className={cn(CHIP, "bg-foreground text-background")}>{labels.stun}</span>}
+          {hud.slip && <span className={cn(CHIP, "bg-secondary text-secondary-foreground")}>{labels.slip}</span>}
+          {hud.sticky && <span className={cn(CHIP, "bg-syrup text-background")}>{labels.sticky}</span>}
         </div>
       </div>
 
@@ -687,10 +692,11 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
         }}
       >
         <ActionButton
-          label="Bacon"
+          label={labels.shield}
           hint="3s invincible"
           keyHint="Shift"
           kind="bacon"
+          trackId={trackId}
           count={hud.bacon}
           ready={hud.canBacon}
           tone="bg-gold"
@@ -698,9 +704,10 @@ export function GameScreen({ playerName, characterId, turnLabel, soundOn, onTogg
         />
         <ActionButton
           label="Boost"
-          hint="Jam sprint"
+          hint={labels.boostHint}
           keyHint="Space"
           kind="jam"
+          trackId={trackId}
           count={hud.jam}
           ready={hud.canBoost}
           tone="bg-primary text-primary-foreground"
@@ -789,6 +796,7 @@ function ActionButton({
   hint,
   keyHint,
   kind,
+  trackId,
   count,
   ready,
   tone,
@@ -798,6 +806,7 @@ function ActionButton({
   hint: string;
   keyHint: string;
   kind: "jam" | "bacon";
+  trackId?: string | undefined;
   count: number;
   ready: boolean;
   tone: string;
@@ -821,7 +830,7 @@ function ActionButton({
         ready ? cn(tone, "animate-wobble") : "bg-card/70 text-muted-foreground shadow-chunk-sm",
       )}
     >
-      <ItemIcon kind={kind} size={30} className={ready ? "" : "opacity-50"} />
+      <ItemIcon kind={kind} size={30} trackId={trackId} className={ready ? "" : "opacity-50"} />
       <span className="text-base leading-none">{label}</span>
       <span className="font-sans text-[0.6rem] leading-tight font-extrabold normal-case max-[380px]:hidden">{hint}</span>
       <span

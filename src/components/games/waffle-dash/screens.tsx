@@ -11,6 +11,7 @@ import {
   MIN_PLAYERS,
   rankings,
   runVerdict,
+  trackIdOf,
   type Party,
   type Player,
   type Ranking,
@@ -18,7 +19,8 @@ import {
 import type { AccountRecord } from "@/games/waffle-dash/records";
 import { cn } from "@/lib/utils";
 import { getCharacter } from "@/games/waffle-dash/characters";
-import { ArcadeButton, CharacterAvatar, CharacterPicker, Confetti, SoundButton, WaffleHero } from "./ui";
+import { getTrackDef, TRACKS } from "@/games/waffle-dash/tracks";
+import { ArcadeButton, CharacterAvatar, CharacterPicker, Confetti, ItemIcon, SoundButton, WaffleHero } from "./ui";
 
 export const LOCAL_NOTE =
   "Pass-and-play on one device. Only your own best time is saved to your TRS account; other players and their times stay in this browser on this device — there is no online multiplayer.";
@@ -108,7 +110,7 @@ function Card({ children, className }: { children: ReactNode; className?: string
   );
 }
 
-function Logo({ small = false }: { small?: boolean }) {
+function Logo({ small = false, tagline = TRACKS[0]?.tagline }: { small?: boolean; tagline?: string | undefined }) {
   return (
     <header className="flex flex-col items-center text-center">
       <WaffleHero size={small ? 96 : 150} />
@@ -121,7 +123,7 @@ function Logo({ small = false }: { small?: boolean }) {
           small ? "text-xs" : "text-sm sm:text-base",
         )}
       >
-        Breakfast Table Marathon
+        {tagline}
       </p>
     </header>
   );
@@ -144,12 +146,15 @@ export function Lobby({
   onRemove,
   onMove,
   onCharacter,
+  onTrack,
   onStart,
   onClear,
   onHelp,
 }: {
   party: Party;
   memberId: string;
+  /** Picks the course for the whole party. Without it the track cannot be changed. */
+  onTrack?: ((trackId: string) => void) | undefined;
   onCharacter: (id: string, characterId: string) => void;
   account?: AccountRecord | undefined;
   /** The signed-in member's finished races; decides whether the secret character is listed. */
@@ -173,6 +178,7 @@ export function Lobby({
   const count = (n: number) => `${n} ${n === 1 ? "player" : "players"}`;
   const full = party.players.length >= MAX_PLAYERS;
   const ready = canStart(party);
+  const track = getTrackDef(trackIdOf(party));
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -201,7 +207,7 @@ export function Lobby({
 
   return (
     <Shell>
-      <Logo />
+      <Logo tagline={track.tagline} />
       <Card className="mt-6">
         <div className="flex items-baseline justify-between gap-2">
           <h2 className="font-display text-2xl uppercase">Who&apos;s racing?</h2>
@@ -293,6 +299,41 @@ export function Lobby({
             ))}
           </ol>
         )}
+
+        <fieldset className="mt-5">
+          <legend className="font-display text-sm tracking-wide text-muted-foreground uppercase">Track</legend>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            {TRACKS.map((t) => {
+              const on = t.id === track.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => {
+                    if (on) return;
+                    onTrack?.(t.id);
+                    setNote(`Track: ${t.name}.`);
+                  }}
+                  className={cn(
+                    "wd-bevel flex min-h-11 min-w-0 flex-col items-center gap-1 rounded-2xl border-[3px] border-foreground px-2 py-2 text-center shadow-chunk-sm transition-transform active:translate-y-0.5 focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60",
+                    on ? "bg-secondary text-secondary-foreground" : "bg-card text-foreground",
+                  )}
+                >
+                  <span className="flex items-center gap-1" aria-hidden>
+                    <ItemIcon kind="jam" size={26} trackId={t.id} />
+                    <ItemIcon kind="bacon" size={26} trackId={t.id} />
+                    <ItemIcon kind="butter" size={26} trackId={t.id} />
+                  </span>
+                  <span className="font-display text-base leading-tight uppercase">{t.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-1.5 text-center text-xs text-muted-foreground" data-testid="track-blurb">
+            {track.blurb}
+          </p>
+        </fieldset>
 
         <ArcadeButton variant="primary" size="xl" className="mt-5 w-full" disabled={!ready} onClick={onStart}>
           Start race
@@ -401,7 +442,7 @@ export function Handoff({
   const solo = party.players.length === 1;
   return (
     <Shell>
-      <Logo small />
+      <Logo small tagline={getTrackDef(trackIdOf(party)).tagline} />
       <Card className="animate-pop-in mt-5 text-center">
         <p className="font-display text-sm tracking-wide text-muted-foreground uppercase">
           {solo ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length} · Pass the device to`}

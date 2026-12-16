@@ -132,6 +132,7 @@
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
 
 ## Games
+- [x] Add the second Waffle Dash track, "The Internet": track picker on the opening screen, own layout and artwork (live wires, viruses, error pop-ups, bolts, USB sticks), per-track account bests. Race played in a test browser without errors; signed-in play and phone not checked. Nothing published.
 - [x] Replace every main waffle appearance with the approved scientist sprite: shared canvas drawing, catalog portrait and all six race poses. All 634 tests and six-pose browser rendering passed; signed-in gameplay not checked. Nothing published.
 - [x] Create and revise the six-pose waffle scientist concept sheet for artwork-first review; the second version matches the owner's existing compact retro character sheets. Saved in Files; game artwork remains unchanged, pending owner approval.
 - [x] Restore Kryptic's original artwork everywhere; keep the temporary atlas experiment disabled and stored. Nothing published.

@@ -13,7 +13,9 @@ import {
   removePlayer,
   runVerdict,
   setCharacter,
+  setTrack,
   startParty,
+  trackIdOf,
   STORAGE_KEY,
   withMemberPlayer,
   type Party,
@@ -36,6 +38,7 @@ export function WaffleDashApp({
   record,
   progress,
   onMemberCharacter,
+  onTrack,
 }: {
   memberId: string;
   memberName: string;
@@ -44,6 +47,8 @@ export function WaffleDashApp({
   progress?: RaceProgress | undefined;
   /** Tells the page which character the member races as, so their account best follows it. */
   onMemberCharacter?: ((characterId: string) => void) | undefined;
+  /** Tells the page which track the party races, so the account best shown and saved is that track's. */
+  onTrack?: ((trackId: string) => void) | undefined;
 }) {
   const member = { id: memberId, name: memberName };
   const storageKey = `${STORAGE_KEY}:${memberId}`;
@@ -130,6 +135,11 @@ export function WaffleDashApp({
     if (loaded && memberCharacter) onMemberCharacter?.(memberCharacter);
   }, [loaded, memberCharacter, onMemberCharacter]);
 
+  const trackId = trackIdOf(party);
+  useEffect(() => {
+    if (loaded) onTrack?.(trackId);
+  }, [loaded, trackId, onTrack]);
+
   // The pop-up waits for the result screen, so it never covers a race in progress.
   const celebrating = Boolean(progress?.celebrate) && view.kind !== "race";
   useEffect(() => {
@@ -153,6 +163,7 @@ export function WaffleDashApp({
         key={view.run}
         playerName={current.name}
         characterId={characterIdOf(current)}
+        trackId={trackId}
         turnLabel={party.players.length === 1 ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length}`}
         soundOn={soundOn}
         onToggleSound={toggleSound}
@@ -222,7 +233,7 @@ export function WaffleDashApp({
         }}
         onNewParty={() => {
           tap();
-          setParty(withMemberPlayer(emptyParty(), member));
+          setParty(setTrack(withMemberPlayer(emptyParty(), member), trackId));
         }}
       />
     );
@@ -250,6 +261,10 @@ export function WaffleDashApp({
           if (!isCharacterUnlocked(characterId, progress?.racesFinished ?? 0)) return;
           tap();
           setParty((p) => setCharacter(p, id, characterId));
+        }}
+        onTrack={(id) => {
+          tap();
+          setParty((p) => setTrack(p, id));
         }}
         onMove={(id, dir) => {
           tap();
@@ -283,6 +298,7 @@ export function WaffleDashApp({
       {screen}
       {help && (
         <HowToPlay
+          trackId={trackId}
           closeLabel={help === "before-start" ? "Got it — let's race" : "Got it"}
           onClose={() => {
             tap();
@@ -315,7 +331,7 @@ export function WaffleDashApp({
           }}
           onConfirm={() => {
             tap();
-            setParty((p) => (ask === "end" ? backToLobby(p) : withMemberPlayer(emptyParty(), member)));
+            setParty((p) => (ask === "end" ? backToLobby(p) : setTrack(withMemberPlayer(emptyParty(), member), trackId)));
             setAsk(null);
           }}
         >
