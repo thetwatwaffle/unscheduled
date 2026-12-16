@@ -75,6 +75,7 @@ import { Route as AuthenticatedMarketProductProductIdRouteImport } from './route
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
 import { Route as ApiPublicJobsProcessMainnetOrdersRouteImport } from './routes/api/public/jobs/process-mainnet-orders'
 import { Route as ApiPublicJobsSendNotificationsRouteImport } from './routes/api/public/jobs/send-notifications'
+import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 import { Route as LovableEmailAuthPreviewRouteImport } from './routes/lovable/email/auth/preview'
 import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/email/auth/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -443,6 +444,12 @@ const ApiPublicJobsSendNotificationsRoute =
     path: '/api/public/jobs/send-notifications',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicPaymentsWebhookRoute =
+  ApiPublicPaymentsWebhookRouteImport.update({
+    id: '/api/public/payments/webhook',
+    path: '/api/public/payments/webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const LovableEmailAuthPreviewRoute = LovableEmailAuthPreviewRouteImport.update({
   id: '/lovable/email/auth/preview',
   path: '/lovable/email/auth/preview',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -596,6 +604,7 @@ export interface FileRoutesByTo {
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -668,6 +677,7 @@ export interface FileRoutesById {
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
   '/api/public/jobs/send-notifications': typeof ApiPublicJobsSendNotificationsRoute
+  '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
   '/lovable/email/auth/preview': typeof LovableEmailAuthPreviewRoute
   '/lovable/email/auth/webhook': typeof LovableEmailAuthWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -740,6 +750,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
     | '/api/public/jobs/send-notifications'
+    | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -810,6 +821,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
     | '/api/public/jobs/send-notifications'
+    | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -881,6 +893,7 @@ export interface FileRouteTypes {
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
     | '/api/public/jobs/send-notifications'
+    | '/api/public/payments/webhook'
     | '/lovable/email/auth/preview'
     | '/lovable/email/auth/webhook'
     | '/lovable/email/transactional/preview'
@@ -907,6 +920,7 @@ export interface RootRouteChildren {
   ApiPublicJobsCleanupMarketImagesRoute: typeof ApiPublicJobsCleanupMarketImagesRoute
   ApiPublicJobsProcessMainnetOrdersRoute: typeof ApiPublicJobsProcessMainnetOrdersRoute
   ApiPublicJobsSendNotificationsRoute: typeof ApiPublicJobsSendNotificationsRoute
+  ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
   LovableEmailAuthWebhookRoute: typeof LovableEmailAuthWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -1376,6 +1390,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicJobsSendNotificationsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/payments/webhook': {
+      id: '/api/public/payments/webhook'
+      path: '/api/public/payments/webhook'
+      fullPath: '/api/public/payments/webhook'
+      preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/lovable/email/auth/preview': {
       id: '/lovable/email/auth/preview'
       path: '/lovable/email/auth/preview'
@@ -1529,6 +1550,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicJobsProcessMainnetOrdersRoute:
     ApiPublicJobsProcessMainnetOrdersRoute,
   ApiPublicJobsSendNotificationsRoute: ApiPublicJobsSendNotificationsRoute,
+  ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,
   LovableEmailAuthWebhookRoute: LovableEmailAuthWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
