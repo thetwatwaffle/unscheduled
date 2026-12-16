@@ -694,6 +694,13 @@
       "when": 1797437861446,
       "tag": "0098_waffle_dash_outfit_payments",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1797448496237,
+      "tag": "0099_waffle_dash_outfit_refunds",
+      "breakpoints": true
     }
   ]
 }

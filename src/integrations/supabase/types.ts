@@ -2947,6 +2947,7 @@ export type Database = {
           environment: string
           id: string
           purchased_at: string
+          refunded_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -2958,6 +2959,7 @@ export type Database = {
           environment: string
           id?: string
           purchased_at?: string
+          refunded_at?: string | null
           user_id: string
         }
         Update: {
@@ -2968,6 +2970,7 @@ export type Database = {
           environment?: string
           id?: string
           purchased_at?: string
+          refunded_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -3554,6 +3557,10 @@ export type Database = {
             }
             Returns: Json
           }
+      refund_waffle_dash_outfit_pack: {
+        Args: { _checkout_session_id: string; _environment: string }
+        Returns: Json
+      }
       register_market_image: { Args: { _path: string }; Returns: undefined }
       register_pgp_keys: {
         Args: {
