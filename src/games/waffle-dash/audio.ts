@@ -1,6 +1,8 @@
 // Tiny WebAudio synth: every sound effect is generated, plus recorded voice clips for a few characters.
 
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
+import krypticVoice from "@/assets/games/kryptic.mp3.asset.json";
+import pseyesjayVoice from "@/assets/games/pseyesjay.mp3.asset.json";
 import jayDaRastaVoice from "@/assets/games/jay-da-rasta.mp3.asset.json";
 import thinklikeh20Voice from "@/assets/games/thinklikeh20.mp3.asset.json";
 import nymphmareVoice from "@/assets/games/nymphmare.mp3.asset.json";
@@ -14,6 +16,8 @@ const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
   ["waffle-professor", provoloneVoice.url],
   ["rasta-scientist", jayDaRastaVoice.url],
   ["thinklikeh20", thinklikeh20Voice.url],
+  ["kryptic", krypticVoice.url],
+  ["masked-operative", pseyesjayVoice.url],
 ]);
 
 type Wave = OscillatorType;

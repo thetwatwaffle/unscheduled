@@ -158,13 +158,15 @@ describe("Waffle Dash sound", () => {
 
   it("stays silent for a character with no recorded voice", async () => {
     const sfx = await load();
-    sfx.voice("kryptic");
+    sfx.voice("funky-skunky");
     expect(FakeClip.made).toHaveLength(0);
   });
 
   it.each([
     ["rasta-scientist", "jay-da-rasta.mp3"],
     ["thinklikeh20", "thinklikeh20.mp3"],
+    ["kryptic", "kryptic.mp3"],
+    ["masked-operative", "pseyesjay.mp3"],
   ])("plays %s's recorded voice from its stored address", async (characterId, filename) => {
     const sfx = await load();
     sfx.voice(characterId);
@@ -173,11 +175,13 @@ describe("Waffle Dash sound", () => {
     expect(clip?.play).toHaveBeenCalledTimes(1);
   });
 
-  it("keeps both new voices silent when sound is off", async () => {
+  it("keeps the additional voices silent when sound is off", async () => {
     const sfx = await load();
     sfx.enabled = false;
     sfx.voice("rasta-scientist");
     sfx.voice("thinklikeh20");
+    sfx.voice("kryptic");
+    sfx.voice("masked-operative");
     expect(FakeClip.made).toHaveLength(0);
   });
 
@@ -190,6 +194,8 @@ describe("Waffle Dash sound", () => {
     expect(sources).toContain("provolone.mp3");
     expect(sources).toContain("jay-da-rasta.mp3");
     expect(sources).toContain("thinklikeh20.mp3");
+    expect(sources).toContain("kryptic.mp3");
+    expect(sources).toContain("pseyesjay.mp3");
   });
 
   it("never plays a recorded voice while sound is off", async () => {

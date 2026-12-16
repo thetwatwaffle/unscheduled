@@ -35,6 +35,8 @@ describe("character voice clips", () => {
     ["Professor Provolone", "waffle-professor"],
     ["JayDaRasta", "rasta-scientist"],
     ["Thinklikeh20", "thinklikeh20"],
+    ["Kryptic", "kryptic"],
+    ["Pseyesjay", "masked-operative"],
   ])("plays the recorded clip when %s is picked", (label, characterId) => {
     const onPick = openPicker();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label, "i") }));
@@ -45,9 +47,9 @@ describe("character voice clips", () => {
 
   it("hands a character with no recorded clip to the sound module, which plays nothing", () => {
     const onPick = openPicker();
-    fireEvent.click(screen.getByRole("button", { name: /Kryptic/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Funky Skunky/i }));
     expect(voice).toHaveBeenCalledTimes(1);
-    expect(voice).toHaveBeenCalledWith("kryptic");
-    expect(onPick).toHaveBeenCalledWith("kryptic");
+    expect(voice).toHaveBeenCalledWith("funky-skunky");
+    expect(onPick).toHaveBeenCalledWith("funky-skunky");
   });
 });
