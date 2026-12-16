@@ -31,6 +31,9 @@ export function OutfitPackManager() {
   }
 
   return <section aria-labelledby="outfit-packs-heading">
+    <Button asChild variant="outline" className="mb-3">
+      <a href="https://dashboard.stripe.com" target="_blank" rel="noopener noreferrer">Open Stripe dashboard ↗</a>
+    </Button>
     <h1 id="outfit-packs-heading" className="mt-3 font-display text-4xl font-semibold">Outfit packs</h1>
     <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">Each Waffle Dash character has one pack at {OUTFIT_PACK_PRICE_LABEL} with {OUTFIT_SLOTS.length} outfits: {OUTFIT_SLOTS.map((o) => o.name).join(", ")}. Once a member has paid you directly, find them here and switch their pack on. This page does not take or verify payments.</p>
 
