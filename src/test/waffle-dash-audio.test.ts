@@ -39,12 +39,28 @@ class FakeAudio {
   createBufferSource = () => this.voice();
 }
 
+/** Stands in for the browser's audio element so the recorded waffle voice can be watched. */
+class FakeClip {
+  static made: FakeClip[] = [];
+  src = "";
+  preload = "";
+  volume = 1;
+  currentTime = 0;
+  play = vi.fn(() => Promise.resolve());
+  constructor(src: string) {
+    this.src = src;
+    FakeClip.made.push(this);
+  }
+}
+
 const load = async () => (await import("@/games/waffle-dash/audio")).sfx;
 
 beforeEach(() => {
   FakeAudio.made = [];
+  FakeClip.made = [];
   vi.resetModules();
   vi.stubGlobal("AudioContext", FakeAudio);
+  vi.stubGlobal("Audio", FakeClip);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -111,5 +127,21 @@ describe("Waffle Dash sound", () => {
     expect(ctx.suspend).toHaveBeenCalledTimes(1);
     sfx.resume();
     expect(ctx.resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays the recorded waffle voice from its stored address", async () => {
+    const sfx = await load();
+    sfx.voice();
+    const clip = FakeClip.made[0];
+    expect(clip).toBeDefined();
+    expect(clip?.src).toContain("twat-waffler.mp3");
+    expect(clip?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("never plays the recorded waffle voice while sound is off", async () => {
+    const sfx = await load();
+    sfx.enabled = false;
+    sfx.voice();
+    expect(FakeClip.made).toHaveLength(0);
   });
 });

@@ -3,6 +3,7 @@ import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject 
 
 import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
 import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharacters } from "@/games/waffle-dash/characters";
+import { sfx } from "@/games/waffle-dash/audio";
 import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
 import { cn } from "@/lib/utils";
 
@@ -207,7 +208,10 @@ export function CharacterPicker({
                   disabled={!ready}
                   aria-pressed={ready ? on : undefined}
                   {...(on ? { "data-autofocus": true } : {})}
-                  onClick={() => onPick(c.id)}
+                  onClick={() => {
+                    if (c.id === DEFAULT_CHARACTER_ID) sfx.voice();
+                    onPick(c.id);
+                  }}
                   className={cn(
                     "flex size-full min-h-32 flex-col items-center justify-start gap-1 rounded-2xl border-[3px] p-2 text-center focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-hidden",
                     ready ? "wd-bevel border-foreground shadow-chunk-sm active:translate-y-0.5" : "border-dashed border-border",

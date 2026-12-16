@@ -1,4 +1,6 @@
-// Tiny WebAudio synth: every sound effect is generated, no audio files.
+// Tiny WebAudio synth: every sound effect is generated, plus one recorded clip for the waffle.
+
+import voiceClip from "@/assets/games/twat-waffler.mp3.asset.json";
 
 type Wave = OscillatorType;
 
@@ -18,6 +20,7 @@ class Sfx {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
+  private clip: HTMLAudioElement | null = null;
   private gate = new SoundGate();
   enabled = true;
 
@@ -50,6 +53,7 @@ class Sfx {
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
     }
     this.resume();
+    this.prepareClip();
   }
 
   /** Silence anything still ringing while the race is paused or the tab is in the background. */
@@ -193,6 +197,34 @@ class Sfx {
       this.tone(f, i === 6 ? 0.7 : 0.13, "triangle", 0.22, undefined, at);
       if (i >= 4) this.tone(f / 2, i === 6 ? 0.6 : 0.2, "square", 0.05, undefined, at);
     });
+  }
+
+  /**
+   * The owner's recorded voice, played when the classic waffle is picked. It goes through the
+   * browser's own audio element rather than the synth, and stays silent while sound is off.
+   */
+  voice() {
+    if (!this.enabled) return;
+    const clip = this.prepareClip();
+    if (!clip) return;
+    try {
+      clip.currentTime = 0;
+      const started = clip.play();
+      if (started && typeof started.catch === "function") started.catch(() => undefined);
+    } catch {
+      // A browser that refuses the clip must never break picking a character.
+    }
+  }
+
+  /** Readies the recorded clip once, so the first pick is not left waiting on a download. */
+  private prepareClip(): HTMLAudioElement | null {
+    if (typeof window === "undefined" || typeof window.Audio !== "function") return null;
+    if (!this.clip) {
+      this.clip = new window.Audio(voiceClip.url);
+      this.clip.preload = "auto";
+      this.clip.volume = 0.9;
+    }
+    return this.clip;
   }
 }
 
