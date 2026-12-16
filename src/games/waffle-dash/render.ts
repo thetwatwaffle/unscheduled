@@ -1,5 +1,6 @@
-// Everything on screen is drawn procedurally with Canvas 2D. No image assets.
+// Canvas 2D artwork, with a temporary preview-only Kryptic sprite experiment.
 import { DEFAULT_CHARACTER_ID } from "./characters";
+import { drawKrypticSprite } from "./kryptic-sprites";
 import { CHARACTER_PAINTERS } from "./painters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
@@ -84,6 +85,8 @@ export interface WaffleOpts {
   glow: number;
   time: number;
   look: number;
+  /** Screen-space heading in radians; absent = front-facing portrait. */
+  facing?: number;
 }
 
 const GOLD = "#f9c357";
@@ -171,6 +174,7 @@ export const hasRunnerPainter = (characterId: string) => Object.hasOwn(PAINTERS,
 
 /** Draws the chosen character; an unknown id falls back to the classic waffle. */
 export function drawRunner(ctx: CanvasRenderingContext2D, characterId: string, o: WaffleOpts) {
+  if (characterId === "kryptic" && drawKrypticSprite(ctx, o)) return;
   (PAINTERS[characterId] ?? drawWaffle)(ctx, o);
 }
 
@@ -1591,6 +1595,7 @@ export class Renderer {
         glow,
         time,
         look: p.vd / 300,
+        facing: Math.atan2(-Math.max(1, p.speed), p.vd),
       });
       ctx.globalAlpha = 1;
     }

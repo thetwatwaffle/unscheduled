@@ -5,6 +5,7 @@ import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
 import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharacters } from "@/games/waffle-dash/characters";
 import { sfx } from "@/games/waffle-dash/audio";
 import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
+import { onKrypticSpritesReady } from "@/games/waffle-dash/kryptic-sprites";
 import { cn } from "@/lib/utils";
 
 const arcadeButton = cva(
@@ -113,7 +114,13 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
       if (!still) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
+    const unsubscribe = onKrypticSpritesReady(() => {
+      if (still) {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(frame);
+      }
+    });
+    return () => { unsubscribe(); cancelAnimationFrame(raf); };
   }, [size, animate, redrawKey]);
   return ref;
 }
