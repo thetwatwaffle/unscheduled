@@ -1,5 +1,5 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type RefObject } from "react";
 
 import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
 import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharacters } from "@/games/waffle-dash/characters";
@@ -185,7 +185,10 @@ export function CharacterPicker({
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   useDialogFocus(boxRef, onClose);
-  const selected = getCharacter(selectedId).id;
+  const current = getCharacter(selectedId).id;
+  // A tap only previews a character (and its voice); nothing changes until Done.
+  const [choice, setChoice] = useState(current);
+  const selected = choice;
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="wd-character-title" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3">
       <div
@@ -196,7 +199,7 @@ export function CharacterPicker({
         <h2 id="wd-character-title" className="text-center font-display text-2xl break-words uppercase">
           Character for {playerName}
         </h2>
-        <p className="mt-1 text-center text-sm text-muted-foreground">Looks only — every character runs at the same speed.</p>
+        <p className="mt-1 text-center text-sm text-muted-foreground">Looks only — every character runs at the same speed. Tap one, then Done.</p>
         <ul className="mt-3 grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3" aria-label="Characters">
           {visibleCharacters(racesFinished).map((c) => {
             const ready = c.status === "ready";
@@ -210,7 +213,7 @@ export function CharacterPicker({
                   {...(on ? { "data-autofocus": true } : {})}
                   onClick={() => {
                     sfx.voice(c.id);
-                    onPick(c.id);
+                    setChoice(c.id);
                   }}
                   className={cn(
                     "flex size-full min-h-32 flex-col items-center justify-start gap-1 rounded-2xl border-[3px] p-2 text-center focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-hidden",
@@ -232,7 +235,7 @@ export function CharacterPicker({
             );
           })}
         </ul>
-        <ArcadeButton variant="butter" size="lg" className="mt-3" onClick={onClose}>
+        <ArcadeButton variant="butter" size="lg" className="mt-3" onClick={() => (choice === current ? onClose() : onPick(choice))}>
           Done
         </ArcadeButton>
       </div>

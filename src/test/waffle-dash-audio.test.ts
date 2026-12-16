@@ -47,6 +47,7 @@ class FakeClip {
   volume = 1;
   currentTime = 0;
   play = vi.fn(() => Promise.resolve());
+  pause = vi.fn();
   constructor(src: string) {
     this.src = src;
     FakeClip.made.push(this);
@@ -203,6 +204,25 @@ describe("Waffle Dash sound", () => {
     expect(sources).toContain("thinklikeh20.mp3");
     expect(sources).toContain("kryptic.mp3");
     expect(sources).toContain("pseyesjay.mp3");
+  });
+
+  it("cuts a voice that is still playing the moment sound is switched off", async () => {
+    const sfx = await load();
+    sfx.voice("syrup");
+    const clip = FakeClip.made[0];
+    clip?.pause.mockClear();
+    if (clip) clip.currentTime = 4;
+    sfx.enabled = false;
+    expect(clip?.pause).toHaveBeenCalledTimes(1);
+    expect(clip?.currentTime).toBe(0);
+  });
+
+  it("stops the previous character's voice when another one starts", async () => {
+    const sfx = await load();
+    sfx.voice("syrup");
+    sfx.voice("kryptic");
+    expect(FakeClip.made[0]?.pause).toHaveBeenCalled();
+    expect(FakeClip.made[1]?.play).toHaveBeenCalledTimes(1);
   });
 
   it("never plays a recorded voice while sound is off", async () => {

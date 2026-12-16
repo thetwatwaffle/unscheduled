@@ -47,7 +47,25 @@ describe("character voice clips", () => {
     fireEvent.click(screen.getByRole("button", { name: new RegExp(label, "i") }));
     expect(voice).toHaveBeenCalledTimes(1);
     expect(voice).toHaveBeenCalledWith(characterId);
-    expect(onPick).toHaveBeenCalledWith(characterId);
+  });
+
+  it("previews a tapped character without selecting it until Done is pressed", () => {
+    const onPick = openPicker();
+    fireEvent.click(screen.getByRole("button", { name: /Syrup/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Trom/i }));
+    expect(onPick).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onPick).toHaveBeenCalledTimes(1);
+    expect(onPick).toHaveBeenCalledWith("straw-hat");
+  });
+
+  it("closes without changing anything when Done is pressed on the current character", () => {
+    const onPick = vi.fn();
+    const onClose = vi.fn();
+    render(<CharacterPicker playerName="Ann" selectedId="kryptic" racesFinished={0} onPick={onPick} onClose={onClose} />);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onPick).not.toHaveBeenCalled();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("hands a character with no recorded clip to the sound module, which plays nothing", () => {
@@ -55,6 +73,6 @@ describe("character voice clips", () => {
     fireEvent.click(screen.getByRole("button", { name: /Human/i }));
     expect(voice).toHaveBeenCalledTimes(1);
     expect(voice).toHaveBeenCalledWith("grey-alien");
-    expect(onPick).toHaveBeenCalledWith("grey-alien");
+    expect(onPick).not.toHaveBeenCalled();
   });
 });

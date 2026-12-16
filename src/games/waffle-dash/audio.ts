@@ -52,7 +52,19 @@ class Sfx {
   private noiseBuf: AudioBuffer | null = null;
   private clips = new Map<string, HTMLAudioElement>();
   private gate = new SoundGate();
-  enabled = true;
+  private on = true;
+
+  get enabled(): boolean {
+    return this.on;
+  }
+
+  /** Switching sound off also cuts whatever is still sounding: a long voice clip must not outlive the mute. */
+  set enabled(value: boolean) {
+    this.on = value;
+    if (value) return;
+    this.stopVoices();
+    this.pause();
+  }
 
   /** Call from a user gesture so mobile browsers allow audio. With sound off, nothing is created. */
   unlock() {
@@ -237,12 +249,25 @@ class Sfx {
     if (!this.enabled) return;
     const clip = this.prepareClip(characterId);
     if (!clip) return;
+    this.stopVoices();
     try {
       clip.currentTime = 0;
       const started = clip.play();
       if (started && typeof started.catch === "function") started.catch(() => undefined);
     } catch {
       // A browser that refuses the clip must never break picking a character.
+    }
+  }
+
+  /** Cuts every recorded voice, so two never talk over each other and none plays on after a mute. */
+  private stopVoices() {
+    for (const clip of this.clips.values()) {
+      try {
+        clip.pause();
+        clip.currentTime = 0;
+      } catch {
+        // nothing was playing
+      }
     }
   }
 

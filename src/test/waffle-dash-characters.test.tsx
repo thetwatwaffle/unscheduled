@@ -70,6 +70,8 @@ describe("character picker", () => {
     expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(14);
     expect(within(dialog).queryByRole("button", { name: /Santa TwatWaffler/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: /Nymphmare/ }));
+    expect(onCharacter).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(onCharacter).toHaveBeenCalledWith("m", "nymphmare");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
