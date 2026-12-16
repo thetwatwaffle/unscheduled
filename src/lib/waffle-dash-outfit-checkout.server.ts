@@ -1,6 +1,5 @@
 import type Stripe from "stripe";
 import { OUTFIT_PACK_PRICE_CENTS, outfitPackPriceId } from "@/games/waffle-dash/outfits";
-import type { StripeEnv } from "@/lib/stripe.server";
 import { OUTFIT_PACK_CHECKOUT_KIND } from "@/lib/waffle-dash-outfit-webhook.server";
 
 export const OUTFIT_SHOP_PATH = "/games/outfit-shop";
@@ -16,9 +15,6 @@ export function outfitShopReturnUrl(origin: string): string {
   if (!local && !ours) throw new Error("Unknown site address");
   return `${url.origin}${OUTFIT_SHOP_PATH}?session_id={CHECKOUT_SESSION_ID}`;
 }
-
-/** Test payments use no real money, so they may only ever unlock packs for admin accounts. */
-export const sandboxPurchaseAllowed = (environment: StripeEnv, isAdmin: boolean): boolean => environment === "live" || isAdmin;
 
 /** Members sign in with private aliases, so the Stripe customer carries the account id only, never an email from TRS. */
 async function resolveOrCreateCustomer(stripe: Stripe, userId: string): Promise<string> {
@@ -39,6 +35,12 @@ export async function createOutfitPackSession(stripe: Stripe, input: { userId: s
   }
   const product = await stripe.products.retrieve(typeof price.product === "string" ? price.product : price.product.id);
   const customer = await resolveOrCreateCustomer(stripe, input.userId);
+  // Close any earlier unpaid checkout for this pack, so one pack can never be paid for twice at once.
+  const open = await stripe.checkout.sessions.list({ customer, status: "open", limit: 20 });
+  for (const earlier of open.data) {
+    if (earlier.metadata?.["kind"] !== OUTFIT_PACK_CHECKOUT_KIND || earlier.metadata?.["characterId"] !== input.characterId) continue;
+    try { await stripe.checkout.sessions.expire(earlier.id); } catch { /* already paid or expired */ }
+  }
   const session = await stripe.checkout.sessions.create({
     line_items: [{ price: price.id, quantity: 1 }],
     mode: "payment",

@@ -3,7 +3,8 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isPackCharacterId } from "@/games/waffle-dash/outfits";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
-import { createOutfitPackSession, sandboxPurchaseAllowed } from "@/lib/waffle-dash-outfit-checkout.server";
+import { createOutfitPackSession } from "@/lib/waffle-dash-outfit-checkout.server";
+import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
 
 type CheckoutResult = { clientSecret: string } | { error: string };
 
@@ -26,7 +27,7 @@ export const createOutfitPackCheckout = createServerFn({ method: "POST" })
     if (!active.data) return { error: "An active member session is required." };
     if (viewAs.data) return { error: "Purchases are switched off while viewing as a member." };
     if (owned.data) return { error: "You already own this outfit pack." };
-    if (!sandboxPurchaseAllowed(data.environment, Boolean(admin.data))) return { error: "Outfit packs are not on sale yet." };
+    if (!outfitSalesAllowed(data.environment, Boolean(admin.data))) return { error: "Outfit packs are not on sale yet." };
     try {
       const clientSecret = await createOutfitPackSession(createStripeClient(data.environment), { userId, characterId: data.characterId, origin: data.origin });
       return { clientSecret };

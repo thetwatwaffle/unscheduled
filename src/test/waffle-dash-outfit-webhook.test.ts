@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { outfitPackPriceId } from "@/games/waffle-dash/outfits";
-import { fulfillWaffleDashOutfitCheckout } from "@/lib/waffle-dash-outfit-webhook.server";
+import { readFileSync } from "node:fs";
+import { fulfillWaffleDashOutfitCheckout, revokeRefundedOutfitCheckout } from "@/lib/waffle-dash-outfit-webhook.server";
 
 const retrieve = vi.fn();
+const listSessions = vi.fn();
 const rpc = vi.fn();
 
 vi.mock("@/lib/stripe.server", () => ({
-  createStripeClient: () => ({ checkout: { sessions: { retrieve } } }),
+  createStripeClient: () => ({ checkout: { sessions: { retrieve, list: listSessions } } }),
   verifyWebhook: vi.fn(),
 }));
 const adminRole = vi.fn();
@@ -79,5 +81,24 @@ describe("Waffle Dash outfit-pack payment fulfillment", () => {
     retrieve.mockResolvedValue({ ...session(), metadata: { kind: "waffle_dash_outfit_pack", userId, characterId: "santa-waffle" } });
     await expect(fulfillWaffleDashOutfitCheckout("cs_test_1234567890", "sandbox")).rejects.toThrow("Unknown outfit-pack character");
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("removes the paid pack when its payment is refunded, and ignores other payments", async () => {
+    listSessions.mockResolvedValue({ data: [{ id: "cs_live_1234567890", metadata: { kind: "waffle_dash_outfit_pack" } }] });
+    rpc.mockResolvedValue({ data: { status: "refunded" }, error: null });
+    await expect(revokeRefundedOutfitCheckout("pi_123", "live")).resolves.toEqual({ status: "refunded" });
+    expect(listSessions).toHaveBeenCalledWith({ payment_intent: "pi_123", limit: 1 });
+    expect(rpc).toHaveBeenCalledWith("refund_waffle_dash_outfit_pack", { _checkout_session_id: "cs_live_1234567890", _environment: "live" });
+    rpc.mockClear();
+    listSessions.mockResolvedValue({ data: [{ id: "cs_live_other", metadata: { kind: "donation" } }] });
+    await expect(revokeRefundedOutfitCheckout("pi_456", "live")).resolves.toEqual({ status: "ignored" });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("refund removal keeps admin gifts and is closed to browsers", () => {
+    const sql = readFileSync("drizzle/migrations/0099_waffle_dash_outfit_refunds.sql", "utf8");
+    expect(sql).toContain("o.granted_by IS NULL");
+    expect(sql).toContain("other.refunded_at IS NULL");
+    expect(sql).toMatch(/REVOKE EXECUTE ON FUNCTION public\.refund_waffle_dash_outfit_pack\(text, text\) FROM PUBLIC, anon, authenticated/);
   });
 });

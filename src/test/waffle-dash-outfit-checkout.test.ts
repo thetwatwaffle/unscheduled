@@ -1,18 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
 import { outfitPackPriceId } from "@/games/waffle-dash/outfits";
-import { createOutfitPackSession, outfitShopReturnUrl, sandboxPurchaseAllowed } from "@/lib/waffle-dash-outfit-checkout.server";
+import { createOutfitPackSession, outfitShopReturnUrl } from "@/lib/waffle-dash-outfit-checkout.server";
+import { OUTFIT_PACK_SALES_OPEN, outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
 
 const userId = "6c170d4d-e3c2-401c-9fed-46a78d7c5932";
 
-function fakeStripe(price: Record<string, unknown> | undefined) {
+function fakeStripe(price: Record<string, unknown> | undefined, open: unknown[] = []) {
   const create = vi.fn().mockResolvedValue({ client_secret: "cs_test_secret" });
+  const expire = vi.fn().mockResolvedValue({});
   const stripe = {
     prices: { list: vi.fn().mockResolvedValue({ data: price ? [price] : [] }) },
     products: { retrieve: vi.fn().mockResolvedValue({ name: "Kryptic Outfit Pack" }) },
     customers: { search: vi.fn().mockResolvedValue({ data: [] }), create: vi.fn().mockResolvedValue({ id: "cus_1" }) },
-    checkout: { sessions: { create } },
+    checkout: { sessions: { create, expire, list: vi.fn().mockResolvedValue({ data: open }) } },
   };
-  return { stripe: stripe as never, create, customers: stripe.customers, list: stripe.prices.list };
+  return { stripe: stripe as never, create, expire, customers: stripe.customers, list: stripe.prices.list };
 }
 const goodPrice = { id: "price_1", unit_amount: 999, currency: "usd", type: "one_time", product: "prod_1" };
 
@@ -48,9 +50,24 @@ describe("Waffle Dash outfit-pack checkout", () => {
     expect(() => outfitShopReturnUrl("https://trshub.info.evil.example")).toThrow();
   });
 
-  it("lets test payments through for admins only, and live payments for every member", () => {
-    expect(sandboxPurchaseAllowed("sandbox", false)).toBe(false);
-    expect(sandboxPurchaseAllowed("sandbox", true)).toBe(true);
-    expect(sandboxPurchaseAllowed("live", false)).toBe(true);
+  it("closes an earlier unpaid checkout for the same pack, and leaves other packs alone", async () => {
+    const kind = "waffle_dash_outfit_pack";
+    const { stripe, expire } = fakeStripe(goodPrice, [
+      { id: "cs_test_old", metadata: { kind, characterId: "kryptic" } },
+      { id: "cs_test_other", metadata: { kind, characterId: "syrup" } },
+    ]);
+    await createOutfitPackSession(stripe, { userId, characterId: "kryptic", origin: "https://trshub.info" });
+    expect(expire.mock.calls).toEqual([["cs_test_old"]]);
+  });
+
+  it("lets test payments through for admins only, and real payments only once sales are open", () => {
+    expect(outfitSalesAllowed("sandbox", false, true)).toBe(false);
+    expect(outfitSalesAllowed("sandbox", true, false)).toBe(true);
+    expect(outfitSalesAllowed("live", true, false)).toBe(false);
+    expect(outfitSalesAllowed("live", false, true)).toBe(true);
+  });
+
+  it("keeps real-money sales closed until the owner opens them", () => {
+    expect(OUTFIT_PACK_SALES_OPEN).toBe(false);
   });
 });

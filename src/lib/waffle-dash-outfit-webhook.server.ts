@@ -61,3 +61,15 @@ export async function fulfillWaffleDashOutfitCheckout(sessionId: string, environ
   if (error) throw error;
   return data;
 }
+
+/** After a full refund or a lost dispute: finds the pack checkout behind the payment and removes that paid pack. */
+export async function revokeRefundedOutfitCheckout(paymentIntentId: string, environment: StripeEnv) {
+  const stripe = createStripeClient(environment);
+  const sessions = await stripe.checkout.sessions.list({ payment_intent: paymentIntentId, limit: 1 });
+  const session = sessions.data[0];
+  if (!session || session.metadata?.["kind"] !== OUTFIT_PACK_CHECKOUT_KIND) return { status: "ignored" as const };
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin.rpc("refund_waffle_dash_outfit_pack", { _checkout_session_id: session.id, _environment: environment });
+  if (error) throw error;
+  return data;
+}

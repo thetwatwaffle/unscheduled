@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { OUTFIT_PACK_OUTFITS, OUTFIT_PACK_PRICE_LABEL, PACK_CHARACTERS, ownsPack } from "@/games/waffle-dash/outfits";
 import { myAccountOptions } from "@/lib/account-queries";
+import { getStripeEnvironment } from "@/lib/stripe";
+import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
 import { outfitPacksOptions } from "@/lib/waffle-dash-outfits";
 
 const TITLE = "Outfit Shop — TRS Games";
@@ -17,6 +19,11 @@ const DESCRIPTION = "Waffle Dash outfit packs for members of The Reference Vault
 /** After paying, the pack appears once the payment is confirmed; look for it for about half a minute. */
 const CONFIRM_POLL_MS = 2_000;
 const CONFIRM_WINDOW_MS = 30_000;
+
+/** Null when this build has no payment setup at all. */
+function paymentEnvironment() {
+  try { return getStripeEnvironment(); } catch { return null; }
+}
 
 export const Route = createFileRoute("/_authenticated/games/outfit-shop")({
   validateSearch: (search: Record<string, unknown>): { session_id?: string } =>
@@ -51,15 +58,18 @@ function OutfitShopPage() {
   }, [returned]);
   const { data: packs = [] } = useQuery({ ...outfitPacksOptions, refetchInterval: waiting ? CONFIRM_POLL_MS : false });
   const userId = account.id;
+  const environment = paymentEnvironment();
+  const canBuy = environment !== null && outfitSalesAllowed(environment, account.isAdmin);
   const buyingCharacter = PACK_CHARACTERS.find((c) => c.id === buying);
 
   return <AccountFrame signedIn>
-    <PaymentTestModeBanner />
+    {account.isAdmin && <PaymentTestModeBanner />}
     <main className="mx-auto max-w-6xl px-5 py-12 md:px-6 md:py-20">
       <header className="border-b border-border pb-8">
         <Link to="/games" className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-widest text-muted-foreground hover:text-foreground"><ArrowLeft aria-hidden className="size-4" />Back to Games</Link>
         <h1 className="games-title mt-4 flex items-center gap-4 font-display text-5xl font-semibold tracking-widest sm:text-6xl"><Shirt aria-hidden className="size-10 shrink-0 sm:size-12" />OUTFIT SHOP</h1>
         <p className="mt-4 max-w-2xl text-sm leading-6 text-muted-foreground">Each Waffle Dash character has one pack of five outfits for {OUTFIT_PACK_PRICE_LABEL}: {OUTFIT_PACK_OUTFITS.join(", ")}. Outfits are looks only and never change how a character races. A pack is saved to your TRS account, not this device.</p>
+        {!canBuy && <p role="status" className="mt-4 font-mono text-xs uppercase tracking-widest text-foreground">Coming soon — packs are not on sale yet.</p>}
       </header>
       {returned && <p role="status" className="mt-8 rounded-md border border-primary/40 bg-primary/10 px-4 py-3 text-sm">
         {waiting ? "Thanks! Your pack appears here as soon as the payment is confirmed, usually within a few seconds." : "If your new pack is not marked Owned yet, refresh this page in a minute. Delayed payment methods can take longer."}
@@ -74,6 +84,7 @@ function OutfitShopPage() {
               <p className="text-sm text-muted-foreground">Five outfits · {OUTFIT_PACK_PRICE_LABEL}</p>
               {owned
                 ? <p className="mt-3 inline-flex items-center gap-1 text-sm font-bold"><Check aria-hidden className="size-4" />Owned</p>
+                : !canBuy ? <p className="mt-3 text-sm font-bold text-muted-foreground">Coming soon</p>
                 : <Button className="mt-3" size="sm" onClick={() => setBuying(character.id)} aria-label={`Buy the ${character.name} outfit pack for ${OUTFIT_PACK_PRICE_LABEL}`}>Buy {OUTFIT_PACK_PRICE_LABEL}</Button>}
             </div>
           </article>;
