@@ -1,13 +1,19 @@
 // Tiny WebAudio synth: every sound effect is generated, plus recorded voice clips for a few characters.
 
-import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
+import { DEFAULT_CHARACTER_ID, SECRET_CHARACTER_ID } from "@/games/waffle-dash/characters";
+import derpaCheefVoice from "@/assets/games/derpa-cheef.mp3.asset.json";
+import funkySkunkyVoice from "@/assets/games/funky-skunky.mp3.asset.json";
+import joeBVoice from "@/assets/games/joe-b.mp3.asset.json";
+import syrupVoice from "@/assets/games/syrup.mp3.asset.json";
+import tromVoice from "@/assets/games/trom.mp3.asset.json";
+import santaVoice from "@/assets/games/waffle-santa.mp3.asset.json";
 import krypticVoice from "@/assets/games/kryptic.mp3.asset.json";
 import pseyesjayVoice from "@/assets/games/pseyesjay.mp3.asset.json";
 import jayDaRastaVoice from "@/assets/games/jay-da-rasta.mp3.asset.json";
 import thinklikeh20Voice from "@/assets/games/thinklikeh20.mp3.asset.json";
 import nymphmareVoice from "@/assets/games/nymphmare.mp3.asset.json";
-import provoloneVoice from "@/assets/games/provolone.mp3.asset.json";
-import waffleVoice from "@/assets/games/twat-waffler.mp3.asset.json";
+import provoloneVoice from "@/assets/games/professor-provolone.mp3.asset.json";
+import waffleVoice from "@/assets/games/the-twat-waffler.mp3.asset.json";
 
 /** Recorded voices keyed by character id: picking that character plays its clip. */
 const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
@@ -18,6 +24,12 @@ const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
   ["thinklikeh20", thinklikeh20Voice.url],
   ["kryptic", krypticVoice.url],
   ["masked-operative", pseyesjayVoice.url],
+  ["tentacle-wizard", derpaCheefVoice.url],
+  ["funky-skunky", funkySkunkyVoice.url],
+  ["joe-b", joeBVoice.url],
+  ["syrup", syrupVoice.url],
+  ["straw-hat", tromVoice.url],
+  [SECRET_CHARACTER_ID, santaVoice.url],
 ]);
 
 type Wave = OscillatorType;

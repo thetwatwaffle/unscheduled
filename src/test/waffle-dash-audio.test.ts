@@ -134,7 +134,7 @@ describe("Waffle Dash sound", () => {
     sfx.voice("classic-waffle");
     const clip = FakeClip.made[0];
     expect(clip).toBeDefined();
-    expect(clip?.src).toContain("twat-waffler.mp3");
+    expect(clip?.src).toContain("/the-twat-waffler.mp3");
     expect(clip?.play).toHaveBeenCalledTimes(1);
   });
 
@@ -152,13 +152,14 @@ describe("Waffle Dash sound", () => {
     sfx.voice("waffle-professor");
     const clip = FakeClip.made[0];
     expect(clip).toBeDefined();
-    expect(clip?.src).toContain("provolone.mp3");
+    expect(clip?.src).toContain("/professor-provolone.mp3");
     expect(clip?.play).toHaveBeenCalledTimes(1);
   });
 
   it("stays silent for a character with no recorded voice", async () => {
     const sfx = await load();
-    sfx.voice("funky-skunky");
+    sfx.voice("grey-alien");
+    sfx.voice("dj-speaker");
     expect(FakeClip.made).toHaveLength(0);
   });
 
@@ -167,6 +168,12 @@ describe("Waffle Dash sound", () => {
     ["thinklikeh20", "thinklikeh20.mp3"],
     ["kryptic", "kryptic.mp3"],
     ["masked-operative", "pseyesjay.mp3"],
+    ["tentacle-wizard", "derpa-cheef.mp3"],
+    ["funky-skunky", "funky-skunky.mp3"],
+    ["joe-b", "joe-b.mp3"],
+    ["syrup", "syrup.mp3"],
+    ["straw-hat", "trom.mp3"],
+    ["santa-waffle", "waffle-santa.mp3"],
   ])("plays %s's recorded voice from its stored address", async (characterId, filename) => {
     const sfx = await load();
     sfx.voice(characterId);
@@ -189,9 +196,9 @@ describe("Waffle Dash sound", () => {
     const sfx = await load();
     sfx.unlock();
     const sources = FakeClip.made.map((clip) => clip.src).join(" ");
-    expect(sources).toContain("twat-waffler.mp3");
+    expect(sources).toContain("/the-twat-waffler.mp3");
     expect(sources).toContain("nymphmare.mp3");
-    expect(sources).toContain("provolone.mp3");
+    expect(sources).toContain("/professor-provolone.mp3");
     expect(sources).toContain("jay-da-rasta.mp3");
     expect(sources).toContain("thinklikeh20.mp3");
     expect(sources).toContain("kryptic.mp3");
