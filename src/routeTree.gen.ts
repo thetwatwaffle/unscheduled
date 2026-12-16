@@ -19,7 +19,6 @@ import { Route as InviteRouteImport } from './routes/invite'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TermsRouteImport } from './routes/terms'
-import { Route as TmpPuHarnessRouteImport } from './routes/tmp-pu-harness'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
 import { Route as AuthenticatedAccessDeniedRouteImport } from './routes/_authenticated/access-denied'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -130,11 +129,6 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const TermsRoute = TermsRouteImport.update({
   id: '/terms',
   path: '/terms',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TmpPuHarnessRoute = TmpPuHarnessRouteImport.update({
-  id: '/tmp-pu-harness',
-  path: '/tmp-pu-harness',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Char91DotwellKnownChar93OauthProtectedResourceRoute =
@@ -497,7 +491,6 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/tmp-pu-harness': typeof TmpPuHarnessRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -571,7 +564,6 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/tmp-pu-harness': typeof TmpPuHarnessRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
@@ -647,7 +639,6 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/reset-password': typeof ResetPasswordRoute
   '/terms': typeof TermsRoute
-  '/tmp-pu-harness': typeof TmpPuHarnessRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   '/_authenticated/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -723,7 +714,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/terms'
-    | '/tmp-pu-harness'
     | '/.well-known/oauth-protected-resource'
     | '/access-denied'
     | '/account'
@@ -797,7 +787,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/terms'
-    | '/tmp-pu-harness'
     | '/.well-known/oauth-protected-resource'
     | '/access-denied'
     | '/account'
@@ -872,7 +861,6 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/reset-password'
     | '/terms'
-    | '/tmp-pu-harness'
     | '/.well-known/oauth-protected-resource'
     | '/_authenticated/access-denied'
     | '/_authenticated/account'
@@ -948,7 +936,6 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   TermsRoute: typeof TermsRoute
-  TmpPuHarnessRoute: typeof TmpPuHarnessRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
   PoliciesCommunityStandardsRoute: typeof PoliciesCommunityStandardsRoute
   PoliciesEventPrizeRoute: typeof PoliciesEventPrizeRoute
@@ -1035,13 +1022,6 @@ declare module '@tanstack/react-router' {
       path: '/terms'
       fullPath: '/terms'
       preLoaderRoute: typeof TermsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/tmp-pu-harness': {
-      id: '/tmp-pu-harness'
-      path: '/tmp-pu-harness'
-      fullPath: '/tmp-pu-harness'
-      preLoaderRoute: typeof TmpPuHarnessRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/.well-known/oauth-protected-resource': {
@@ -1603,7 +1583,6 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   TermsRoute: TermsRoute,
-  TmpPuHarnessRoute: TmpPuHarnessRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
     Char91DotwellKnownChar93OauthProtectedResourceRoute,
   PoliciesCommunityStandardsRoute: PoliciesCommunityStandardsRoute,

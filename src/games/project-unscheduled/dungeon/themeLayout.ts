@@ -8,11 +8,13 @@ export function themeLayout(theme: ThemeDef, data: TilesetData): ThemeLayout {
   return {
     scatter: names
       .filter(([, p]) => p.layer === "object")
-      .map(([name, p]) => ({ name, w: p.footprint[0], h: p.footprint[1], weight: theme.scatterWeights[name] ?? 1 }))
+      .map(([name, p]) => ({ name, w: p.footprint[0], h: p.footprint[1], weight: theme.scatterWeights[name] ?? 1, solid: p.blocksMovement }))
       .filter((s) => s.weight > 0),
     wallDecor: names.filter(([, p]) => p.layer === "wall_decor").map(([name]) => name),
     water: theme.water && hasWater,
     waterDecor: theme.waterDecor.filter((n) => data.props[n]),
     farmPlants: data.tiles["crop_row_0"] ? theme.farmPlants.filter((n) => data.props[n]) : [],
+    pillars: theme.pillars.filter((n) => data.props[n]),
+    boardwalk: data.tiles["boardwalk_h_0"] !== undefined && data.tiles["boardwalk_v_0"] !== undefined,
   };
 }

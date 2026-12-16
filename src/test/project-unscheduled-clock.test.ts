@@ -6,6 +6,7 @@ import { SWEEP_STEP, sweepSteps } from "@/games/project-unscheduled/combat/sweep
 import { ARMOR_REGEN_DELAY_MS } from "@/games/project-unscheduled/config";
 import { stageCard } from "@/games/project-unscheduled/levels";
 import { RunState } from "@/games/project-unscheduled/run";
+import { applyUpgrades } from "@/games/project-unscheduled/upgrades";
 
 const ROOT = "src/games/project-unscheduled";
 const sources = (dir: string): string[] =>
@@ -65,7 +66,7 @@ describe("the game clock", () => {
 });
 
 describe("carrying a run to the next map", () => {
-  const stats = { maxHp: 6, maxArmor: 5, maxEnergy: 180, speed: 150, startingWeapon: "pistol" };
+  const stats = applyUpgrades({ maxHp: 6, maxArmor: 5, maxEnergy: 180, speed: 150, startingWeapon: "pistol" }, {});
 
   it("drops leftover invulnerability, because the next map's clock starts again at 0", () => {
     const run = new RunState(stats);

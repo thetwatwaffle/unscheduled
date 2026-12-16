@@ -32,8 +32,14 @@ export function generateBossRoom(layout: ThemeLayout): Dungeon {
     for (const dx of [-7, 6]) for (const dy of [-5, 5]) props.push({ name: cover.name, x: cx + dx, y: arena.cy + dy, layer: "object", roomId: arena.id });
   }
   const sign = layout.wallDecor[0];
-  if (sign) for (const dx of [-8, 8]) props.push({ name: sign, x: cx + dx, y: arena.y - 1, layer: "wall", roomId: arena.id });
+  if (sign) for (const dx of [-9, -5, 5, 9]) props.push({ name: sign, x: cx + dx, y: arena.y - 1, layer: "wall", roomId: arena.id });
+  // Looks only: a marked-out ring in the middle of the arena, a mat under each desk and one where the player arrives.
+  const patches = [
+    { x: cx - 3, y: arena.cy - 3, w: 7, h: 7, style: 0 },
+    ...[-7, 6].flatMap((dx) => [-5, 5].map((dy) => ({ x: cx + dx - 1, y: arena.cy + dy - 1, w: 4, h: 3, style: 1 }))),
+    { x: start.cx - 1, y: start.cy - 1, w: 3, h: 3, style: 0 },
+  ];
 
   // rooms[] is indexed by id.
-  return { width, height, cells, rooms: [start, arena], doors, props, start, exit: arena };
+  return { width, height, cells, rooms: [start, arena], doors, props, start, exit: arena, patches };
 }

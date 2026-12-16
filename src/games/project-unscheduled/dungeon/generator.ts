@@ -33,17 +33,28 @@ export type PropLayer = "object" | "ground" | "wall";
 export interface PropSpawn { name: string; x: number; y: number; layer: PropLayer; roomId: number }
 
 /** What the generator needs to know about a theme. Built from the atlas JSON at runtime. */
+export interface ScatterProp { name: string; w: number; h: number; weight: number; /** Blocks movement (left out = it does). */ solid?: boolean }
+
 export interface ThemeLayout {
   /** Props scattered around rooms. w/h = footprint in cells. */
-  scatter: { name: string; w: number; h: number; weight: number }[];
+  scatter: ScatterProp[];
   /** Hung on north walls. */
   wallDecor: string[];
   water: boolean;
   waterDecor: string[];
   farmPlants: string[];
+  /** Props that frame the middle of a chest or exit room, first one the atlas has. Left out = none. */
+  pillars?: string[];
+  /** Plank walkways run from room centre to room centre (needs boardwalk_* tiles). */
+  boardwalk?: boolean;
 }
 
 export const EMPTY_LAYOUT: ThemeLayout = { scatter: [], wallDecor: [], water: false, waterDecor: [], farmPlants: [] };
+
+/** A rectangle of floor laid with another kind of tile (hazard stripes, tiles on carpet, grass). style picks the kind. */
+export interface FloorPatch { x: number; y: number; w: number; h: number; style: number }
+/** One cell of a plank walkway. */
+export interface Plank { x: number; y: number; orient: "h" | "v" }
 
 export interface Dungeon {
   width: number;
@@ -56,6 +67,9 @@ export interface Dungeon {
   start: Room;
   /** The room farthest from the start; the portal to the next map appears here. */
   exit: Room;
+  /** Looks only: floor patches and plank walkways. */
+  patches?: FloorPatch[];
+  planks?: Plank[];
 }
 
 export const GRID = 3;
@@ -90,6 +104,37 @@ function quadrants(r: Room): Rect[] {
   const out: Rect[] = [];
   for (const [x0, x1] of xs) for (const [y0, y1] of ys) if (x1 >= x0 && y1 >= y0) out.push({ x0, y0, x1, y1 });
   return out;
+}
+
+/** Shapes of a cover cluster, as cell offsets: a pair, a row of three, an L and a 2x2 block. */
+const CLUSTERS: readonly (readonly [number, number][])[] = [
+  [[0, 0], [1, 0]],
+  [[0, 0], [1, 0], [2, 0]],
+  [[0, 0], [0, 1], [1, 1]],
+  [[0, 0], [1, 0], [0, 1], [1, 1]],
+];
+
+/** True on the lanes kept clear through a room's centre (they lead to its gates). */
+function inLane(r: Room, x: number, y: number): boolean {
+  return (x >= r.cx - LANE && x <= r.cx + LANE - 1) || (y >= r.cy - LANE && y <= r.cy + LANE - 1);
+}
+
+/** True when every open cell of the room can be walked to from its centre (4 directions, as enemies path). */
+export function roomConnected(room: Room, cells: Cell[][], blocked: ReadonlySet<string>): boolean {
+  const open = (x: number, y: number) => x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h && isWalkable(cells[y]?.[x]) && !blocked.has(`${x},${y}`);
+  let total = 0;
+  for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (open(x, y)) total++;
+  if (!open(room.cx, room.cy)) return false;
+  const seen = new Set<string>([`${room.cx},${room.cy}`]);
+  const queue: [number, number][] = [[room.cx, room.cy]];
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i] as [number, number];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx, ny = y + dy, k = `${nx},${ny}`;
+      if (open(nx, ny) && !seen.has(k)) { seen.add(k); queue.push([nx, ny]); }
+    }
+  }
+  return seen.size === total;
 }
 
 export function generateDungeon(seed: number, roomRange: [number, number] = [5, 8], layout: ThemeLayout = EMPTY_LAYOUT): Dungeon {
@@ -146,6 +191,16 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   // 2) Carve rooms, then corridors centre to centre (rooms share cell centres, so they are straight).
   //    Each end of a corridor gets a 2-cell gate just outside the room it enters.
   const doors: DoorCell[] = [];
+  const planks: Plank[] = [];
+  const planked = new Set<string>();
+  const plank = (x0: number, y0: number, w: number, h: number, orient: "h" | "v") => {
+    if (!layout.boardwalk) return;
+    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+      if (planked.has(`${x},${y}`)) continue;
+      planked.add(`${x},${y}`);
+      planks.push({ x, y, orient });
+    }
+  };
   for (const r of rooms) carve(r.x, r.y, r.w, r.h);
   for (const r of rooms) for (const id of r.links) {
     const o = rooms[id];
@@ -153,12 +208,14 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     if (r.gy === o.gy) {
       const [l, rt] = r.cx < o.cx ? [r, o] : [o, r];
       carve(l.cx, l.cy - 1, rt.cx - l.cx + 1, CORRIDOR);
+      plank(l.cx, l.cy - 1, rt.cx - l.cx + 1, CORRIDOR, "h");
       for (const y of [l.cy - 1, l.cy]) {
         doors.push({ roomId: l.id, x: l.x + l.w, y, orient: "v" }, { roomId: rt.id, x: rt.x - 1, y, orient: "v" });
       }
     } else {
       const [t, b] = r.cy < o.cy ? [r, o] : [o, r];
       carve(t.cx - 1, t.cy, CORRIDOR, b.cy - t.cy + 1);
+      plank(t.cx - 1, t.cy, CORRIDOR, b.cy - t.cy + 1, "v");
       for (const x of [t.cx - 1, t.cx]) {
         doors.push({ roomId: t.id, x, y: t.y + t.h, orient: "h" }, { roomId: b.id, x, y: b.y - 1, orient: "h" });
       }
@@ -200,6 +257,33 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     return layout.scatter[0];
   };
 
+  const patches: FloorPatch[] = [];
+  const blockedCells = new Set<string>();
+  const cover = layout.scatter.filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
+  const single = layout.scatter.filter((s) => s.w === 1 && s.h === 1 && s.weight > 0);
+  /**
+   * Places a prop if its cells are free floor, and takes it back if it would cut any open cell of the room off
+   * from the middle (an enemy could otherwise arrive somewhere nobody can reach).
+   */
+  const put = (room: Room, s: ScatterProp, x: number, y: number): boolean => {
+    const mine: string[] = [];
+    for (let yy = y - s.h + 1; yy <= y; yy++) for (let xx = x; xx < x + s.w; xx++) {
+      if (cells[yy]?.[xx] !== Cell.Floor || taken.has(key(xx, yy))) return false;
+      mine.push(key(xx, yy));
+    }
+    const solid = s.solid !== false;
+    // Only the bottom row of the footprint is solid, as in the game.
+    const base = solid ? Array.from({ length: s.w }, (_, i) => key(x + i, y)) : [];
+    for (const k of base) blockedCells.add(k);
+    if (solid && !roomConnected(room, cells, blockedCells)) {
+      for (const k of base) blockedCells.delete(k);
+      return false;
+    }
+    for (const k of mine) taken.add(k);
+    props.push({ name: s.name, x, y, layer: "object", roomId: room.id });
+    return true;
+  };
+
   for (const room of rooms) {
     const quads = quadrants(room);
     const freeQuads = [...quads];
@@ -215,25 +299,44 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
             set(x, y, Cell.Water);
             taken.add(key(x, y));
             const decor = layout.waterDecor[0];
-            if (decor && rng() < 0.12) props.push({ name: pick(layout.waterDecor), x, y, layer: "ground", roomId: room.id });
+            if (decor && rng() < 0.2) props.push({ name: pick(layout.waterDecor), x, y, layer: "ground", roomId: room.id });
           }
         }
       }
       // Farm plot: crop rows, planted on every other row so the rows between stay walkable.
-      if (layout.farmPlants.length > 0 && rng() < 0.5) {
+      if (layout.farmPlants.length > 0 && rng() < 0.6) {
         const q = takeQuad();
         if (q) {
           for (let y = q.y0; y <= q.y1; y++) for (let x = q.x0; x <= q.x1; x++) {
             set(x, y, Cell.Crop);
             taken.add(key(x, y));
-            if ((y - q.y0) % 2 === 0) props.push({ name: pick(layout.farmPlants), x, y, layer: "object", roomId: room.id });
+            if ((y - q.y0) % 2 === 0) {
+              props.push({ name: pick(layout.farmPlants), x, y, layer: "object", roomId: room.id });
+              blockedCells.add(key(x, y));
+            }
           }
         }
       }
     }
 
+    // Cover clusters: combat rooms get two or three tight groups of solid props to fight around.
+    if (room.type === "combat" && cover.length > 0) {
+      for (let n = Math.min(freeQuads.length, int(2, 3)); n > 0; n--) {
+        const q = takeQuad();
+        if (!q) break;
+        const shape = pick(CLUSTERS);
+        const sw = Math.max(...shape.map(([dx]) => dx)) + 1, sh = Math.max(...shape.map(([, dy]) => dy)) + 1;
+        if (q.x1 - q.x0 + 1 < sw || q.y1 - q.y0 + 1 < sh) continue;
+        const ox = int(q.x0, q.x1 - sw + 1), oy = int(q.y0, q.y1 - sh + 1);
+        const spots = shape.map(([dx, dy]) => ({ x: ox + dx, y: oy + dy }));
+        // A clear cell all round the group, so it never joins up with a pond, a farm or another group.
+        if (spots.some((c) => { for (let yy = c.y - 1; yy <= c.y + 1; yy++) for (let xx = c.x - 1; xx <= c.x + 1; xx++) if (taken.has(key(xx, yy))) return true; return false; })) continue;
+        for (const c of spots) put(room, pick(cover), c.x, c.y);
+      }
+    }
+
     if (scatterTotal > 0 && quads.length > 0) {
-      const want = room.type === "combat" ? int(5, 9) : int(2, 4);
+      const want = room.type === "combat" ? int(3, 5) : int(2, 4);
       for (let placed = 0, tries = 0; placed < want && tries < want * 12; tries++) {
         const q = pick(quads);
         const s = pickScatter();
@@ -247,22 +350,43 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
           if (taken.has(key(xx, yy))) { clear = false; break; }
         }
         if (!clear) continue;
-        for (let yy = y - s.h + 1; yy <= y; yy++) for (let xx = x; xx < x + s.w; xx++) taken.add(key(xx, yy));
-        props.push({ name: s.name, x, y, layer: "object", roomId: room.id });
-        placed++;
+        if (put(room, s, x, y)) placed++;
       }
     }
 
-    // A sign or two on the north wall, away from any gate.
+    // Decor along the walls: single props pushed up against the north and south walls, away from the gates.
+    if (single.length > 0) {
+      let left = room.type === "combat" ? 4 : 6;
+      for (const y of [room.y, room.y + room.h - 1]) for (let x = room.x + 1; x <= room.x + room.w - 2 && left > 0; x++) {
+        if (inLane(room, x, y) || rng() >= 0.2) continue;
+        if (put(room, pick(single), x, y)) { left--; x++; }
+      }
+    }
+
+    // Centrepiece: chest and exit rooms get four posts framing the middle and a patch of other floor under it.
+    if (room.type === "chest" || room.type === "exit") {
+      const post = layout.scatter.find((s) => (layout.pillars ?? []).includes(s.name) && s.w === 1);
+      if (post) for (const dx of [-LANE - 1, LANE]) for (const dy of [-LANE - 1, LANE]) put(room, post, room.cx + dx, room.cy + dy);
+      patches.push({ x: room.cx - LANE - 1, y: room.cy - LANE - 1, w: LANE * 2 + 2, h: LANE * 2 + 2, style: int(0, 99) });
+    } else if (room.type === "start") {
+      patches.push({ x: room.cx - 2, y: room.cy - 2, w: 4, h: 4, style: int(0, 99) });
+    }
+    // Floor variety: a few small patches (2x2 to 4x4) of another floor anywhere in the room.
+    for (let n = int(2, 4); n > 0; n--) {
+      const w = int(2, 4), h = int(2, 4);
+      patches.push({ x: int(room.x, room.x + room.w - w), y: int(room.y, room.y + room.h - h), w, h, style: int(0, 99) });
+    }
+
+    // Signs on the north wall, away from any gate.
     if (layout.wallDecor.length > 0) {
-      for (let n = int(0, 2); n > 0; n--) {
+      for (let n = int(2, 4); n > 0; n--) {
         const x = int(room.x + 1, room.x + room.w - 2);
-        if (Math.abs(x - room.cx) <= LANE || taken.has(key(x, room.y - 1))) continue;
+        if (Math.abs(x - room.cx) <= LANE || taken.has(key(x, room.y - 1)) || taken.has(key(x - 1, room.y - 1)) || taken.has(key(x + 1, room.y - 1))) continue;
         taken.add(key(x, room.y - 1));
         props.push({ name: pick(layout.wallDecor), x, y: room.y - 1, layer: "wall", roomId: room.id });
       }
     }
   }
 
-  return { width, height, cells, rooms, doors, props, start, exit };
+  return { width, height, cells, rooms, doors, props, start, exit, patches, planks };
 }

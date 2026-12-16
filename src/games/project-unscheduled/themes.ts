@@ -26,6 +26,8 @@ export interface ThemeDef {
   waterDecor: string[];
   /** Farm plots: crop_row_* floor with these props planted in rows. Empty = no farms. */
   farmPlants: string[];
+  /** Props that frame the middle of a chest or exit room (the first one the atlas has is used). */
+  pillars: string[];
 }
 
 const theme = (id: ThemeId, name: string, rest: Omit<ThemeDef, "id" | "name" | "atlasKey" | "image" | "json">): ThemeDef => ({
@@ -37,17 +39,17 @@ const theme = (id: ThemeId, name: string, rest: Omit<ThemeDef, "id" | "name" | "
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
   city: theme("city", "City", {
-    scatterWeights: { crate: 4, barrel: 3, pallet_stack: 2, trash_bags: 2, traffic_cone: 2, plant: 1, desk: 1, dumpster: 1 },
-    water: false, waterDecor: [], farmPlants: [],
+    scatterWeights: { crate: 4, barrel: 3, pallet_stack: 3, trash_bags: 3, traffic_cone: 2, plant: 2, desk: 1, dumpster: 2 },
+    water: false, waterDecor: [], farmPlants: [], pillars: ["traffic_cone"],
   }),
   swamp: theme("swamp", "Swamp", {
     // "plant" and the kratom_* props are farm crops here, so they are not scattered.
-    scatterWeights: { crate: 3, barrel: 3, stump: 3, cattails: 3, powder_sacks: 2, lantern_post: 2, desk: 1, plant: 0, kratom_plant_red: 0, kratom_plant_young: 0 },
-    water: true, waterDecor: ["lily_pads"], farmPlants: ["plant", "kratom_plant_red", "kratom_plant_young"],
+    scatterWeights: { crate: 3, barrel: 3, stump: 3, cattails: 4, powder_sacks: 3, lantern_post: 2, desk: 1, plant: 0, kratom_plant_red: 0, kratom_plant_young: 0 },
+    water: true, waterDecor: ["lily_pads"], farmPlants: ["plant", "kratom_plant_red", "kratom_plant_young"], pillars: ["lantern_post"],
   }),
   office: theme("office", "Office", {
-    scatterWeights: { desk: 3, crate: 3, barrel: 3, office_chair: 2, plant: 2, filing_cabinet: 2, water_cooler: 1, copier: 1 },
-    water: false, waterDecor: [], farmPlants: [],
+    scatterWeights: { desk: 3, crate: 2, barrel: 2, office_chair: 3, plant: 3, filing_cabinet: 3, water_cooler: 2, copier: 2 },
+    water: false, waterDecor: [], farmPlants: [], pillars: ["plant"],
   }),
 };
 
