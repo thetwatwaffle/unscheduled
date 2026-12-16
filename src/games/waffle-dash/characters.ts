@@ -21,7 +21,7 @@ export const SECRET_CHARACTER_ID = "santa-waffle";
 export const DEFAULT_CHARACTER_ID = "classic-waffle";
 
 export const CHARACTERS: readonly Character[] = [
-  { id: DEFAULT_CHARACTER_ID, name: "Classic Waffle", blurb: "The original runner in red sneakers.", status: "ready" },
+  { id: DEFAULT_CHARACTER_ID, name: "Classic Waffle", blurb: "The waffle scientist in a lab coat and black hoodie.", status: "ready" },
   { id: "kryptic", name: "Kryptic", blurb: "Hooded purple alchemist.", status: "ready" },
   { id: "rasta-scientist", name: "JayDaRasta", blurb: "White coat, big ideas.", status: "ready" },
   { id: "waffle-professor", name: "Professor Provolone", blurb: "Smiley scholar in a graduation cap.", status: "ready" },

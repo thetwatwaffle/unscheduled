@@ -1,6 +1,7 @@
 // Canvas 2D artwork, with a temporary preview-only Kryptic sprite experiment.
 import { DEFAULT_CHARACTER_ID } from "./characters";
 import { drawKrypticSprite } from "./kryptic-sprites";
+import { drawWaffleSprite } from "./waffle-sprites";
 import { CHARACTER_PAINTERS } from "./painters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
@@ -179,6 +180,7 @@ export function drawRunner(ctx: CanvasRenderingContext2D, characterId: string, o
 }
 
 export function drawWaffle(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
+  if (drawWaffleSprite(ctx, o)) return;
   ctx.save();
   ctx.translate(o.x, o.y);
   const u = o.size / 30;

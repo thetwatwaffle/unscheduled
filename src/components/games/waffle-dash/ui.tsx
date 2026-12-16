@@ -6,6 +6,7 @@ import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharact
 import { sfx } from "@/games/waffle-dash/audio";
 import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
 import { onKrypticSpritesReady } from "@/games/waffle-dash/kryptic-sprites";
+import { onWaffleSpritesReady } from "@/games/waffle-dash/waffle-sprites";
 import { cn } from "@/lib/utils";
 
 const arcadeButton = cva(
@@ -114,13 +115,15 @@ function useCanvas(size: number, draw: (ctx: CanvasRenderingContext2D, time: num
       if (!still) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    const unsubscribe = onKrypticSpritesReady(() => {
+    const redraw = () => {
       if (still) {
         cancelAnimationFrame(raf);
         raf = requestAnimationFrame(frame);
       }
-    });
-    return () => { unsubscribe(); cancelAnimationFrame(raf); };
+    };
+    const unsubscribe = onKrypticSpritesReady(redraw);
+    const unsubscribeWaffle = onWaffleSpritesReady(redraw);
+    return () => { unsubscribe(); unsubscribeWaffle(); cancelAnimationFrame(raf); };
   }, [size, animate, redrawKey]);
   return ref;
 }

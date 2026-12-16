@@ -11,7 +11,7 @@ export function GameTile({ game, first }: { game: GameEntry; first: boolean }) {
       width={game.cover.width}
       height={game.cover.height}
       {...(first ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
-      className="aspect-[4/3] w-full border-b-[3px] border-foreground object-cover"
+      className="aspect-[4/3] w-full border-b-[3px] border-foreground bg-secondary object-contain p-6"
     />
     <div className="flex flex-1 flex-col p-5">
       <h2 className="arcade-title text-4xl uppercase leading-none text-secondary">{game.title}</h2>
