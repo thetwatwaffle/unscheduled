@@ -1,0 +1,626 @@
+/**
+ * The HUD, drawn on top of the map by its own scene so the camera zoom never
+ * touches it: bars, coins, powder, stage, minimap, weapon slots, skill ring,
+ * the stand-on pop-up, and the pause, buff and run-summary screens.
+ */
+import Phaser from "phaser";
+import { ITEM_FRAMES, ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
+import type { BossStatus } from "../bosses";
+import { getBuff } from "../buffs";
+import { energyCost } from "../combat/rules";
+import { FACTIONS, isDevMode, PHONE_MAX_WIDTH } from "../config";
+import type { GameHost } from "../createGame";
+import { EV, REG_BOSS, REG_HOST, REG_MAP, REG_PAD, REG_RUN, REG_UI_PRESS, REG_USE, REG_WEAPONS, SCENES, type Banner, type BossIntro, type HoverInfo, type RunEnd, type WeaponState } from "../events";
+import { reducedMotion } from "../fx";
+import { formatTime, minimapView, type MapState } from "../hud/minimap";
+import { newPad, type PadState, type UseLabel } from "../hud/pad";
+import { TouchControls } from "../hud/touch";
+import type { RunSnapshot } from "../run";
+import { isMuted, setMuted } from "../settings";
+import { getWeapon, RARITY_COLOR, weaponStatLines } from "../weapons";
+import type { GameScene } from "./GameScene";
+import { COLORS, FONT, makeButton, nineSlice, uiInfo } from "./ui";
+
+const FILLS = ["bar_fill_health", "bar_fill_armor", "bar_fill_energy"] as const;
+const MARGIN = 8;
+/** Side of the minimap, before the HUD scale. */
+const MINIMAP = 132;
+/** Minimap grid: a 24px room every 34px, joined by 12px corridor pieces. */
+const MM_STEP = 34;
+const SLOT_BIG = 0.62, SLOT_SMALL = 0.42;
+
+type Overlay = { kind: "pause" } | { kind: "buffs"; ids: string[] } | { kind: "summary"; end: RunEnd } | { kind: "tbc" };
+type Text = Phaser.GameObjects.Text;
+type Image = Phaser.GameObjects.Image;
+
+const label = (size: number, color = "#ffffff", bold = true): Phaser.Types.GameObjects.Text.TextStyle =>
+  ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? "bold" : "normal", color, stroke: "#000000", strokeThickness: 3 });
+
+export class UIScene extends Phaser.Scene {
+  private topLeft!: Phaser.GameObjects.Container;
+  private topRight!: Phaser.GameObjects.Container;
+  private bottomRight!: Phaser.GameObjects.Container;
+  private bars: { fill: Image; text: Text }[] = [];
+  private hearts!: Phaser.GameObjects.Container;
+  private coins!: Text;
+  private powder!: { powder_7oh: Text; powder_mgm15: Text };
+  private stage!: Text;
+  private minimap!: Phaser.GameObjects.Container;
+  private slots: { frame: Image; icon: Image }[] = [];
+  private costBadge!: Image;
+  private cost!: Text;
+  private ring!: Phaser.GameObjects.Graphics;
+  private skillText!: Text;
+  private skillName!: Text;
+  private hint!: Text;
+  private banner!: Text;
+  private popup: Phaser.GameObjects.Container | undefined;
+  private hover: HoverInfo | null = null;
+  private overlay: Overlay | null = null;
+  private overlayBox: Phaser.GameObjects.Container | undefined;
+  private costMult = 1;
+  private minimapParts: Phaser.GameObjects.GameObject[] = [];
+  /** The keyboard skill ring; on touch the SKILL button shows the cooldown instead. */
+  private skillParts: (Image | Text | Phaser.GameObjects.Graphics)[] = [];
+  private touch: TouchControls | undefined;
+  private bossBar!: Phaser.GameObjects.Container;
+  private bossFill!: Image;
+  private bossTrail!: Image;
+  private bossShield!: Phaser.GameObjects.Rectangle;
+  private bossName!: Text;
+  /** Share of the bar the pale "recent damage" trail still covers. */
+  private trail = 1;
+  private card: Phaser.GameObjects.Container | undefined;
+  private rotateHint!: Text;
+
+  constructor() {
+    super(SCENES.UI);
+  }
+
+  private get gameScene(): GameScene {
+    return this.scene.get(SCENES.Game) as GameScene;
+  }
+
+  private get host(): GameHost | undefined {
+    return this.registry.get(REG_HOST) as GameHost | undefined;
+  }
+
+  create(): void {
+    this.overlay = null;
+    this.overlayBox = undefined;
+    this.popup = undefined;
+    this.hover = null;
+    this.touch = undefined;
+    this.card = undefined;
+    this.buildTopLeft();
+    this.buildTopRight();
+    this.buildBottomRight();
+    this.buildBossBar();
+    this.rotateHint = this.add.text(0, 0, "Tip: turn your phone sideways for a wider view", label(13, "#e9d5ff", false)).setOrigin(0.5).setAlpha(0).setDepth(9);
+    this.banner = this.add.text(0, 0, "", { ...label(28), strokeThickness: 6, align: "center" }).setOrigin(0.5).setAlpha(0).setDepth(10);
+    const keys = `WASD / arrows: move   Hold click: fire   Q: swap   E: use   Space: skill   Esc: pause${isDevMode() ? "   K: take damage (dev)" : ""}`;
+    this.hint = this.add.text(12, 0, keys, label(12, COLORS.dim, false)).setOrigin(0, 1);
+
+    const run = this.registry.get(REG_RUN) as RunSnapshot | undefined;
+    if (run) this.renderRun(run);
+    const weapons = this.registry.get(REG_WEAPONS) as WeaponState | undefined;
+    if (weapons) this.renderWeapons(weapons);
+    const map = this.registry.get(REG_MAP) as MapState | undefined;
+    if (map) this.renderMap(map);
+    this.renderBoss((this.registry.get(REG_BOSS) as BossStatus | null | undefined) ?? null);
+    // On-screen controls: straight away on phones and tablets, otherwise the first time the screen is touched.
+    const device = this.sys.game.device;
+    if (this.pad().active || (device.input.touch && (device.os.android || device.os.iOS || device.os.iPad))) this.enableTouch();
+    this.layout();
+
+    const ev = this.game.events;
+    const listeners: [string, (...args: never[]) => void][] = [
+      [EV.RunChanged, this.renderRun], [EV.WeaponsChanged, this.renderWeapons], [EV.MapChanged, this.renderMap],
+      [EV.Hover, this.showHover], [EV.Banner, this.showBanner], [EV.BossChanged, this.renderBoss], [EV.BossIntro, this.showBossCard],
+      [EV.BuffChoice, (ids: string[]) => this.open({ kind: "buffs", ids })],
+      [EV.RunEnded, (end: RunEnd) => this.open({ kind: "summary", end })],
+    ];
+    for (const [name, fn] of listeners) ev.on(name, fn, this);
+    this.scale.on("resize", this.layout, this);
+    const togglePause = () => this.togglePause();
+    this.input.keyboard?.on("keydown-ESC", togglePause);
+    this.input.keyboard?.on("keydown-P", togglePause);
+    const release = () => this.registry.set(REG_UI_PRESS, false);
+    // A press on an open screen (a buff card, a menu button) must not fire the weapon when play resumes.
+    const press = (pointer: Phaser.Input.Pointer) => {
+      if (this.overlay) this.registry.set(REG_UI_PRESS, true);
+      if (pointer.wasTouch && !this.touch) {
+        this.enableTouch();
+        this.layout();
+      }
+    };
+    // The game pauses itself when the tab is hidden or the window loses focus.
+    const autoPause = () => { if (!this.overlay) this.togglePause(); };
+    this.game.events.on(Phaser.Core.Events.BLUR, autoPause);
+    this.game.events.on(Phaser.Core.Events.HIDDEN, autoPause);
+    this.input.on("pointerdown", press);
+    this.input.on("pointerup", release);
+    this.input.on("pointerupoutside", release);
+    this.host?.hudShown(true);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      for (const [name, fn] of listeners) ev.off(name, fn, this);
+      this.scale.off("resize", this.layout, this);
+      this.input.keyboard?.off("keydown-ESC", togglePause);
+      this.input.keyboard?.off("keydown-P", togglePause);
+      this.input.off("pointerdown", press);
+      this.game.events.off(Phaser.Core.Events.BLUR, autoPause);
+      this.game.events.off(Phaser.Core.Events.HIDDEN, autoPause);
+      this.touch?.release();
+      this.input.off("pointerup", release);
+      this.input.off("pointerupoutside", release);
+      this.registry.set(REG_UI_PRESS, false);
+      this.host?.hudShown(false);
+    });
+  }
+
+  // ---------------------------------------------------------------- building
+
+  /** hud_panel has the three icons and troughs drawn in; each fill is cropped to value/max inside its trough. */
+  private buildTopLeft(): void {
+    const panel = this.add.image(0, 0, UI_ATLAS, "hud_panel").setOrigin(0);
+    const slots = uiInfo(this, "hud_panel").bars ?? [];
+    const parts: Phaser.GameObjects.GameObject[] = [panel];
+    this.bars = FILLS.map((frame, i) => {
+      const slot = slots[i] ?? { x: 36, y: 10 + 24 * i, w: 188, h: 12 };
+      const fill = this.add.image(slot.x, slot.y, UI_ATLAS, frame).setOrigin(0).setDisplaySize(slot.w, slot.h);
+      const text = this.add.text(slot.x + slot.w / 2, slot.y + slot.h / 2, "", label(11)).setOrigin(0.5);
+      parts.push(fill, text);
+      return { fill, text };
+    });
+    this.hearts = this.add.container(4, 92);
+    this.topLeft = this.add.container(MARGIN, MARGIN, [...parts, this.hearts]);
+  }
+
+  /** Right-aligned: everything sits at negative x from the corner. */
+  private buildTopRight(): void {
+    // setFrame would move the origin to the frame's own pivot, so the origin is left alone on every swap.
+    const face = (name: string) => pause.setFrame(name, false, false);
+    const pause = this.add.image(0, 0, UI_ATLAS, "btn_pause_normal").setOrigin(1, 0).setScale(0.55).setInteractive({ useHandCursor: true })
+      .on("pointerover", () => face("btn_pause_hover"))
+      .on("pointerout", () => face("btn_pause_normal"))
+      .on("pointerdown", () => { this.registry.set(REG_UI_PRESS, true); face("btn_pause_pressed"); })
+      .on("pointerup", () => { face("btn_pause_normal"); this.togglePause(); });
+    const cx = -52 - 112;
+    const pill = this.add.nineslice(cx, 2, UI_ATLAS, "coin_counter_frame", 112, 40, 16, 16, 12, 12).setOrigin(0);
+    const coin = this.add.image(cx + 8, 10, UI_ATLAS, "icon_coin").setOrigin(0);
+    this.coins = this.add.text(cx + 40, 22, "0", label(16, "#fde68a")).setOrigin(0, 0.5);
+
+    // Second row: the two powder counters, then the stage.
+    const row = 64;
+    this.stage = this.add.text(0, row, "", label(18, "#e9d5ff")).setOrigin(1, 0.5);
+    const counter = (frame: string, x: number) => {
+      const icon = this.add.image(x, row, ITEMS_ATLAS, frame).setOrigin(0.5).setScale(0.4);
+      const text = this.add.text(x + 15, row, "0", label(15)).setOrigin(0, 0.5);
+      return { icon, text };
+    };
+    const a = counter(ITEM_FRAMES.pickups.powder_7oh, -164), b = counter(ITEM_FRAMES.pickups.powder_mgm15, -112);
+    this.powder = { powder_7oh: a.text, powder_mgm15: b.text };
+
+    const top = 86;
+    const bg = this.add.image(0, top, UI_ATLAS, "minimap_bg").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
+    this.minimap = this.add.container(-MINIMAP / 2, top + MINIMAP / 2);
+    const frame = this.add.image(0, top, UI_ATLAS, "minimap_frame").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
+    this.minimapParts = [bg, this.minimap, frame];
+    this.topRight = this.add.container(0, MARGIN, [pause, pill, coin, this.coins, this.stage, a.icon, a.text, b.icon, b.text, bg, this.minimap, frame]);
+  }
+
+  /** The held weapon (big, with its energy cost), the other slot (small) and the skill ring. */
+  private buildBottomRight(): void {
+    const big = 144 * SLOT_BIG, small = 144 * SLOT_SMALL;
+    const make = (x: number, scale: number, frame: string) => ({
+      frame: this.add.image(x, 0, UI_ATLAS, frame).setOrigin(1, 1).setScale(scale),
+      icon: this.add.image(x - (144 * scale) / 2, -(144 * scale) / 2, ITEMS_ATLAS).setOrigin(0.5).setScale(scale * 0.85).setVisible(false),
+    });
+    // slots[0] always shows the held weapon, slots[1] the other one.
+    this.slots = [make(0, SLOT_BIG, "weapon_slot_selected"), make(-big - 6, SLOT_SMALL, "weapon_slot_normal")];
+    // The badge has the crystal drawn in; the number goes at (28, 6) inside it.
+    this.costBadge = this.add.image(-big + 2, -2, UI_ATLAS, "weapon_cost_badge").setOrigin(0, 1);
+    this.cost = this.add.text(-big + 2 + 30, -2 - 24 + 12, "", label(13)).setOrigin(0, 0.5);
+
+    const rx = -big - small - 46, ry = -34;
+    // Atlas frames can carry their own pivot, so origins are always set explicitly.
+    const round = this.add.image(rx, ry, UI_ATLAS, "btn_round_normal").setOrigin(0.5).setScale(0.62);
+    this.ring = this.add.graphics({ x: rx, y: ry });
+    this.skillText = this.add.text(rx, ry, "", label(13)).setOrigin(0.5);
+    this.skillName = this.add.text(rx, ry - 36, "", label(11, "#c4b5fd")).setOrigin(0.5, 1);
+    this.skillParts = [round, this.ring, this.skillText, this.skillName];
+    this.bottomRight = this.add.container(0, 0, [...this.slots.flatMap((s) => [s.frame, s.icon]), this.costBadge, this.cost, round, this.ring, this.skillText, this.skillName]);
+  }
+
+  /** Top centre: the trough, a pale trail of recent damage, the fill, a thin shield strip, the frame and his name. */
+  private buildBossBar(): void {
+    const inner = { x: 52, y: 18 };
+    const piece = (frame: string) => this.add.image(inner.x, inner.y, UI_ATLAS, frame).setOrigin(0);
+    const bg = piece("boss_bar_bg");
+    this.bossTrail = piece("boss_bar_fill_damage");
+    this.bossFill = piece("boss_bar_fill");
+    this.bossShield = this.add.rectangle(inner.x, inner.y + 15, 576, 5, 0x7dd3fc).setOrigin(0).setVisible(false);
+    const frame = this.add.image(0, 0, UI_ATLAS, "boss_bar_frame").setOrigin(0);
+    this.bossName = this.add.text(inner.x + 288, inner.y + 9, "", label(13)).setOrigin(0.5);
+    this.bossBar = this.add.container(0, 0, [bg, this.bossTrail, this.bossFill, this.bossShield, frame, this.bossName]).setVisible(false).setDepth(4);
+  }
+
+  private pad(): PadState {
+    let pad = this.registry.get(REG_PAD) as PadState | undefined;
+    if (!pad) {
+      pad = newPad();
+      this.registry.set(REG_PAD, pad);
+    }
+    return pad;
+  }
+
+  private enableTouch(): void {
+    if (this.touch) return;
+    this.touch = new TouchControls(this, this.pad(), () => this.overlay !== null);
+    for (const part of this.skillParts) part.setVisible(false);
+  }
+
+  // ---------------------------------------------------------------- updating
+
+  override update(): void {
+    const game = this.gameScene;
+    if (!game.scene.isActive() && !game.scene.isPaused()) return;
+    const s = game.skillStatus();
+    const left = s.cooldownMs > 0 ? Phaser.Math.Clamp(s.cooldownLeftMs / s.cooldownMs, 0, 1) : 0;
+    // The ring fills clockwise as the cooldown runs down, and glows when the skill is ready.
+    this.ring.clear().lineStyle(5, 0x1e1b2e, 0.9).strokeCircle(0, 0, 28);
+    this.ring.lineStyle(5, s.active ? 0xfde047 : left > 0 ? 0x8b5cf6 : 0x4ade80, 1).beginPath()
+      .arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left), false).strokePath();
+    this.skillText.setText(s.active ? "ON" : left > 0 ? (s.cooldownLeftMs / 1000).toFixed(1) : "Space");
+    this.skillName.setText(s.name);
+    if (this.touch) {
+      this.touch.drawSkill(left, s.active);
+      this.touch.setUseLabel((this.registry.get(REG_USE) as UseLabel | undefined) ?? "SWAP");
+    }
+  }
+
+  private renderRun(run: RunSnapshot): void {
+    const rows: [number, number][] = [[run.hp, run.maxHp], [run.armor, run.maxArmor], [run.energy, run.maxEnergy]];
+    rows.forEach(([value, max], i) => {
+      const bar = this.bars[i];
+      if (!bar) return;
+      const ratio = max > 0 ? Phaser.Math.Clamp(value / max, 0, 1) : 0;
+      // Crop is measured in the fill's own pixels, so the art is cut, not squashed.
+      bar.fill.setVisible(ratio > 0).setCrop(0, 0, bar.fill.frame.width * ratio, bar.fill.frame.height);
+      bar.text.setText(`${value}/${max}`);
+    });
+    // One small heart per extra life.
+    if (this.hearts.length !== run.livesRemaining) {
+      this.hearts.removeAll(true);
+      for (let i = 0; i < run.livesRemaining; i++) this.hearts.add(this.add.image(i * 20, 0, UI_ATLAS, "icon_health").setOrigin(0).setScale(0.75));
+    }
+    this.coins.setText(String(run.coins));
+    this.powder.powder_7oh.setText(String(run.powder.powder_7oh));
+    this.powder.powder_mgm15.setText(String(run.powder.powder_mgm15));
+    if (run.mods.energyCostMult !== this.costMult) {
+      this.costMult = run.mods.energyCostMult;
+      const weapons = this.registry.get(REG_WEAPONS) as WeaponState | undefined;
+      if (weapons) this.renderWeapons(weapons);
+    }
+  }
+
+  private renderWeapons(state: WeaponState): void {
+    const held = getWeapon(state.slots[state.index] ?? "");
+    const other = getWeapon(state.slots[state.index === 0 ? 1 : 0] ?? "");
+    [held, other].forEach((def, i) => {
+      const slot = this.slots[i];
+      if (!slot) return;
+      slot.icon.setVisible(Boolean(def));
+      if (def) slot.icon.setFrame(def.sprite.icon, false, false);
+    });
+    this.costBadge.setVisible(Boolean(held));
+    this.cost.setText(held ? String(energyCost(held, this.costMult)) : "");
+  }
+
+  private renderMap(state: MapState): void {
+    this.stage.setText(state.stage);
+    this.minimap.removeAll(true);
+    // The boss stage is one arena: no map needed, and the space goes to his health bar.
+    const arena = state.rooms.some((r) => r.type === "boss");
+    for (const part of this.minimapParts) (part as Image).setVisible(!arena);
+    if (arena) return;
+    const view = minimapView(state);
+    if (view.rooms.length === 0) return;
+    // Centre what is shown inside the window.
+    const xs = view.rooms.map((r) => r.gx), ys = view.rooms.map((r) => r.gy);
+    const ox = (Math.min(...xs) + Math.max(...xs)) / 2, oy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const at = (gx: number, gy: number) => ({ x: (gx - ox) * MM_STEP, y: (gy - oy) * MM_STEP });
+    for (const link of view.links) {
+      const p = at(link.gx, link.gy);
+      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, link.orient === "h" ? "mm_corridor_h" : "mm_corridor_v").setOrigin(0.5));
+    }
+    for (const room of view.rooms) {
+      const p = at(room.gx, room.gy);
+      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, room.look === "current" ? "mm_room_current" : room.look === "visited" ? "mm_room" : "mm_room_unvisited").setOrigin(0.5));
+      const here = room.look === "current";
+      // A marker shares the room with the player dot by moving to its corner.
+      if (room.icon) this.minimap.add(this.add.image(p.x + (here ? 7 : 0), p.y - (here ? 7 : 0), UI_ATLAS, `mm_icon_${room.icon}`).setOrigin(0.5));
+      if (here) this.minimap.add(this.add.image(p.x - (room.icon ? 4 : 0), p.y + (room.icon ? 4 : 0), UI_ATLAS, "mm_icon_player").setOrigin(0.5));
+    }
+  }
+
+  private renderBoss(status: BossStatus | null): void {
+    this.tweens.killTweensOf(this);
+    this.bossBar.setVisible(status !== null);
+    if (!status) {
+      this.trail = 1;
+      return;
+    }
+    const ratio = Phaser.Math.Clamp(status.hp / status.maxHp, 0, 1);
+    const crop = (image: Image, share: number) => image.setCrop(0, 0, image.frame.width * share, image.frame.height);
+    crop(this.bossFill, ratio);
+    this.bossName.setText(status.title);
+    this.bossShield.setVisible(status.shield > 0).setSize(576 * Phaser.Math.Clamp(status.shield / status.shieldMax, 0, 1), 5);
+    // The pale trail lingers, then shrinks to the new health.
+    this.trail = Math.max(this.trail, ratio);
+    crop(this.bossTrail, this.trail);
+    this.tweens.add({ targets: this, trail: ratio, delay: 350, duration: 400, onUpdate: () => crop(this.bossTrail, this.trail) });
+  }
+
+  /** The boss's name card: slides in, holds, fades. */
+  private showBossCard(intro: BossIntro): void {
+    this.card?.destroy();
+    const { width, height } = this.scale;
+    const w = Math.min(460, width - 24), h = 96;
+    const icon = this.add.image(-w / 2 + 50, 0, UI_ATLAS, "icon_boss_gavel").setOrigin(0.5).setScale(1.6);
+    const title = this.add.text(-w / 2 + 96, -h / 2 + 18, intro.title, { fontFamily: FONT, fontSize: w < 400 ? "22px" : "28px", fontStyle: "bold", color: "#fde68a" });
+    const sub = this.add.text(-w / 2 + 96, title.y + title.height + 2, `— ${intro.faction}`, { fontFamily: FONT, fontSize: "15px", color: "#c4b5fd" });
+    const card = this.add.container(width / 2, height * 0.72, [nineSlice(this, 0, 0, "panel_9slice", w, h), icon, title, sub]).setDepth(50).setAlpha(0);
+    this.card = card;
+    const slide = reducedMotion() ? 0 : 40;
+    card.x -= slide;
+    this.tweens.add({ targets: card, alpha: 1, x: width / 2, duration: 300, ease: "Quad.easeOut" });
+    this.tweens.add({ targets: card, alpha: 0, delay: 2200, duration: 350, onComplete: () => { card.destroy(); if (this.card === card) this.card = undefined; } });
+  }
+
+  /** The pop-up for what the player is standing on: a floor weapon or a vendor item (null hides it). */
+  private showHover(info: HoverInfo | null): void {
+    this.hover = info;
+    this.popup?.destroy();
+    this.popup = undefined;
+    if (!info) return;
+    const def = info.weaponId ? getWeapon(info.weaponId) : undefined;
+    const w = 250, h = def ? 150 : 110;
+    const left = -w / 2, top = -h / 2;
+    const parts: Phaser.GameObjects.GameObject[] = [nineSlice(this, 0, 0, "panel_9slice", w, h)];
+    const frame = def?.sprite.icon ?? info.icon;
+    if (frame) parts.push(this.add.image(left + 46, top + 46, ITEMS_ATLAS, frame).setOrigin(0.5).setScale(0.5));
+    const name = this.add.text(left + 86, top + 16, def?.name ?? info.name ?? "", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: def ? RARITY_COLOR[def.rarity] : COLORS.text, wordWrap: { width: w - 100 } });
+    const sub = this.add.text(left + 86, name.y + name.height + 2, def?.rarity ?? info.description ?? "", { fontFamily: FONT, fontSize: "12px", color: COLORS.dim, wordWrap: { width: w - 100 } });
+    parts.push(name, sub);
+    if (def) {
+      weaponStatLines(def).forEach((line, i) =>
+        parts.push(this.add.text(left + 18 + (i % 2) * (w / 2 - 10), top + 84 + Math.floor(i / 2) * 20, `${line.label}: ${line.value}`, { fontFamily: FONT, fontSize: "13px", color: COLORS.text })));
+    }
+    const tip = info.price === undefined ? info.tip : `${info.tip} for ${info.price} coins`;
+    parts.push(this.add.text(0, h / 2 - 12, tip, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: info.price === undefined ? "#c4b5fd" : "#fde68a" }).setOrigin(0.5, 1));
+    this.popup = this.add.container(0, 0, parts).setDepth(5);
+    this.layout();
+  }
+
+  /** A short message mid-screen: "CLEAR" flashes big, wave numbers are smaller. */
+  private showBanner(b: Banner): void {
+    this.tweens.killTweensOf(this.banner);
+    const maxSize = Math.max(18, Math.min(b.big ? 72 : 26, this.scale.width / (b.big ? 6 : 16)));
+    this.banner.setText(b.text).setFontSize(maxSize).setColor(b.big ? "#fde047" : "#ffffff").setWordWrapWidth(this.scale.width - 40).setAlpha(1).setScale(b.big ? 0.4 : 1);
+    this.tweens.add({ targets: this.banner, scale: 1, duration: b.big ? 260 : 1, ease: "Back.easeOut" });
+    this.tweens.add({ targets: this.banner, alpha: 0, delay: b.big ? 1100 : 1500, duration: 400 });
+  }
+
+  /** Sizes the HUD to the window and puts each corner in place. */
+  private layout(): void {
+    const { width, height } = this.scale;
+    const s = Phaser.Math.Clamp(Math.min(width / 820, height / 560), 0.62, 1.2);
+    this.topLeft.setScale(s);
+    this.topRight.setPosition(width - MARGIN, MARGIN).setScale(s);
+    // With on-screen buttons in the right corner, the weapon slots move to the bottom left.
+    const slotsWide = 144 * (SLOT_BIG + SLOT_SMALL) + 6;
+    this.bottomRight.setPosition(this.touch ? MARGIN + slotsWide * s : width - MARGIN, height - MARGIN).setScale(s);
+    this.touch?.layout(width, height);
+    // The key hints are for keyboards; phones have no room for them.
+    this.hint.setPosition(12, height - 10).setVisible(width >= PHONE_MAX_WIDTH && !this.touch);
+    // Boss bar: top centre when there is room between the corner panels, otherwise just under them.
+    const bs = Math.min(1, (width - 16) / 640);
+    const fits = width >= 640 * bs + 2 * 250 * s + 16;
+    this.bossBar.setScale(bs).setPosition(width / 2 - 320 * bs, fits ? MARGIN : MARGIN + 96 * s);
+    // A gentle nudge in portrait; the game stays playable either way.
+    this.tweens.killTweensOf(this.rotateHint);
+    this.rotateHint.setPosition(width / 2, height * 0.42).setAlpha(0);
+    if (this.touch && height > width) {
+      this.rotateHint.setAlpha(1);
+      this.tweens.add({ targets: this.rotateHint, alpha: 0, delay: 4000, duration: 600 });
+    }
+    this.banner.setPosition(width / 2, height * 0.3);
+    const ps = Math.min(1, (width - 16) / 250);
+    // On touch the pop-up sits above the slots on the left, clear of the buttons.
+    this.popup?.setPosition(this.touch ? MARGIN + 125 * ps : width / 2, height - 100 * s - 96).setScale(ps);
+    if (this.overlay) this.drawOverlay();
+  }
+
+  // ---------------------------------------------------------------- screens
+
+  private togglePause(): void {
+    if (this.overlay?.kind === "pause") this.close(true);
+    else if (!this.overlay && this.gameScene.scene.isActive() && this.gameScene.pausable) {
+      this.scene.pause(SCENES.Game);
+      this.open({ kind: "pause" });
+    }
+  }
+
+  private open(overlay: Overlay): void {
+    this.overlay = overlay;
+    this.touch?.release();
+    this.drawOverlay();
+  }
+
+  /** resume = let the game carry on (the pause menu's Resume). */
+  private close(resume: boolean): void {
+    this.overlay = null;
+    this.overlayBox?.destroy();
+    this.overlayBox = undefined;
+    this.input.keyboard?.removeAllListeners("keydown-ONE").removeAllListeners("keydown-TWO").removeAllListeners("keydown-THREE").removeAllListeners("keydown-R");
+    if (resume) this.scene.resume(SCENES.Game);
+  }
+
+  /** Draws the open screen in a box centred on the window, shrunk to fit small screens. */
+  private drawOverlay(): void {
+    const overlay = this.overlay;
+    this.overlayBox?.destroy();
+    if (!overlay) return;
+    const { width, height } = this.scale;
+    const dim = this.add.rectangle(0, 0, width, height, 0x000000, 0.72).setOrigin(0).setInteractive();
+    const box = this.add.container(width / 2, height / 2);
+    const size = overlay.kind === "pause" ? this.drawPause(box) : overlay.kind === "buffs" ? this.drawBuffs(box, overlay.ids, width < PHONE_MAX_WIDTH)
+      : overlay.kind === "tbc" ? this.drawToBeContinued(box) : this.drawSummary(box, overlay.end);
+    box.setScale(Math.min(1, (width - 16) / size.w, (height - 16) / size.h));
+    this.overlayBox = this.add.container(0, 0, [dim, box]).setDepth(100);
+  }
+
+  private title(text: string, y: number, size = 34): Text {
+    return this.add.text(0, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color: COLORS.text }).setOrigin(0.5);
+  }
+
+  /** A column of buttons starting at y; returns the y after the last one. */
+  private buttons(box: Phaser.GameObjects.Container, y: number, width: number, items: [string, () => void][]): number {
+    for (const [text, onClick] of items) {
+      box.add(makeButton(this, 0, y + 32, text, onClick, width));
+      y += 72;
+    }
+    return y;
+  }
+
+  private restart = (): void => {
+    this.close(false);
+    this.game.events.emit(EV.Retry);
+  };
+
+  private toCharacterSelect = (): void => {
+    this.close(false);
+    this.game.events.emit(EV.CharacterSelect);
+  };
+
+  private exit = (): void => {
+    this.host?.exit();
+  };
+
+  private drawPause(box: Phaser.GameObjects.Container): { w: number; h: number } {
+    const w = 320, h = 462;
+    box.add([nineSlice(this, 0, 0, "panel_9slice", w, h), this.title("Paused", -h / 2 + 44)]);
+    this.buttons(box, -h / 2 + 84, w - 48, [
+      ["Resume", () => this.close(true)],
+      ["Restart run", this.restart],
+      ["Character select", this.toCharacterSelect],
+      [`Sound: ${isMuted() ? "off" : "on"}`, () => { setMuted(this.game, !isMuted()); this.drawOverlay(); }],
+      ["Exit to games", this.exit],
+    ]);
+    return { w, h };
+  }
+
+  /** Three cards side by side, or stacked on a phone. Click a card or press 1, 2 or 3. */
+  private drawBuffs(box: Phaser.GameObjects.Container, ids: string[], stacked: boolean): { w: number; h: number } {
+    const cw = stacked ? 320 : 210, ch = stacked ? 104 : 250, gap = 14;
+    const n = ids.length;
+    const w = stacked ? cw : n * cw + (n - 1) * gap, h = (stacked ? n * ch + (n - 1) * gap : ch) + 70;
+    box.add(this.title("Choose a buff", -h / 2 + 22, 30));
+    const keys = ["ONE", "TWO", "THREE"];
+    ids.forEach((id, i) => {
+      const buff = getBuff(id);
+      if (!buff) return;
+      const x = stacked ? 0 : (i - (n - 1) / 2) * (cw + gap);
+      const y = -h / 2 + 70 + ch / 2 + (stacked ? i * (ch + gap) : 0);
+      const pick = () => {
+        this.close(false);
+        this.game.events.emit(EV.BuffPicked, id);
+      };
+      const panel = nineSlice(this, 0, 0, "panel_9slice", cw, ch);
+      const icon = this.add.image(stacked ? -cw / 2 + 52 : 0, stacked ? 0 : -ch / 2 + 62, buff.icon.atlas === "ui" ? UI_ATLAS : ITEMS_ATLAS, buff.icon.frame).setOrigin(0.5);
+      icon.setScale(64 / Math.max(icon.width, icon.height));
+      const tx = stacked ? -cw / 2 + 100 : 0, wrap = stacked ? cw - 116 : cw - 28;
+      const name = this.add.text(tx, stacked ? -ch / 2 + 16 : -ch / 2 + 112, buff.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#fde68a", align: stacked ? "left" : "center", wordWrap: { width: wrap } }).setOrigin(stacked ? 0 : 0.5, 0);
+      const text = this.add.text(tx, name.y + name.height + 6, buff.description, { fontFamily: FONT, fontSize: "14px", color: COLORS.text, align: stacked ? "left" : "center", wordWrap: { width: wrap } }).setOrigin(stacked ? 0 : 0.5, 0);
+      const key = this.add.text(cw / 2 - 12, ch / 2 - 10, String(i + 1), { fontFamily: FONT, fontSize: "13px", color: COLORS.dim }).setOrigin(1, 1);
+      const hit = this.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true })
+        .on("pointerover", () => panel.setTint(0xc4b5fd))
+        .on("pointerout", () => panel.clearTint())
+        .on("pointerup", pick);
+      box.add(this.add.container(x, y, [panel, icon, name, text, key, hit]));
+      const keyName = keys[i];
+      if (keyName) this.input.keyboard?.removeAllListeners(`keydown-${keyName}`).once(`keydown-${keyName}`, pick);
+    });
+    return { w, h };
+  }
+
+  /** Death or victory: time, rooms cleared, enemies defeated, coins and powder saved. */
+  private drawSummary(box: Phaser.GameObjects.Container, end: RunEnd): { w: number; h: number } {
+    const run = this.registry.get(REG_RUN) as RunSnapshot | undefined;
+    const w = 360, h = 530;
+    const top = -h / 2;
+    box.add([
+      nineSlice(this, 0, 0, "panel_9slice", w, h),
+      this.title(end.victory ? `Level ${end.levelId} clear` : "Game Over", top + 46, 36),
+      this.add.text(0, top + 84, end.victory ? "The powder is safe" : `The ${FACTIONS.enemy} got you on ${end.stage}`, { fontFamily: FONT, fontSize: "14px", color: "#c4b5fd", align: "center", wordWrap: { width: w - 40 } }).setOrigin(0.5),
+    ]);
+    const tally = run?.tally;
+    const rows: [string, string][] = [
+      ["Time", formatTime(tally?.timeMs ?? 0)],
+      ["Rooms cleared", String(tally?.roomsCleared ?? 0)],
+      ["Enemies defeated", String(tally?.kills ?? 0)],
+      ["Coins collected", String(tally?.coinsCollected ?? 0)],
+    ];
+    rows.forEach(([name, value], i) => {
+      const y = top + 122 + i * 28;
+      box.add([
+        this.add.text(-w / 2 + 34, y, name, { fontFamily: FONT, fontSize: "16px", color: COLORS.text }).setOrigin(0, 0.5),
+        this.add.text(w / 2 - 34, y, value, { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#fde68a" }).setOrigin(1, 0.5),
+      ]);
+    });
+    // Powder saved: both jars with their counts.
+    const py = top + 122 + rows.length * 28 + 6;
+    box.add(this.add.text(-w / 2 + 34, py, "Powder saved", { fontFamily: FONT, fontSize: "16px", color: COLORS.text }).setOrigin(0, 0.5));
+    (["powder_mgm15", "powder_7oh"] as const).forEach((id, i) => {
+      const x = w / 2 - 34 - i * 62;
+      box.add([
+        this.add.text(x, py, String(run?.powder[id] ?? 0), { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#fde68a" }).setOrigin(1, 0.5),
+        this.add.image(x - 30, py, ITEMS_ATLAS, ITEM_FRAMES.pickups[id]).setOrigin(0.5).setScale(0.42),
+      ]);
+    });
+    this.buttons(box, top + 290, w - 60, [
+      end.victory ? ["Continue", () => this.continueRun(end)] : ["Retry", this.restart],
+      ["Character select", this.toCharacterSelect],
+      ["Exit to games", this.exit],
+    ]);
+    if (!end.victory) this.input.keyboard?.removeAllListeners("keydown-R").once("keydown-R", this.restart);
+    return { w, h };
+  }
+
+  /** Continue after a win: the next level when levels.ts has one, otherwise the "To be continued" screen. */
+  private continueRun(end: RunEnd): void {
+    if (!end.hasNextLevel) {
+      this.open({ kind: "tbc" });
+      return;
+    }
+    this.close(false);
+    this.game.events.emit(EV.Continue);
+  }
+
+  private drawToBeContinued(box: Phaser.GameObjects.Container): { w: number; h: number } {
+    const w = 360, h = 380;
+    const top = -h / 2;
+    box.add([
+      nineSlice(this, 0, 0, "panel_9slice", w, h),
+      this.title("To be continued", top + 48, 32),
+      this.add.text(0, top + 104, `${FACTIONS.player} holds the line. The next level is on its way.`, { fontFamily: FONT, fontSize: "15px", color: "#c4b5fd", align: "center", wordWrap: { width: w - 48 } }).setOrigin(0.5),
+    ]);
+    this.buttons(box, top + 146, w - 60, [
+      ["Play again", this.restart],
+      ["Character select", this.toCharacterSelect],
+      ["Exit to games", this.exit],
+    ]);
+    return { w, h };
+  }
+}

@@ -1,0 +1,177 @@
+/** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
+import Phaser from "phaser";
+import { ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
+import type { Rng } from "../combat/rules";
+import { blip } from "../combat/sound";
+import { CHARACTER_SCALE, TILE, VENDOR } from "../config";
+import type { Room } from "../dungeon/generator";
+import type { HoverInfo } from "../events";
+import type { MapDef } from "../levels";
+import type { RunState } from "../run";
+import { FONT } from "../scenes/ui";
+import { getWeapon } from "../weapons";
+import { buy, REFILL_TEXT, rollStock, VENDOR_SPRITE, vendorAnim, VendorSchedule, type StockItem } from "./stock";
+
+interface Slot { item: StockItem; x: number; y: number; sold: boolean; mat: Phaser.GameObjects.Graphics; parts: Phaser.GameObjects.GameObject[]; tag: Phaser.GameObjects.Text }
+interface Visit { roomId: number; sprite: Phaser.GameObjects.Sprite; slots: Slot[]; leftMs: number; leaving: boolean }
+
+export interface VendorDeps {
+  levelId: number;
+  map: MapDef;
+  /** Rooms he may appear in right now (cleared, doors open). */
+  safeRooms(): Room[];
+  /** Walkable cells of a room with nothing standing on them. */
+  freeCells(room: Room): { x: number; y: number }[];
+  /** True while a room's doors are shut on the player. */
+  locked(): boolean;
+  run(): RunState;
+  /** Ids of the weapons the player holds. */
+  held(): string[];
+  /** Hands a bought weapon to the player. */
+  giveWeapon(id: string): void;
+  banner(text: string): void;
+  floatText(x: number, y: number, text: string, color: string): void;
+  /** He arrived, left, sold something, or the item being stood on changed. */
+  changed(): void;
+}
+
+const HOVER_RADIUS = 34;
+const REFILL_ICON = { health: "icon/health_heart", energy: "icon/energy_crystal" } as const;
+
+export class VendorSystem {
+  private visit: Visit | null = null;
+  private hovered: Slot | null = null;
+  private readonly schedule: VendorSchedule;
+
+  constructor(private readonly scene: Phaser.Scene, private readonly deps: VendorDeps, private readonly rng: Rng = Math.random) {
+    const [min, max] = VENDOR.maxPerMap;
+    this.schedule = new VendorSchedule({
+      intervalMs: VENDOR.intervalMs, max: min + Math.floor(rng() * (max - min + 1)),
+      chance: deps.map.vendorChance, guaranteed: deps.map.guaranteedVendor === true, guaranteedDelayMs: VENDOR.guaranteedDelayMs,
+    }, rng);
+  }
+
+  /** Room he is standing in, for the minimap. */
+  get roomId(): number | null {
+    return this.visit && !this.visit.leaving ? this.visit.roomId : null;
+  }
+
+  /** The pop-up for the item being stood on. */
+  hover(): HoverInfo | null {
+    const item = this.hovered?.item;
+    if (!item) return null;
+    if (item.kind === "weapon") return { weaponId: item.weaponId, price: item.price, tip: "E: buy" };
+    return { ...REFILL_TEXT[item.kind], icon: REFILL_ICON[item.kind], price: item.price, tip: "E: buy" };
+  }
+
+  update(deltaMs: number, px: number, py: number): void {
+    const v = this.visit;
+    if (this.schedule.tick(deltaMs, v !== null, !this.deps.locked())) this.appear();
+    if (!v || v.leaving) return;
+    v.leftMs -= deltaMs;
+    if (v.leftMs <= 0) {
+      this.leave();
+      return;
+    }
+    const near = v.slots.find((s) => !s.sold && Phaser.Math.Distance.Between(px, py, s.x, s.y) <= HOVER_RADIUS) ?? null;
+    if (near !== this.hovered) {
+      this.hovered = near;
+      this.deps.changed();
+    }
+  }
+
+  /** E: buys the item being stood on. Returns false when the player is not standing on one. */
+  tryBuy(): boolean {
+    const v = this.visit, slot = this.hovered;
+    if (!v || !slot || slot.sold) return false;
+    const result = buy(slot.item, this.deps.run());
+    if (result !== "bought") {
+      this.deps.floatText(slot.x, slot.y - 40, result === "poor" ? "Not enough coins" : slot.item.kind === "health" ? "Health is full" : "Energy is full", "#fca5a5");
+      this.scene.tweens.add({ targets: slot.tag, x: slot.tag.x + 5, duration: 45, yoyo: true, repeat: 3 });
+      blip(this.scene, 180, 90);
+      return true;
+    }
+    slot.sold = true;
+    for (const part of slot.parts) part.destroy();
+    this.hovered = null;
+    if (slot.item.kind === "weapon") this.deps.giveWeapon(slot.item.weaponId);
+    // A two-note coin jingle, and the hand-over animation.
+    blip(this.scene, 1320, 60);
+    this.scene.time.delayedCall(70, () => blip(this.scene, 1760, 90));
+    v.sprite.play(vendorAnim("trade_S")).chain(vendorAnim("idle_S"));
+    // Sold out: he goes once the trade has played.
+    if (v.slots.every((s) => s.sold)) this.scene.time.delayedCall(1300, () => this.leave());
+    this.deps.changed();
+    return true;
+  }
+
+  /** Warps him in at a safe spot with three items in front of him. Returns false when no room has space. */
+  appear(): boolean {
+    if (this.visit) return false;
+    const spot = this.findSpot();
+    if (!spot) return false;
+    const x = (spot.x + 0.5) * TILE, y = (spot.y + 1) * TILE;
+    this.puff(x, y - 40);
+    const sprite = this.scene.add.sprite(x, y, VENDOR_SPRITE.key).setOrigin(0.5, VENDOR_SPRITE.originY).setScale(CHARACTER_SCALE).setDepth(y).setAlpha(0);
+    sprite.play(vendorAnim("idle_S"));
+    this.scene.tweens.add({ targets: sprite, alpha: 1, duration: 300, delay: 120 });
+    // Never a weapon the player is already holding.
+    const stock = rollStock(this.rng, this.deps.levelId, VENDOR.items, this.deps.held());
+    const slots = stock.map((item, i) => this.layOut(item, x + (i - (stock.length - 1) / 2) * TILE, y + TILE * 0.55));
+    this.visit = { roomId: spot.roomId, sprite, slots, leftMs: VENDOR.stayMs, leaving: false };
+    this.deps.banner("Dark Web Vendor has appeared");
+    this.deps.changed();
+    return true;
+  }
+
+  /** A cell with the three cells below it free, in a random safe room. */
+  private findSpot(): { x: number; y: number; roomId: number } | null {
+    for (const room of Phaser.Utils.Array.Shuffle([...this.deps.safeRooms()])) {
+      const cells = this.deps.freeCells(room);
+      const free = new Set(cells.map((c) => `${c.x},${c.y}`));
+      const fits = cells.filter((c) => [-1, 0, 1].every((dx) => free.has(`${c.x + dx},${c.y + 1}`) && free.has(`${c.x + dx},${c.y}`)));
+      const cell = fits[Math.floor(this.rng() * fits.length)];
+      if (cell) return { ...cell, roomId: room.id };
+    }
+    return null;
+  }
+
+  /** One item on its mat with a price tag. */
+  private layOut(item: StockItem, x: number, y: number): Slot {
+    const mat = this.scene.add.graphics({ x, y }).setDepth(-5);
+    mat.fillStyle(0x2e1065, 0.95).fillRoundedRect(-26, -16, 52, 32, 6).lineStyle(2, 0xa78bfa, 1).strokeRoundedRect(-26, -16, 52, 32, 6);
+    const frame = item.kind === "weapon" ? getWeapon(item.weaponId)?.sprite.icon ?? "icon/coin" : REFILL_ICON[item.kind];
+    const icon = this.scene.add.image(x, y - 6, ITEMS_ATLAS, frame).setOrigin(0.5).setScale(0.36).setDepth(y);
+    this.scene.tweens.add({ targets: icon, y: icon.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+    const coin = this.scene.add.image(x - 14, y + 28, UI_ATLAS, "icon_coin").setOrigin(0.5).setScale(0.6).setDepth(y + 1);
+    const tag = this.scene.add.text(x - 4, y + 28, String(item.price), { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#fde68a", stroke: "#000000", strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(y + 1);
+    return { item, x, y, sold: false, mat, parts: [icon, coin, tag], tag };
+  }
+
+  private leave(): void {
+    const v = this.visit;
+    if (!v || v.leaving) return;
+    v.leaving = true;
+    this.hovered = null;
+    this.puff(v.sprite.x, v.sprite.y - 40);
+    this.scene.tweens.add({
+      targets: v.sprite, alpha: 0, duration: 250,
+      onComplete: () => {
+        v.sprite.destroy();
+        for (const s of v.slots) for (const part of [s.mat, ...s.parts]) part.destroy();
+        this.visit = null;
+        this.deps.changed();
+      },
+    });
+    this.deps.changed();
+  }
+
+  /** A puff of purple smoke. */
+  private puff(x: number, y: number): void {
+    for (let i = 0; i < 10; i++) {
+      const a = this.rng() * Math.PI * 2, d = 18 + this.rng() * 34;
+      const c = this.scene.add.circle(x, y, 12 + this.rng() * 12, i % 2 ? 0x7c3aed : 0xc084fc, 0.75).setDepth(2e6);
+      this.scene.tweens.add({ targets: c, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d - 16, scale: 2, alpha: 0, duration: 450 + this.rng() * 250, ease: "Quad.easeOut", onComplete: () => c.destroy() });
+    }
+  }
+}

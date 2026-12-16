@@ -1,0 +1,243 @@
+/**
+ * Runs every enemy: spawning, calling each one's behavior preset, the helpers
+ * a behavior can use (path, sight, fire, summon...), contact damage and drops.
+ */
+import Phaser from "phaser";
+import { getBehavior } from "../behaviors";
+import { buildFlowField, flowStep, type FlowField } from "../behaviors/pathing";
+import type { Agent, BehaviorCtx } from "../behaviors/types";
+import { BULLET_HEIGHT, TILE } from "../config";
+import { isWalkable, type Dungeon, type Room } from "../dungeon/generator";
+import type { PropSystem } from "../dungeon/props";
+import type { DungeonMap } from "../dungeon/tilemap";
+import { getEnemy } from "../enemies";
+import { Enemy } from "../entities/Enemy";
+import type { DamageSystem } from "./damage";
+import { EnemyShots } from "./enemyShots";
+import { rollDrops, type DropRoll } from "./loot";
+import { hasLineOfSight, rayDistance, shotAngles, type Rng } from "./rules";
+import { blip } from "./sound";
+
+/** Gap between the shots of a burst. */
+const BURST_GAP_MS = 110;
+/** Touching distance for contact damage, feet to feet. */
+const CONTACT_RADIUS = 36;
+
+export interface EnemySystemHooks {
+  /** The player's feet. */
+  player(): { x: number; y: number };
+  damagePlayer(amount: number): void;
+  /** Loot to put on the floor where an enemy died. */
+  drop(x: number, y: number, loot: DropRoll): void;
+  levelId: number;
+}
+
+export class EnemySystem {
+  readonly shots: EnemyShots;
+  /** Called after an enemy dies. */
+  onDeath: (enemy: Enemy) => void = () => undefined;
+  private readonly ctx: BehaviorCtx;
+  private readonly lasers: Phaser.GameObjects.Graphics;
+  private readonly fields = new Map<number, { key: string; field: FlowField }>();
+  private propCells = new Set<string>();
+  private propCount = -1;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    /** The scene's enemy group (also what the player's weapons hit). */
+    readonly group: Phaser.Physics.Arcade.Group,
+    private readonly dungeon: Dungeon,
+    private readonly map: DungeonMap,
+    private readonly props: PropSystem,
+    private readonly damage: DamageSystem,
+    private readonly hooks: EnemySystemHooks,
+    private readonly rng: Rng = Math.random,
+  ) {
+    this.shots = new EnemyShots(scene, map.blocksBullets, props, damage);
+    this.lasers = scene.add.graphics().setDepth(1e6);
+    scene.physics.add.collider(group, map.ground);
+    scene.physics.add.collider(group, props.solids);
+    scene.physics.add.collider(group, group);
+    this.ctx = this.makeCtx();
+  }
+
+  /** Puts an enemy on the map with a smoke puff. Returns null for an unknown id. */
+  spawn(id: string, x: number, y: number, roomId: number): Enemy | null {
+    const def = getEnemy(id);
+    if (!def) return null;
+    const enemy = new Enemy(this.scene, x, y, def, roomId, {
+      blocked: (bx, by) => this.damage.fx("fx/hit_spark", bx, by),
+      died: (e) => this.died(e),
+    });
+    this.group.add(enemy);
+    // Turrets and other immovable enemies are never shoved by the others.
+    if (def.knockbackResist >= 1 || def.speed === 0) (enemy.body as Phaser.Physics.Arcade.Body).setImmovable(true);
+    this.puff(x, y - 24);
+    return enemy;
+  }
+
+  alive(): Enemy[] {
+    return (this.group.getChildren() as Enemy[]).filter((e) => e.active && !e.dead);
+  }
+
+  aliveIn(roomId: number): number {
+    return this.alive().filter((e) => e.roomId === roomId).length;
+  }
+
+  /** Open floor cells of a room (no water, no solid prop), in tile coordinates. */
+  freeCells(room: Room): { x: number; y: number }[] {
+    this.refreshPropCells();
+    const out: { x: number; y: number }[] = [];
+    for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (!this.cellBlocked(x, y)) out.push({ x, y });
+    return out;
+  }
+
+  update(now: number, deltaMs: number): void {
+    const dt = deltaMs / 1000;
+    const player = this.hooks.player();
+    this.ctx.now = now;
+    this.ctx.player = player;
+    this.lasers.clear();
+    this.refreshPropCells();
+    for (const e of this.alive()) {
+      if (e.canAct(now)) {
+        getBehavior(e.def.behavior)?.(e, this.ctx, dt);
+        if (!e.dead && e.def.contactDamage > 0 && Phaser.Math.Distance.Between(e.x, e.y, player.x, player.y) <= CONTACT_RADIUS) {
+          this.hooks.damagePlayer(e.def.contactDamage);
+        }
+      }
+      e.tick(now);
+    }
+    this.shots.update(now, { x: player.x, y: player.y - BULLET_HEIGHT, r: 20 }, (damage) => this.hooks.damagePlayer(damage));
+  }
+
+  private died(e: Enemy): void {
+    this.group.remove(e);
+    this.puff(e.x, e.y - 24);
+    const p = e.def.behaviorParams;
+    if (p.explodeRadius) this.damage.boom(e.x, e.y - 20, p.explodeRadius, p.explodeDamage ?? 2);
+    this.hooks.drop(e.x, e.y, rollDrops(e.def.drops, this.hooks.levelId, this.rng));
+    this.onDeath(e);
+  }
+
+  /** A quick puff of smoke (arrivals and deaths). */
+  private puff(x: number, y: number): void {
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + this.rng();
+      const c = this.scene.add.circle(x, y, 10 + this.rng() * 6, 0xd1d5db, 0.7).setDepth(1e6);
+      this.scene.tweens.add({ targets: c, x: x + Math.cos(a) * 26, y: y + Math.sin(a) * 18 - 10, alpha: 0, scale: 1.8, duration: 380, onComplete: () => c.destroy() });
+    }
+  }
+
+  private cellBlocked(x: number, y: number): boolean {
+    return !isWalkable(this.dungeon.cells[y]?.[x]) || this.propCells.has(`${x},${y}`);
+  }
+
+  /** Cells covered by solid props. Rebuilt only when a prop has been added or broken. */
+  private refreshPropCells(): void {
+    if (this.props.props.length === this.propCount) return;
+    this.propCount = this.props.props.length;
+    this.propCells = new Set();
+    this.fields.clear();
+    for (const p of this.props.props) {
+      if (!p.body) continue;
+      const { x, y, width, height } = p.body;
+      for (let cy = Math.floor((y - height / 2) / TILE); cy <= Math.floor((y + height / 2 - 1) / TILE); cy++) {
+        for (let cx = Math.floor((x - width / 2) / TILE); cx <= Math.floor((x + width / 2 - 1) / TILE); cx++) this.propCells.add(`${cx},${cy}`);
+      }
+    }
+  }
+
+  /** The room's flow field toward the player, rebuilt when the player steps into another cell. */
+  private field(room: Room, player: { x: number; y: number }): FlowField {
+    const tx = Math.floor(player.x / TILE) - room.x, ty = Math.floor(player.y / TILE) - room.y;
+    const key = `${tx},${ty}`;
+    const cached = this.fields.get(room.id);
+    if (cached && cached.key === key) return cached.field;
+    const field = buildFlowField(room.w, room.h, (x, y) => this.cellBlocked(room.x + x, room.y + y), tx, ty);
+    this.fields.set(room.id, { key, field });
+    return field;
+  }
+
+  private makeCtx(): BehaviorCtx {
+    const self = (a: Agent) => a as Enemy;
+    const feetSight = (a: Agent, to: { x: number; y: number }) => hasLineOfSight(this.map.blocksBullets, a, to);
+    return {
+      now: 0,
+      player: { x: 0, y: 0 },
+      rng: this.rng,
+      pathDir: (a) => {
+        const player = this.ctx.player;
+        const dx = player.x - a.x, dy = player.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const direct = { x: dx / len, y: dy / len };
+        const room = this.dungeon.rooms[self(a).roomId];
+        // Close by, or with nothing to walk around: straight at the player.
+        if (!room || len < TILE * 1.5) return direct;
+        const cx = Math.floor(a.x / TILE) - room.x, cy = Math.floor(a.y / TILE) - room.y;
+        const step = flowStep(this.field(room, player), cx, cy);
+        if (!step) return direct;
+        // Head for the middle of the next cell.
+        const tx = (room.x + cx + step.dx + 0.5) * TILE - a.x, ty = (room.y + cy + step.dy + 0.5) * TILE - a.y;
+        const tl = Math.hypot(tx, ty) || 1;
+        return { x: tx / tl, y: ty / tl };
+      },
+      canSee: (a) => feetSight(a, this.ctx.player),
+      fire: (a, angle) => {
+        const e = self(a);
+        const attack = e.def.attack;
+        if (!attack) return;
+        const shoot = (first: boolean) => {
+          if (e.dead || !e.active || !e.canAct(this.scene.time.now)) return;
+          e.playAttack(this.scene.time.now);
+          const m = e.muzzle();
+          // Later shots of a burst follow the enemy's current aim.
+          for (const dir of shotAngles(first ? angle : e.aim, attack.spreadDeg ?? 0, attack.count ?? 1, this.rng)) {
+            this.shots.fire(m.x, m.y, dir, attack.projectile, attack.speed, attack.damage);
+          }
+          blip(this.scene, 520, 30, 0.02);
+        };
+        shoot(true);
+        for (let i = 1; i < (attack.burst ?? 1); i++) this.scene.time.delayedCall(i * BURST_GAP_MS, () => shoot(false));
+      },
+      fireRing: (a, count) => {
+        const e = self(a);
+        const attack = e.def.attack;
+        if (!attack) return;
+        const m = { x: e.x, y: e.y - BULLET_HEIGHT };
+        for (let i = 0; i < count; i++) this.shots.fire(m.x, m.y, e.aim + (i / count) * Math.PI * 2, attack.projectile, attack.speed, attack.damage);
+      },
+      telegraph: (a, angle, progress, locked) => {
+        const e = self(a);
+        const from = { x: e.x + Math.cos(angle) * 26, y: e.y - BULLET_HEIGHT + Math.sin(angle) * 18 };
+        // Walls are tested at ground level, like the bullet that follows.
+        const len = rayDistance((x, y) => this.map.blocksBullets(x, y + BULLET_HEIGHT), from, angle, TILE * 30);
+        this.lasers.lineStyle(locked ? 3 : 1.5, locked ? 0xff2d2d : 0xff5a5a, locked ? 0.95 : 0.35 + progress * 0.4);
+        this.lasers.lineBetween(from.x, from.y, from.x + Math.cos(angle) * len, from.y + Math.sin(angle) * len);
+      },
+      summon: (a, id, count, maxAlive) => {
+        const e = self(a);
+        const room = this.dungeon.rooms[e.roomId];
+        const mine = this.alive().filter((o) => o.summonedBy === e).length;
+        const n = Math.min(count, maxAlive - mine);
+        if (!room || n <= 0) return false;
+        // Free cells next to the summoner, nearest first.
+        const cells = this.freeCells(room)
+          .map((c) => ({ x: (c.x + 0.5) * TILE, y: (c.y + 0.5) * TILE }))
+          .filter((c) => Math.hypot(c.x - e.x, c.y - e.y) > TILE * 0.9)
+          .sort((p, q) => Math.hypot(p.x - e.x, p.y - e.y) - Math.hypot(q.x - e.x, q.y - e.y));
+        let called = 0;
+        for (const c of cells.slice(0, n)) {
+          const minion = this.spawn(id, c.x, c.y, e.roomId);
+          if (!minion) break;
+          minion.summonedBy = e;
+          called++;
+        }
+        return called > 0;
+      },
+      stun: (a, ms) => self(a).stun(this.scene.time.now, ms),
+      explode: (a) => self(a).die(),
+      beep: () => blip(this.scene, 1900, 60, 0.04),
+    };
+  }
+}

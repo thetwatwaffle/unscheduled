@@ -1,0 +1,259 @@
+/**
+ * The weapons the player is holding: two slots, the in-hand sprite, firing,
+ * the laser beam and swapping. Weapon data comes from the registry (../weapons).
+ */
+import Phaser from "phaser";
+import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import { BULLET_HEIGHT, HAND_HEIGHT, ITEM_SCALE } from "../config";
+import type { WeaponState } from "../events";
+import type { RunState } from "../run";
+import { getWeapon, type WeaponDef } from "../weapons";
+import type { DamageSystem } from "./damage";
+import type { MeleeSystem } from "./melee";
+import type { ProjectileSystem } from "./projectiles";
+import { blip, sfx } from "./sound";
+import { canFire, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles } from "./rules";
+
+const SWING_MS = 140;
+const NO_ENERGY_EVERY_MS = 600;
+/** Sideways gap between the two volleys while a "fire twice" skill is active. */
+const DOUBLE_GAP = 7;
+
+interface Holder { x: number; y: number; displayHeight: number; depth: number }
+
+export class WeaponRig {
+  readonly slots: [string | null, string | null];
+  index: 0 | 1 = 0;
+  /** Current aim, radians. */
+  aim = 0;
+  /** Called when the held weapons or the active slot change. */
+  onChange: (state: WeaponState) => void = () => undefined;
+
+  private readonly sprite: Phaser.GameObjects.Image;
+  /** The second gun shown while a "fire twice" skill is active. */
+  private readonly twin: Phaser.GameObjects.Image;
+  private doubled = false;
+  private readonly beam: Phaser.GameObjects.TileSprite;
+  private readonly beamEnd: Phaser.GameObjects.Sprite;
+  private nextFireAt = 0;
+  private swingStart = -Infinity;
+  private nextNoEnergyAt = 0;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly holder: Holder,
+    private readonly blocked: (x: number, y: number) => boolean,
+    private readonly projectiles: ProjectileSystem,
+    private readonly melee: MeleeSystem,
+    private readonly damage: DamageSystem,
+    startingWeapon: string,
+  ) {
+    this.slots = [getWeapon(startingWeapon) ? startingWeapon : null, null];
+    this.sprite = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE);
+    this.twin = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE).setVisible(false);
+    this.beam = scene.add.tileSprite(0, 0, 64, 64, ITEMS_ATLAS, ITEM_FRAMES.beam).setOrigin(0, 0.5).setScale(ITEM_SCALE).setVisible(false);
+    this.beamEnd = scene.add.sprite(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE).setVisible(false);
+    this.refreshSprite();
+  }
+
+  get current(): WeaponDef | undefined {
+    const id = this.slots[this.index];
+    return id ? getWeapon(id) : undefined;
+  }
+
+  state(): WeaponState {
+    return { slots: [...this.slots], index: this.index };
+  }
+
+  /** Where the weapon is held. */
+  hand(): { x: number; y: number } {
+    return { x: this.holder.x, y: this.holder.y - HAND_HEIGHT * this.holder.displayHeight };
+  }
+
+  /** World position of the muzzle (or blade tip) for the current aim. */
+  muzzle(): { x: number; y: number } {
+    const hand = this.hand();
+    const w = this.current;
+    const point = w?.sprite.muzzle ?? w?.sprite.tip;
+    if (!w || !point) return hand;
+    const o = gripOffset(w.sprite.grip, point, this.aim, ITEM_SCALE);
+    return { x: hand.x + o.x, y: hand.y + o.y };
+  }
+
+  /**
+   * Call every frame. Aims the weapon and, while the trigger is held, fires at
+   * the weapon's rate. doubled = a "fire twice" skill is active.
+   */
+  update(now: number, aim: number, trigger: boolean, run: RunState, doubled: boolean): { energyUsed: boolean } {
+    this.aim = aim;
+    this.doubled = doubled;
+    const w = this.current;
+    let energyUsed = false;
+    let beaming = false;
+
+    if (w && trigger && now >= this.nextFireAt) {
+      const cost = energyCost(w, run.mods.energyCostMult);
+      if (!run.spendEnergy(cost)) {
+        this.noEnergy(now);
+      } else {
+        energyUsed = cost > 0;
+        this.nextFireAt = now + w.fireRateMs / run.mods.fireRateMult;
+        this.fire(w, now, doubled, run.mods.extraPellets);
+      }
+    }
+    // The beam stays on between damage ticks for as long as the trigger is held and energy lasts.
+    if (w?.projectile?.beam && trigger && canFire(w, run.energy, run.mods.energyCostMult)) beaming = true;
+
+    this.place(now, w);
+    this.drawBeam(beaming ? w : undefined);
+    return { energyUsed };
+  }
+
+  /** Switches to the other slot when it holds a weapon. */
+  swap(): boolean {
+    const other = this.index === 0 ? 1 : 0;
+    if (!this.slots[other]) return false;
+    this.index = other;
+    this.changed();
+    return true;
+  }
+
+  /**
+   * Takes a floor weapon. An empty slot is filled; otherwise the current weapon
+   * is replaced. Returns the id of the weapon that was dropped, if any.
+   */
+  pickUp(id: string): string | null {
+    if (!getWeapon(id)) return null;
+    const empty = this.slots.indexOf(null);
+    let dropped: string | null = null;
+    if (empty === 0 || empty === 1) {
+      this.index = empty;
+    } else {
+      dropped = this.slots[this.index];
+    }
+    this.slots[this.index] = id;
+    this.changed();
+    return dropped;
+  }
+
+  /** Replaces what is held (a new run's starting weapon, or weapons carried to the next map). */
+  load(slots: readonly [string | null, string | null], index: 0 | 1): void {
+    this.slots[0] = slots[0] && getWeapon(slots[0]) ? slots[0] : null;
+    this.slots[1] = slots[1] && getWeapon(slots[1]) ? slots[1] : null;
+    this.index = this.slots[index] ? index : 0;
+    this.changed();
+  }
+
+  hide(): void {
+    this.sprite.setVisible(false);
+    this.twin.setVisible(false);
+    this.drawBeam(undefined);
+  }
+
+  private changed(): void {
+    this.nextFireAt = Math.max(this.nextFireAt, this.scene.time.now + 150);
+    this.refreshSprite();
+    this.onChange(this.state());
+  }
+
+  private refreshSprite(): void {
+    const w = this.current;
+    this.sprite.setVisible(Boolean(w));
+    if (w) {
+      this.sprite.setFrame(w.sprite.inhand);
+      this.twin.setFrame(w.sprite.inhand);
+    }
+  }
+
+  private fire(w: WeaponDef, now: number, doubled: boolean, extraPellets: number): void {
+    const hand = this.hand();
+    if (w.kind === "melee") {
+      this.swingStart = now;
+      this.melee.swing(hand.x, hand.y, this.aim, w);
+      if (doubled) this.scene.time.delayedCall(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w));
+      return;
+    }
+    const proj = w.projectile;
+    if (!proj) return;
+    sfx(this.scene, "shot");
+    const m = this.muzzle();
+    if (proj.beam) {
+      this.beamDamage(w, m, doubled);
+      return;
+    }
+    this.damage.fx("fx/muzzle_flash", m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim);
+    // Sideways offsets: one volley from the muzzle, or two side by side.
+    const px = -Math.sin(this.aim), py = Math.cos(this.aim);
+    for (const side of doubled ? [-DOUBLE_GAP, DOUBLE_GAP] : [0]) {
+      for (const angle of shotAngles(this.aim, w.spreadDeg, pelletCount(proj.count, extraPellets), this.damage.rng)) {
+        this.projectiles.fire(m.x + px * side, m.y + py * side, angle, w);
+      }
+    }
+  }
+
+  /** How far the beam reaches before a wall or a bullet-stopping prop. */
+  private beamLength(w: WeaponDef, m: { x: number; y: number }): number {
+    return rayDistance((x, y) => this.blocked(x, y + BULLET_HEIGHT), m, this.aim, w.projectile?.range ?? 900);
+  }
+
+  private beamDamage(w: WeaponDef, m: { x: number; y: number }, doubled: boolean): void {
+    const len = this.beamLength(w, m);
+    const c = Math.cos(this.aim), s = Math.sin(this.aim);
+    for (const t of this.damage.targets()) {
+      const hc = t.hitCircle();
+      // Distance from the target to the beam segment.
+      const along = Phaser.Math.Clamp((hc.x - m.x) * c + (hc.y - m.y) * s, 0, len);
+      if (Phaser.Math.Distance.Between(hc.x, hc.y, m.x + c * along, m.y + s * along) > hc.r + 6) continue;
+      this.damage.hit(t, w, c, s, w.projectile?.knockback ?? 0);
+      if (doubled) this.damage.hit(t, w, c, s, 0);
+    }
+  }
+
+  private drawBeam(w: WeaponDef | undefined): void {
+    this.beam.setVisible(Boolean(w));
+    this.beamEnd.setVisible(Boolean(w));
+    if (!w) {
+      this.beamEnd.stop();
+      return;
+    }
+    const m = this.muzzle();
+    const len = this.beamLength(w, m);
+    this.beam.setPosition(m.x, m.y).setRotation(this.aim).setSize(len / ITEM_SCALE, 64).setDepth(m.y + BULLET_HEIGHT);
+    this.beam.tilePositionX -= 6;
+    this.beamEnd.setPosition(m.x + Math.cos(this.aim) * len, m.y + Math.sin(this.aim) * len).setDepth(1e6);
+    if (!this.beamEnd.anims.isPlaying) this.beamEnd.play({ key: itemAnim("fx/laser_hit"), repeat: -1 });
+  }
+
+  private noEnergy(now: number): void {
+    if (now < this.nextNoEnergyAt) return;
+    this.nextNoEnergyAt = now + NO_ENERGY_EVERY_MS;
+    this.nextFireAt = now + 150;
+    const hand = this.hand();
+    this.damage.floatText(hand.x, hand.y - 60, "No energy", "#7dd3fc", 16);
+    // A dry click for an empty gun.
+    blip(this.scene, 1400, 40);
+  }
+
+  /** Puts the sprite in the hand, turned to the aim, behind the body when aiming up. */
+  private place(now: number, w: WeaponDef | undefined): void {
+    this.twin.setVisible(Boolean(w) && this.doubled && this.sprite.visible);
+    if (!w) return;
+    const hand = this.hand();
+    const flipped = isFlipped(this.aim);
+    const frame = this.sprite.frame;
+    const o = gripOrigin(w.sprite.grip, frame.width, frame.height, flipped);
+    let angle = this.aim;
+    const t = (now - this.swingStart) / SWING_MS;
+    if (w.melee && t >= 0 && t < 1) {
+      // Sweep across the arc; the sweep runs the same way on screen whichever side is faced.
+      const half = (w.melee.arcDeg * Math.PI) / 360;
+      angle += (flipped ? 1 : -1) * half * (1 - 2 * t);
+    }
+    this.sprite.setOrigin(o.x, o.y).setFlipY(flipped).setPosition(hand.x, hand.y).setRotation(angle)
+      .setDepth(this.holder.depth + (Math.sin(this.aim) < -0.3 ? -0.5 : 0.5));
+    // The second gun sits in the other hand: the same pose, a little to the side.
+    const side = flipped ? 1 : -1;
+    this.twin.setOrigin(o.x, o.y).setFlipY(flipped).setRotation(angle)
+      .setPosition(hand.x - Math.sin(this.aim) * 14 * side, hand.y + Math.cos(this.aim) * 14 * side).setDepth(this.sprite.depth - 0.1);
+  }
+}

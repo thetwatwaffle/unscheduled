@@ -1,0 +1,18 @@
+/** Builds what the generator needs to know about a theme from its atlas data. No Phaser here. */
+import type { ThemeDef, TilesetData } from "../themes";
+import type { ThemeLayout } from "./generator";
+
+export function themeLayout(theme: ThemeDef, data: TilesetData): ThemeLayout {
+  const names = Object.entries(data.props);
+  const hasWater = data.tiles["water_0"] !== undefined;
+  return {
+    scatter: names
+      .filter(([, p]) => p.layer === "object")
+      .map(([name, p]) => ({ name, w: p.footprint[0], h: p.footprint[1], weight: theme.scatterWeights[name] ?? 1 }))
+      .filter((s) => s.weight > 0),
+    wallDecor: names.filter(([, p]) => p.layer === "wall_decor").map(([name]) => name),
+    water: theme.water && hasWater,
+    waterDecor: theme.waterDecor.filter((n) => data.props[n]),
+    farmPlants: data.tiles["crop_row_0"] ? theme.farmPlants.filter((n) => data.props[n]) : [],
+  };
+}

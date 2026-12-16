@@ -1,3 +1,4 @@
+import projectUnscheduledCover from "@/assets/games/project-unscheduled-cover.png.asset.json";
 import waffleDashCover from "@/assets/games/waffle-scientist-portrait.png.asset.json";
 
 /**
@@ -14,6 +15,16 @@ export const gameCatalog = [
     players: "1–12 players · pass and play on one device",
     themeClass: "waffle-dash",
     cover: { url: waffleDashCover.url, width: 256, height: 256, alt: "The golden waffle scientist wearing a white lab coat and black hoodie" },
+  },
+  {
+    slug: "project-unscheduled",
+    to: "/games/project-unscheduled",
+    title: "PROJECT: UNSCHEDULED",
+    tagline: "Federal Forces vs. The Waffle Resistance",
+    description: "Top-down roguelike shooter. Blast through Federal Forces across three maps per level and take down The Health Czar to keep the powder legal.",
+    players: "1 player · keyboard, mouse or touch",
+    themeClass: "project-unscheduled",
+    cover: { url: projectUnscheduledCover.url, width: 512, height: 512, alt: "PROJECT: UNSCHEDULED cover" },
   },
 ] as const;
 
