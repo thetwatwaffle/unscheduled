@@ -1,5 +1,5 @@
 // Paid outfit packs. Pure data: an outfit is a look, never a stat, and the engine does not import this file.
-import { CHARACTERS, SECRET_CHARACTER_ID, type Character } from "./characters";
+import { CHARACTERS, DEFAULT_CHARACTER_ID, SECRET_CHARACTER_ID, type Character } from "./characters";
 
 /** The owner's price for one character's pack through Lovable-managed Stripe checkout. */
 export const OUTFIT_PACK_PRICE_USD = 9.99;
@@ -11,12 +11,29 @@ export const OUTFIT_SLOTS = [
   { id: "xmas", name: "Xmas" },
   { id: "halloween", name: "Halloween" },
   { id: "july-4th", name: "4th of July" },
-  { id: "custom-1", name: "Custom 1" },
-  { id: "custom-2", name: "Custom 2" },
+  { id: "custom-1", name: "Cyberpunk" },
+  { id: "custom-2", name: "Infernal" },
 ] as const;
 
 /** The five approved outfits in every pack, as shown to buyers. */
-export const OUTFIT_PACK_OUTFITS = ["Xmas", "Halloween", "4th of July", "Cyberpunk", "Infernal"] as const;
+export const OUTFIT_PACK_OUTFITS = OUTFIT_SLOTS.map((o) => o.name);
+
+const OUTFIT_IDS = new Set<string>(OUTFIT_SLOTS.map((o) => o.id));
+export const isOutfitId = (id: unknown): id is string => typeof id === "string" && OUTFIT_IDS.has(id);
+
+/** Characters whose five outfits are drawn in the game (`OUTFIT_ATLASES`). The rest of the roster follows. */
+export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([DEFAULT_CHARACTER_ID]);
+export const canWearOutfit = (characterId: string, outfitId: unknown): outfitId is string => WEARABLE_CHARACTERS.has(characterId) && isOutfitId(outfitId);
+
+/** A look is a character plus an optional outfit, written "character@outfit". Only drawing code reads it. */
+export const lookId = (characterId: string, outfitId?: string): string => (outfitId ? `${characterId}@${outfitId}` : characterId);
+export function parseLookId(look: string): { characterId: string; outfitId?: string } {
+  const at = look.indexOf("@");
+  if (at < 0) return { characterId: look };
+  const characterId = look.slice(0, at);
+  const outfitId = look.slice(at + 1);
+  return canWearOutfit(characterId, outfitId) ? { characterId, outfitId } : { characterId };
+}
 
 /** One pack per regular character. Santa is seasonal and has no pack. Must match set_waffle_dash_outfit_pack. */
 export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.id !== SECRET_CHARACTER_ID);

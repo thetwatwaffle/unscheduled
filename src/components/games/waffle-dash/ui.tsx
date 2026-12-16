@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ComponentProps, type ReactNode, type 
 
 import { mulberry32, type ObjKind } from "@/games/waffle-dash/course";
 import { DEFAULT_CHARACTER_ID, getCharacter, SECRET_CHARACTER_ID, visibleCharacters } from "@/games/waffle-dash/characters";
+import { lookId, OUTFIT_SLOTS } from "@/games/waffle-dash/outfits";
 import { sfx } from "@/games/waffle-dash/audio";
 import { drawIcon, drawRunner } from "@/games/waffle-dash/render";
 import { onKrypticSpritesReady } from "@/games/waffle-dash/kryptic-sprites";
@@ -246,6 +247,67 @@ export function CharacterPicker({
           })}
         </ul>
         <ArcadeButton variant="butter" size="lg" className="mt-3" onClick={() => (choice === current ? onClose() : onPick(choice))}>
+          Done
+        </ArcadeButton>
+      </div>
+    </div>
+  );
+}
+
+/** Pick an outfit from a pack the member owns. Looks only; a tap previews and Done confirms. */
+export function OutfitPicker({
+  characterId,
+  selectedOutfitId,
+  onPick,
+  onClose,
+}: {
+  characterId: string;
+  selectedOutfitId: string | null;
+  onPick: (outfitId: string | null) => void;
+  onClose: () => void;
+}) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  useDialogFocus(boxRef, onClose);
+  const [choice, setChoice] = useState(selectedOutfitId);
+  const options: { id: string | null; name: string }[] = [{ id: null, name: "No outfit" }, ...OUTFIT_SLOTS];
+  return (
+    <div role="dialog" aria-modal="true" aria-labelledby="wd-outfit-title" className="fixed inset-0 z-50 flex items-center justify-center bg-foreground/60 p-3">
+      <div
+        ref={boxRef}
+        tabIndex={-1}
+        className="wd-card animate-pop-in flex max-h-full w-full max-w-md flex-col rounded-3xl border-[3px] border-foreground bg-card p-4 shadow-chunk focus-visible:outline-hidden"
+      >
+        <h2 id="wd-outfit-title" className="text-center font-display text-2xl break-words uppercase">
+          Outfit for {getCharacter(characterId).name}
+        </h2>
+        <p className="mt-1 text-center text-sm text-muted-foreground">Looks only — outfits never change the race. Tap one, then Done.</p>
+        <ul className="mt-3 grid min-h-0 grid-cols-2 gap-2 overflow-y-auto p-1 sm:grid-cols-3" aria-label="Outfits">
+          {options.map((o) => {
+            const on = o.id === choice;
+            return (
+              <li key={o.id ?? "none"}>
+                <button
+                  type="button"
+                  aria-pressed={on}
+                  {...(on ? { "data-autofocus": true } : {})}
+                  onClick={() => {
+                    sfx.click();
+                    setChoice(o.id);
+                  }}
+                  className={cn(
+                    "wd-bevel flex size-full min-h-28 flex-col items-center justify-start gap-1 rounded-2xl border-[3px] border-foreground p-2 text-center shadow-chunk-sm active:translate-y-0.5 focus-visible:ring-4 focus-visible:ring-ring/60 focus-visible:outline-hidden",
+                    on ? "bg-secondary" : "bg-card",
+                  )}
+                >
+                  <CharacterAvatar characterId={lookId(characterId, o.id ?? undefined)} size={64} />
+                  <span className="font-display text-base leading-tight uppercase">{o.name}</span>
+                  {on && <span className="text-xs text-muted-foreground">Selected</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <ArcadeButton variant="butter" size="lg" className="mt-3" onClick={() => (choice === selectedOutfitId ? onClose() : onPick(choice))}>
           Done
         </ArcadeButton>
       </div>

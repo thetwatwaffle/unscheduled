@@ -1,6 +1,7 @@
 // Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
 
 import { DEFAULT_CHARACTER_ID, isCharacterInSeason, isPlayableCharacter, resolveCharacterId } from "./characters";
+import { canWearOutfit, lookId } from "./outfits";
 import { DEFAULT_TRACK_ID, getTrackDef, isTrackId } from "./tracks";
 
 export const MIN_PLAYERS = 1;
@@ -13,6 +14,8 @@ export interface Player {
   name: string;
   /** Look only; absent means the classic waffle. Never affects the race. */
   characterId?: string;
+  /** A paid outfit for that character; look only. Kept only for the signed-in member who owns the pack. */
+  outfitId?: string;
 }
 
 export interface RunResult {
@@ -80,6 +83,32 @@ export const characterIdOf = (player: Player): string => {
   return isCharacterInSeason(id) ? id : DEFAULT_CHARACTER_ID;
 };
 
+/** What to draw for a player: their character, in their outfit when they wear one. Never use it for records. */
+export const lookIdOf = (player: Player): string => {
+  const characterId = characterIdOf(player);
+  return canWearOutfit(characterId, player.outfitId) ? lookId(characterId, player.outfitId) : characterId;
+};
+
+/** Outfits are chosen at the table like characters; null takes the outfit off. Ownership is checked by the caller. */
+export function setOutfit(party: Party, playerId: string, outfitId: string | null): Party {
+  if (party.phase !== "lobby") return party;
+  return {
+    ...party,
+    players: party.players.map((p) => {
+      if (p.id !== playerId) return p;
+      const { outfitId: _old, ...rest } = p;
+      return outfitId !== null && canWearOutfit(characterIdOf(p), outfitId) ? { ...rest, outfitId } : rest;
+    }),
+  };
+}
+
+/** Takes off every outfit except the member's own on a character whose pack they own. Returns the same party when nothing changes. */
+export function enforceOutfits(party: Party, memberId: string, ownedCharacterIds: ReadonlySet<string>): Party {
+  const allowed = (p: Player) => p.id === memberId && ownedCharacterIds.has(characterIdOf(p)) && canWearOutfit(characterIdOf(p), p.outfitId);
+  if (party.players.every((p) => p.outfitId === undefined || allowed(p))) return party;
+  return { ...party, players: party.players.map((p) => { if (p.outfitId === undefined || allowed(p)) return p; const { outfitId: _off, ...rest } = p; return rest; }) };
+}
+
 /** Characters are chosen at the table, before the round starts; art-pending ones cannot be picked. */
 export function setCharacter(party: Party, playerId: string, characterId: string): Party {
   if (party.phase !== "lobby" || !isPlayableCharacter(characterId) || !isCharacterInSeason(characterId)) return party;
@@ -87,7 +116,8 @@ export function setCharacter(party: Party, playerId: string, characterId: string
     ...party,
     players: party.players.map((p) => {
       if (p.id !== playerId) return p;
-      const { characterId: _old, ...rest } = p;
+      // A new character starts without an outfit: outfits belong to one character's pack.
+      const { characterId: _old, outfitId: _outfit, ...rest } = p;
       return characterId === DEFAULT_CHARACTER_ID ? rest : { ...rest, characterId };
     }),
   };
@@ -206,8 +236,10 @@ export function parseParty(raw: string | null): Party {
         if (typeof id === "string" && typeof name === "string" && name.trim() && players.length < MAX_PLAYERS)
         {
           const characterId = q["characterId"];
-          const look = isPlayableCharacter(characterId) && isCharacterInSeason(characterId) && characterId !== DEFAULT_CHARACTER_ID ? { characterId } : {};
-          players.push({ id, name: name.slice(0, MAX_NAME_LENGTH), ...look });
+          const look: { characterId?: string } = isPlayableCharacter(characterId) && isCharacterInSeason(characterId) && characterId !== DEFAULT_CHARACTER_ID ? { characterId } : {};
+          const outfitId = q["outfitId"];
+          const outfit = canWearOutfit(look.characterId ?? DEFAULT_CHARACTER_ID, outfitId) ? { outfitId } : {};
+          players.push({ id, name: name.slice(0, MAX_NAME_LENGTH), ...look, ...outfit });
         }
       }
     }

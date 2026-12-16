@@ -6,6 +6,9 @@ import {
   advanceTurn,
   backToLobby,
   characterIdOf,
+  enforceOutfits,
+  lookIdOf,
+  setOutfit,
   emptyParty,
   movePlayer,
   parseParty,
@@ -21,6 +24,7 @@ import {
   type Party,
 } from "@/games/waffle-dash/party";
 import { isCharacterUnlocked } from "@/games/waffle-dash/characters";
+import { WEARABLE_CHARACTERS } from "@/games/waffle-dash/outfits";
 import type { AccountRecord, RaceProgress } from "@/games/waffle-dash/records";
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
@@ -40,6 +44,7 @@ export function WaffleDashApp({
   progress,
   onMemberCharacter,
   onTrack,
+  ownedPacks,
   openingSelection = false,
 }: {
   memberId: string;
@@ -51,6 +56,8 @@ export function WaffleDashApp({
   onMemberCharacter?: ((characterId: string) => void) | undefined;
   /** Tells the page which track the party races, so the account best shown and saved is that track's. */
   onTrack?: ((trackId: string) => void) | undefined;
+  /** Characters whose outfit pack the member owns; undefined while that is still loading. Guests never wear outfits. */
+  ownedPacks?: ReadonlySet<string> | undefined;
   /** Temporary character-then-track experiment; the original lobby remains the default. */
   openingSelection?: boolean;
 }) {
@@ -140,6 +147,17 @@ export function WaffleDashApp({
     if (loaded && memberCharacter) onMemberCharacter?.(memberCharacter);
   }, [loaded, memberCharacter, onMemberCharacter]);
 
+  // Once ownership is known, take off any outfit the member does not own (a removed pack, or an edited save).
+  useEffect(() => {
+    if (loaded && ownedPacks) setParty((p) => enforceOutfits(p, memberId, ownedPacks));
+  }, [loaded, ownedPacks, memberId]);
+  const canOutfit = Boolean(memberCharacter && ownedPacks?.has(memberCharacter) && WEARABLE_CHARACTERS.has(memberCharacter));
+  const changeOutfit = (outfitId: string | null) => {
+    if (!canOutfit) return;
+    tap();
+    setParty((p) => setOutfit(p, memberId, outfitId));
+  };
+
   const trackId = trackIdOf(party);
   useEffect(() => {
     if (loaded) onTrack?.(trackId);
@@ -177,7 +195,7 @@ export function WaffleDashApp({
       <GameScreen
         key={view.run}
         playerName={current.name}
-        characterId={characterIdOf(current)}
+        characterId={lookIdOf(current)}
         trackId={trackId}
         turnLabel={party.players.length === 1 ? "Your run" : `Runner ${party.turn + 1} of ${party.players.length}`}
         soundOn={soundOn}
@@ -275,6 +293,7 @@ export function WaffleDashApp({
           setParty((p) => removePlayer(p, id));
         }}
         onCharacter={changeCharacter}
+        onOutfit={canOutfit ? changeOutfit : undefined}
         onTrack={changeTrack}
         onMove={(id, dir) => {
           tap();

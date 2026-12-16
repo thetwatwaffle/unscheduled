@@ -1,7 +1,8 @@
 // Canvas 2D artwork (the second track's art lives in render-internet.ts), with a temporary preview-only Kryptic sprite experiment.
 import { DEFAULT_CHARACTER_ID } from "./characters";
 import { drawKrypticSprite } from "./kryptic-sprites";
-import { drawWaffleSprite } from "./waffle-sprites";
+import { drawOutfitSprite, drawWaffleSprite } from "./waffle-sprites";
+import { lookId, parseLookId } from "./outfits";
 import { CHARACTER_PAINTERS } from "./painters";
 import { forkExtension, forkWarning, mulberry32, type CourseObj, type ObjKind } from "./course";
 import {
@@ -192,8 +193,10 @@ const PAINTERS: Record<string, RunnerPainter> = { ...CHARACTER_PAINTERS, [DEFAUL
 
 export const hasRunnerPainter = (characterId: string) => Object.hasOwn(PAINTERS, characterId);
 
-/** Draws the chosen character; an unknown id falls back to the classic waffle. */
-export function drawRunner(ctx: CanvasRenderingContext2D, characterId: string, o: WaffleOpts) {
+/** Draws the chosen look (a character id, or "character@outfit"); an unknown id falls back to the classic waffle. */
+export function drawRunner(ctx: CanvasRenderingContext2D, look: string, o: WaffleOpts) {
+  const { characterId, outfitId } = parseLookId(look);
+  if (outfitId && drawOutfitSprite(ctx, lookId(characterId, outfitId), o)) return;
   if (characterId === "kryptic" && drawKrypticSprite(ctx, o)) return;
   (PAINTERS[characterId] ?? drawWaffle)(ctx, o);
 }

@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { useState } from "react";
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { outfitPacksOptions } from "@/lib/waffle-dash-outfits";
 import { myAccountOptions } from "@/lib/account-queries";
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
 import { DEFAULT_TRACK_ID } from "@/games/waffle-dash/tracks";
@@ -15,11 +16,17 @@ export function WaffleDashPage() {
   const [trackId, setTrackId] = useState(DEFAULT_TRACK_ID);
   const record = useAccountRecord(account.id, characterId, trackId);
   const progress = useRaceProgress(account.id);
+  // Admins can read every member's packs, so keep only this account's. A failed read means no outfits.
+  const packs = useQuery(outfitPacksOptions);
+  const ownedPacks = useMemo(
+    () => (packs.isPending ? undefined : new Set((packs.data ?? []).filter((p) => p.userId === account.id).map((p) => p.characterId))),
+    [packs.isPending, packs.data, account.id],
+  );
   // The link sits before the game and carries no z-index, so the full-screen race covers it.
   return <div className="waffle-dash wd-depth relative min-h-dvh bg-background">
     <Link to="/games" className="absolute left-3 top-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl border-[3px] border-foreground bg-card wd-bevel px-3 font-display text-sm uppercase tracking-wide text-foreground shadow-chunk-sm focus-visible:outline-hidden focus-visible:ring-4 focus-visible:ring-ring/60">
       <ArrowLeft aria-hidden className="size-4" />Games
     </Link>
-    <WaffleDashApp key={account.id} memberId={account.id} memberName={account.profile.display_name} record={record} progress={progress} onMemberCharacter={setCharacterId} onTrack={setTrackId} openingSelection />
+    <WaffleDashApp key={account.id} memberId={account.id} memberName={account.profile.display_name} record={record} progress={progress} onMemberCharacter={setCharacterId} onTrack={setTrackId} ownedPacks={ownedPacks} openingSelection />
   </div>;
 }

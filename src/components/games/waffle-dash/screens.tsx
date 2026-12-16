@@ -3,6 +3,7 @@ import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   canStart,
   characterIdOf,
+  lookIdOf,
   checkName,
   formatGap,
   formatTime,
@@ -20,7 +21,8 @@ import type { AccountRecord } from "@/games/waffle-dash/records";
 import { cn } from "@/lib/utils";
 import { getCharacter } from "@/games/waffle-dash/characters";
 import { getTrackDef, TRACKS } from "@/games/waffle-dash/tracks";
-import { ArcadeButton, CharacterAvatar, CharacterPicker, Confetti, ItemIcon, SoundButton, WaffleHero } from "./ui";
+import { OUTFIT_SLOTS } from "@/games/waffle-dash/outfits";
+import { ArcadeButton, CharacterAvatar, CharacterPicker, OutfitPicker, Confetti, ItemIcon, SoundButton, WaffleHero } from "./ui";
 
 export const LOCAL_NOTE =
   "Pass-and-play on one device. Only your own best time is saved to your TRS account; other players and their times stay in this browser on this device — there is no online multiplayer.";
@@ -148,6 +150,7 @@ export function Lobby({
   onRemove,
   onMove,
   onCharacter,
+  onOutfit,
   onTrack,
   onStart,
   onClear,
@@ -158,6 +161,8 @@ export function Lobby({
   /** Picks the course for the whole party. Without it the track cannot be changed. */
   onTrack?: ((trackId: string) => void) | undefined;
   onCharacter: (id: string, characterId: string) => void;
+  /** Present only when the member owns the outfit pack for the character they race as. */
+  onOutfit?: ((outfitId: string | null) => void) | undefined;
   account?: AccountRecord | undefined;
   /** The signed-in member's finished races; decides whether the secret character is listed. */
   racesFinished?: number;
@@ -177,6 +182,8 @@ export function Lobby({
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickFor, setPickFor] = useState<string | null>(null);
   const picking = party.players.find((p) => p.id === pickFor);
+  const [outfitOpen, setOutfitOpen] = useState(false);
+  const member = party.players.find((p) => p.id === memberId);
   const count = (n: number) => `${n} ${n === 1 ? "player" : "players"}`;
   const full = party.players.length >= MAX_PLAYERS;
   const ready = canStart(party);
@@ -266,7 +273,7 @@ export function Lobby({
                   onClick={() => setPickFor(p.id)}
                   aria-label={`Character for ${p.name}: ${getCharacter(p.characterId).name}. Change`}
                 >
-                  <CharacterAvatar characterId={characterIdOf(p)} size={34} />
+                  <CharacterAvatar characterId={lookIdOf(p)} size={34} />
                   <span
                     aria-hidden
                     className="absolute -top-2 -left-2 flex size-5 items-center justify-center rounded-full border-2 border-foreground bg-secondary font-display text-[11px] leading-none tabular-nums"
@@ -277,6 +284,11 @@ export function Lobby({
                 <span className="min-w-0">
                   <span className="block truncate text-lg leading-tight font-extrabold">{p.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{getCharacter(p.characterId).name}</span>
+                  {onOutfit && p.id === memberId && (
+                    <button type="button" className={cn(linkBtn, "block truncate text-xs")} onClick={() => setOutfitOpen(true)}>
+                      Outfit: {OUTFIT_SLOTS.find((o) => o.id === p.outfitId)?.name ?? "None"} · Change
+                    </button>
+                  )}
                 </span>
                 <span className="flex gap-1">
                   <button type="button" className={iconBtn} disabled={i === 0} onClick={() => move(p, i, -1)} aria-label={`Move ${p.name} up`}>
@@ -352,6 +364,18 @@ export function Lobby({
           {note}
         </p>
       </Card>
+      {outfitOpen && onOutfit && member && (
+        <OutfitPicker
+          characterId={characterIdOf(member)}
+          selectedOutfitId={member.outfitId ?? null}
+          onClose={() => setOutfitOpen(false)}
+          onPick={(outfitId) => {
+            onOutfit(outfitId);
+            setNote(outfitId ? `${member.name} wears the ${OUTFIT_SLOTS.find((o) => o.id === outfitId)?.name} outfit.` : `${member.name} wears no outfit.`);
+            setOutfitOpen(false);
+          }}
+        />
+      )}
       {picking && (
         <CharacterPicker
           playerName={picking.name}
@@ -410,7 +434,7 @@ function Standings({ rows, highlight, from = 0 }: { rows: Ranking[]; highlight?:
             {r.rank}
           </span>
           <span className="flex min-w-0 items-center gap-1.5">
-            <CharacterAvatar characterId={characterIdOf(r.player)} size={28} />
+            <CharacterAvatar characterId={lookIdOf(r.player)} size={28} />
             <span className="truncate text-base font-extrabold">{r.player.name}</span>
           </span>
           <span className="font-display text-lg tabular-nums">{formatTime(r.timeMs)}</span>
@@ -453,7 +477,7 @@ export function Handoff({
           {player.name}
         </h2>
         <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-muted-foreground" data-testid="handoff-character">
-          <CharacterAvatar characterId={characterIdOf(player)} size={40} />
+          <CharacterAvatar characterId={lookIdOf(player)} size={40} />
           Racing as {getCharacter(player.characterId).name}
         </p>
         <ol className="mt-3 flex flex-wrap items-center justify-center gap-1.5" aria-hidden data-testid="run-order">
@@ -539,7 +563,7 @@ export function RunResultScreen({
     <Shell clear>
       <Card className="animate-pop-in text-center">
         <div className="flex justify-center">
-          <WaffleHero size={96} cheer={v.leads} characterId={characterIdOf(player)} />
+          <WaffleHero size={96} cheer={v.leads} characterId={lookIdOf(player)} />
         </div>
         <p
           className={cn(
@@ -618,10 +642,10 @@ export function Podium({ party, onRematch, onNewParty }: { party: Party; onRemat
                   <span className="rounded-full border-[3px] border-foreground bg-gold px-3 font-display text-xs tracking-wide uppercase">
                     Champion
                   </span>
-                  <WaffleHero size={84} cheer characterId={characterIdOf(r.player)} />
+                  <WaffleHero size={84} cheer characterId={lookIdOf(r.player)} />
                 </>
               )}
-              {s.rank !== 1 && <CharacterAvatar characterId={characterIdOf(r.player)} size={48} />}
+              {s.rank !== 1 && <CharacterAvatar characterId={lookIdOf(r.player)} size={48} />}
               <p className="w-full truncate font-display text-xl sm:text-2xl">{r.player.name}</p>
               <p className="font-display text-base text-muted-foreground tabular-nums sm:text-lg">{formatTime(r.timeMs)}</p>
               <div

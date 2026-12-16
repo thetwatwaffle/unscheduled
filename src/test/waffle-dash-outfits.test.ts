@@ -33,7 +33,7 @@ describe("Waffle Dash outfit packs", () => {
   });
 
   it("puts Xmas, Halloween, 4th of July and two custom outfits in a pack", () => {
-    expect(OUTFIT_SLOTS.map((o) => o.name)).toEqual(["Xmas", "Halloween", "4th of July", "Custom 1", "Custom 2"]);
+    expect(OUTFIT_SLOTS.map((o) => o.name)).toEqual(["Xmas", "Halloween", "4th of July", "Cyberpunk", "Infernal"]);
   });
 
   it("gives every regular character its own pack, but none to Santa", () => {
