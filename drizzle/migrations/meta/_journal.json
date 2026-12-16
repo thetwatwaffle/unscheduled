@@ -659,6 +659,20 @@
       "when": 1797425946669,
       "tag": "0093_waffle_dash_race_timing",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1797432571816,
+      "tag": "0094_waffle_dash_outfit_packs",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1797432608081,
+      "tag": "0095_waffle_dash_outfit_packs_policy_speed",
+      "breakpoints": true
     }
   ]
 }

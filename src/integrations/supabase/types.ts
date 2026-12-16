@@ -2908,6 +2908,36 @@ export type Database = {
         }
         Relationships: []
       }
+      waffle_dash_outfit_packs: {
+        Row: {
+          character_id: string
+          granted_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          character_id: string
+          granted_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          character_id?: string
+          granted_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_outfit_packs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_progress: {
         Row: {
           created_at: string
@@ -3592,6 +3622,10 @@ export type Database = {
       }
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
       set_site_lockdown: { Args: { _locked: boolean }; Returns: boolean }
+      set_waffle_dash_outfit_pack: {
+        Args: { _character_id: string; _enabled: boolean; _user_id: string }
+        Returns: Json
+      }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
       submit_mainnet_xmr_shipment: {
