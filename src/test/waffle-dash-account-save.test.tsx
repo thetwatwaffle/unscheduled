@@ -101,7 +101,7 @@ describe("saving to the account", () => {
     const { result, rerender } = renderHook(({ c }: { c: string }) => useAccountRecord("member-1", c), { wrapper, initialProps: { c: "classic-waffle" } });
     act(() => result.current.submit(45000));
     await waitFor(() => expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle"));
-    rerender({ c: "grey-alien" });
+    rerender({ c: "reindeer" });
     act(() => result.current.submit(40000));
     expect(submitRun).toHaveBeenCalledTimes(1);
   });

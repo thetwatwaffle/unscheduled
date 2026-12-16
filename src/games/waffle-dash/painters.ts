@@ -1350,6 +1350,429 @@ const nymphmare: Look = {
   },
 };
 
+// ---------------------------------------------------------------------------------------
+// Waffle Professor: smiley scholar in a mortarboard, glasses and a red bow tie
+// ---------------------------------------------------------------------------------------
+function bowTie(ctx: CanvasRenderingContext2D, y: number, fill: string, edge: string) {
+  for (const side of [-1, 1]) {
+    poly(ctx, [0, y, side * 7.5, y - 4, side * 7.5, y + 4]);
+    paint(ctx, fill, edge, 1.5);
+  }
+  circle(ctx, 0, y, 2.2);
+  paint(ctx, fill, edge, 1.5);
+}
+const SMILEY = "#ffd23f";
+const SMILEY_EDGE = "#7a4b08";
+const professor: Look = {
+  edge: "#2b2118",
+  pants: "#5c4332",
+  sleeve: "#f7f4ee",
+  hand: "#fffdf6",
+  shoe: { upper: "#4a3226", toe: "#6b4a36", sole: "#2b2118", trim: "#d9a441" },
+  torso(ctx, p) {
+    labCoat(ctx, p, "#8a5a2b", "#2b2118");
+    poly(ctx, [-4.5, 3, 4.5, 3, 0, 14]);
+    paint(ctx, "#fffdf6", "#2b2118", 1.3);
+    ctx.fillStyle = "#e9b949";
+    for (const y of [16.5, 20.5, 24.5]) {
+      circle(ctx, 0, y, 1.3);
+      ctx.fill();
+    }
+    // pens in the coat pocket
+    for (const [i, color] of (["#2f6fe0", "#d62828", "#e9b949"] as const).entries()) {
+      ctx.fillStyle = color;
+      ctx.fillRect(-14.5 + i * 2.3, 9.5, 1.6, 4.5);
+    }
+  },
+  head(ctx, p) {
+    circle(ctx, 0, -12, 16);
+    const g = ctx.createRadialGradient(-5, -18, 2, 0, -12, 17);
+    g.addColorStop(0, "#ffe98a");
+    g.addColorStop(1, SMILEY);
+    paint(ctx, g, SMILEY_EDGE, 2.2);
+    eyes(ctx, p, -13.5, 6.8, 4.6, SMILEY, "#2b2118");
+    // black-rimmed glasses
+    ctx.strokeStyle = "#17121a";
+    ctx.lineWidth = 1.8;
+    for (const side of [-1, 1]) {
+      rr(ctx, side * 6.8 - 6, -19, 12, 10.5, 2.4);
+      ctx.fillStyle = "rgba(255,255,255,0.16)";
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(-0.8, -15);
+    ctx.lineTo(0.8, -15);
+    ctx.stroke();
+    mouth(ctx, p, -4.6, 0.62, "#2b2118");
+    // mortarboard and swinging tassel
+    poly(ctx, [-11.5, -24.5, 11.5, -24.5, 10, -30, -10, -30]);
+    paint(ctx, "#2a2530", "#120d0f", 1.8);
+    poly(ctx, [-23, -31.5, 0, -38.5, 23, -31.5, 0, -25.5]);
+    paint(ctx, "#17121a", "#120d0f", 2);
+    ctx.strokeStyle = "rgba(255,255,255,0.22)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(-17, -31.8);
+    ctx.lineTo(0, -36.8);
+    ctx.stroke();
+    const tx = 18 - p.sway * 7;
+    ctx.strokeStyle = "#e9b949";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -32);
+    ctx.lineTo(16.5, -30);
+    ctx.lineTo(tx, -22);
+    ctx.stroke();
+    poly(ctx, [tx - 1.6, -22.5, tx + 1.6, -22.5, tx + 3, -14.5, tx - 3, -14.5]);
+    paint(ctx, "#e9b949", "#7a4b08", 1.2);
+    circle(ctx, 0, -32, 1.6);
+    paint(ctx, "#e9b949", "#7a4b08", 1);
+    bowTie(ctx, 4.6, "#d62828", "#5c0f14");
+  },
+};
+
+// ---------------------------------------------------------------------------------------
+// Grey Alien: tuxedo, bow tie and a fedora
+// ---------------------------------------------------------------------------------------
+const GREY = "#aaa7b3";
+const GREY_EDGE = "#3b3745";
+const greyAlien: Look = {
+  edge: "#120d0f",
+  pants: "#17121a",
+  sleeve: "#17121a",
+  hand: GREY,
+  shoe: { upper: "#17121a", toe: "#2a2530", sole: "#120d0f", trim: "#b24dff" },
+  torso(ctx) {
+    rr(ctx, -13, 3, 26, 26, 6);
+    paint(ctx, "#17121a", "#120d0f", 2.2);
+    poly(ctx, [-5.5, 3, 5.5, 3, 2.4, 24, -2.4, 24]);
+    paint(ctx, "#fffdf6", "#120d0f", 1.3);
+    for (const side of [-1, 1]) {
+      poly(ctx, [side * 5.5, 3, side * 10.5, 4.5, side * 2.4, 24]);
+      paint(ctx, "#2f2936", "#120d0f", 1.3);
+    }
+    ctx.fillStyle = "#17121a";
+    for (const y of [12, 16.5, 21]) {
+      circle(ctx, 0, y, 0.9);
+      ctx.fill();
+    }
+    poly(ctx, [7, 13, 11.5, 13, 9.2, 10]);
+    ctx.fillStyle = "#fffdf6";
+    ctx.fill();
+  },
+  head(ctx, p) {
+    const mood = p.o.mood;
+    ctx.beginPath();
+    ctx.moveTo(0, 5.5);
+    ctx.bezierCurveTo(-8, 4.5, -19.5, -8, -18.5, -20);
+    ctx.bezierCurveTo(-17.5, -34, 17.5, -34, 18.5, -20);
+    ctx.bezierCurveTo(19.5, -8, 8, 4.5, 0, 5.5);
+    ctx.closePath();
+    const g = ctx.createLinearGradient(-14, -30, 12, 4);
+    g.addColorStop(0, "#cfccd8");
+    g.addColorStop(1, "#8d8a98");
+    paint(ctx, g, GREY_EDGE, 2.2);
+    for (const side of [-1, 1]) {
+      const ex = side * 8.6;
+      const ey = -12.5;
+      if (p.hit) {
+        ctx.strokeStyle = "#17121a";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(ex - 4.5, ey - 3.5);
+        ctx.lineTo(ex + 4.5, ey + 3.5);
+        ctx.moveTo(ex + 4.5, ey - 3.5);
+        ctx.lineTo(ex - 4.5, ey + 3.5);
+        ctx.stroke();
+        continue;
+      }
+      const ry = p.blink ? 0.9 : mood === "sticky" ? 3 : mood === "boost" ? 6.4 : 5.4;
+      ell(ctx, ex, ey, 7.8, ry, side * 0.45);
+      paint(ctx, "#120d14", GREY_EDGE, 1.4);
+      if (p.blink) continue;
+      if (mood === "dizzy") {
+        ctx.strokeStyle = "#d58bff";
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const a = i * 0.9 + p.o.time * 10 * side;
+          const q = i * 0.42;
+          if (i === 0) ctx.moveTo(ex + Math.cos(a) * q, ey + Math.sin(a) * q);
+          else ctx.lineTo(ex + Math.cos(a) * q, ey + Math.sin(a) * q);
+        }
+        ctx.stroke();
+        continue;
+      }
+      ctx.fillStyle = "rgba(178,77,255,0.55)";
+      ell(ctx, ex + side * 1.5, ey + 1.6, 4, ry * 0.4, side * 0.45);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ell(ctx, ex - 1.5 + p.lx * 1.6, ey - ry * 0.35, 2.2, Math.min(1.5, ry * 0.3), side * 0.45);
+      ctx.fill();
+    }
+    ctx.fillStyle = GREY_EDGE;
+    for (const side of [-1, 1]) {
+      ell(ctx, side * 1.3, -4.4, 0.6, 1);
+      ctx.fill();
+    }
+    ctx.strokeStyle = GREY_EDGE;
+    ctx.lineWidth = 1.6;
+    if (p.hit || mood === "dizzy") {
+      ell(ctx, 0, 0.2, 2, 2.4);
+      paint(ctx, "#3b2540", GREY_EDGE, 1.4);
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-4.5, -1);
+      ctx.quadraticCurveTo(0.5, mood === "sticky" ? -1.4 : 2.6, 5.5, -2.2);
+      ctx.stroke();
+    }
+    // fedora, tipped a little
+    ctx.save();
+    ctx.translate(0, -25);
+    ctx.rotate(-0.13);
+    ell(ctx, 0, 0, 23.5, 5.4);
+    paint(ctx, "#17121a", "#120d0f", 2);
+    ctx.beginPath();
+    ctx.moveTo(-13.5, -0.5);
+    ctx.lineTo(-11.5, -11.5);
+    ctx.quadraticCurveTo(-5, -17, 0, -13.5);
+    ctx.quadraticCurveTo(6, -17.5, 12, -11.5);
+    ctx.lineTo(13.5, -0.5);
+    ctx.quadraticCurveTo(0, 3.4, -13.5, -0.5);
+    ctx.closePath();
+    paint(ctx, "#211b26", "#120d0f", 2);
+    ctx.beginPath();
+    ctx.moveTo(-13.4, -0.8);
+    ctx.lineTo(-12.7, -5);
+    ctx.quadraticCurveTo(0, -1.4, 12.8, -5);
+    ctx.lineTo(13.4, -0.8);
+    ctx.quadraticCurveTo(0, 3, -13.4, -0.8);
+    ctx.closePath();
+    paint(ctx, "#f1eef5", "#120d0f", 1.2);
+    ctx.restore();
+    bowTie(ctx, 5.6, "#17121a", "#6b6475");
+  },
+};
+
+// ---------------------------------------------------------------------------------------
+// DJ Speaker: speaker cabinet with pink and purple hair and bass shades
+// ---------------------------------------------------------------------------------------
+const djSpeaker: Look = {
+  edge: INK,
+  pants: "#221c28",
+  sleeve: "#3a3540",
+  hand: "#fffdf6",
+  shoe: { upper: "#17121a", toe: "#2f2936", sole: "#120d0f", trim: "#e040fb" },
+  behind(ctx, p) {
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const k = i / (n - 1);
+      const a = Math.PI * (1.08 + 0.84 * k);
+      const reach = 17 + (i % 2) * 5;
+      const bx = Math.cos(a) * 11;
+      const tx = Math.cos(a) * (13 + reach * 0.75) - p.sway * 9;
+      const ty = -31 + Math.sin(a) * reach;
+      poly(ctx, [bx - 4.5, -29, bx + 4.5, -29, tx, ty]);
+      paint(ctx, k < 0.55 ? "#ff3fb4" : "#8a3df0", k < 0.55 ? "#8c0f5c" : "#3d1580", 1.6);
+    }
+  },
+  torso() {},
+  head(ctx, p) {
+    const mood = p.o.mood;
+    rr(ctx, -15.5, -32, 31, 60, 4);
+    const g = ctx.createLinearGradient(-15, -32, 15, 28);
+    g.addColorStop(0, "#77727d");
+    g.addColorStop(1, "#3a363f");
+    paint(ctx, g, INK, 2.4);
+    rr(ctx, -12.5, -29, 25, 54, 2.5);
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = "#1c1820";
+    for (const [x, y] of [[-12, -28.5], [12, -28.5], [-12, 24.5], [12, 24.5]] as const) {
+      circle(ctx, x, y, 1.4);
+      ctx.fill();
+    }
+    // woofer thumps with the stride
+    const thump = 1 + 0.07 * Math.sin(p.o.time * 22) * p.going + (mood === "boost" ? 0.06 : 0);
+    circle(ctx, 0, 9.5, 12.6);
+    paint(ctx, "#1c1820", INK, 1.8);
+    circle(ctx, 0, 9.5, 9.8 * thump);
+    const cone = ctx.createRadialGradient(-3, 6, 1, 0, 9.5, 10);
+    cone.addColorStop(0, "#f0e6f4");
+    cone.addColorStop(1, "#8f8798");
+    paint(ctx, cone, "#3a363f", 1.4);
+    circle(ctx, 0, 9.5, 3.9 * thump);
+    paint(ctx, "#17121a", "#3a363f", 1.2);
+    circle(ctx, -1.2, 8.2, 1.1);
+    ctx.fillStyle = "rgba(255,255,255,0.75)";
+    ctx.fill();
+    // fringe over the top edge
+    for (const [x, tip, color, edge] of [[-10, -4, "#ff3fb4", "#8c0f5c"], [-2, 5, "#ff3fb4", "#8c0f5c"], [7, 13, "#8a3df0", "#3d1580"]] as const) {
+      poly(ctx, [x - 5, -33, x + 5, -33, tip - p.sway * 4, -24.5]);
+      paint(ctx, color, edge, 1.5);
+    }
+    // scowling brows above the shades
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    const lift = mood === "boost" ? -1.5 : mood === "sticky" ? 1.4 : 0;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(side * 2.2, -19.6);
+      ctx.lineTo(side * 11.5, -23 + lift);
+      ctx.stroke();
+    }
+    // shades: the lenses carry the mood as bass bars
+    for (const side of [-1, 1]) {
+      poly(ctx, [side * 1.2, -18, side * 16.5, -18.6, side * 15, -8.4, side * 3.6, -7.6]);
+      paint(ctx, "#1c0f2a", "#e040fb", 1.5);
+      const cx = side * 8.8;
+      const cy = -13;
+      ctx.strokeStyle = "#ff5cf0";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      if (p.hit) {
+        ctx.moveTo(cx - 2.8, cy - 2.8);
+        ctx.lineTo(cx + 2.8, cy + 2.8);
+        ctx.moveTo(cx + 2.8, cy - 2.8);
+        ctx.lineTo(cx - 2.8, cy + 2.8);
+      } else if (mood === "dizzy") {
+        for (let i = 0; i <= 10; i++) {
+          const a = i * 0.9 + p.o.time * 10 * side;
+          const q = i * 0.3;
+          if (i === 0) ctx.moveTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+          else ctx.lineTo(cx + Math.cos(a) * q, cy + Math.sin(a) * q);
+        }
+      } else {
+        for (let i = 0; i < 4; i++) {
+          const beat = p.blink || mood === "sticky" ? 0.8 : (mood === "boost" ? 3.4 : 2.2) * (0.55 + 0.45 * Math.abs(Math.sin(p.o.time * 9 + i * 1.7 + side)));
+          const x = cx - 3.6 + i * 2.4;
+          ctx.moveTo(x, cy + 3);
+          ctx.lineTo(x, cy + 3 - beat * 1.6);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "#e040fb";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-1.2, -16.5);
+    ctx.lineTo(1.2, -16.5);
+    ctx.stroke();
+  },
+};
+
+// ---------------------------------------------------------------------------------------
+// Santa Waffle: the secret runner, with a sack of presents
+// ---------------------------------------------------------------------------------------
+const SANTA = "#d92b2b";
+const SANTA_EDGE = "#5c0f14";
+const FURW = "#fffdf6";
+const FUR_EDGE = "#a79fb2";
+function fur(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  rr(ctx, x, y, w, h, h / 2);
+  paint(ctx, FURW, FUR_EDGE, 1.6);
+}
+const santaWaffle: Look = {
+  edge: "#2b1010",
+  pants: SANTA,
+  sleeve: SANTA,
+  hand: SANTA,
+  shoe: { upper: "#1d1d1f", toe: "#2f2f33", sole: "#120d0f", trim: "#ffc940" },
+  behind(ctx, p) {
+    const s = p.sway * 7;
+    ctx.save();
+    ctx.translate(18 - s, 6);
+    // presents and a candy cane poke out of the sack
+    rr(ctx, -8, -19, 9, 9, 1);
+    paint(ctx, "#2f9e44", "#14532d", 1.4);
+    ctx.fillStyle = "#ffc940";
+    ctx.fillRect(-4.6, -19, 2, 9);
+    rr(ctx, 1, -17, 9, 8, 1);
+    paint(ctx, "#9b3df0", "#3d1580", 1.4);
+    ctx.fillStyle = "#ffc940";
+    ctx.fillRect(4.6, -17, 2, 8);
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "#fffdf6";
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(11, -10);
+    ctx.lineTo(12.5, -21);
+    ctx.quadraticCurveTo(13.5, -26, 17, -22.5);
+    ctx.stroke();
+    ctx.strokeStyle = "#d92b2b";
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([2, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(-9, -9);
+    ctx.bezierCurveTo(-17, 6, -10, 19, 2, 19);
+    ctx.bezierCurveTo(15, 19, 19, 5, 11, -9);
+    ctx.quadraticCurveTo(1, -13, -9, -9);
+    ctx.closePath();
+    paint(ctx, "#c41f25", SANTA_EDGE, 2.2);
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-6, 2);
+    ctx.quadraticCurveTo(-7, 11, -1, 14.5);
+    ctx.stroke();
+    ctx.restore();
+  },
+  torso(ctx) {
+    rr(ctx, -13, 3, 26, 25, 6);
+    paint(ctx, SANTA, SANTA_EDGE, 2.2);
+    fur(ctx, -2.6, 6, 5.2, 20);
+    rr(ctx, -13.5, 15, 27, 5.4, 1.4);
+    paint(ctx, "#1d1d1f", "#120d0f", 1.4);
+    rr(ctx, -4.4, 13.8, 8.8, 7.8, 1.6);
+    paint(ctx, "#ffc940", "#7a4b08", 1.4);
+    rr(ctx, -2.2, 15.9, 4.4, 3.6, 0.8);
+    ctx.fillStyle = "#1d1d1f";
+    ctx.fill();
+    fur(ctx, -15, 24.5, 30, 6.4);
+  },
+  head(ctx, p) {
+    rr(ctx, -16.5, -27, 33, 31, 7.5);
+    paint(ctx, "#f8b127", "#7a3e08", 2.4);
+    ctx.fillStyle = "#ea8a1c";
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        rr(ctx, -13.4 + col * 9.4, -17.6 + row * 6.8, 8, 5.4, 1.8);
+        ctx.fill();
+      }
+    }
+    eyes(ctx, p, -10.5, 6.8, 5, "#f8b127", "#2b1010");
+    ctx.fillStyle = "rgba(255,92,92,0.55)";
+    for (const side of [-1, 1]) {
+      ell(ctx, side * 11.4, -4.4, 2.8, 1.7);
+      ctx.fill();
+    }
+    mouth(ctx, p, -4.2, 0.56, "#2b1010");
+    fur(ctx, -14.5, 0.8, 29, 6.2);
+    // hat: the tail flops over the left side and swings behind the run
+    const tx = -24 - p.sway * 8;
+    tube(ctx, -6, -39, -21, -42, tx, -28.5, 7, SANTA, SANTA_EDGE);
+    ctx.beginPath();
+    ctx.moveTo(-17, -24);
+    ctx.quadraticCurveTo(-15.5, -43, -2, -44.5);
+    ctx.quadraticCurveTo(15, -44, 17, -24);
+    ctx.closePath();
+    paint(ctx, SANTA, SANTA_EDGE, 2.2);
+    ctx.strokeStyle = "rgba(255,255,255,0.3)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-9, -31);
+    ctx.quadraticCurveTo(-6, -39, 1, -40.5);
+    ctx.stroke();
+    fur(ctx, -19.5, -29.5, 39, 8.4);
+    circle(ctx, tx, -25, 5.6);
+    paint(ctx, FURW, FUR_EDGE, 1.6);
+  },
+};
+
 const painter =
   (look: Look): RunnerPainter =>
   (ctx, o) =>
@@ -1367,4 +1790,8 @@ export const CHARACTER_PAINTERS: Record<string, RunnerPainter> = {
   syrup: painter(syrup),
   "joe-b": painter(joeB),
   nymphmare: painter(nymphmare),
+  "waffle-professor": painter(professor),
+  "grey-alien": painter(greyAlien),
+  "dj-speaker": painter(djSpeaker),
+  "santa-waffle": painter(santaWaffle),
 };
