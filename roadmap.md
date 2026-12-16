@@ -132,6 +132,7 @@
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
 
 ## Games
+- [x] Try the temporary arcade-style opening overlay: large character preview and roster first, track selection second, with Done required and the original lobby preserved behind a single opt-in switch. Focused tests and temporary-harness phone/desktop browser checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Site-timed Waffle Dash races: the site notes each member race start, and a save is refused when faster than the track allows (34.3 s Breakfast Table, 32.1 s The Internet), shorter than the real time since the start, on another track, or a second time for one race. Game tests pass; not exercised signed in against the live database. Nothing published.
 - [ ] Switch off the older way of saving times (kept so the published game keeps saving; it only refuses impossible times). Waits on the owner publishing the timed game.
 - [x] Add the second Waffle Dash track, "The Internet": track picker on the opening screen, own layout and artwork (live wires, viruses, error pop-ups, bolts, USB sticks), per-track account bests. Race played in a test browser without errors; signed-in play and phone not checked. Nothing published.

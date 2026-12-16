@@ -24,6 +24,7 @@ import { isCharacterUnlocked } from "@/games/waffle-dash/characters";
 import type { AccountRecord, RaceProgress } from "@/games/waffle-dash/records";
 import { GameScreen } from "./GameScreen";
 import { HowToPlay } from "./HowToPlay";
+import { OpeningSelectionOverlay } from "./OpeningSelectionOverlay";
 import { Handoff, Lobby, Podium, RunResultScreen } from "./screens";
 import { ConfirmDialog, UnlockDialog, WaffleHero } from "./ui";
 
@@ -39,6 +40,7 @@ export function WaffleDashApp({
   progress,
   onMemberCharacter,
   onTrack,
+  openingSelection = false,
 }: {
   memberId: string;
   memberName: string;
@@ -49,6 +51,8 @@ export function WaffleDashApp({
   onMemberCharacter?: ((characterId: string) => void) | undefined;
   /** Tells the page which track the party races, so the account best shown and saved is that track's. */
   onTrack?: ((trackId: string) => void) | undefined;
+  /** Temporary character-then-track experiment; the original lobby remains the default. */
+  openingSelection?: boolean;
 }) {
   const member = { id: memberId, name: memberName };
   const storageKey = `${STORAGE_KEY}:${memberId}`;
@@ -58,6 +62,7 @@ export function WaffleDashApp({
   const [soundOn, setSoundOn] = useState(true);
   const [help, setHelp] = useState<null | "info" | "before-start">(null);
   const [ask, setAsk] = useState<null | "end" | "clear">(null);
+  const [selectionOpen, setSelectionOpen] = useState(openingSelection);
   const ids = useRef(0);
   const firstScreen = useRef(true);
 
@@ -139,6 +144,16 @@ export function WaffleDashApp({
   useEffect(() => {
     if (loaded) onTrack?.(trackId);
   }, [loaded, trackId, onTrack]);
+
+  const changeCharacter = (id: string, characterId: string) => {
+    if (!isCharacterUnlocked(characterId, progress?.racesFinished ?? 0)) return;
+    tap();
+    setParty((p) => setCharacter(p, id, characterId));
+  };
+  const changeTrack = (id: string) => {
+    tap();
+    setParty((p) => setTrack(p, id));
+  };
 
   // The pop-up waits for the result screen, so it never covers a race in progress.
   const celebrating = Boolean(progress?.celebrate) && view.kind !== "race";
@@ -259,15 +274,8 @@ export function WaffleDashApp({
           tap();
           setParty((p) => removePlayer(p, id));
         }}
-        onCharacter={(id, characterId) => {
-          if (!isCharacterUnlocked(characterId, progress?.racesFinished ?? 0)) return;
-          tap();
-          setParty((p) => setCharacter(p, id, characterId));
-        }}
-        onTrack={(id) => {
-          tap();
-          setParty((p) => setTrack(p, id));
-        }}
+        onCharacter={changeCharacter}
+        onTrack={changeTrack}
         onMove={(id, dir) => {
           tap();
           setParty((p) => movePlayer(p, id, dir));
@@ -295,9 +303,26 @@ export function WaffleDashApp({
     );
   }
 
+  const opening = selectionOpen && view.kind === "party" && party.phase === "lobby" && !help && !ask && !celebrating;
+
   return (
     <>
-      {screen}
+      {opening && memberPlayer ? (
+        <OpeningSelectionOverlay
+          playerName={memberPlayer.name}
+          selectedCharacterId={characterIdOf(memberPlayer)}
+          selectedTrackId={trackId}
+          racesFinished={progress?.racesFinished ?? 0}
+          soundOn={soundOn}
+          onToggleSound={toggleSound}
+          onCharacter={(characterId) => changeCharacter(memberId, characterId)}
+          onTrack={changeTrack}
+          onClose={() => {
+            tap();
+            setSelectionOpen(false);
+          }}
+        />
+      ) : screen}
       {help && (
         <HowToPlay
           trackId={trackId}
