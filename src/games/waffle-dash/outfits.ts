@@ -1,5 +1,5 @@
 // Paid outfit packs. Pure data: an outfit is a look, never a stat, and the engine does not import this file.
-import { CHARACTERS, type Character } from "./characters";
+import { CHARACTERS, SECRET_CHARACTER_ID, type Character } from "./characters";
 
 /** The owner's price for one character's pack, paid to the owner directly outside the site. */
 export const OUTFIT_PACK_PRICE_USD = 9.99;
@@ -14,8 +14,8 @@ export const OUTFIT_SLOTS = [
   { id: "custom-2", name: "Custom 2" },
 ] as const;
 
-/** One pack per character. Must match the id list in set_waffle_dash_outfit_pack. */
-export const PACK_CHARACTERS: readonly Character[] = CHARACTERS;
+/** One pack per regular character. Santa is seasonal and has no pack. Must match set_waffle_dash_outfit_pack. */
+export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.id !== SECRET_CHARACTER_ID);
 
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);

@@ -5,6 +5,7 @@ import { OUTFIT_PACK_PRICE_LABEL, OUTFIT_PACK_PRICE_USD, OUTFIT_SLOTS, PACK_CHAR
 import { vaultSectionTools } from "@/lib/vault-tools";
 
 const migration = readFileSync("drizzle/migrations/0094_waffle_dash_outfit_packs.sql", "utf8");
+const santaMigration = readFileSync("drizzle/migrations/0096_santa_no_outfit_pack.sql", "utf8");
 
 describe("Waffle Dash outfit packs", () => {
   it("prices every pack at $9.99", () => {
@@ -16,9 +17,13 @@ describe("Waffle Dash outfit packs", () => {
     expect(OUTFIT_SLOTS.map((o) => o.name)).toEqual(["Xmas", "Halloween", "4th of July", "Custom 1", "Custom 2"]);
   });
 
-  it("gives every character its own pack, and the database accepts each one", () => {
-    expect(PACK_CHARACTERS.map((c) => c.id)).toEqual(CHARACTERS.map((c) => c.id));
-    for (const c of CHARACTERS) expect(migration).toContain(`'${c.id}'`);
+  it("gives every regular character its own pack, but none to Santa", () => {
+    const regularIds = CHARACTERS.filter((c) => c.id !== "santa-waffle").map((c) => c.id);
+    expect(PACK_CHARACTERS.map((c) => c.id)).toEqual(regularIds);
+    expect(PACK_CHARACTERS.some((c) => c.id === "santa-waffle")).toBe(false);
+    for (const c of PACK_CHARACTERS) expect(santaMigration).toContain(`'${c.id}'`);
+    const allowedIds = santaMigration.match(/_character_id <> ALL \(ARRAY\[([\s\S]*?)\]\)/)?.[1] ?? "";
+    expect(allowedIds).not.toContain("'santa-waffle'");
   });
 
   it("lets only admins switch a pack, never during view-as, and gives browsers no write access", () => {
@@ -35,6 +40,7 @@ describe("Waffle Dash outfit packs", () => {
     const packs = parseOwnedPacks([
       { user_id: "a", character_id: "kryptic" },
       { user_id: "a", character_id: "not-a-character" },
+      { user_id: "a", character_id: "santa-waffle" },
       { user_id: 5, character_id: "syrup" },
       null,
     ]);

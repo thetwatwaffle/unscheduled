@@ -673,6 +673,20 @@
       "when": 1797432608081,
       "tag": "0095_waffle_dash_outfit_packs_policy_speed",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1797437335605,
+      "tag": "0096_santa_no_outfit_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1797437423100,
+      "tag": "0097_santa_december_january",
+      "breakpoints": true
     }
   ]
 }

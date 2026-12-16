@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { Lobby } from "@/components/games/waffle-dash/screens";
 import { CHARACTERS, DEFAULT_CHARACTER_ID, getCharacter, isCharacterUnlocked, isPlayableCharacter, justUnlockedSecret, resolveCharacterId, visibleCharacters } from "@/games/waffle-dash/characters";
 import { addPlayer, characterIdOf, emptyParty, parseParty, setCharacter, startParty, withMemberPlayer } from "@/games/waffle-dash/party";
@@ -78,6 +78,12 @@ describe("character picker", () => {
 });
 
 describe("Santa TwatWaffler, the secret character", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 16, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
   it("is the only secret and unlocks after 5 finished races", () => {
     expect(CHARACTERS.filter((c) => c.unlockRaces !== undefined).map((c) => [c.id, c.unlockRaces])).toEqual([["santa-waffle", 5]]);
     expect(isCharacterUnlocked("santa-waffle", 4)).toBe(false);
@@ -85,6 +91,28 @@ describe("Santa TwatWaffler, the secret character", () => {
     expect(isCharacterUnlocked("classic-waffle", 0)).toBe(true);
     expect(visibleCharacters(4).some((c) => c.id === "santa-waffle")).toBe(false);
     expect(visibleCharacters(5).some((c) => c.id === "santa-waffle")).toBe(true);
+  });
+
+  it("is available only in December and January, even after 5 races", () => {
+    for (const date of [new Date(2026, 11, 1), new Date(2027, 0, 31)]) {
+      expect(isCharacterUnlocked("santa-waffle", 5, date)).toBe(true);
+      expect(visibleCharacters(5, date).some((c) => c.id === "santa-waffle")).toBe(true);
+    }
+    for (const date of [new Date(2026, 10, 30), new Date(2027, 1, 1)]) {
+      expect(isCharacterUnlocked("santa-waffle", 5, date)).toBe(false);
+      expect(visibleCharacters(5, date).some((c) => c.id === "santa-waffle")).toBe(false);
+      expect(justUnlockedSecret(4, 5, date)).toBe(false);
+    }
+  });
+
+  it("drops a saved Santa selection outside the season", () => {
+    vi.setSystemTime(new Date(2027, 1, 1, 12));
+    const member = { id: "member-1", name: "Member" };
+    const party = addPlayer(withMemberPlayer(emptyParty(), member), "guest-1", "Guest");
+    const saved = JSON.stringify({ ...party, players: [{ ...member, characterId: "santa-waffle" }, { id: "guest-1", name: "Guest" }] });
+    expect(parseParty(saved).players).toEqual([member, { id: "guest-1", name: "Guest" }]);
+    expect(characterIdOf({ ...member, characterId: "santa-waffle" })).toBe("classic-waffle");
+    expect(setCharacter(party, "member-1", "santa-waffle")).toEqual(party);
   });
 
   it("celebrates only on the race that crosses the line", () => {

@@ -1,6 +1,6 @@
 // Pass-and-play party state. Pure functions; persistence is a thin localStorage wrapper.
 
-import { DEFAULT_CHARACTER_ID, isPlayableCharacter, resolveCharacterId } from "./characters";
+import { DEFAULT_CHARACTER_ID, isCharacterInSeason, isPlayableCharacter, resolveCharacterId } from "./characters";
 import { DEFAULT_TRACK_ID, getTrackDef, isTrackId } from "./tracks";
 
 export const MIN_PLAYERS = 1;
@@ -75,11 +75,14 @@ export function addPlayer(party: Party, id: string, name: string): Party {
   return { ...party, players: [...party.players, { id, name: check.name }] };
 }
 
-export const characterIdOf = (player: Player): string => resolveCharacterId(player.characterId);
+export const characterIdOf = (player: Player): string => {
+  const id = resolveCharacterId(player.characterId);
+  return isCharacterInSeason(id) ? id : DEFAULT_CHARACTER_ID;
+};
 
 /** Characters are chosen at the table, before the round starts; art-pending ones cannot be picked. */
 export function setCharacter(party: Party, playerId: string, characterId: string): Party {
-  if (party.phase !== "lobby" || !isPlayableCharacter(characterId)) return party;
+  if (party.phase !== "lobby" || !isPlayableCharacter(characterId) || !isCharacterInSeason(characterId)) return party;
   return {
     ...party,
     players: party.players.map((p) => {
@@ -203,7 +206,7 @@ export function parseParty(raw: string | null): Party {
         if (typeof id === "string" && typeof name === "string" && name.trim() && players.length < MAX_PLAYERS)
         {
           const characterId = q["characterId"];
-          const look = isPlayableCharacter(characterId) && characterId !== DEFAULT_CHARACTER_ID ? { characterId } : {};
+          const look = isPlayableCharacter(characterId) && isCharacterInSeason(characterId) && characterId !== DEFAULT_CHARACTER_ID ? { characterId } : {};
           players.push({ id, name: name.slice(0, MAX_NAME_LENGTH), ...look });
         }
       }

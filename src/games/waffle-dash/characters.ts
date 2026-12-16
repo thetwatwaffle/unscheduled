@@ -48,17 +48,23 @@ export const resolveCharacterId = (id: unknown): string => (isPlayableCharacter(
 
 export const getCharacter = (id: unknown): Character => BY_ID.get(resolveCharacterId(id)) ?? FALLBACK;
 
-/** Secret characters stay locked until the member has finished enough races; everyone else is always open. */
-export function isCharacterUnlocked(id: unknown, racesFinished: number): boolean {
-  if (!isPlayableCharacter(id)) return false;
+/** Santa's UTC season: all of December and January, exactly matching the database clock check. */
+export const isSantaSeason = (now: Date = new Date()): boolean => now.getUTCMonth() === 11 || now.getUTCMonth() === 0;
+
+/** Seasonal characters cannot be picked or restored from an old party outside their season. */
+export const isCharacterInSeason = (id: unknown, now: Date = new Date()): boolean => id !== SECRET_CHARACTER_ID || isSantaSeason(now);
+
+/** Secret characters need both their season and enough finished races; everyone else is always open. */
+export function isCharacterUnlocked(id: unknown, racesFinished: number, now: Date = new Date()): boolean {
+  if (!isPlayableCharacter(id) || !isCharacterInSeason(id, now)) return false;
   const need = BY_ID.get(id)?.unlockRaces;
   return need === undefined || racesFinished >= need;
 }
 
-/** The characters a member may see and pick: a locked secret is not listed at all. */
-export const visibleCharacters = (racesFinished: number): readonly Character[] =>
-  CHARACTERS.filter((c) => c.unlockRaces === undefined || racesFinished >= c.unlockRaces);
+/** The characters a member may see and pick: a locked or out-of-season secret is not listed at all. */
+export const visibleCharacters = (racesFinished: number, now: Date = new Date()): readonly Character[] =>
+  CHARACTERS.filter((c) => isCharacterInSeason(c.id, now) && (c.unlockRaces === undefined || racesFinished >= c.unlockRaces));
 
-/** True for the one counted race that takes a member over the line. `before` is unknown when the count had not loaded. */
-export const justUnlockedSecret = (before: number | undefined, after: number): boolean =>
-  after >= SECRET_UNLOCK_RACES && (before === undefined ? after === SECRET_UNLOCK_RACES : before < SECRET_UNLOCK_RACES);
+/** True for the one counted in-season race that takes a member over the line. `before` is unknown when the count had not loaded. */
+export const justUnlockedSecret = (before: number | undefined, after: number, now: Date = new Date()): boolean =>
+  isSantaSeason(now) && after >= SECRET_UNLOCK_RACES && (before === undefined ? after === SECRET_UNLOCK_RACES : before < SECRET_UNLOCK_RACES);

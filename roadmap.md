@@ -133,7 +133,7 @@
 
 ## Games
 - [x] Outfit packs, step 1: private record of which character packs a member owns, and an Admin page (Admin Tools → Outfit packs) to switch a pack on or off after the member pays directly. Nothing published.
-- [ ] Outfit packs, step 2: draw five outfits per character (Xmas, Halloween, 4th of July, two custom) and let pack owners pick one in the game. Waits on the owner's custom-outfit ideas and on which character to start with.
+- [ ] Outfit packs, step 2: Classic Waffle's five outfits are approved and five-outfit preview sheets are drawn for all fourteen regular characters. Still open: the owner's review of the roster sheets and letting pack owners pick an outfit in the game.
 - [ ] Outfit packs, step 3: show members the $9.99 packs and how to pay. Waits on the owner's Cash App, Venmo and crypto details.
 - [x] Try the temporary arcade-style opening overlay: large character preview and roster first, track selection second, with Done required and the original lobby preserved behind a single opt-in switch. Focused tests and temporary-harness phone/desktop browser checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Site-timed Waffle Dash races: the site notes each member race start, and a save is refused when faster than the track allows (34.3 s Breakfast Table, 32.1 s The Internet), shorter than the real time since the start, on another track, or a second time for one race. Game tests pass; not exercised signed in against the live database. Nothing published.
@@ -145,4 +145,5 @@
 - [x] Temporary preview-only Kryptic sprite test: uploaded atlas replaces Kryptic's portrait and race artwork in development, with six pose animations and movement-facing frames; original painter retained for loading failures and production. Frame tests and browser canvas checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Redraw Waffle Dash portraits when a player changes character, so the main-screen picture follows the selected name instead of keeping the first waffle drawing. Added a regression test; all 592 tests and the build check passed. The temporary signed-in browser session was refused by existing access rules; nothing was published.
 - [x] Rename the Waffle Dash roster to the owner's names: Professor Provolone, Human, Teejmo, JayDaRasta, DerpaCheef, Pseyesjay, Trom, and the secret Santa TwatWaffler. Character ids unchanged, so saved bests still point at the same runner.
-- [ ] Waffle Dash outfit packs: all five Classic Waffle outfits drawn for owner approval (Xmas, Halloween, 4th of July, Cyberpunk Waffler, Infernal Waffler). Outfits are artwork only and are not wired into the game yet.
+- [ ] Waffle Dash outfit packs: all five Classic Waffle outfits approved; five-outfit preview sheets drawn for the full roster except Santa. Outfits are artwork only and are not wired into the game yet.
+- [x] Santa TwatWaffler has no outfit pack. His existing five-race unlock is available only during December and January; saved Santa selections fall back to Classic Waffle outside the season.

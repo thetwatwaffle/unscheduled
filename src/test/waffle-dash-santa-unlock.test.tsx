@@ -77,6 +77,12 @@ describe("the unlock pop-up", () => {
 });
 
 describe("counting races on the account", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date(2026, 11, 16, 12));
+  });
+  afterEach(() => vi.useRealTimers());
+
   const setup = () => {
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
@@ -141,5 +147,11 @@ describe("database replies and rules", () => {
     const sql = readFileSync("drizzle/migrations/0089_waffle_dash_santa_unlock.sql", "utf8");
     expect(sql).toMatch(/_character_id = 'santa-waffle' AND COALESCE\(.*races_finished.*, 0\) < 5/s);
     expect(sql).toContain("REVOKE ALL ON public.waffle_dash_progress FROM PUBLIC, anon, authenticated");
+  });
+
+  it("rejects Santa's times outside December and January in both score-saving forms", () => {
+    const sql = readFileSync("drizzle/migrations/0097_santa_december_january.sql", "utf8");
+    expect(sql.match(/EXTRACT\(MONTH FROM now\(\)\) NOT IN \(12, 1\)/g)).toHaveLength(2);
+    expect(sql.match(/races_finished.*< 5/g)).toHaveLength(2);
   });
 });
