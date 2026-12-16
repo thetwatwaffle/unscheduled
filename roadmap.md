@@ -132,7 +132,7 @@
 - [x] Pre-launch "View as member" for the "admin" account (Admin → View as member), owner on/off switch, 2-hour sessions, audit list. Remember to switch it off before launch.
 
 ## Games
-- [x] Create a six-pose waffle scientist concept sheet from the owner's reference for artwork-first review; saved in Files. Game artwork remains unchanged, pending owner approval.
+- [x] Create and revise the six-pose waffle scientist concept sheet for artwork-first review; the second version matches the owner's existing compact retro character sheets. Saved in Files; game artwork remains unchanged, pending owner approval.
 - [x] Restore Kryptic's original artwork everywhere; keep the temporary atlas experiment disabled and stored. Nothing published.
 - [x] Temporary preview-only Kryptic sprite test: uploaded atlas replaces Kryptic's portrait and race artwork in development, with six pose animations and movement-facing frames; original painter retained for loading failures and production. Frame tests and browser canvas checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Redraw Waffle Dash portraits when a player changes character, so the main-screen picture follows the selected name instead of keeping the first waffle drawing. Added a regression test; all 592 tests and the build check passed. The temporary signed-in browser session was refused by existing access rules; nothing was published.
