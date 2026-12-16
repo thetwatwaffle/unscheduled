@@ -687,6 +687,13 @@
       "when": 1797437423100,
       "tag": "0097_santa_december_january",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1797437861446,
+      "tag": "0098_waffle_dash_outfit_payments",
+      "breakpoints": true
     }
   ]
 }

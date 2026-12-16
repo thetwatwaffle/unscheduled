@@ -1,8 +1,9 @@
 // Paid outfit packs. Pure data: an outfit is a look, never a stat, and the engine does not import this file.
 import { CHARACTERS, SECRET_CHARACTER_ID, type Character } from "./characters";
 
-/** The owner's price for one character's pack, paid to the owner directly outside the site. */
+/** The owner's price for one character's pack through Lovable-managed Stripe checkout. */
 export const OUTFIT_PACK_PRICE_USD = 9.99;
+export const OUTFIT_PACK_PRICE_CENTS = Math.round(OUTFIT_PACK_PRICE_USD * 100);
 export const OUTFIT_PACK_PRICE_LABEL = `$${OUTFIT_PACK_PRICE_USD.toFixed(2)}`;
 
 /** Every pack holds these five outfits. Ids are permanent once an outfit is drawn. */
@@ -19,6 +20,14 @@ export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.
 
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);
+
+/** Permanent catalog ids, shared by test and live checkout. Never reuse one for another pack. */
+export const outfitPackProductId = (characterId: string): string => `waffle_dash_${characterId.replaceAll("-", "_")}_outfits`;
+export const outfitPackPriceId = (characterId: string): string => `${outfitPackProductId(characterId)}_999_usd`;
+export const characterIdForOutfitPackPrice = (priceId: unknown): string | null => {
+  if (typeof priceId !== "string") return null;
+  return PACK_CHARACTERS.find((c) => outfitPackPriceId(c.id) === priceId)?.id ?? null;
+};
 
 export interface OwnedPack { readonly userId: string; readonly characterId: string }
 

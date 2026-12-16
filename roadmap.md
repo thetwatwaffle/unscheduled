@@ -134,7 +134,7 @@
 ## Games
 - [x] Outfit packs, step 1: private record of which character packs a member owns, and an Admin page (Admin Tools → Outfit packs) to switch a pack on or off after the member pays directly. Nothing published.
 - [ ] Outfit packs, step 2: Classic Waffle's five outfits are approved and five-outfit preview sheets are drawn for all fourteen regular characters. Still open: the owner's review of the roster sheets and letting pack owners pick an outfit in the game.
-- [ ] Outfit packs, step 3: show members the $9.99 packs and how to pay. Waits on the owner's Cash App, Venmo and crypto details.
+- [ ] Outfit packs, step 3: Lovable-managed Stripe payments enabled for testing. Create the $9.99 character-pack products, embedded member checkout and automatic pack unlock after confirmed payment. Live payments require the owner's Payments-tab setup; tax handling waits on the seller country.
 - [x] Try the temporary arcade-style opening overlay: large character preview and roster first, track selection second, with Done required and the original lobby preserved behind a single opt-in switch. Focused tests and temporary-harness phone/desktop browser checks passed; signed-in gameplay remains unverified. Nothing published.
 - [x] Site-timed Waffle Dash races: the site notes each member race start, and a save is refused when faster than the track allows (34.3 s Breakfast Table, 32.1 s The Internet), shorter than the real time since the start, on another track, or a second time for one race. Game tests pass; not exercised signed in against the live database. Nothing published.
 - [ ] Switch off the older way of saving times (kept so the published game keeps saving; it only refuses impossible times). Waits on the owner publishing the timed game.

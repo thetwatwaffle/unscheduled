@@ -2938,6 +2938,48 @@ export type Database = {
           },
         ]
       }
+      waffle_dash_outfit_purchases: {
+        Row: {
+          amount_subtotal_cents: number
+          character_id: string
+          checkout_session_id: string
+          currency: string
+          environment: string
+          id: string
+          purchased_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_subtotal_cents: number
+          character_id: string
+          checkout_session_id: string
+          currency: string
+          environment: string
+          id?: string
+          purchased_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_subtotal_cents?: number
+          character_id?: string
+          checkout_session_id?: string
+          currency?: string
+          environment?: string
+          id?: string
+          purchased_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_outfit_purchases_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_progress: {
         Row: {
           created_at: string
@@ -3195,6 +3237,17 @@ export type Database = {
           _transports: Json
         }
         Returns: undefined
+      }
+      fulfill_waffle_dash_outfit_pack: {
+        Args: {
+          _amount_subtotal_cents: number
+          _character_id: string
+          _checkout_session_id: string
+          _currency: string
+          _environment: string
+          _user_id: string
+        }
+        Returns: Json
       }
       get_mainnet_xmr_balance: {
         Args: Record<PropertyKey, never>
