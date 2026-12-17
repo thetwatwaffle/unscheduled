@@ -1,11 +1,12 @@
 /** Loads everything in the asset manifest, fills gaps with placeholders, then opens the menu. */
 import * as Phaser from "phaser";
-import { allAssets, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import { allAssets, ITEM_ATLASES, itemAnim, itemExtraImages, registerItemFrame } from "../assetManifest";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
 import { buildAnimSpecs, CHARACTERS } from "../characters";
 import { enemyAnimId, ENEMIES } from "../enemies";
 import { SCENES } from "../events";
+import { summonAnimId, SUMMONS } from "../summons";
 import { isMuted, setMuted } from "../settings";
 import { VENDOR_SPRITE, vendorAnim } from "../vendor/stock";
 import { generateBossPlaceholder } from "../placeholders/boss";
@@ -89,23 +90,45 @@ export class BootScene extends Phaser.Scene {
       const key = vendorAnim(name as keyof typeof VENDOR_SPRITE.anims);
       if (!this.anims.exists(key)) this.anims.create({ key, frames: this.anims.generateFrameNumbers(VENDOR_SPRITE.key, { start: a.start, end: a.start + a.frames - 1 }), frameRate: a.fps, repeat: a.loop ? -1 : 0 });
     }
+    for (const def of SUMMONS) {
+      if (this.textures.get(def.key).frameTotal <= 2) continue;
+      for (const [name, a] of Object.entries(def.anims)) {
+        const key = summonAnimId(def, name);
+        if (this.anims.exists(key)) continue;
+        const frames = Array.from({ length: a.frames }, (_, i) => ({ key: def.key, frame: a.start + i, ...(a.durations ? { duration: a.durations[i] ?? 0 } : {}) }));
+        this.anims.create({ key, frames, frameRate: a.fps, repeat: a.loop ? -1 : 0 });
+      }
+    }
     this.createItemAnims();
     setMuted(this.game, isMuted());
     this.scene.launch(SCENES.Transition);
     this.scene.start(SCENES.Menu);
   }
 
-  /** Effects and the coin spin: frame lists and speeds come from the items atlas JSON. */
+  /** Item frames are looked up by name across every item atlas; effects and spins come from each atlas's JSON. */
   private createItemAnims(): void {
-    const data = this.textures.get(ITEMS_ATLAS).customData as {
-      animations?: Record<string, string[]>;
-      animationInfo?: Record<string, { fps: number; loop: boolean }>;
-    };
-    for (const [name, frames] of Object.entries(data.animations ?? {})) {
-      const key = itemAnim(name);
-      if (this.anims.exists(key)) continue;
-      const info = data.animationInfo?.[name];
-      this.anims.create({ key, frames: frames.map((frame) => ({ key: ITEMS_ATLAS, frame })), frameRate: info?.fps ?? 12, repeat: info?.loop ? -1 : 0 });
+    for (const atlas of ITEM_ATLASES) {
+      if (!this.textures.exists(atlas)) continue;
+      const texture = this.textures.get(atlas);
+      for (const frame of texture.getFrameNames()) registerItemFrame(frame, atlas);
+      const data = texture.customData as {
+        animations?: Record<string, string[]>;
+        animationInfo?: Record<string, { fps: number; loop: boolean }>;
+      };
+      for (const [name, frames] of Object.entries(data.animations ?? {})) {
+        const key = itemAnim(name);
+        if (this.anims.exists(key)) continue;
+        const info = data.animationInfo?.[name];
+        this.anims.create({ key, frames: frames.map((frame) => ({ key: atlas, frame })), frameRate: info?.fps ?? 12, repeat: info?.loop ? -1 : 0 });
+      }
+    }
+    // Art delivered as single images: each becomes a frame of its own texture under the item frame's name.
+    for (const [frame, key] of itemExtraImages()) {
+      if (!this.textures.exists(key)) continue;
+      const texture = this.textures.get(key);
+      const source = texture.source[0];
+      if (source && !texture.has(frame)) texture.add(frame, 0, 0, 0, source.width, source.height);
+      registerItemFrame(frame, key);
     }
   }
 }

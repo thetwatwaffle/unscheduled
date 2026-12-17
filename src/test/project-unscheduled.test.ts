@@ -55,9 +55,11 @@ describe("character sheets", () => {
     expect(animKey("kryptic", "dizzy", "SW")).toBe("kryptic:dizzy_S");
   });
   it("uses the owner's stats", () => {
-    expect(CHARACTERS.map((c) => [c.id, c.stats.maxHp, c.stats.maxArmor, c.stats.maxEnergy, c.stats.speed])).toEqual([
-      ["kryptic", 6, 5, 180, 150], ["provolone", 5, 6, 220, 140], ["rasta", 7, 4, 160, 145],
+    expect(CHARACTERS.slice(0, 3).map((c) => [c.id, c.stats.maxHp, c.stats.maxArmor, c.stats.speed])).toEqual([
+      ["kryptic", 6, 5, 150], ["provolone", 5, 6, 140], ["rasta", 7, 4, 145],
     ]);
+    // The owner's rule: a big energy pool for everyone.
+    for (const c of CHARACTERS) expect(c.stats.maxEnergy, c.id).toBeGreaterThanOrEqual(250);
   });
 });
 
@@ -219,11 +221,15 @@ describe("combat rules", () => {
     expect((angles[5] ?? 0) - (angles[0] ?? 0)).toBeCloseTo((25 * Math.PI) / 180, 5);
   });
 
-  it("has the 18 weapons with prices by rarity and the three starting weapons", () => {
-    expect(WEAPONS).toHaveLength(18);
+  it("has the 18 loot weapons with prices by rarity; every character starts with its own signature weapon", () => {
+    expect(WEAPONS.filter((w) => !w.signature)).toHaveLength(18);
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
-    expect(CHARACTERS.map((c) => c.startingWeapon)).toEqual(["pistol", "bubble_gun", "smg"]);
+    expect(Object.fromEntries(CHARACTERS.map((c) => [c.id, c.signatureWeapon]))).toEqual({
+      kryptic: "black_lightning_gun", provolone: "cheese_cannon", rasta: "smg", twat_waffler: "waffle_laser", syrup: "syrup_gun", trs_scientist: "plasma_gun",
+      ghillie: "ghillie_sniper_rifle", tentacle_sorcerer: "sea_water_gun", rasta_ninja: "ninja_stars", labcoat: "assault_rifle", funky_skunky: "shotgun",
+    });
+    for (const c of CHARACTERS) expect(getWeapon(c.signatureWeapon), c.id).toBeDefined();
   });
 
   it("armor soaks first, comes back 1 a second after 3 seconds, and a hit gives 0.8s of safety", () => {

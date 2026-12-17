@@ -22,7 +22,13 @@ class Shot extends Phaser.Physics.Arcade.Sprite {
   /** Where it was at the end of the last frame. */
   lastX = 0;
   lastY = 0;
+  /** Fired by a confused enemy: it hurts enemies (other than the one who fired it), not the player. */
+  turned = false;
+  owner: unknown = null;
 }
+
+/** A turned bullet hits enemies this much harder than it would hit the player. */
+const TURNED_MULT = 3;
 
 export class EnemyShots {
   readonly group: Phaser.Physics.Arcade.Group;
@@ -50,11 +56,13 @@ export class EnemyShots {
   }
 
   /** frame = a projectile frame id from the items atlas (proj/...), or PAPER_SHOT. speed is world pixels per second. */
-  fire(x: number, y: number, angle: number, frame: string, speed: number, damage: number, tint: number = ENEMY_TINT, lifeMs: number = MAX_LIFE_MS): void {
+  fire(x: number, y: number, angle: number, frame: string, speed: number, damage: number, tint: number = ENEMY_TINT, lifeMs: number = MAX_LIFE_MS, turnedBy: unknown = null): void {
     const paper = frame === PAPER_SHOT;
     const s = this.group.get(x, y, paper ? PAPER_TEXTURE : ITEMS_ATLAS, paper ? undefined : frame) as Shot | null;
     if (!s) return;
     s.damage = damage;
+    s.turned = turnedBy !== null;
+    s.owner = turnedBy;
     s.bornAt = this.clock.now;
     s.lifeMs = lifeMs;
     s.lastX = x;
@@ -62,7 +70,7 @@ export class EnemyShots {
     s.enableBody(true, x, y, true, true);
     if (paper) s.setTexture(PAPER_TEXTURE);
     else s.setTexture(ITEMS_ATLAS, frame);
-    s.setScale(ITEM_SCALE * 1.15).setRotation(angle).setTint(tint).setAlpha(1);
+    s.setScale(ITEM_SCALE * 1.15).setRotation(angle).setTint(s.turned ? 0x86efac : tint).setAlpha(1);
     (s.body as Phaser.Physics.Arcade.Body).setCircle(8, 24, 24);
     s.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
   }
@@ -81,6 +89,12 @@ export class EnemyShots {
       if (prop || this.blocked(s.x, s.y + BULLET_HEIGHT) || this.extraBlocker(s.x, s.y + BULLET_HEIGHT) || age > s.lifeMs) {
         if (prop && s.damage > 0) this.props.damage(prop, 1);
         this.kill(s, s.damage > 0);
+      } else if (s.turned) {
+        const foe = this.fx.targets().find((t) => t !== s.owner && distToSegment(t.hitCircle(), { x: s.lastX, y: s.lastY }, s) <= t.hitCircle().r + 6);
+        if (foe) {
+          this.fx.strike(foe, s.damage * TURNED_MULT, s.x - s.lastX, s.y - s.lastY, 120, false);
+          this.kill(s, false);
+        }
       } else if (s.damage > 0 && distToSegment(target, { x: s.lastX, y: s.lastY }, s) <= target.r + 6) {
         // Tested along the whole path flown this frame, so a fast shot cannot skip over the player.
         onHitPlayer(s.damage);

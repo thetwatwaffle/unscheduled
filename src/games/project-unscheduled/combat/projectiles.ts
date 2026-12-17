@@ -1,12 +1,12 @@
 /** The player's bullets: a pool of arcade bodies that hit walls, props and targets. */
 import * as Phaser from "phaser";
-import { ITEMS_ATLAS } from "../assetManifest";
+import { itemAnim, itemTex } from "../assetManifest";
 import { BUFF_BLAST_RADIUS, BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { Prop, PropSystem } from "../dungeon/props";
 import { baseMods, type RunMods } from "../run";
 import type { ProjectileDef, WeaponDef } from "../weapons";
 import type { DamageSystem, Hittable } from "./damage";
-import { bounce } from "./rules";
+import { bounce, type ShotMods } from "./rules";
 import { sweepSteps } from "./sweep";
 
 /** How long a plunger stays stuck in a wall. */
@@ -26,10 +26,21 @@ class Bullet extends Phaser.Physics.Arcade.Sprite {
   ignore: Prop | null = null;
   /** Targets already hit by this bullet (piercing shots hit each one once). */
   readonly seen = new Set<Hittable>();
+  /** What this particular shot carries (a headshot, an orbiting star). */
+  mods: ShotMods | null = null;
 }
+
+/** A projectile circling the target it hit, hitting it again every interval. */
+interface Orbit { target: Hittable; weapon: WeaponDef; sprite: Phaser.GameObjects.Sprite; hitsLeft: number; intervalMs: number; radius: number; waitMs: number; angle: number }
+
+/** Frame of a projectile: its animation's first frame, or proj/<type>. */
+const projFrame = (proj: ProjectileDef): string => (proj.anim ? `${proj.anim}_00` : `proj/${proj.type}`);
 
 export class ProjectileSystem {
   readonly group: Phaser.Physics.Arcade.Group;
+  /** Called where a projectile that leaves a floor hazard lands. */
+  onPuddle: (hazard: string, x: number, y: number) => void = () => undefined;
+  private orbits: Orbit[] = [];
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -43,11 +54,13 @@ export class ProjectileSystem {
   }
 
   /** Launches one projectile of a weapon from (x, y) along angle. */
-  fire(x: number, y: number, angle: number, weapon: WeaponDef): void {
+  fire(x: number, y: number, angle: number, weapon: WeaponDef, mods: ShotMods | null = null): void {
     const proj = weapon.projectile;
     if (!proj || proj.beam) return;
-    const b = this.group.get(x, y, ITEMS_ATLAS, `proj/${proj.type}`) as Bullet | null;
+    const frame = projFrame(proj);
+    const b = this.group.get(x, y, itemTex(frame), frame) as Bullet | null;
     if (!b) return;
+    b.mods = mods;
     b.weapon = weapon;
     b.proj = proj;
     b.pierceLeft = proj.pierce;
@@ -60,7 +73,11 @@ export class ProjectileSystem {
     b.seen.clear();
     this.scene.tweens.killTweensOf(b);
     b.enableBody(true, x, y, true, true);
-    b.setFrame(`proj/${proj.type}`).setScale(ITEM_SCALE).setRotation(angle).setAlpha(1);
+    b.anims.stop();
+    b.setTexture(itemTex(frame), frame).setScale(ITEM_SCALE * (mods?.orbit ? 1.4 : 1)).setRotation(angle).setAlpha(1);
+    if (mods?.label) b.setTint(0xff6b6b);
+    else b.clearTint();
+    if (proj.anim) b.play({ key: itemAnim(proj.anim), repeat: -1 });
     // A small round body in the middle of the 64px frame.
     (b.body as Phaser.Physics.Arcade.Body).setCircle(8, 24, 24);
     b.setVelocity(Math.cos(angle) * proj.speed, Math.sin(angle) * proj.speed);
@@ -69,6 +86,7 @@ export class ProjectileSystem {
   update(deltaMs: number): void {
     const dt = deltaMs / 1000;
     const targets = this.damage.targets();
+    this.updateOrbits(deltaMs);
     for (const child of this.group.getChildren()) {
       const b = child as Bullet;
       if (!b.active || b.stuck) continue;
@@ -139,8 +157,14 @@ export class ProjectileSystem {
         return true;
       }
       b.seen.add(t);
-      this.damage.hit(t, b.weapon, vx, vy, b.proj.knockback);
-      this.damage.fx("fx/hit_spark", b.x, b.y);
+      const landed = this.damage.hit(t, b.weapon, vx, vy, b.proj.knockback, 0, "bullet", { mult: b.mods?.mult ?? 1, label: b.mods?.label ?? null });
+      this.damage.fx(b.weapon.fx?.hit ?? "fx/hit_spark", b.x, b.y);
+      if (b.proj.puddle) this.onPuddle(b.proj.puddle, t.x, t.y);
+      if (landed && b.mods?.orbit && t.active) {
+        this.startOrbit(b, t);
+        this.kill(b, false);
+        return true;
+      }
       if (this.damage.rng() < this.mods().explodeChance) {
         this.damage.explode(b.x, b.y, BUFF_BLAST_RADIUS, b.weapon, 200);
         this.kill(b, false);
@@ -156,7 +180,41 @@ export class ProjectileSystem {
   }
 
   private kill(b: Bullet, spark = true): void {
-    if (spark) this.damage.fx("fx/hit_spark", b.x, b.y);
+    if (spark) {
+      this.damage.fx(b.weapon.fx?.hit ?? "fx/hit_spark", b.x, b.y);
+      if (b.proj.puddle) this.onPuddle(b.proj.puddle, b.x, b.y + BULLET_HEIGHT);
+    }
+    b.anims.stop();
     b.disableBody(true, true);
+  }
+
+  private startOrbit(b: Bullet, target: Hittable): void {
+    const o = b.mods?.orbit;
+    if (!o) return;
+    const frame = projFrame(b.proj);
+    const sprite = this.scene.add.sprite(b.x, b.y, itemTex(frame), frame).setScale(ITEM_SCALE * 1.3).setDepth(1e6);
+    if (b.proj.anim) sprite.play({ key: itemAnim(b.proj.anim), repeat: -1 });
+    this.orbits.push({ target, weapon: b.weapon, sprite, hitsLeft: o.hits, intervalMs: o.intervalMs, radius: o.radiusPx, waitMs: o.intervalMs, angle: Math.atan2(b.y - target.y, b.x - target.x) });
+  }
+
+  /** Orbiting projectiles circle their target and hit it again every interval until their hits are used up. */
+  private updateOrbits(deltaMs: number): void {
+    for (const o of this.orbits) {
+      if (!o.target.active || o.hitsLeft <= 0) {
+        o.sprite.destroy();
+        o.hitsLeft = 0;
+        continue;
+      }
+      const c = o.target.hitCircle();
+      o.angle += (deltaMs / 1000) * 14;
+      o.sprite.setPosition(c.x + Math.cos(o.angle) * o.radius, c.y + Math.sin(o.angle) * o.radius * 0.7);
+      o.waitMs -= deltaMs;
+      if (o.waitMs > 0) continue;
+      o.waitMs += o.intervalMs;
+      o.hitsLeft -= 1;
+      this.damage.hit(o.target, o.weapon, -Math.sin(o.angle), Math.cos(o.angle), 0, 0, "bullet", { hooks: false });
+      this.damage.fx(o.weapon.fx?.hit ?? "fx/hit_spark", o.sprite.x, o.sprite.y);
+    }
+    this.orbits = this.orbits.filter((o) => o.hitsLeft > 0 && o.target.active || (o.sprite.destroy(), false));
   }
 }

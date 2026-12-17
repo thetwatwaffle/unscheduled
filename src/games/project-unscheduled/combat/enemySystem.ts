@@ -31,17 +31,25 @@ export interface EnemySystemHooks {
   /** Loot to put on the floor where an enemy died. */
   drop(x: number, y: number, loot: DropRoll): void;
   levelId: number;
+  /** True while the player cannot be targeted (a smoke cloud): enemies lose their target and wander. */
+  playerHidden?(): boolean;
 }
 
 export class EnemySystem {
   readonly shots: EnemyShots;
   /** Called after an enemy dies. */
   onDeath: (enemy: Enemy) => void = () => undefined;
+  /** Called as an enemy's shot leaves its muzzle (flash and sound). */
+  onShot: (enemy: Enemy, x: number, y: number, angle: number) => void = () => blip(this.scene, 520, 30, 0.02);
   private readonly ctx: BehaviorCtx;
   private readonly lasers: Phaser.GameObjects.Graphics;
   private readonly fields = new Map<number, { key: string; field: FlowField }>();
   private propCells = new Set<string>();
   private propCount = -1;
+  /** True while the enemy being run is chasing something other than the player (an ally, a wander point). */
+  private offTarget = false;
+  /** True while the enemy being run has nothing it can see (the player is hidden). */
+  private blind = false;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -101,16 +109,50 @@ export class EnemySystem {
     this.ctx.player = player;
     this.lasers.clear();
     this.refreshPropCells();
-    for (const e of this.alive()) {
+    const hidden = this.hooks.playerHidden?.() ?? false;
+    const everyone = this.alive();
+    for (const e of everyone) {
       if (e.canAct(now)) {
+        // A confused enemy goes for its nearest ally; with the player hidden (or no ally) it just wanders.
+        const ally = e.confused ? this.nearestAlly(e, everyone) : null;
+        const lost = ally === null && (hidden || e.confused);
+        this.offTarget = ally !== null || lost;
+        this.blind = lost;
+        this.ctx.player = ally ?? (lost ? this.wanderPoint(e, now) : player);
         getBehavior(e.def.behavior)?.(e, this.ctx, dt);
-        if (!e.dead && e.def.contactDamage > 0 && Phaser.Math.Distance.Between(e.x, e.y, player.x, player.y) <= CONTACT_RADIUS) {
+        if (!this.offTarget && !e.dead && e.def.contactDamage > 0 && Phaser.Math.Distance.Between(e.x, e.y, player.x, player.y) <= CONTACT_RADIUS) {
           this.hooks.damagePlayer(e.def.contactDamage);
         }
       }
       e.tick(now);
     }
+    this.offTarget = false;
+    this.blind = false;
+    this.ctx.player = player;
     this.shots.update(now, { x: player.x, y: player.y - BULLET_HEIGHT, r: 20 }, (damage) => this.hooks.damagePlayer(damage));
+  }
+
+  private nearestAlly(e: Enemy, all: Enemy[]): { x: number; y: number } | null {
+    let best: Enemy | null = null, bestDist = Infinity;
+    for (const o of all) {
+      if (o === e || o.roomId !== e.roomId) continue;
+      const d = Math.hypot(o.x - e.x, o.y - e.y);
+      if (d < bestDist) { best = o; bestDist = d; }
+    }
+    return best;
+  }
+
+  /** Somewhere in its room to amble to; a new spot every couple of seconds. */
+  private wanderPoint(e: Enemy, now: number): { x: number; y: number } {
+    if (now >= (e.mem["wanderUntil"] ?? 0) || e.mem["wanderX"] === undefined) {
+      const room = this.dungeon.rooms[e.roomId];
+      const cells = room ? this.freeCells(room) : [];
+      const cell = cells[Math.floor(this.rng() * cells.length)];
+      e.mem["wanderX"] = cell ? (cell.x + 0.5) * TILE : e.x;
+      e.mem["wanderY"] = cell ? (cell.y + 0.5) * TILE : e.y;
+      e.mem["wanderUntil"] = now + 1500 + this.rng() * 1500;
+    }
+    return { x: e.mem["wanderX"] ?? e.x, y: e.mem["wanderY"] ?? e.y };
   }
 
   private died(e: Enemy): void {
@@ -174,8 +216,8 @@ export class EnemySystem {
         const len = Math.hypot(dx, dy) || 1;
         const direct = { x: dx / len, y: dy / len };
         const room = this.dungeon.rooms[self(a).roomId];
-        // Close by, or with nothing to walk around: straight at the player.
-        if (!room || len < TILE * 1.5) return direct;
+        // Close by, with nothing to walk around, or heading for something that is not the player: straight there.
+        if (!room || len < TILE * 1.5 || this.offTarget) return direct;
         const cx = Math.floor(a.x / TILE) - room.x, cy = Math.floor(a.y / TILE) - room.y;
         const step = flowStep(this.field(room, player), cx, cy);
         if (!step) return direct;
@@ -184,20 +226,27 @@ export class EnemySystem {
         const tl = Math.hypot(tx, ty) || 1;
         return { x: tx / tl, y: ty / tl };
       },
-      canSee: (a) => feetSight(a, this.ctx.player),
+      canSee: (a) => !this.blind && feetSight(a, this.ctx.player),
       fire: (a, angle) => {
         const e = self(a);
         const attack = e.def.attack;
-        if (!attack) return;
+        if (!attack || e.disarmed) return;
+        const release = (dirAngle: number) => {
+          if (e.dead || !e.active || !e.canAct(this.clock.now) || e.disarmed) return;
+          const m = e.muzzle();
+          for (const dir of shotAngles(dirAngle, attack.spreadDeg ?? 0, attack.count ?? 1, this.rng)) {
+            this.shots.fire(m.x, m.y, dir, attack.projectile, attack.speed, attack.damage, undefined, undefined, e.confused ? e : null);
+          }
+          this.onShot(e, m.x, m.y, dirAngle);
+        };
         const shoot = (first: boolean) => {
           if (e.dead || !e.active || !e.canAct(this.clock.now)) return;
           e.playAttack(this.clock.now);
-          const m = e.muzzle();
-          // Later shots of a burst follow the enemy's current aim.
-          for (const dir of shotAngles(first ? angle : e.aim, attack.spreadDeg ?? 0, attack.count ?? 1, this.rng)) {
-            this.shots.fire(m.x, m.y, dir, attack.projectile, attack.speed, attack.damage);
-          }
-          blip(this.scene, 520, 30, 0.02);
+          // Later shots of a burst follow the enemy's current aim. A sheet with a fireFrame shoots on that frame.
+          const dirAngle = first ? angle : e.aim;
+          const delay = e.fireDelay();
+          if (delay > 0) this.clock.after(delay, () => release(dirAngle));
+          else release(dirAngle);
         };
         shoot(true);
         for (let i = 1; i < (attack.burst ?? 1); i++) this.clock.after(i * BURST_GAP_MS, () => shoot(false));

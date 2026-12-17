@@ -4,11 +4,11 @@
  * the stand-on pop-up, and the pause, buff and run-summary screens.
  */
 import * as Phaser from "phaser";
-import { ITEM_FRAMES, ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
+import { ITEM_FRAMES, ITEMS_ATLAS, itemTex, UI_ATLAS, UI_V2_ATLAS } from "../assetManifest";
 import type { BossStatus } from "../bosses";
 import { getBuff } from "../buffs";
 import { energyCost } from "../combat/rules";
-import { FACTIONS, isDevMode, PHONE_MAX_WIDTH } from "../config";
+import { ENERGY_REGEN, FACTIONS, isDevMode, PHONE_MAX_WIDTH } from "../config";
 import type { GameHost } from "../createGame";
 import { EV, REG_BOSS, REG_HOST, REG_MAP, REG_PAD, REG_RUN, REG_UI_PRESS, REG_USE, REG_WEAPONS, SCENES, type Banner, type BossIntro, type HoverInfo, type RunEnd, type WeaponState } from "../events";
 import { reducedMotion } from "../fx";
@@ -72,6 +72,13 @@ export class UIScene extends Phaser.Scene {
   private trail = 1;
   private card: Phaser.GameObjects.Container | undefined;
   private rotateHint!: Text;
+  /** The passive's little cooldown icon under the stat panel (hidden for characters without one). */
+  private passiveBox!: Phaser.GameObjects.Container;
+  private passiveIcon!: Phaser.GameObjects.Sprite;
+  private passiveRing!: Phaser.GameObjects.Graphics;
+  private passiveText!: Text;
+  private lowEnergy!: Text;
+  private energyLow = false;
 
   constructor() {
     super(SCENES.UI);
@@ -98,7 +105,7 @@ export class UIScene extends Phaser.Scene {
     this.buildBossBar();
     this.rotateHint = this.add.text(0, 0, "Tip: turn your phone sideways for a wider view", label(13, "#e9d5ff", false)).setOrigin(0.5).setAlpha(0).setDepth(9);
     this.banner = this.add.text(0, 0, "", { ...label(28), strokeThickness: 6, align: "center" }).setOrigin(0.5).setAlpha(0).setDepth(10);
-    const keys = `WASD / arrows: move   Hold click: fire   Q: swap   E: use   Space: skill   Esc: pause${isDevMode() ? "   K: take damage (dev)" : ""}`;
+    const keys = `WASD / arrows: move   Hold click: fire   Q: swap   E: use   Space: skill   Esc: pause${isDevMode() ? "   K: take damage, N: next stage, T: passive ready (dev)" : ""}`;
     this.hint = this.add.text(12, 0, keys, label(12, COLORS.dim, false)).setOrigin(0, 1);
 
     const run = this.registry.get(REG_RUN) as RunSnapshot | undefined;
@@ -173,7 +180,17 @@ export class UIScene extends Phaser.Scene {
       return { fill, text };
     });
     this.hearts = this.add.container(4, 92);
-    this.topLeft = this.add.container(MARGIN, MARGIN, [...parts, this.hearts]);
+    // The character's head, and next to it the passive's cooldown icon.
+    const def = this.gameScene.character;
+    const head = this.add.image(26, 142, UI_V2_ATLAS, def.hudHead).setOrigin(0.5).setDisplaySize(52, 52);
+    const ps = this.gameScene.passiveStatus();
+    this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? UI_V2_ATLAS, ps?.icon.frame ?? def.hudHead).setOrigin(0.5);
+    this.passiveIcon.setDisplaySize(34, 34);
+    this.passiveRing = this.add.graphics();
+    this.passiveText = this.add.text(24, 0, "", label(11, "#86efac")).setOrigin(0, 0.5);
+    this.passiveBox = this.add.container(82, 142, [this.add.circle(0, 0, 21, 0x1e1b2e, 0.85), this.passiveIcon, this.passiveRing, this.passiveText]).setVisible(ps !== null);
+    this.lowEnergy = this.add.text(238, 64, "LOW ENERGY", label(12, "#7dd3fc")).setOrigin(0, 0.5).setVisible(false);
+    this.topLeft = this.add.container(MARGIN, MARGIN, [...parts, this.hearts, head, this.passiveBox, this.lowEnergy]);
   }
 
   /** Right-aligned: everything sits at negative x from the corner. */
@@ -273,6 +290,17 @@ export class UIScene extends Phaser.Scene {
       .arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left), false).strokePath();
     this.skillText.setText(s.active ? "ON" : left > 0 ? (s.cooldownLeftMs / 1000).toFixed(1) : "Space");
     this.skillName.setText(s.name);
+    const p = game.passiveStatus();
+    if (p) {
+      const wait = p.cooldownMs > 0 ? Phaser.Math.Clamp(p.cooldownLeftMs / p.cooldownMs, 0, 1) : 0;
+      this.passiveRing.clear().lineStyle(4, 0x1e1b2e, 0.9).strokeCircle(0, 0, 21);
+      this.passiveRing.lineStyle(4, p.active ? 0xfde047 : wait > 0 ? 0x8b5cf6 : 0x4ade80, 1).beginPath()
+        .arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - wait), false).strokePath();
+      this.passiveIcon.setAlpha(wait > 0 && !p.active ? 0.55 : 1);
+      this.passiveText.setText(p.active ? p.name : wait > 0 ? `${Math.ceil(p.cooldownLeftMs / 1000)}s` : "READY");
+    }
+    // Low energy: the warning blinks (it just stays lit for players who asked for less motion).
+    this.lowEnergy.setVisible(this.energyLow).setAlpha(this.energyLow && !reducedMotion() ? 0.55 + 0.45 * Math.sin(performance.now() / 140) : 1);
     if (this.touch) {
       this.touch.drawSkill(left, s.active);
       this.touch.setUseLabel((this.registry.get(REG_USE) as UseLabel | undefined) ?? "SWAP");
@@ -289,6 +317,8 @@ export class UIScene extends Phaser.Scene {
       bar.fill.setVisible(ratio > 0).setCrop(0, 0, bar.fill.frame.width * ratio, bar.fill.frame.height);
       bar.text.setText(`${value}/${max}`);
     });
+    this.energyLow = run.maxEnergy > 0 && run.energy <= run.maxEnergy * ENERGY_REGEN.lowShare;
+    this.bars[2]?.text.setColor(this.energyLow ? "#fca5a5" : "#ffffff");
     // One small heart per extra life.
     if (this.hearts.length !== run.livesRemaining) {
       this.hearts.removeAll(true);
@@ -311,10 +341,12 @@ export class UIScene extends Phaser.Scene {
       const slot = this.slots[i];
       if (!slot) return;
       slot.icon.setVisible(Boolean(def));
-      if (def) slot.icon.setFrame(def.sprite.icon, false, false);
+      if (def) slot.icon.setTexture(itemTex(def.sprite.icon), def.sprite.icon).setOrigin(0.5);
     });
     this.costBadge.setVisible(Boolean(held));
-    this.cost.setText(held ? String(energyCost(held, this.costMult)) : "");
+    // Weapons that pay only every few shots show the cost with a "÷".
+    const every = held?.energyEvery ?? 1;
+    this.cost.setText(held ? `${energyCost(held, this.costMult)}${every > 1 ? `/${every}` : ""}` : "");
   }
 
   private renderMap(state: MapState): void {
@@ -389,7 +421,7 @@ export class UIScene extends Phaser.Scene {
     const left = -w / 2, top = -h / 2;
     const parts: Phaser.GameObjects.GameObject[] = [nineSlice(this, 0, 0, "panel_9slice", w, h)];
     const frame = def?.sprite.icon ?? info.icon;
-    if (frame) parts.push(this.add.image(left + 46, top + 46, ITEMS_ATLAS, frame).setOrigin(0.5).setScale(0.5));
+    if (frame) parts.push(this.add.image(left + 46, top + 46, itemTex(frame), frame).setOrigin(0.5).setScale(0.5));
     const name = this.add.text(left + 86, top + 16, def?.name ?? info.name ?? "", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: def ? RARITY_COLOR[def.rarity] : COLORS.text, wordWrap: { width: w - 100 } });
     const sub = this.add.text(left + 86, name.y + name.height + 2, def?.rarity ?? info.description ?? "", { fontFamily: FONT, fontSize: "12px", color: COLORS.dim, wordWrap: { width: w - 100 } });
     parts.push(name, sub);

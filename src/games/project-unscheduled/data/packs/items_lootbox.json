@@ -1,0 +1,536 @@
+{
+ "meta": {
+  "project": "PROJECT: UNSCHEDULED - loot-box + Dark Web Vendor weapons pack",
+  "coords": "pixel coords inside the referenced PNG, origin top-left",
+  "inhand_orientation": "pointing RIGHT (east); rotate around grip toward aim, flipY when aiming left",
+  "atlas": "items_lootbox_atlas.png / items_lootbox_atlas.json",
+  "gameplay_numbers": "placeholder suggestions, tune freely"
+ },
+ "items": [
+  {
+   "id": "nail_gun",
+   "name": "Rivet Nail Gun",
+   "category": "gun",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/nail_gun.png",
+   "inhand": "inhand/nail_gun.png",
+   "size": {
+    "w": 90,
+    "h": 77
+   },
+   "grip": {
+    "x": 16,
+    "y": 42
+   },
+   "muzzle": {
+    "x": 85,
+    "y": 19
+   },
+   "pivot": {
+    "x": 0.1778,
+    "y": 0.5455
+   },
+   "projectile": "nail",
+   "muzzle_flash": "fx_muzzle_flash_fire",
+   "hit_fx": "fx_hit_spark_purple",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 3,
+    "fire_rate_per_sec": 5,
+    "energy_cost": 1,
+    "rarity": "common",
+    "notes": "nails stick briefly; fast, short range"
+   }
+  },
+  {
+   "id": "cryo_gun",
+   "name": "Frostbite Cryo Gun",
+   "category": "gun",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/cryo_gun.png",
+   "inhand": "inhand/cryo_gun.png",
+   "size": {
+    "w": 98,
+    "h": 78
+   },
+   "grip": {
+    "x": 16,
+    "y": 53
+   },
+   "muzzle": {
+    "x": 94,
+    "y": 34
+   },
+   "pivot": {
+    "x": 0.1633,
+    "y": 0.6795
+   },
+   "projectile": "cryo_shard",
+   "muzzle_flash": "fx_muzzle_flash_cryo",
+   "hit_fx": "fx_hit_spark_purple",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 3,
+    "fire_rate_per_sec": 3,
+    "energy_cost": 2,
+    "rarity": "rare",
+    "notes": "chills: slows the target ~30% for 1.5 s"
+   }
+  },
+  {
+   "id": "flare_gun",
+   "name": "Matchstick Flare Gun",
+   "category": "gun",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/flare_gun.png",
+   "inhand": "inhand/flare_gun.png",
+   "size": {
+    "w": 82,
+    "h": 81
+   },
+   "grip": {
+    "x": 17,
+    "y": 50
+   },
+   "muzzle": {
+    "x": 78,
+    "y": 37
+   },
+   "pivot": {
+    "x": 0.2073,
+    "y": 0.6173
+   },
+   "projectile": "flare",
+   "muzzle_flash": "fx_muzzle_flash_fire",
+   "hit_fx": "fx_hit_spark_purple",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 6,
+    "fire_rate_per_sec": 1.5,
+    "energy_cost": 2,
+    "rarity": "uncommon",
+    "notes": "flare burns: 1 damage/s for 2 s"
+   }
+  },
+  {
+   "id": "booster_blaster",
+   "name": "Dark Market Booster Blaster",
+   "category": "gun",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/booster_blaster.png",
+   "inhand": "inhand/booster_blaster.png",
+   "size": {
+    "w": 96,
+    "h": 66
+   },
+   "grip": {
+    "x": 16,
+    "y": 44
+   },
+   "muzzle": {
+    "x": 92,
+    "y": 31
+   },
+   "pivot": {
+    "x": 0.1667,
+    "y": 0.6667
+   },
+   "projectile": "booster_dart",
+   "muzzle_flash": "fx_muzzle_flash_purple",
+   "hit_fx": "fx_hit_spark_purple",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 5,
+    "fire_rate_per_sec": 3.5,
+    "energy_cost": 2,
+    "rarity": "epic",
+    "notes": "vendor-exclusive look; shots pierce 1 enemy"
+   }
+  },
+  {
+   "id": "spiked_sledge",
+   "name": "Spiked Rune Sledge",
+   "category": "melee",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/spiked_sledge.png",
+   "inhand": "inhand/spiked_sledge.png",
+   "size": {
+    "w": 102,
+    "h": 77
+   },
+   "grip": {
+    "x": 15,
+    "y": 40
+   },
+   "tip": {
+    "x": 98,
+    "y": 38
+   },
+   "pivot": {
+    "x": 0.1471,
+    "y": 0.5195
+   },
+   "hit_fx": "fx_hit_spark_melee",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "reach_px": 96,
+    "damage": 12,
+    "swings_per_sec": 1.2,
+    "swing_arc_deg": 140,
+    "rarity": "rare",
+    "notes": "slow; heavy knockback"
+   }
+  },
+  {
+   "id": "neon_kanabo",
+   "name": "Neon Kanabo",
+   "category": "melee",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/neon_kanabo.png",
+   "inhand": "inhand/neon_kanabo.png",
+   "size": {
+    "w": 106,
+    "h": 60
+   },
+   "grip": {
+    "x": 13,
+    "y": 31
+   },
+   "tip": {
+    "x": 102,
+    "y": 30
+   },
+   "pivot": {
+    "x": 0.1226,
+    "y": 0.5167
+   },
+   "hit_fx": "fx_hit_spark_purple",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "reach_px": 100,
+    "damage": 9,
+    "swings_per_sec": 2,
+    "swing_arc_deg": 120,
+    "rarity": "epic",
+    "notes": "vendor-exclusive look"
+   }
+  },
+  {
+   "id": "bo_staff",
+   "name": "Purple-Wrap Bo Staff",
+   "category": "melee",
+   "source": "loot_chest_or_vendor",
+   "icon": "icons/bo_staff.png",
+   "inhand": "inhand/bo_staff.png",
+   "size": {
+    "w": 130,
+    "h": 29
+   },
+   "grip": {
+    "x": 40,
+    "y": 16
+   },
+   "tip": {
+    "x": 126,
+    "y": 14
+   },
+   "pivot": {
+    "x": 0.3077,
+    "y": 0.5517
+   },
+   "hit_fx": "fx_hit_spark_melee",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "reach_px": 124,
+    "damage": 6,
+    "swings_per_sec": 3.5,
+    "swing_arc_deg": 180,
+    "rarity": "uncommon",
+    "notes": "fast wide sweep; hits both sides"
+   }
+  },
+  {
+   "id": "fx_muzzle_flash_cryo",
+   "name": "Cryo Muzzle Flash",
+   "category": "fx",
+   "icon": "icons/fx_muzzle_flash_cryo.png",
+   "frames": [
+    "fx/muzzle_flash_cryo/muzzle_flash_cryo_00.png",
+    "fx/muzzle_flash_cryo/muzzle_flash_cryo_01.png",
+    "fx/muzzle_flash_cryo/muzzle_flash_cryo_02.png",
+    "fx/muzzle_flash_cryo/muzzle_flash_cryo_03.png"
+   ],
+   "strip": "fx/muzzle_flash_cryo_strip.png",
+   "size": {
+    "w": 96,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 24,
+   "loop": false,
+   "pivot": {
+    "x": 0.0208,
+    "y": 0.5
+   },
+   "used_by": [
+    "cryo_gun"
+   ],
+   "usage": "place pivot on the gun muzzle point, rotate to aim angle, play once"
+  },
+  {
+   "id": "fx_muzzle_flash_fire",
+   "name": "Fire Muzzle Flash",
+   "category": "fx",
+   "icon": "icons/fx_muzzle_flash_fire.png",
+   "frames": [
+    "fx/muzzle_flash_fire/muzzle_flash_fire_00.png",
+    "fx/muzzle_flash_fire/muzzle_flash_fire_01.png",
+    "fx/muzzle_flash_fire/muzzle_flash_fire_02.png",
+    "fx/muzzle_flash_fire/muzzle_flash_fire_03.png"
+   ],
+   "strip": "fx/muzzle_flash_fire_strip.png",
+   "size": {
+    "w": 96,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 24,
+   "loop": false,
+   "pivot": {
+    "x": 0.0208,
+    "y": 0.5
+   },
+   "used_by": [
+    "nail_gun",
+    "flare_gun"
+   ],
+   "usage": "place pivot on the gun muzzle point, rotate to aim angle, play once"
+  },
+  {
+   "id": "fx_muzzle_flash_purple",
+   "name": "Purple Energy Muzzle Flash",
+   "category": "fx",
+   "icon": "icons/fx_muzzle_flash_purple.png",
+   "frames": [
+    "fx/muzzle_flash_purple/muzzle_flash_purple_00.png",
+    "fx/muzzle_flash_purple/muzzle_flash_purple_01.png",
+    "fx/muzzle_flash_purple/muzzle_flash_purple_02.png",
+    "fx/muzzle_flash_purple/muzzle_flash_purple_03.png"
+   ],
+   "strip": "fx/muzzle_flash_purple_strip.png",
+   "size": {
+    "w": 96,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 24,
+   "loop": false,
+   "pivot": {
+    "x": 0.0208,
+    "y": 0.5
+   },
+   "used_by": [
+    "booster_blaster"
+   ],
+   "usage": "place pivot on the gun muzzle point, rotate to aim angle, play once"
+  },
+  {
+   "id": "fx_hit_spark_purple",
+   "name": "Purple Hit Spark",
+   "category": "fx",
+   "icon": "icons/fx_hit_spark_purple.png",
+   "frames": [
+    "fx/hit_spark_purple/hit_spark_purple_00.png",
+    "fx/hit_spark_purple/hit_spark_purple_01.png",
+    "fx/hit_spark_purple/hit_spark_purple_02.png",
+    "fx/hit_spark_purple/hit_spark_purple_03.png"
+   ],
+   "strip": "fx/hit_spark_purple_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 20,
+   "loop": false,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "used_by": [
+    "booster_blaster",
+    "neon_kanabo",
+    "cryo_gun"
+   ],
+   "usage": "play once at the impact point"
+  },
+  {
+   "id": "fx_hit_spark_melee",
+   "name": "Melee / Physical Hit Spark",
+   "category": "fx",
+   "icon": "icons/fx_hit_spark_melee.png",
+   "frames": [
+    "fx/hit_spark_melee/hit_spark_melee_00.png",
+    "fx/hit_spark_melee/hit_spark_melee_01.png",
+    "fx/hit_spark_melee/hit_spark_melee_02.png",
+    "fx/hit_spark_melee/hit_spark_melee_03.png"
+   ],
+   "strip": "fx/hit_spark_melee_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 20,
+   "loop": false,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "used_by": [
+    "nail_gun",
+    "flare_gun",
+    "spiked_sledge",
+    "bo_staff"
+   ],
+   "usage": "play once at the impact point"
+  },
+  {
+   "id": "vendor_crate",
+   "name": "Dark Web Vendor Loot Crate",
+   "category": "chest",
+   "icon": "icons/vendor_crate_closed.png",
+   "icon_open": "icons/vendor_crate_open.png",
+   "frames": [
+    "chest/vendor_crate_open_00.png",
+    "chest/vendor_crate_open_01.png",
+    "chest/vendor_crate_open_02.png",
+    "chest/vendor_crate_open_03.png",
+    "chest/vendor_crate_open_04.png",
+    "chest/vendor_crate_open_05.png"
+   ],
+   "strip": "chest/vendor_crate_open_strip.png",
+   "size": {
+    "w": 128,
+    "h": 144
+   },
+   "frameCount": 6,
+   "fps": 10,
+   "loop": false,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9722
+   },
+   "frame_notes": [
+    "0 closed, squashed (anticipation)",
+    "1 closed, stretched / hopping",
+    "2 lid shaking, purple sparks at the seam",
+    "3 lid pops open, gold + purple burst",
+    "4 fully open, loot rising (pink sword, coins)",
+    "5 open, settled, glow inside"
+   ],
+   "usage": "play once when opened, then hold frame 5; frame 5 bottom matches frames 0-2 baseline",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "rarity": "vendor / rare",
+    "drops": "1 lootbox-pack weapon + coins"
+   }
+  },
+  {
+   "id": "mystery_capsule",
+   "name": "Mystery Capsule (bouncy loot pickup)",
+   "category": "pickup",
+   "icon": "icons/mystery_capsule.png",
+   "world": "pickups/mystery_capsule.png",
+   "frames": [
+    "pickups/bounce/mystery_capsule_bounce_00.png",
+    "pickups/bounce/mystery_capsule_bounce_01.png",
+    "pickups/bounce/mystery_capsule_bounce_02.png",
+    "pickups/bounce/mystery_capsule_bounce_03.png"
+   ],
+   "strip": "pickups/mystery_capsule_bounce_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 8,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9688
+   },
+   "frame_notes": [
+    "0 resting",
+    "1 squashed",
+    "2 stretched, rising",
+    "3 top of hop"
+   ],
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "drops": "random pickup or small buff",
+    "magnet_radius_px": 64
+   }
+  },
+  {
+   "id": "vendor_keycard",
+   "name": "Vendor Keycard",
+   "category": "pickup",
+   "icon": "icons/vendor_keycard.png",
+   "world": "pickups/vendor_keycard.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9688
+   },
+   "bounce_hint": "apply a squash/stretch scale tween in code (e.g. scaleY 0.85 -> 1.1 -> 1.0) for the bouncy feel",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "use": "opens vendor crates / vendor stock"
+   }
+  },
+  {
+   "id": "ammo_crate",
+   "name": "Ammo Crate",
+   "category": "pickup",
+   "icon": "icons/ammo_crate.png",
+   "world": "pickups/ammo_crate.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9688
+   },
+   "bounce_hint": "apply a squash/stretch scale tween in code (e.g. scaleY 0.85 -> 1.1 -> 1.0) for the bouncy feel",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "restore": "ammo refill"
+   }
+  },
+  {
+   "id": "armor_shard",
+   "name": "Armor Shard",
+   "category": "pickup",
+   "icon": "icons/armor_shard.png",
+   "world": "pickups/armor_shard.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 0.9688
+   },
+   "bounce_hint": "apply a squash/stretch scale tween in code (e.g. scaleY 0.85 -> 1.1 -> 1.0) for the bouncy feel",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "restore_armor": 2
+   }
+  }
+ ]
+}

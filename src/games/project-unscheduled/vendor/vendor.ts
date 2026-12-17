@@ -1,6 +1,6 @@
 /** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
 import * as Phaser from "phaser";
-import { ITEMS_ATLAS, UI_ATLAS } from "../assetManifest";
+import { itemTex, UI_ATLAS } from "../assetManifest";
 import type { Clock } from "../clock";
 import type { Rng } from "../combat/rules";
 import { blip } from "../combat/sound";
@@ -142,7 +142,7 @@ export class VendorSystem {
     const mat = this.scene.add.graphics({ x, y }).setDepth(-5);
     mat.fillStyle(0x2e1065, 0.95).fillRoundedRect(-26, -16, 52, 32, 6).lineStyle(2, 0xa78bfa, 1).strokeRoundedRect(-26, -16, 52, 32, 6);
     const frame = item.kind === "weapon" ? getWeapon(item.weaponId)?.sprite.icon ?? "icon/coin" : REFILL_ICON[item.kind];
-    const icon = this.scene.add.image(x, y - 6, ITEMS_ATLAS, frame).setOrigin(0.5).setScale(0.36).setDepth(y);
+    const icon = this.scene.add.image(x, y - 6, itemTex(frame), frame).setOrigin(0.5).setScale(0.36).setDepth(y);
     this.scene.tweens.add({ targets: icon, y: icon.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
     const coin = this.scene.add.image(x - 14, y + 28, UI_ATLAS, "icon_coin").setOrigin(0.5).setScale(0.6).setDepth(y + 1);
     const tag = this.scene.add.text(x - 4, y + 28, String(item.price), { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#fde68a", stroke: "#000000", strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(y + 1);

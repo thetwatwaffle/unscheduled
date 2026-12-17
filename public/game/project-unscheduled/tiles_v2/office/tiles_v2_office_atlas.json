@@ -1,0 +1,1400 @@
+{
+ "frames": {
+  "floor_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_1_stain": {
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_2_vent": {
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_3_tile": {
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_00": {
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_01": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_02": {
+   "frame": {
+    "x": 384,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_03": {
+   "frame": {
+    "x": 448,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_04": {
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_05": {
+   "frame": {
+    "x": 64,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_06": {
+   "frame": {
+    "x": 128,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_07": {
+   "frame": {
+    "x": 192,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_08": {
+   "frame": {
+    "x": 256,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_09": {
+   "frame": {
+    "x": 320,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_10": {
+   "frame": {
+    "x": 384,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_11": {
+   "frame": {
+    "x": 448,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_12": {
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_13": {
+   "frame": {
+    "x": 64,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_14": {
+   "frame": {
+    "x": 128,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_15": {
+   "frame": {
+    "x": 192,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_NE": {
+   "frame": {
+    "x": 256,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_NW": {
+   "frame": {
+    "x": 320,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_SE": {
+   "frame": {
+    "x": 384,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_SW": {
+   "frame": {
+    "x": 448,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_0": {
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_1_window": {
+   "frame": {
+    "x": 64,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_2_poster": {
+   "frame": {
+    "x": 128,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_3_clock": {
+   "frame": {
+    "x": 192,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_4_cork": {
+   "frame": {
+    "x": 256,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_edge_W": {
+   "frame": {
+    "x": 320,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_edge_E": {
+   "frame": {
+    "x": 384,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_shadow_N": {
+   "frame": {
+    "x": 448,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_shadow_W": {
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_h_closed": {
+   "frame": {
+    "x": 64,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_h_open": {
+   "frame": {
+    "x": 128,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_v_closed": {
+   "frame": {
+    "x": 192,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_v_open": {
+   "frame": {
+    "x": 256,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "desk": {
+   "frame": {
+    "x": 198,
+    "y": 322,
+    "w": 128,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 96
+   }
+  },
+  "filing_cabinet": {
+   "frame": {
+    "x": 328,
+    "y": 322,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "plant": {
+   "frame": {
+    "x": 0,
+    "y": 322,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "water_cooler": {
+   "frame": {
+    "x": 66,
+    "y": 322,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "copier": {
+   "frame": {
+    "x": 394,
+    "y": 322,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "office_chair": {
+   "frame": {
+    "x": 66,
+    "y": 428,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "evidence_boxes": {
+   "frame": {
+    "x": 0,
+    "y": 428,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "bookshelf": {
+   "frame": {
+    "x": 132,
+    "y": 322,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  }
+ },
+ "animations": {},
+ "meta": {
+  "app": "skg-art-build v2 (procedural cartoon, PIL/numpy, 4x supersampled)",
+  "version": "2.0",
+  "image": "tiles_v2_office_atlas.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 512,
+   "h": 512
+  },
+  "scale": "1",
+  "theme": "office",
+  "tileSize": 64,
+  "gridColumns": 8,
+  "tileCount": 37,
+  "filtering": "linear (smooth art; do NOT use nearest/pixelArt)"
+ },
+ "tileset": {
+  "tileSize": 64,
+  "floorVariants": [
+   "floor_0",
+   "floor_1_stain",
+   "floor_2_vent",
+   "floor_3_tile"
+  ],
+  "mixableFloors": [
+   "floor_0",
+   "floor_1_stain",
+   "floor_2_vent"
+  ],
+  "autotile": {
+   "wallTop": "wall_top_%02d where mask = N*1 + E*2 + S*4 + W*8; a bit is set when that neighbour is a wall cell (out of bounds counts as wall; faces count as wall)",
+   "wallFace": "a wall cell whose SOUTH neighbour is not a wall renders a wall_face_* instead; add wall_face_edge_W/E when its W/E neighbour is not a wall",
+   "innerCorners": "draw wall_top_inner_NE/NW/SE/SW over a wall_top cell when both orthogonal neighbours on that side are walls but the diagonal is not",
+   "floorShadow": "floor_shadow_N on a floor cell whose north neighbour is a wall; floor_shadow_W when its west neighbour is a wall",
+   "doors": "door_h_* on floor cells of a gap in a horizontal wall, door_v_* in a vertical wall; they include the floor underneath and tile seamlessly for 2+ cell gaps",
+   "props": "draw after tiles, y-sorted by bottom edge with characters; sprite bottom-left = bottom-left of its footprint cell(s); collider [x,y,w,h] px relative to sprite top-left (null = none)"
+  },
+  "tiles": {
+   "floor_0": {
+    "kind": "floor",
+    "purpose": "blue office carpet with gold diamond pattern",
+    "mixable": true,
+    "gridIndex": 0
+   },
+   "floor_1_stain": {
+    "kind": "floor",
+    "purpose": "carpet with coffee spill",
+    "mixable": true,
+    "gridIndex": 1
+   },
+   "floor_2_vent": {
+    "kind": "floor",
+    "purpose": "carpet with floor vent",
+    "mixable": true,
+    "gridIndex": 2
+   },
+   "floor_3_tile": {
+    "kind": "floor",
+    "purpose": "cream checker linoleum (use as its own region: lobby, break room)",
+    "mixable": false,
+    "gridIndex": 3
+   },
+   "wall_top_00": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 0 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 0,
+    "gridIndex": 4
+   },
+   "wall_top_01": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 1 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 1,
+    "gridIndex": 5
+   },
+   "wall_top_02": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 2 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 2,
+    "gridIndex": 6
+   },
+   "wall_top_03": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 3 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 3,
+    "gridIndex": 7
+   },
+   "wall_top_04": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 4 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 4,
+    "gridIndex": 8
+   },
+   "wall_top_05": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 5 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 5,
+    "gridIndex": 9
+   },
+   "wall_top_06": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 6 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 6,
+    "gridIndex": 10
+   },
+   "wall_top_07": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 7 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 7,
+    "gridIndex": 11
+   },
+   "wall_top_08": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 8 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 8,
+    "gridIndex": 12
+   },
+   "wall_top_09": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 9 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 9,
+    "gridIndex": 13
+   },
+   "wall_top_10": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 10 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 10,
+    "gridIndex": 14
+   },
+   "wall_top_11": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 11 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 11,
+    "gridIndex": 15
+   },
+   "wall_top_12": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 12 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 12,
+    "gridIndex": 16
+   },
+   "wall_top_13": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 13 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 13,
+    "gridIndex": 17
+   },
+   "wall_top_14": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 14 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 14,
+    "gridIndex": 18
+   },
+   "wall_top_15": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 15 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 15,
+    "gridIndex": 19
+   },
+   "wall_top_inner_NE": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the NE diagonal is not wall",
+    "gridIndex": 20
+   },
+   "wall_top_inner_NW": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the NW diagonal is not wall",
+    "gridIndex": 21
+   },
+   "wall_top_inner_SE": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the SE diagonal is not wall",
+    "gridIndex": 22
+   },
+   "wall_top_inner_SW": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the SW diagonal is not wall",
+    "gridIndex": 23
+   },
+   "wall_face_0": {
+    "kind": "wall_face",
+    "purpose": "sage wall with wood wainscot",
+    "gridIndex": 24
+   },
+   "wall_face_1_window": {
+    "kind": "wall_face",
+    "purpose": "wall with window and blinds",
+    "gridIndex": 25
+   },
+   "wall_face_2_poster": {
+    "kind": "wall_face",
+    "purpose": "wall with NOTICE no-pills poster",
+    "gridIndex": 26
+   },
+   "wall_face_3_clock": {
+    "kind": "wall_face",
+    "purpose": "wall with clock",
+    "gridIndex": 27
+   },
+   "wall_face_4_cork": {
+    "kind": "wall_face",
+    "purpose": "wall with cork board",
+    "gridIndex": 28
+   },
+   "wall_face_edge_W": {
+    "kind": "overlay",
+    "purpose": "outer edge of a wall face whose W neighbour is not wall",
+    "gridIndex": 29
+   },
+   "wall_face_edge_E": {
+    "kind": "overlay",
+    "purpose": "outer edge of a wall face whose E neighbour is not wall",
+    "gridIndex": 30
+   },
+   "floor_shadow_N": {
+    "kind": "overlay",
+    "purpose": "soft shadow on a floor cell with a wall to the north",
+    "gridIndex": 31
+   },
+   "floor_shadow_W": {
+    "kind": "overlay",
+    "purpose": "soft shadow on a floor cell with a wall to the west",
+    "gridIndex": 32
+   },
+   "door_h_closed": {
+    "kind": "door",
+    "purpose": "horizontal wall gap (player walks N-S), closed: chrome track with tinted-glass security gate (purple glow edge)",
+    "blocksMove": true,
+    "blocksBullets": true,
+    "gridIndex": 33
+   },
+   "door_h_open": {
+    "kind": "door",
+    "purpose": "horizontal wall gap (player walks N-S), open: chrome track with tinted-glass security gate (purple glow edge) (gate retracted, only the track shows)",
+    "blocksMove": false,
+    "blocksBullets": false,
+    "gridIndex": 34
+   },
+   "door_v_closed": {
+    "kind": "door",
+    "purpose": "vertical wall gap (player walks E-W), closed: chrome track with tinted-glass security gate (purple glow edge)",
+    "blocksMove": true,
+    "blocksBullets": true,
+    "gridIndex": 35
+   },
+   "door_v_open": {
+    "kind": "door",
+    "purpose": "vertical wall gap (player walks E-W), open: chrome track with tinted-glass security gate (purple glow edge) (gate retracted, only the track shows)",
+    "blocksMove": false,
+    "blocksBullets": false,
+    "gridIndex": 36
+   }
+  },
+  "props": {
+   "desk": {
+    "footprint": [
+     2,
+     1
+    ],
+    "size": [
+     128,
+     96
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     64,
+     96
+    ],
+    "collider": [
+     6,
+     40,
+     116,
+     50
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "federal agent desk with monitor, files and mug"
+   },
+   "filing_cabinet": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     96
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     96
+    ],
+    "collider": [
+     12,
+     62,
+     40,
+     30
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "steel filing cabinet (hard cover)"
+   },
+   "plant": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     104
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     104
+    ],
+    "collider": [
+     18,
+     76,
+     28,
+     24
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "potted ficus (pot breaks when shot)"
+   },
+   "water_cooler": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     104
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     104
+    ],
+    "collider": [
+     16,
+     76,
+     32,
+     24
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "water cooler (bottle bursts when shot)"
+   },
+   "copier": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     96
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     96
+    ],
+    "collider": [
+     6,
+     46,
+     52,
+     46
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "photocopier spitting out paperwork"
+   },
+   "office_chair": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     72
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     72
+    ],
+    "collider": [
+     14,
+     36,
+     36,
+     30
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "swivel office chair (knocked around by shots)"
+   },
+   "evidence_boxes": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     80
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     80
+    ],
+    "collider": [
+     6,
+     44,
+     52,
+     32
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "stack of EVIDENCE boxes (breaks, may drop loot)"
+   },
+   "bookshelf": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     104
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     104
+    ],
+    "collider": [
+     6,
+     64,
+     52,
+     36
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "bookshelf of regulations binders (place against a wall)"
+   }
+  }
+ }
+}

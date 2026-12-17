@@ -1,0 +1,525 @@
+{
+ "meta": {
+  "project": "PROJECT: UNSCHEDULED - boss / rare weapons, projectiles and floor hazards pack",
+  "coords": "pixel coords inside the referenced PNG, origin top-left",
+  "inhand_orientation": "pointing RIGHT (east); rotate around grip toward aim, flipY when aiming left",
+  "atlas": "items_boss_rare_atlas.png / items_boss_rare_atlas.json",
+  "gameplay_numbers": "placeholder suggestions, tune freely"
+ },
+ "items": [
+  {
+   "id": "golden_waffle_railgun",
+   "name": "Golden Waffle Railgun",
+   "category": "gun",
+   "source": "boss_drop_or_rare_loot",
+   "icon": "icons/golden_waffle_railgun.png",
+   "inhand": "inhand/golden_waffle_railgun.png",
+   "size": {
+    "w": 130,
+    "h": 69
+   },
+   "grip": {
+    "x": 22,
+    "y": 52
+   },
+   "muzzle": {
+    "x": 126,
+    "y": 27
+   },
+   "pivot": {
+    "x": 0.1692,
+    "y": 0.7536
+   },
+   "projectile": "waffle_rail_bolt",
+   "projectile_path": "projectiles/waffle_rail_bolt/waffle_rail_bolt_00.png",
+   "muzzle_flash": "../items_lootbox/fx/muzzle_flash_purple/",
+   "hit_fx": "../items_lootbox/fx/hit_spark_purple/",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 14,
+    "fire_rate_per_sec": 0.8,
+    "energy_cost": 4,
+    "rarity": "rare / boss drop",
+    "notes": "charged rail shot; pierces all enemies in a line"
+   }
+  },
+  {
+   "id": "riot_grenade_launcher",
+   "name": "Riot Grenade Launcher",
+   "category": "gun",
+   "source": "boss_drop_or_rare_loot",
+   "icon": "icons/riot_grenade_launcher.png",
+   "inhand": "inhand/riot_grenade_launcher.png",
+   "size": {
+    "w": 110,
+    "h": 77
+   },
+   "grip": {
+    "x": 17,
+    "y": 56
+   },
+   "muzzle": {
+    "x": 106,
+    "y": 39
+   },
+   "pivot": {
+    "x": 0.1545,
+    "y": 0.7273
+   },
+   "projectile": "grenade",
+   "projectile_path": "projectiles/grenade/grenade_00.png",
+   "muzzle_flash": "../items_lootbox/fx/muzzle_flash_purple/",
+   "hit_fx": "../items_lootbox/fx/hit_spark_purple/",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 16,
+    "fire_rate_per_sec": 1.0,
+    "energy_cost": 3,
+    "rarity": "rare",
+    "notes": "lobs grenades that explode in a radius; splash"
+   }
+  },
+  {
+   "id": "redacted_file_shredder_cannon",
+   "name": "Redacted File Shredder Cannon",
+   "category": "gun",
+   "source": "boss_drop_or_rare_loot",
+   "icon": "icons/redacted_file_shredder_cannon.png",
+   "inhand": "inhand/redacted_file_shredder_cannon.png",
+   "size": {
+    "w": 118,
+    "h": 72
+   },
+   "grip": {
+    "x": 16,
+    "y": 55
+   },
+   "muzzle": {
+    "x": 93,
+    "y": 36
+   },
+   "pivot": {
+    "x": 0.1356,
+    "y": 0.7639
+   },
+   "projectile": "redacted_paper",
+   "projectile_path": "projectiles/redacted_paper/redacted_paper_00.png",
+   "muzzle_flash": "../items_lootbox/fx/muzzle_flash_purple/",
+   "hit_fx": "../items_lootbox/fx/hit_spark_purple/",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage": 4,
+    "fire_rate_per_sec": 6,
+    "energy_cost": 2,
+    "rarity": "boss drop (Dr. Schedule)",
+    "notes": "sprays shredded redacted paper in a short cone; paper shreds stack a slow"
+   }
+  },
+  {
+   "id": "giant_rubber_stamp_hammer",
+   "name": "Giant Rubber Stamp Hammer",
+   "category": "melee",
+   "source": "boss_drop_or_rare_loot",
+   "icon": "icons/giant_rubber_stamp_hammer.png",
+   "inhand": "inhand/giant_rubber_stamp_hammer.png",
+   "size": {
+    "w": 118,
+    "h": 66
+   },
+   "grip": {
+    "x": 19,
+    "y": 33
+   },
+   "tip": {
+    "x": 114,
+    "y": 33
+   },
+   "pivot": {
+    "x": 0.161,
+    "y": 0.5
+   },
+   "hit_fx": "../items_lootbox/fx/hit_spark_melee/",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "reach_px": 112,
+    "damage": 20,
+    "swings_per_sec": 0.9,
+    "swing_arc_deg": 150,
+    "rarity": "boss weapon (Dr. Schedule)",
+    "notes": "slow slam; spawns stamp_shockwave ring on impact, heavy knockback"
+   },
+   "impact_fx": "stamp_shockwave"
+  },
+  {
+   "id": "neon_katana",
+   "name": "Neon Katana",
+   "category": "melee",
+   "source": "boss_drop_or_rare_loot",
+   "icon": "icons/neon_katana.png",
+   "inhand": "inhand/neon_katana.png",
+   "size": {
+    "w": 130,
+    "h": 33
+   },
+   "grip": {
+    "x": 20,
+    "y": 15
+   },
+   "tip": {
+    "x": 126,
+    "y": 7
+   },
+   "pivot": {
+    "x": 0.1538,
+    "y": 0.4545
+   },
+   "hit_fx": "../items_lootbox/fx/hit_spark_melee/",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "reach_px": 124,
+    "damage": 11,
+    "swings_per_sec": 3,
+    "swing_arc_deg": 130,
+    "rarity": "rare",
+    "notes": "fast; crit chance bonus"
+   }
+  },
+  {
+   "id": "proj_nail",
+   "name": "Nail",
+   "category": "projectile",
+   "icon": "icons/proj_nail.png",
+   "frames": [
+    "projectiles/nail/nail_00.png",
+    "projectiles/nail/nail_01.png",
+    "projectiles/nail/nail_02.png",
+    "projectiles/nail/nail_03.png"
+   ],
+   "strip": "projectiles/nail_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east",
+   "used_by": [
+    "nail_gun (items_lootbox)"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_cryo_shard",
+   "name": "Cryo Shard",
+   "category": "projectile",
+   "icon": "icons/proj_cryo_shard.png",
+   "frames": [
+    "projectiles/cryo_shard/cryo_shard_00.png",
+    "projectiles/cryo_shard/cryo_shard_01.png",
+    "projectiles/cryo_shard/cryo_shard_02.png",
+    "projectiles/cryo_shard/cryo_shard_03.png"
+   ],
+   "strip": "projectiles/cryo_shard_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east",
+   "used_by": [
+    "cryo_gun (items_lootbox)"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_flare",
+   "name": "Flare",
+   "category": "projectile",
+   "icon": "icons/proj_flare.png",
+   "frames": [
+    "projectiles/flare/flare_00.png",
+    "projectiles/flare/flare_01.png",
+    "projectiles/flare/flare_02.png",
+    "projectiles/flare/flare_03.png"
+   ],
+   "strip": "projectiles/flare_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east",
+   "used_by": [
+    "flare_gun (items_lootbox)"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_booster_bolt",
+   "name": "Booster Bolt",
+   "category": "projectile",
+   "icon": "icons/proj_booster_bolt.png",
+   "frames": [
+    "projectiles/booster_bolt/booster_bolt_00.png",
+    "projectiles/booster_bolt/booster_bolt_01.png",
+    "projectiles/booster_bolt/booster_bolt_02.png",
+    "projectiles/booster_bolt/booster_bolt_03.png"
+   ],
+   "strip": "projectiles/booster_bolt_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east",
+   "used_by": [
+    "booster_blaster (items_lootbox)"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_waffle_rail_bolt",
+   "name": "Golden Waffle Rail Bolt",
+   "category": "projectile",
+   "icon": "icons/proj_waffle_rail_bolt.png",
+   "frames": [
+    "projectiles/waffle_rail_bolt/waffle_rail_bolt_00.png",
+    "projectiles/waffle_rail_bolt/waffle_rail_bolt_01.png",
+    "projectiles/waffle_rail_bolt/waffle_rail_bolt_02.png",
+    "projectiles/waffle_rail_bolt/waffle_rail_bolt_03.png"
+   ],
+   "strip": "projectiles/waffle_rail_bolt_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east",
+   "used_by": [
+    "golden_waffle_railgun"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_grenade",
+   "name": "Grenade",
+   "category": "projectile",
+   "icon": "icons/proj_grenade.png",
+   "frames": [
+    "projectiles/grenade/grenade_00.png",
+    "projectiles/grenade/grenade_01.png",
+    "projectiles/grenade/grenade_02.png",
+    "projectiles/grenade/grenade_03.png"
+   ],
+   "strip": "projectiles/grenade_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "tumbling; rotate freely",
+   "used_by": [
+    "riot_grenade_launcher"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_redacted_paper",
+   "name": "Redacted Paper Shreds",
+   "category": "projectile",
+   "icon": "icons/proj_redacted_paper.png",
+   "frames": [
+    "projectiles/redacted_paper/redacted_paper_00.png",
+    "projectiles/redacted_paper/redacted_paper_01.png",
+    "projectiles/redacted_paper/redacted_paper_02.png",
+    "projectiles/redacted_paper/redacted_paper_03.png"
+   ],
+   "strip": "projectiles/redacted_paper_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "pointing east; drawn in code",
+   "used_by": [
+    "redacted_file_shredder_cannon"
+   ],
+   "usage": "loop while the projectile flies; rotate to flight direction"
+  },
+  {
+   "id": "proj_stamp_shockwave",
+   "name": "Stamp Shockwave",
+   "category": "impact_fx",
+   "icon": "icons/proj_stamp_shockwave.png",
+   "frames": [
+    "projectiles/stamp_shockwave/stamp_shockwave_00.png",
+    "projectiles/stamp_shockwave/stamp_shockwave_01.png",
+    "projectiles/stamp_shockwave/stamp_shockwave_02.png",
+    "projectiles/stamp_shockwave/stamp_shockwave_03.png"
+   ],
+   "strip": "projectiles/stamp_shockwave_strip.png",
+   "size": {
+    "w": 64,
+    "h": 64
+   },
+   "frameCount": 4,
+   "fps": 12,
+   "loop": false,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "orientation": "top-down ring, centered on impact",
+   "used_by": [
+    "giant_rubber_stamp_hammer"
+   ],
+   "usage": "play once at the slam impact point, centered"
+  },
+  {
+   "id": "ice_puddle",
+   "name": "Ice Floor Hazard",
+   "category": "floor_hazard",
+   "icon": "icons/ice_puddle.png",
+   "frames": [
+    "hazards/ice_puddle/ice_puddle_00.png",
+    "hazards/ice_puddle/ice_puddle_01.png",
+    "hazards/ice_puddle/ice_puddle_02.png",
+    "hazards/ice_puddle/ice_puddle_03.png",
+    "hazards/ice_puddle/ice_puddle_04.png",
+    "hazards/ice_puddle/ice_puddle_05.png"
+   ],
+   "strip": "hazards/ice_puddle_strip.png",
+   "size": {
+    "w": 128,
+    "h": 96
+   },
+   "frameCount": 6,
+   "fps": 8,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "view": "top-down",
+   "overlay_anchor": "floor",
+   "usage": "draw on the floor centered under the proc point, below characters; loop while active",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage_per_sec": 0,
+    "effect": "slows / makes enemies slide",
+    "duration_s": 4
+   }
+  },
+  {
+   "id": "fire_puddle",
+   "name": "Fire Floor Hazard",
+   "category": "floor_hazard",
+   "icon": "icons/fire_puddle.png",
+   "frames": [
+    "hazards/fire_puddle/fire_puddle_00.png",
+    "hazards/fire_puddle/fire_puddle_01.png",
+    "hazards/fire_puddle/fire_puddle_02.png",
+    "hazards/fire_puddle/fire_puddle_03.png",
+    "hazards/fire_puddle/fire_puddle_04.png",
+    "hazards/fire_puddle/fire_puddle_05.png"
+   ],
+   "strip": "hazards/fire_puddle_strip.png",
+   "size": {
+    "w": 128,
+    "h": 96
+   },
+   "frameCount": 6,
+   "fps": 8,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "view": "top-down",
+   "overlay_anchor": "floor",
+   "usage": "draw on the floor centered under the proc point, below characters; loop while active",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage_per_sec": 4,
+    "effect": "burn",
+    "duration_s": 3
+   }
+  },
+  {
+   "id": "toxic_puddle",
+   "name": "Toxic Floor Hazard",
+   "category": "floor_hazard",
+   "icon": "icons/toxic_puddle.png",
+   "frames": [
+    "hazards/toxic_puddle/toxic_puddle_00.png",
+    "hazards/toxic_puddle/toxic_puddle_01.png",
+    "hazards/toxic_puddle/toxic_puddle_02.png",
+    "hazards/toxic_puddle/toxic_puddle_03.png",
+    "hazards/toxic_puddle/toxic_puddle_04.png",
+    "hazards/toxic_puddle/toxic_puddle_05.png"
+   ],
+   "strip": "hazards/toxic_puddle_strip.png",
+   "size": {
+    "w": 128,
+    "h": 96
+   },
+   "frameCount": 6,
+   "fps": 8,
+   "loop": true,
+   "pivot": {
+    "x": 0.5,
+    "y": 0.5
+   },
+   "view": "top-down",
+   "overlay_anchor": "floor",
+   "usage": "draw on the floor centered under the proc point, below characters; loop while active",
+   "suggested_gameplay": {
+    "_note": "placeholder suggestions, tune freely",
+    "damage_per_sec": 3,
+    "effect": "poison",
+    "duration_s": 5
+   }
+  }
+ ]
+}

@@ -12,9 +12,10 @@ import { MeleeSystem } from "../combat/melee";
 import { PickupSystem } from "../combat/pickups";
 import { ProjectileSystem } from "../combat/projectiles";
 import { hasLineOfSight, pickTarget } from "../combat/rules";
-import { sfx } from "../combat/sound";
+import { playCue, sfx } from "../combat/sound";
+import { getStatus, StatusSet } from "../combat/status";
 import { WeaponRig } from "../combat/weapons";
-import { AUTO_AIM_TILES, BARREL_BLAST, BUFF_CHOICES, BULLET_HEIGHT, CAMERA_LERP, DEBUG, DESKTOP_TILES_ACROSS, HIT_INVULN_MS, HIT_STOP_MS, KILL_VOICE, isDevMode, MIN_TILES_DOWN, PHONE_MAX_WIDTH, PHONE_TILES_ACROSS, REVIVE_BURST_RADIUS, REVIVE_INVULN_MS, TILE } from "../config";
+import { AUTO_AIM_TILES, BARREL_BLAST, BUFF_CHOICES, ENERGY_DROPS, MIN_MAX_ENERGY, BULLET_HEIGHT, CAMERA_LERP, DEBUG, DESKTOP_TILES_ACROSS, HIT_INVULN_MS, HIT_STOP_MS, KILL_VOICE, isDevMode, MIN_TILES_DOWN, PHONE_MAX_WIDTH, PHONE_TILES_ACROSS, REVIVE_BURST_RADIUS, REVIVE_INVULN_MS, TILE } from "../config";
 import { dirVector } from "../directions";
 import { generateBossRoom } from "../dungeon/bossRoom";
 import { generateDungeon, type Dungeon } from "../dungeon/generator";
@@ -24,6 +25,9 @@ import { DungeonMap, tilesetData } from "../dungeon/tilemap";
 import { getEnemy } from "../enemies";
 import { Dummy } from "../entities/Dummy";
 import { Player } from "../entities/Player";
+import { Summon } from "../entities/Summon";
+import { PassiveTimer } from "../passives";
+import { getSummon } from "../summons";
 import { EV, REG_BOSS, REG_MAP, REG_PAD, REG_RUN, REG_UI_PRESS, REG_USE, REG_WEAPONS, SCENES, type Banner, type BossIntro, type HoverInfo, type RunEnd } from "../events";
 import { flash, shake } from "../fx";
 import type { MapState } from "../hud/minimap";
@@ -40,7 +44,7 @@ import { playVoice } from "../voice";
 import type { TransitionScene } from "./TransitionScene";
 import { FONT } from "./ui";
 
-type Keys = Record<"W" | "A" | "S" | "D" | "SPACE" | "Q" | "E" | "K" | "N", Phaser.Input.Keyboard.Key>;
+type Keys = Record<"W" | "A" | "S" | "D" | "SPACE" | "Q" | "E" | "K" | "N" | "T", Phaser.Input.Keyboard.Key>;
 
 /** What the player takes through the portal to the next map. */
 export interface Carry { run: RunState; slots: [string | null, string | null]; index: 0 | 1 }
@@ -89,6 +93,11 @@ export class GameScene extends Phaser.Scene {
   private leaving = false;
   /** True while the curtain is still opening on a freshly built map. */
   private arriving = false;
+  /** The character's automatic ability on this map (null when it has none). */
+  private passive: PassiveTimer | null = null;
+  private summons: Summon[] = [];
+  /** Status effects on the player (the smoke cloud's invisibility). */
+  private readonly playerStatus = new StatusSet();
   /** Counts builds, so something that answers late (owned upgrades) never touches a later map. */
   private buildId = 0;
 
@@ -146,13 +155,19 @@ export class GameScene extends Phaser.Scene {
     // Combat: damage, enemies and their bullets, the player's bullets and swings, pickups, held weapons.
     this.enemies = this.physics.add.group();
     const mods = () => this.run.mods;
-    this.damage = new DamageSystem(this, this.enemies, this.props, Math.random, mods);
+    this.damage = new DamageSystem(this, this.enemies, this.props, Math.random, mods, this.clock);
+    this.damage.onCue = (sound) => playCue(this, sound);
+    this.passive = this.def.passive ? new PassiveTimer(this.def.passive) : null;
+    this.summons = [];
+    this.playerStatus.clear();
     this.damage.onExplosion = (x, y, radius, amount) => this.blastPlayer(x, y, radius, amount);
     this.damage.onCrit = () => { this.hitStopMs = HIT_STOP_MS; };
     this.props.onExplosion = (x, y, radius, amount) => {
       this.damage.blast(x, y, radius, BARREL_BLAST.enemyDamage);
       this.blastPlayer(x, y, radius, amount);
     };
+    // Every broken crate or barrel gives a little energy back.
+    this.props.onBreak = (x, y) => { for (let i = 0; i < ENERGY_DROPS.brokenProp; i++) this.pickups.spawn("energy", x, y, 26); };
     this.pickups = new PickupSystem(this, this.clock);
     // Practice targets in the start room, only with ?dev=1.
     if (isDevMode() && !onBoss) this.spawnDummies(start.cx * TILE, (start.cy - 1.5) * TILE);
@@ -166,6 +181,7 @@ export class GameScene extends Phaser.Scene {
       damagePlayer: (amount) => this.damagePlayer(amount),
       drop: (x, y, loot) => this.dropLoot(x, y, loot),
       levelId: this.levelId,
+      playerHidden: () => this.playerHidden,
     }, this.clock);
     this.enemySystem.onDeath = () => {
       this.run.tally.kills += 1;
@@ -179,7 +195,11 @@ export class GameScene extends Phaser.Scene {
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
     this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods);
     const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots);
-    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.startingWeapon);
+    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon);
+    this.rig.onShot = (weapon, cue) => {
+      sfx(this, "shot", weapon.sound);
+      if (cue) playCue(this, cue);
+    };
     this.rig.onChange = (state) => {
       this.registry.set(REG_WEAPONS, state);
       this.game.events.emit(EV.WeaponsChanged, state);
@@ -193,7 +213,11 @@ export class GameScene extends Phaser.Scene {
     }, {
       banner: (text, big) => this.game.events.emit(EV.Banner, { text, big } satisfies Banner),
       changed: () => this.publishMap(),
-      roomCleared: () => { this.run.tally.roomsCleared += 1; },
+      roomCleared: () => {
+        this.run.tally.roomsCleared += 1;
+        // A guaranteed burst of energy on every clear.
+        for (let i = 0; i < ENERGY_DROPS.roomClear; i++) this.pickups.spawn("energy", this.player.x, this.player.y, 70);
+      },
       portalEntered: () => this.offerBuffs(),
     }, this.clock);
     this.vendor = new VendorSystem(this, {
@@ -220,7 +244,7 @@ export class GameScene extends Phaser.Scene {
     this.scale.on("resize", this.applyZoom, this);
 
     this.cursors = this.input.keyboard?.createCursorKeys();
-    this.keys = this.input.keyboard?.addKeys("W,A,S,D,SPACE,Q,E,K,N") as Keys | undefined;
+    this.keys = this.input.keyboard?.addKeys("W,A,S,D,SPACE,Q,E,K,N,T") as Keys | undefined;
     // Right-click is not used; stop the browser menu from covering the game.
     this.input.mouse?.disableContextMenu();
 
@@ -231,14 +255,17 @@ export class GameScene extends Phaser.Scene {
       this.rig.load(data.carry.slots, data.carry.index);
     } else {
       // A new run starts on base stats, then owned upgrades are applied as soon as they are known.
-      const base = { ...this.def.stats, startingWeapon: this.def.startingWeapon };
+      // The signature weapon is always slot 1; a "starting weapon" upgrade arrives in slot 2.
+      const sig = this.def.signatureWeapon;
+      const base = { ...this.def.stats, maxEnergy: Math.max(MIN_MAX_ENERGY, this.def.stats.maxEnergy), startingWeapon: sig };
       this.setRun(new RunState(applyUpgrades(base, {})));
-      this.rig.load([this.def.startingWeapon, null], 0);
+      this.rig.load([sig, null], 0);
       void getOwnedUpgrades().then((owned) => {
         if (build !== this.buildId) return;
-        const untouched = this.rig.slots[0] === this.def.startingWeapon && this.rig.slots[1] === null;
+        const untouched = this.rig.slots[1] === null;
         this.setRun(new RunState(applyUpgrades(base, owned)));
-        if (untouched) this.rig.load([this.run.stats.startingWeapon, null], 0);
+        const extra = this.run.stats.startingWeapon;
+        if (untouched && extra !== sig) this.rig.load([sig, extra], 0);
       });
     }
 
@@ -388,6 +415,8 @@ export class GameScene extends Phaser.Scene {
     }
     // Test hotkey (only with ?dev=1): K deals 1 damage.
     if (k && isDevMode() && Phaser.Input.Keyboard.JustDown(k.K)) this.damagePlayer(1);
+    // Test hotkey (only with ?dev=1): T makes the passive ready right now.
+    if (k && isDevMode() && Phaser.Input.Keyboard.JustDown(k.T)) this.passive?.skip(time);
     // Test hotkey (only with ?dev=1): N skips to the next stage.
     if (k && isDevMode() && Phaser.Input.Keyboard.JustDown(k.N)) {
       this.devSkip();
@@ -399,7 +428,10 @@ export class GameScene extends Phaser.Scene {
     const hand = this.rig.hand();
     const targets = this.damage.targets();
     const feet = { x: this.player.x, y: this.player.y };
-    const locked = targets[pickTarget(feet, targets, AUTO_AIM_TILES * TILE, (t) => hasLineOfSight(this.map.blocksBullets, feet, t))];
+    // A self-aiming weapon looks as far as it reaches.
+    const held = this.rig.current;
+    const aimRange = Math.max(AUTO_AIM_TILES * TILE, held?.autoTarget ? held.projectile?.range ?? 0 : 0);
+    const locked = targets[pickTarget(feet, targets, aimRange, (t) => hasLineOfSight(this.map.blocksBullets, feet, t))];
     let aim: number;
     if (locked) {
       const circle = locked.hitCircle();
@@ -424,7 +456,9 @@ export class GameScene extends Phaser.Scene {
     const doubled = this.def.skill.id === "dual_wield" && this.player.isSkillActive(time);
 
     this.player.step(time, delta, x, y, trigger ? aim : undefined);
-    if (this.rig.update(time, aim, trigger, this.run, doubled).energyUsed) this.publishRun();
+    const shot = this.rig.update(time, aim, trigger, this.run, doubled);
+    if (shot.fired) this.run.noteFired(time);
+    if (shot.energyUsed) this.publishRun();
     if (k && Phaser.Input.Keyboard.JustDown(k.Q)) this.rig.swap();
     if (k && Phaser.Input.Keyboard.JustDown(k.E)) this.interact();
     // The touch SWAP button uses whatever is underfoot, and swaps weapons when nothing is.
@@ -434,7 +468,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.projectiles.update(delta);
+    this.updatePassive(time, delta);
     this.enemySystem.update(time, delta);
+    this.damage.update();
     this.pickups.update(time, delta, this.player.x, this.player.y, this.run);
     this.director.update(time, this.player.x, this.player.y);
     this.vendor.update(delta, this.player.x, this.player.y);
@@ -446,6 +482,79 @@ export class GameScene extends Phaser.Scene {
       this.registry.set(REG_USE, label);
     }
     if (this.run.tick(time)) this.publishRun();
+    // Energy trickles back out of combat: the doors are open, or the guns have been quiet for a while.
+    if (this.run.regenEnergy(time, delta, !this.director.locked)) this.publishRun();
+  }
+
+  /** True while enemies cannot target the player (a smoke cloud). */
+  get playerHidden(): boolean {
+    return this.playerStatus.has("invisible", this.clock.now);
+  }
+
+  /** The character being played (the HUD shows its head). */
+  get character(): CharacterDef {
+    return this.def;
+  }
+
+  /** Passive name and cooldown for the HUD; null when the character has none. */
+  passiveStatus(): { name: string; cooldownMs: number; cooldownLeftMs: number; active: boolean; icon: { key: string; frame: number | string } } | null {
+    const t = this.passive;
+    if (!t) return null;
+    const now = this.clock.now;
+    return { name: t.def.name, cooldownMs: t.def.everyMs, cooldownLeftMs: t.cooldownLeft(now), active: t.isActive(now) || this.summons.length > 0, icon: t.def.icon };
+  }
+
+  /** The automatic ability: fires by itself whenever its cooldown is up and there is an enemy to use it on. */
+  private updatePassive(time: number, delta: number): void {
+    for (const s of this.summons) s.update(delta);
+    this.summons = this.summons.filter((s) => !s.done);
+    const hidden = this.playerHidden;
+    // Hidden in smoke the character goes see-through (unless a hurt blink is running).
+    if (!this.hurtFlash?.isPlaying()) this.player.setAlpha(hidden ? 0.45 : 1);
+    const timer = this.passive;
+    if (!timer) return;
+    const def = timer.def;
+    const targets = this.damage.targets();
+    const nearest = (x: number, y: number, max = TILE * 12) => {
+      let best: (typeof targets)[number] | null = null, bestDist = max;
+      for (const t of targets) {
+        const d = Math.hypot(t.x - x, t.y - y);
+        if (t.active && d <= bestDist) { best = t; bestDist = d; }
+      }
+      return best;
+    };
+    // An aura keeps hold of enemies that arrive while it is still up.
+    if (def.kind === "aura" && timer.isActive(time)) {
+      for (const t of targets) if (!this.damage.statusOf(t).hasStatus(def.status, time)) this.damage.applyStatus(t, def.status, timer.activeUntil - time);
+    }
+    const target = nearest(this.player.x, this.player.y);
+    if (!timer.tryTrigger(time, target !== null) || !target) return;
+    if (def.sound) playCue(this, def.sound);
+    this.damage.floatText(this.player.x, this.player.y - 110, def.name, "#c4b5fd", 16);
+    const home = () => ({ x: this.player.x, y: this.player.y });
+    if (def.kind === "summon") {
+      const look = getSummon(def.summon);
+      if (!look) return;
+      // Travellers start at the player; the rest rise next to the target, on the player's side of it.
+      const a = Math.atan2(this.player.y - target.y, this.player.x - target.x);
+      const at = look.travel ? home() : { x: target.x + Math.cos(a) * look.standOff, y: target.y + Math.sin(a) * look.standOff * 0.6 };
+      this.summons.push(new Summon(this, look, at.x, at.y, {
+        target, hits: def.hits, home,
+        strike: (t, dx, dy) => { this.damage.strike(t, Math.round(def.damage * def.mult), dx, dy, 220); },
+        retarget: (x, y) => nearest(x, y, TILE * 6),
+      }));
+      return;
+    }
+    const cloud = def.cloud ? getSummon(def.cloud) : undefined;
+    const noHits = { target: null, hits: 0, home, strike: () => undefined, retarget: () => null, holdMs: def.durationMs };
+    if (def.kind === "aura") {
+      for (const t of targets) this.damage.applyStatus(t, def.status, def.durationMs);
+      if (cloud) this.summons.push(new Summon(this, cloud, this.player.x, this.player.y, noHits));
+    } else {
+      const status = getStatus(def.status);
+      if (status) this.playerStatus.apply(status, time, def.durationMs);
+      if (cloud) this.summons.push(new Summon(this, cloud, this.player.x, this.player.y, { ...noHits, follow: () => ({ x: this.player.x, y: this.player.y - 30 }) }));
+    }
   }
 
   /** Skill name and cooldown for the HUD. */

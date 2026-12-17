@@ -1,0 +1,157 @@
+{
+ "pack": "PROJECT: UNSCHEDULED - chiptune/arcade music and jingle pack",
+ "format": {
+  "sampleRate": 44100,
+  "channels": 1,
+  "ogg": "Vorbis quality 4",
+  "mp3": "128 kbps CBR",
+  "peakCeilingDbFS": -1.0
+ },
+ "tracks": {
+  "bgm_title": {
+   "ogg": "bgm/bgm_title.ogg",
+   "mp3": "bgm/bgm_title.mp3",
+   "category": "bgm",
+   "loop": true,
+   "bpm": 120,
+   "bars": 16,
+   "durationSec": {
+    "ogg": 32.0,
+    "mp3": 32.026
+   },
+   "peakDbFS": {
+    "ogg": -1.4,
+    "mp3": -1.9
+   },
+   "volume": 0.5,
+   "context": "title / character select",
+   "description": "Upbeat, cheeky cartoon-arcade swagger: funky chiptune groove, bouncy funk bass, offbeat synth stabs, synth-brass square hook, purple-neon roguelike vibe."
+  },
+  "bgm_city": {
+   "ogg": "bgm/bgm_city.ogg",
+   "mp3": "bgm/bgm_city.mp3",
+   "category": "bgm",
+   "loop": true,
+   "bpm": 132,
+   "bars": 20,
+   "durationSec": {
+    "ogg": 36.364,
+    "mp3": 36.415
+   },
+   "peakDbFS": {
+    "ogg": -1.6,
+    "mp3": -1.9
+   },
+   "volume": 0.5,
+   "context": "city",
+   "biome": "city",
+   "description": "City Alley & Warehouse biome: energetic urban night-run arcade action with driving 8th-note bass, crisp 16th hi-hats, gritty saw lead, neon synth stabs and pulse arps."
+  },
+  "bgm_swamp": {
+   "ogg": "bgm/bgm_swamp.ogg",
+   "mp3": "bgm/bgm_swamp.mp3",
+   "category": "bgm",
+   "loop": true,
+   "bpm": 112,
+   "bars": 16,
+   "durationSec": {
+    "ogg": 34.286,
+    "mp3": 34.325
+   },
+   "peakDbFS": {
+    "ogg": -1.5,
+    "mp3": -1.9
+   },
+   "volume": 0.5,
+   "context": "swamp",
+   "biome": "swamp",
+   "description": "Swamp Kratom Farm biome: bouncy, slightly mysterious swampy cartoon groove with syncopated slap-funk bass, marimba/woodblock plucks, bubbles and a moody bluesy-minor PWM lead."
+  },
+  "bgm_office": {
+   "ogg": "bgm/bgm_office.ogg",
+   "mp3": "bgm/bgm_office.mp3",
+   "category": "bgm",
+   "loop": true,
+   "bpm": 126,
+   "bars": 16,
+   "durationSec": {
+    "ogg": 30.476,
+    "mp3": 30.511
+   },
+   "peakDbFS": {
+    "ogg": -1.4,
+    "mp3": -2.0
+   },
+   "volume": 0.5,
+   "context": "office",
+   "biome": "office",
+   "description": "Federal Office biome: satirical, urgent bureaucratic stealth-action with typewriter/clock-tick percussion, tense minor jazzy synth bass, comp stabs and a punchy FM espionage lead."
+  },
+  "bgm_boss": {
+   "ogg": "bgm/bgm_boss.ogg",
+   "mp3": "bgm/bgm_boss.mp3",
+   "category": "bgm",
+   "loop": true,
+   "bpm": 150,
+   "bars": 24,
+   "durationSec": {
+    "ogg": 38.4,
+    "mp3": 38.426
+   },
+   "peakDbFS": {
+    "ogg": -1.4,
+    "mp3": -1.9
+   },
+   "volume": 0.5,
+   "context": "boss battle",
+   "boss": "Dr. Schedule",
+   "description": "Dr. Schedule boss battle: high-intensity cartoon showdown with fast double-time arcade drums, driving minor arpeggios, aggressive brass lead and an intense 8-bar bridge."
+  },
+  "jingle_victory": {
+   "ogg": "jingles/jingle_victory.ogg",
+   "mp3": "jingles/jingle_victory.mp3",
+   "category": "jingle",
+   "loop": false,
+   "bpm": 140,
+   "durationSec": {
+    "ogg": 4.825,
+    "mp3": 4.859
+   },
+   "peakDbFS": {
+    "ogg": -1.6,
+    "mp3": -2.1
+   },
+   "volume": 0.7,
+   "context": "victory",
+   "description": "Victory: bright triumphant arcade fanfare, rising chiptune arpeggio, celebratory drum fill, sparkle and a ringing final C chord fading to silence."
+  },
+  "jingle_gameover": {
+   "ogg": "jingles/jingle_gameover.ogg",
+   "mp3": "jingles/jingle_gameover.mp3",
+   "category": "jingle",
+   "loop": false,
+   "bpm": 120,
+   "durationSec": {
+    "ogg": 4.111,
+    "mp3": 4.153
+   },
+   "peakDbFS": {
+    "ogg": -1.3,
+    "mp3": -1.8
+   },
+   "volume": 0.7,
+   "context": "game over",
+   "description": "Game over: comical-dramatic descending chromatic cartoon defeat line, wah-wah low brass cadence, resolving to silence."
+  }
+ },
+ "biomeMap": {
+  "title": "bgm_title",
+  "character_select": "bgm_title",
+  "city": "bgm_city",
+  "swamp": "bgm_swamp",
+  "office": "bgm_office",
+  "boss": "bgm_boss",
+  "victory": "jingle_victory",
+  "gameover": "jingle_gameover"
+ }
+}

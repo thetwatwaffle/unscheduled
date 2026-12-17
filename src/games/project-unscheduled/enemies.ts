@@ -22,6 +22,7 @@
  * in behaviorParams are tiles. Projectile speed and blast radius are world pixels.
  */
 import { ASSET_ROOT, CHARACTER_SCALE, FACTIONS, FRAME } from "./config";
+import manifest from "./data/roster_manifest.json";
 import { DIR8, snapDir4, type Dir8 } from "./directions";
 import type { WeaponRarity } from "./weapons";
 
@@ -42,6 +43,8 @@ export interface EnemySprite {
   /** Feet line, 0-1 down the frame. */
   originY: number;
   scale: number;
+  /** Frame of the attack animation (0-based) on which the shot leaves. Omit to fire as the animation starts. */
+  fireFrame?: number;
   tint?: number;
   placeholder: { shape: EnemyShape; color: number; accent: number };
 }
@@ -144,16 +147,20 @@ export function dirAnims(name: string, start: number, frames: number, fps: numbe
   return Object.fromEntries(DIR8.map((dir, i) => [`${name}_${dir}`, { start: start + frames * i, frames, fps, loop }]));
 }
 
-const sheet = (id: string, anims: Record<string, SheetAnim>, placeholder: EnemySprite["placeholder"], originY = 0.9766): EnemySprite =>
-  ({ key: `enemy.${id}`, url: `${ASSET_ROOT}/enemies/${id}.png`, frameWidth: FRAME, frameHeight: FRAME, anims, originY, scale: CHARACTER_SCALE, placeholder });
+const sheet = (id: string, anims: Record<string, SheetAnim>, placeholder: EnemySprite["placeholder"], fireFrame?: number, originY = 0.9766): EnemySprite =>
+  ({ key: `enemy.${id}`, url: `${ASSET_ROOT}/enemies/${id}.png`, frameWidth: FRAME, frameHeight: FRAME, anims, originY, scale: CHARACTER_SCALE, placeholder, ...(fireFrame === undefined ? {} : { fireFrame }) });
+
+/** A sheet's animations as listed in data/roster_manifest.json. */
+const manifestAnims = (id: string): Record<string, SheetAnim> =>
+  (manifest.enemies as unknown as Record<string, { anims: Record<string, SheetAnim> }>)[id]?.anims ?? {};
 
 /** Placeholder-only sprite: a 96px drawing, no sheet yet. */
 const stand = (id: string, shape: EnemyShape, accent: number, scale = 0.8, color = 0x16213a): EnemySprite =>
   ({ key: `enemy.${id}`, url: null, frameWidth: 96, frameHeight: 96, anims: {}, originY: 0.92, scale, placeholder: { shape, color, accent } });
 
 const NAVY = 0x16213a;
-const grunt: EnemyDrops = { coins: [1, 3], energy: [0, 1], healthChance: 0.04, weaponChance: 0.03, weaponRarityMax: "uncommon" };
-const elite: EnemyDrops = { coins: [3, 6], energy: [1, 2], healthChance: 0.08, weaponChance: 0.08, weaponRarityMax: "rare" };
+const grunt: EnemyDrops = { coins: [1, 3], energy: [1, 2], healthChance: 0.04, weaponChance: 0.03, weaponRarityMax: "uncommon" };
+const elite: EnemyDrops = { coins: [3, 6], energy: [2, 3], healthChance: 0.08, weaponChance: 0.08, weaponRarityMax: "rare" };
 const F = FACTIONS.enemy;
 
 export const ENEMIES: EnemyDef[] = [
@@ -165,17 +172,18 @@ export const ENEMIES: EnemyDef[] = [
       ...dirAnims("death", 24, 4, 9, false),
       ...dirAnims("idle", 56, 4, 6, true),
       ...dirAnims("run", 88, 6, 12, true),
-    }, { shape: "agent", color: NAVY, accent: 0xfacc15 }),
+    }, { shape: "agent", color: NAVY, accent: 0xfacc15 }, 1),
     hp: 10, speed: 95, contactDamage: 0, knockbackResist: 0,
     behavior: "shooter", behaviorParams: { preferredRange: 4, minRange: 2, strafe: 1 },
     attack: { projectile: "proj/bullet_small", damage: 1, speed: 420, cooldownMs: 1400, spreadDeg: 10 },
     drops: grunt, spawn: { levels: [], weight: 10, cost: 1 },
   },
   {
-    id: "shotgun_agent", name: "Shotgun Agent", faction: F, sprite: stand("shotgun_agent", "agent", 0xf97316),
+    // Real art from the roster pack: the pellets leave on attack frame 1; the death animation ends on its corpse frame (3).
+    id: "shotgun_agent", name: "Shotgun Agent", faction: F, sprite: sheet("shotgun_agent", manifestAnims("shotgun_agent"), { shape: "agent", color: NAVY, accent: 0xf97316 }, 1),
     hp: 14, speed: 100, contactDamage: 0, knockbackResist: 0.1,
     behavior: "shotgunner", behaviorParams: { preferredRange: 3, pauseMs: 900 },
-    attack: { projectile: "proj/pellet", damage: 1, speed: 380, cooldownMs: 1800, count: 5, spreadDeg: 40 },
+    attack: { projectile: "proj/pellet", damage: 1, speed: 380, cooldownMs: 1800, count: 6, spreadDeg: 30 },
     drops: grunt, spawn: { levels: [], weight: 6, cost: 2 },
   },
   {

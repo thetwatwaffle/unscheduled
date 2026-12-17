@@ -3,7 +3,7 @@
  * the laser beam and swapping. Weapon data comes from the registry (../weapons).
  */
 import * as Phaser from "phaser";
-import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import { hasItemFrame, ITEM_FRAMES, itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
 import type { Clock } from "../clock";
 import { BULLET_HEIGHT, HAND_HEIGHT, ITEM_SCALE } from "../config";
 import type { WeaponState } from "../events";
@@ -12,8 +12,8 @@ import { getWeapon, type WeaponDef } from "../weapons";
 import type { DamageSystem } from "./damage";
 import type { MeleeSystem } from "./melee";
 import type { ProjectileSystem } from "./projectiles";
-import { blip, sfx } from "./sound";
-import { canFire, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles } from "./rules";
+import { blip } from "./sound";
+import { canFire, chargesEnergy, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles, shotMods } from "./rules";
 
 const SWING_MS = 140;
 const NO_ENERGY_EVERY_MS = 600;
@@ -39,6 +39,10 @@ export class WeaponRig {
   private nextFireAt = 0;
   private swingStart = -Infinity;
   private nextNoEnergyAt = 0;
+  /** Shots fired so far with each weapon on this map (every-Nth-shot hooks and the energy drip count them). */
+  private readonly shots = new Map<string, number>();
+  /** Called for every shot fired, with the weapon and what that shot carries (sounds). */
+  onShot: (weapon: WeaponDef, cue: string | null) => void = () => undefined;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -86,21 +90,29 @@ export class WeaponRig {
    * Call every frame. Aims the weapon and, while the trigger is held, fires at
    * the weapon's rate. doubled = a "fire twice" skill is active.
    */
-  update(now: number, aim: number, trigger: boolean, run: RunState, doubled: boolean): { energyUsed: boolean } {
+  update(now: number, aim: number, trigger: boolean, run: RunState, doubled: boolean): { energyUsed: boolean; fired: boolean } {
     this.aim = aim;
     this.doubled = doubled;
     const w = this.current;
     let energyUsed = false;
+    let fired = false;
     let beaming = false;
 
     if (w && trigger && now >= this.nextFireAt) {
-      const cost = energyCost(w, run.mods.energyCostMult);
+      // Fast-ticking weapons pay only on every Nth shot, so their drain stays tiny.
+      const shotNo = (this.shots.get(w.id) ?? 0) + 1;
+      const cost = chargesEnergy(w, shotNo) ? energyCost(w, run.mods.energyCostMult) : 0;
       if (!run.spendEnergy(cost)) {
         this.noEnergy(now);
       } else {
         energyUsed = cost > 0;
+        fired = true;
         this.nextFireAt = now + w.fireRateMs / run.mods.fireRateMult;
         this.fire(w, now, doubled, run.mods.extraPellets);
+        // A burst: the rest of the shots follow on their own, along wherever the weapon points by then.
+        for (let i = 1; i < (w.burst?.count ?? 1); i++) {
+          this.clock.after(i * (w.burst?.gapMs ?? 80), () => { if (this.current === w && this.sprite.visible) this.fire(w, this.clock.now, this.doubled, run.mods.extraPellets); });
+        }
       }
     }
     // The beam stays on between damage ticks for as long as the trigger is held and energy lasts.
@@ -108,7 +120,7 @@ export class WeaponRig {
 
     this.place(now, w);
     this.drawBeam(beaming ? w : undefined);
-    return { energyUsed };
+    return { energyUsed, fired };
   }
 
   /** Switches to the other slot when it holds a weapon. */
@@ -121,19 +133,14 @@ export class WeaponRig {
   }
 
   /**
-   * Takes a floor weapon. An empty slot is filled; otherwise the current weapon
-   * is replaced. Returns the id of the weapon that was dropped, if any.
+   * Takes a floor weapon. Slot 1 is the character's signature weapon and never changes;
+   * the pick-up goes into slot 2. Returns the id of the weapon that was dropped from it, if any.
    */
   pickUp(id: string): string | null {
     if (!getWeapon(id)) return null;
-    const empty = this.slots.indexOf(null);
-    let dropped: string | null = null;
-    if (empty === 0 || empty === 1) {
-      this.index = empty;
-    } else {
-      dropped = this.slots[this.index];
-    }
-    this.slots[this.index] = id;
+    const dropped = this.slots[1];
+    this.slots[1] = id;
+    this.index = 1;
     this.changed();
     return dropped;
   }
@@ -162,8 +169,8 @@ export class WeaponRig {
     const w = this.current;
     this.sprite.setVisible(Boolean(w));
     if (w) {
-      this.sprite.setFrame(w.sprite.inhand);
-      this.twin.setFrame(w.sprite.inhand);
+      this.sprite.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand);
+      this.twin.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand);
     }
   }
 
@@ -177,7 +184,10 @@ export class WeaponRig {
     }
     const proj = w.projectile;
     if (!proj) return;
-    sfx(this.scene, "shot");
+    const shotNo = (this.shots.get(w.id) ?? 0) + 1;
+    this.shots.set(w.id, shotNo);
+    const mods = shotMods(w, shotNo);
+    this.onShot(w, mods.sound);
     // Pressed against a wall the muzzle can poke into it; the shot then leaves from the hand, which never is.
     const tip = this.muzzle();
     const m = this.blocked(tip.x, tip.y + BULLET_HEIGHT) ? hand : tip;
@@ -185,12 +195,13 @@ export class WeaponRig {
       this.beamDamage(w, m, doubled);
       return;
     }
-    this.damage.fx("fx/muzzle_flash", m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim);
+    const flash = w.fx?.muzzle === undefined ? "fx/muzzle_flash" : w.fx.muzzle;
+    if (flash) this.damage.fx(flash, m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim);
     // Sideways offsets: one volley from the muzzle, or two side by side.
     const px = -Math.sin(this.aim), py = Math.cos(this.aim);
     for (const side of doubled ? [-DOUBLE_GAP, DOUBLE_GAP] : [0]) {
       for (const angle of shotAngles(this.aim, w.spreadDeg, pelletCount(proj.count, extraPellets), this.damage.rng)) {
-        this.projectiles.fire(m.x + px * side, m.y + py * side, angle, w);
+        this.projectiles.fire(m.x + px * side, m.y + py * side, angle, w, mods);
       }
     }
   }
@@ -222,10 +233,16 @@ export class WeaponRig {
     }
     const m = this.muzzle();
     const len = this.beamLength(w, m);
-    this.beam.setPosition(m.x, m.y).setRotation(this.aim).setSize(len / ITEM_SCALE, 64).setDepth(m.y + BULLET_HEIGHT);
+    // Per-weapon segment art: one frame, or an animation's frames cycled.
+    const art = w.fx?.beam ?? ITEM_FRAMES.beam;
+    const cycle = hasItemFrame(`${art}_00`);
+    const frame = cycle ? `${art}_0${Math.floor(this.clock.now / 50) % 4}` : art;
+    if (this.beam.frame.name !== frame) this.beam.setTexture(itemTex(frame), frame);
+    this.beam.setPosition(m.x, m.y).setRotation(this.aim).setSize(len / ITEM_SCALE, this.beam.frame.height).setDepth(m.y + BULLET_HEIGHT);
     this.beam.tilePositionX -= 6;
     this.beamEnd.setPosition(m.x + Math.cos(this.aim) * len, m.y + Math.sin(this.aim) * len).setDepth(1e6);
-    if (!this.beamEnd.anims.isPlaying) this.beamEnd.play({ key: itemAnim("fx/laser_hit"), repeat: -1 });
+    const end = itemAnim(w.fx?.beamEnd ?? "fx/laser_hit");
+    if (this.beamEnd.anims.currentAnim?.key !== end || !this.beamEnd.anims.isPlaying) this.beamEnd.play({ key: end, repeat: -1 });
   }
 
   private noEnergy(now: number): void {

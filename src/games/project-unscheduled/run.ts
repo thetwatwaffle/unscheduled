@@ -2,7 +2,7 @@
  * State of one run (one attempt at the dungeon): health, armor, energy and
  * extra lives. No Phaser here, so the rules are easy to test.
  */
-import { ARMOR_REGEN_DELAY_MS, ARMOR_REGEN_INTERVAL_MS, HIT_INVULN_MS, REVIVE_INVULN_MS } from "./config";
+import { ARMOR_REGEN_DELAY_MS, ARMOR_REGEN_INTERVAL_MS, ENERGY_REGEN, HIT_INVULN_MS, REVIVE_INVULN_MS } from "./config";
 import type { RunStats } from "./upgrades";
 
 export type DamageResult = "ignored" | "hurt" | "revived" | "dead";
@@ -64,6 +64,10 @@ export class RunState {
   dead = false;
   /** Game time (ms) until which damage is ignored. */
   invulnerableUntil = 0;
+  /** Game time of the last shot fired on this map (energy comes back once the guns have been quiet a while). */
+  private lastFiredAt = -Infinity;
+  /** Regenerated energy not yet a whole point. */
+  private energyCarry = 0;
 
   constructor(readonly stats: RunStats) {
     this.hp = stats.maxHp;
@@ -78,6 +82,7 @@ export class RunState {
    */
   startMap(): void {
     this.invulnerableUntil = 0;
+    this.lastFiredAt = -Infinity;
     this.nextArmorAt = this.armor < this.stats.maxArmor ? ARMOR_REGEN_DELAY_MS : Infinity;
   }
 
@@ -122,6 +127,34 @@ export class RunState {
     this.armor += 1;
     this.nextArmorAt = now + ARMOR_REGEN_INTERVAL_MS;
     return true;
+  }
+
+  /** Note that a shot was just fired. */
+  noteFired(now: number): void {
+    this.lastFiredAt = now;
+  }
+
+  /**
+   * Slow energy regeneration out of combat: while the room is clear, or once nothing has been fired for a while.
+   * Call every frame; returns true when a whole point came back.
+   */
+  regenEnergy(now: number, deltaMs: number, roomClear: boolean): boolean {
+    if (this.dead || this.energy >= this.stats.maxEnergy) {
+      this.energyCarry = 0;
+      return false;
+    }
+    if (!roomClear && now - this.lastFiredAt < ENERGY_REGEN.quietMs) return false;
+    this.energyCarry += (ENERGY_REGEN.perSec * deltaMs) / 1000;
+    const whole = Math.floor(this.energyCarry);
+    if (whole <= 0) return false;
+    this.energyCarry -= whole;
+    this.addEnergy(whole);
+    return true;
+  }
+
+  /** True when energy is at or under the HUD's warning line. */
+  get energyLow(): boolean {
+    return this.energy <= this.stats.maxEnergy * ENERGY_REGEN.lowShare;
   }
 
   /** Pays for a shot. Returns false (and takes nothing) when there is not enough energy. */

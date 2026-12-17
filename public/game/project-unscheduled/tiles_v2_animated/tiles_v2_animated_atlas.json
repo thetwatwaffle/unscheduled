@@ -1,0 +1,2370 @@
+{
+ "frames": {
+  "neon_sign_flicker_00": {
+   "frame": {
+    "x": 728,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_01": {
+   "frame": {
+    "x": 794,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_02": {
+   "frame": {
+    "x": 860,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_03": {
+   "frame": {
+    "x": 926,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_04": {
+   "frame": {
+    "x": 2,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_05": {
+   "frame": {
+    "x": 68,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_06": {
+   "frame": {
+    "x": 134,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "neon_sign_flicker_07": {
+   "frame": {
+    "x": 200,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "manhole_steam_00": {
+   "frame": {
+    "x": 584,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_01": {
+   "frame": {
+    "x": 650,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_02": {
+   "frame": {
+    "x": 716,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_03": {
+   "frame": {
+    "x": 782,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_04": {
+   "frame": {
+    "x": 848,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_05": {
+   "frame": {
+    "x": 914,
+    "y": 196,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_06": {
+   "frame": {
+    "x": 2,
+    "y": 390,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "manhole_steam_07": {
+   "frame": {
+    "x": 68,
+    "y": 390,
+    "w": 64,
+    "h": 112
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 112
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 112
+   }
+  },
+  "swamp_puddle_bubble_00": {
+   "frame": {
+    "x": 464,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_01": {
+   "frame": {
+    "x": 530,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_02": {
+   "frame": {
+    "x": 596,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_03": {
+   "frame": {
+    "x": 662,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_04": {
+   "frame": {
+    "x": 728,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_05": {
+   "frame": {
+    "x": 794,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_06": {
+   "frame": {
+    "x": 860,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "swamp_puddle_bubble_07": {
+   "frame": {
+    "x": 926,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_00": {
+   "frame": {
+    "x": 200,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_01": {
+   "frame": {
+    "x": 266,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_02": {
+   "frame": {
+    "x": 332,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_03": {
+   "frame": {
+    "x": 398,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_04": {
+   "frame": {
+    "x": 464,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_05": {
+   "frame": {
+    "x": 530,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_06": {
+   "frame": {
+    "x": 596,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "glow_mushrooms_pulse_07": {
+   "frame": {
+    "x": 662,
+    "y": 602,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "copier_blink_00": {
+   "frame": {
+    "x": 662,
+    "y": 390,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_01": {
+   "frame": {
+    "x": 728,
+    "y": 390,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_02": {
+   "frame": {
+    "x": 794,
+    "y": 390,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_03": {
+   "frame": {
+    "x": 860,
+    "y": 390,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_04": {
+   "frame": {
+    "x": 926,
+    "y": 390,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_05": {
+   "frame": {
+    "x": 2,
+    "y": 504,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_06": {
+   "frame": {
+    "x": 68,
+    "y": 504,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "copier_blink_07": {
+   "frame": {
+    "x": 134,
+    "y": 504,
+    "w": 64,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 96
+   }
+  },
+  "server_rack_blink_00": {
+   "frame": {
+    "x": 134,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_01": {
+   "frame": {
+    "x": 200,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_02": {
+   "frame": {
+    "x": 266,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_03": {
+   "frame": {
+    "x": 332,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_04": {
+   "frame": {
+    "x": 398,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_05": {
+   "frame": {
+    "x": 464,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_06": {
+   "frame": {
+    "x": 530,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "server_rack_blink_07": {
+   "frame": {
+    "x": 596,
+    "y": 390,
+    "w": 64,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 104
+   }
+  },
+  "ceiling_fan_shadow_00": {
+   "frame": {
+    "x": 2,
+    "y": 2,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_01": {
+   "frame": {
+    "x": 196,
+    "y": 2,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_02": {
+   "frame": {
+    "x": 390,
+    "y": 2,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_03": {
+   "frame": {
+    "x": 584,
+    "y": 2,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_04": {
+   "frame": {
+    "x": 778,
+    "y": 2,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_05": {
+   "frame": {
+    "x": 2,
+    "y": 196,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_06": {
+   "frame": {
+    "x": 196,
+    "y": 196,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "ceiling_fan_shadow_07": {
+   "frame": {
+    "x": 390,
+    "y": 196,
+    "w": 192,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 192,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 192,
+    "h": 192
+   }
+  },
+  "crate_break_00": {
+   "frame": {
+    "x": 2,
+    "y": 602,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "crate_break_01": {
+   "frame": {
+    "x": 68,
+    "y": 602,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "crate_break_02": {
+   "frame": {
+    "x": 134,
+    "y": 602,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "barrel_break_00": {
+   "frame": {
+    "x": 590,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "barrel_break_01": {
+   "frame": {
+    "x": 656,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "barrel_break_02": {
+   "frame": {
+    "x": 722,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "evidence_boxes_break_00": {
+   "frame": {
+    "x": 788,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "evidence_boxes_break_01": {
+   "frame": {
+    "x": 854,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "evidence_boxes_break_02": {
+   "frame": {
+    "x": 920,
+    "y": 504,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "powder_sacks_break_00": {
+   "frame": {
+    "x": 266,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "powder_sacks_break_01": {
+   "frame": {
+    "x": 332,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "powder_sacks_break_02": {
+   "frame": {
+    "x": 398,
+    "y": 676,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "desk_break_00": {
+   "frame": {
+    "x": 200,
+    "y": 504,
+    "w": 128,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 96
+   }
+  },
+  "desk_break_01": {
+   "frame": {
+    "x": 330,
+    "y": 504,
+    "w": 128,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 96
+   }
+  },
+  "desk_break_02": {
+   "frame": {
+    "x": 460,
+    "y": 504,
+    "w": 128,
+    "h": 96
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 96
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 96
+   }
+  },
+  "debris_00": {
+   "frame": {
+    "x": 2,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_01": {
+   "frame": {
+    "x": 36,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_02": {
+   "frame": {
+    "x": 70,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_03": {
+   "frame": {
+    "x": 104,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_04": {
+   "frame": {
+    "x": 138,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_05": {
+   "frame": {
+    "x": 172,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_06": {
+   "frame": {
+    "x": 206,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  },
+  "debris_07": {
+   "frame": {
+    "x": 240,
+    "y": 742,
+    "w": 32,
+    "h": 32
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 32,
+    "h": 32
+   },
+   "sourceSize": {
+    "w": 32,
+    "h": 32
+   }
+  }
+ },
+ "animations": {
+  "neon_sign_flicker": [
+   "neon_sign_flicker_00",
+   "neon_sign_flicker_01",
+   "neon_sign_flicker_02",
+   "neon_sign_flicker_03",
+   "neon_sign_flicker_04",
+   "neon_sign_flicker_05",
+   "neon_sign_flicker_06",
+   "neon_sign_flicker_07"
+  ],
+  "manhole_steam": [
+   "manhole_steam_00",
+   "manhole_steam_01",
+   "manhole_steam_02",
+   "manhole_steam_03",
+   "manhole_steam_04",
+   "manhole_steam_05",
+   "manhole_steam_06",
+   "manhole_steam_07"
+  ],
+  "swamp_puddle_bubble": [
+   "swamp_puddle_bubble_00",
+   "swamp_puddle_bubble_01",
+   "swamp_puddle_bubble_02",
+   "swamp_puddle_bubble_03",
+   "swamp_puddle_bubble_04",
+   "swamp_puddle_bubble_05",
+   "swamp_puddle_bubble_06",
+   "swamp_puddle_bubble_07"
+  ],
+  "glow_mushrooms_pulse": [
+   "glow_mushrooms_pulse_00",
+   "glow_mushrooms_pulse_01",
+   "glow_mushrooms_pulse_02",
+   "glow_mushrooms_pulse_03",
+   "glow_mushrooms_pulse_04",
+   "glow_mushrooms_pulse_05",
+   "glow_mushrooms_pulse_06",
+   "glow_mushrooms_pulse_07"
+  ],
+  "copier_blink": [
+   "copier_blink_00",
+   "copier_blink_01",
+   "copier_blink_02",
+   "copier_blink_03",
+   "copier_blink_04",
+   "copier_blink_05",
+   "copier_blink_06",
+   "copier_blink_07"
+  ],
+  "server_rack_blink": [
+   "server_rack_blink_00",
+   "server_rack_blink_01",
+   "server_rack_blink_02",
+   "server_rack_blink_03",
+   "server_rack_blink_04",
+   "server_rack_blink_05",
+   "server_rack_blink_06",
+   "server_rack_blink_07"
+  ],
+  "ceiling_fan_shadow": [
+   "ceiling_fan_shadow_00",
+   "ceiling_fan_shadow_01",
+   "ceiling_fan_shadow_02",
+   "ceiling_fan_shadow_03",
+   "ceiling_fan_shadow_04",
+   "ceiling_fan_shadow_05",
+   "ceiling_fan_shadow_06",
+   "ceiling_fan_shadow_07"
+  ],
+  "crate_break": [
+   "crate_break_00",
+   "crate_break_01",
+   "crate_break_02"
+  ],
+  "barrel_break": [
+   "barrel_break_00",
+   "barrel_break_01",
+   "barrel_break_02"
+  ],
+  "evidence_boxes_break": [
+   "evidence_boxes_break_00",
+   "evidence_boxes_break_01",
+   "evidence_boxes_break_02"
+  ],
+  "powder_sacks_break": [
+   "powder_sacks_break_00",
+   "powder_sacks_break_01",
+   "powder_sacks_break_02"
+  ],
+  "desk_break": [
+   "desk_break_00",
+   "desk_break_01",
+   "desk_break_02"
+  ],
+  "debris": [
+   "debris_00",
+   "debris_01",
+   "debris_02",
+   "debris_03",
+   "debris_04",
+   "debris_05",
+   "debris_06",
+   "debris_07"
+  ]
+ },
+ "animationInfo": {
+  "neon_sign_flicker": {
+   "biome": "city",
+   "kind": "loop",
+   "fps": 10,
+   "loop": true,
+   "baseProp": "city/neon_sign",
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    64
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    64
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "wall_decor",
+   "purpose": "purple neon kratom-leaf sign, flickering; hang on a wall_face cell (no collision)",
+   "strip": "strips/neon_sign_flicker_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "neon_sign_flicker_00",
+    "neon_sign_flicker_01",
+    "neon_sign_flicker_02",
+    "neon_sign_flicker_03",
+    "neon_sign_flicker_04",
+    "neon_sign_flicker_05",
+    "neon_sign_flicker_06",
+    "neon_sign_flicker_07"
+   ],
+   "gif": "gifs/neon_sign_flicker.gif"
+  },
+  "manhole_steam": {
+   "biome": "city",
+   "kind": "loop",
+   "fps": 8,
+   "loop": true,
+   "baseProp": null,
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    112
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "ground_decor",
+   "purpose": "round iron manhole cover with steam puffs rising; walk-through floor decor (sprite extends 48 px above its cell)",
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    112
+   ],
+   "strip": "strips/manhole_steam_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "manhole_steam_00",
+    "manhole_steam_01",
+    "manhole_steam_02",
+    "manhole_steam_03",
+    "manhole_steam_04",
+    "manhole_steam_05",
+    "manhole_steam_06",
+    "manhole_steam_07"
+   ],
+   "gif": "gifs/manhole_steam.gif"
+  },
+  "swamp_puddle_bubble": {
+   "biome": "swamp",
+   "kind": "loop",
+   "fps": 8,
+   "loop": true,
+   "baseProp": null,
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    64
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "ground_decor",
+   "purpose": "murky bubbling swamp puddle with mossy mud rim; walk-through floor decor",
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    64
+   ],
+   "strip": "strips/swamp_puddle_bubble_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "swamp_puddle_bubble_00",
+    "swamp_puddle_bubble_01",
+    "swamp_puddle_bubble_02",
+    "swamp_puddle_bubble_03",
+    "swamp_puddle_bubble_04",
+    "swamp_puddle_bubble_05",
+    "swamp_puddle_bubble_06",
+    "swamp_puddle_bubble_07"
+   ],
+   "gif": "gifs/swamp_puddle_bubble.gif"
+  },
+  "glow_mushrooms_pulse": {
+   "biome": "swamp",
+   "kind": "loop",
+   "fps": 6,
+   "loop": true,
+   "baseProp": "swamp/glow_mushrooms",
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    64
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    64
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "ground_decor_glow",
+   "purpose": "glowing purple mushrooms, pulsing glow (ambient light decor, walk-through)",
+   "emitsLight": {
+    "x": 34,
+    "y": 40,
+    "radius": 64,
+    "color": "#b04dff"
+   },
+   "strip": "strips/glow_mushrooms_pulse_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "glow_mushrooms_pulse_00",
+    "glow_mushrooms_pulse_01",
+    "glow_mushrooms_pulse_02",
+    "glow_mushrooms_pulse_03",
+    "glow_mushrooms_pulse_04",
+    "glow_mushrooms_pulse_05",
+    "glow_mushrooms_pulse_06",
+    "glow_mushrooms_pulse_07"
+   ],
+   "gif": "gifs/glow_mushrooms_pulse.gif"
+  },
+  "copier_blink": {
+   "biome": "office",
+   "kind": "loop",
+   "fps": 6,
+   "loop": true,
+   "baseProp": "office/copier",
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    96
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    96
+   ],
+   "collider": [
+    6,
+    46,
+    52,
+    46
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": false,
+   "layer": "object",
+   "purpose": "photocopier: status LED blinks, scanner light sweeps, fresh sheet pops out",
+   "strip": "strips/copier_blink_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "copier_blink_00",
+    "copier_blink_01",
+    "copier_blink_02",
+    "copier_blink_03",
+    "copier_blink_04",
+    "copier_blink_05",
+    "copier_blink_06",
+    "copier_blink_07"
+   ],
+   "gif": "gifs/copier_blink.gif"
+  },
+  "server_rack_blink": {
+   "biome": "office",
+   "kind": "loop",
+   "fps": 6,
+   "loop": true,
+   "baseProp": null,
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    104
+   ],
+   "collider": [
+    10,
+    70,
+    44,
+    28
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": false,
+   "layer": "object",
+   "purpose": "server rack with blinking status LEDs (hard cover, place against a wall)",
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    104
+   ],
+   "strip": "strips/server_rack_blink_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "server_rack_blink_00",
+    "server_rack_blink_01",
+    "server_rack_blink_02",
+    "server_rack_blink_03",
+    "server_rack_blink_04",
+    "server_rack_blink_05",
+    "server_rack_blink_06",
+    "server_rack_blink_07"
+   ],
+   "gif": "gifs/server_rack_blink.gif"
+  },
+  "ceiling_fan_shadow": {
+   "biome": "office",
+   "kind": "loop",
+   "fps": 12,
+   "loop": true,
+   "baseProp": null,
+   "footprint": [
+    3,
+    3
+   ],
+   "size": [
+    192,
+    192
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "floor_overlay",
+   "blend": "normal",
+   "alpha": 1.0,
+   "purpose": "translucent spinning 4-blade ceiling-fan shadow; draw on the floor above floor tiles/overlays and below props, characters and particles",
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    96,
+    192
+   ],
+   "strip": "strips/ceiling_fan_shadow_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "ceiling_fan_shadow_00",
+    "ceiling_fan_shadow_01",
+    "ceiling_fan_shadow_02",
+    "ceiling_fan_shadow_03",
+    "ceiling_fan_shadow_04",
+    "ceiling_fan_shadow_05",
+    "ceiling_fan_shadow_06",
+    "ceiling_fan_shadow_07"
+   ],
+   "gif": "gifs/ceiling_fan_shadow.gif"
+  },
+  "crate_break": {
+   "biome": "city",
+   "baseProp": "city/crate",
+   "kind": "break",
+   "fps": 10,
+   "loop": false,
+   "healthStates": {
+    "00": "intact (hp > 50%)",
+    "01": "damaged / cracked (0 < hp <= 50%)",
+    "02": "destroyed / debris (hp <= 0; show for ~0.6-1.0 s, then leave as flat debris or remove)"
+   },
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    72
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    72
+   ],
+   "collider": [
+    8,
+    26,
+    48,
+    42
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": true,
+   "layer": "object",
+   "purpose": "wooden supply crate (breaks)",
+   "destroyedState": {
+    "blocksMove": false,
+    "blocksMovement": false,
+    "blocksBullets": false,
+    "collider": null,
+    "note": "broken boards are flat debris; stop blocking"
+   },
+   "strip": "strips/crate_break_strip.png",
+   "frameCount": 3,
+   "frames": [
+    "crate_break_00",
+    "crate_break_01",
+    "crate_break_02"
+   ],
+   "gif": "gifs/crate_break.gif"
+  },
+  "barrel_break": {
+   "biome": "city",
+   "baseProp": "city/barrel",
+   "kind": "break",
+   "fps": 10,
+   "loop": false,
+   "healthStates": {
+    "00": "intact (hp > 50%)",
+    "01": "damaged / cracked (0 < hp <= 50%)",
+    "02": "destroyed / debris (hp <= 0; show for ~0.6-1.0 s, then leave as flat debris or remove)"
+   },
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    80
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    80
+   ],
+   "collider": [
+    14,
+    50,
+    36,
+    28
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": true,
+   "layer": "object",
+   "purpose": "blue chemical drum (breakable)",
+   "destroyedState": {
+    "blocksMove": false,
+    "blocksMovement": false,
+    "blocksBullets": false,
+    "collider": null,
+    "note": "crushed drum + goo puddle are flat debris; stop blocking"
+   },
+   "strip": "strips/barrel_break_strip.png",
+   "frameCount": 3,
+   "frames": [
+    "barrel_break_00",
+    "barrel_break_01",
+    "barrel_break_02"
+   ],
+   "gif": "gifs/barrel_break.gif"
+  },
+  "evidence_boxes_break": {
+   "biome": "office",
+   "baseProp": "office/evidence_boxes",
+   "kind": "break",
+   "fps": 10,
+   "loop": false,
+   "healthStates": {
+    "00": "intact (hp > 50%)",
+    "01": "damaged / cracked (0 < hp <= 50%)",
+    "02": "destroyed / debris (hp <= 0; show for ~0.6-1.0 s, then leave as flat debris or remove)"
+   },
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    80
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    80
+   ],
+   "collider": [
+    6,
+    44,
+    52,
+    32
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": true,
+   "layer": "object",
+   "purpose": "stack of EVIDENCE boxes (breaks, may drop loot)",
+   "destroyedState": {
+    "blocksMove": false,
+    "blocksMovement": false,
+    "blocksBullets": false,
+    "collider": null,
+    "note": "collapsed boxes + spilled files; stop blocking, may drop loot"
+   },
+   "strip": "strips/evidence_boxes_break_strip.png",
+   "frameCount": 3,
+   "frames": [
+    "evidence_boxes_break_00",
+    "evidence_boxes_break_01",
+    "evidence_boxes_break_02"
+   ],
+   "gif": "gifs/evidence_boxes_break.gif"
+  },
+  "powder_sacks_break": {
+   "biome": "swamp",
+   "baseProp": "swamp/powder_sacks",
+   "kind": "break",
+   "fps": 10,
+   "loop": false,
+   "healthStates": {
+    "00": "intact (hp > 50%)",
+    "01": "damaged / cracked (0 < hp <= 50%)",
+    "02": "destroyed / debris (hp <= 0; show for ~0.6-1.0 s, then leave as flat debris or remove)"
+   },
+   "footprint": [
+    1,
+    1
+   ],
+   "size": [
+    64,
+    64
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    32,
+    64
+   ],
+   "collider": [
+    8,
+    26,
+    48,
+    32
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": true,
+   "layer": "object",
+   "purpose": "burlap sacks of rescued powder (protect them!)",
+   "destroyedState": {
+    "blocksMove": false,
+    "blocksMovement": false,
+    "blocksBullets": false,
+    "collider": null,
+    "note": "burst sacks + spilled powder; stop blocking"
+   },
+   "strip": "strips/powder_sacks_break_strip.png",
+   "frameCount": 3,
+   "frames": [
+    "powder_sacks_break_00",
+    "powder_sacks_break_01",
+    "powder_sacks_break_02"
+   ],
+   "gif": "gifs/powder_sacks_break.gif"
+  },
+  "desk_break": {
+   "biome": "office",
+   "baseProp": "office/desk",
+   "kind": "break",
+   "fps": 10,
+   "loop": false,
+   "healthStates": {
+    "00": "intact (hp > 50%)",
+    "01": "damaged / cracked (0 < hp <= 50%)",
+    "02": "destroyed / debris (hp <= 0; show for ~0.6-1.0 s, then leave as flat debris or remove)"
+   },
+   "footprint": [
+    2,
+    1
+   ],
+   "size": [
+    128,
+    96
+   ],
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    64,
+    96
+   ],
+   "collider": [
+    6,
+    40,
+    116,
+    50
+   ],
+   "blocksMove": true,
+   "blocksMovement": true,
+   "blocksBullets": true,
+   "destructible": true,
+   "layer": "object",
+   "purpose": "federal agent desk with monitor, files and mug",
+   "destroyedState": {
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "collider": [
+     6,
+     58,
+     116,
+     30
+    ],
+    "note": "collapsed desk stays as low cover: still blocks movement, no longer blocks bullets"
+   },
+   "strip": "strips/desk_break_strip.png",
+   "frameCount": 3,
+   "frames": [
+    "desk_break_00",
+    "desk_break_01",
+    "desk_break_02"
+   ],
+   "gif": "gifs/desk_break.gif"
+  },
+  "debris": {
+   "biome": "all",
+   "kind": "particles",
+   "fps": 0,
+   "loop": false,
+   "baseProp": null,
+   "footprint": null,
+   "size": [
+    32,
+    32
+   ],
+   "collider": null,
+   "blocksMove": false,
+   "blocksMovement": false,
+   "blocksBullets": false,
+   "destructible": false,
+   "layer": "fx",
+   "purpose": "debris bits for break bursts: 00 wood splinter, 01 plank, 02 blue drum shard, 03 drum lid, 04 cardboard, 05 paper, 06 powder puff, 07 purple goo blob",
+   "suggested": {
+    "crate_break": [
+     "debris_00",
+     "debris_01"
+    ],
+    "barrel_break": [
+     "debris_02",
+     "debris_03",
+     "debris_07"
+    ],
+    "evidence_boxes_break": [
+     "debris_04",
+     "debris_05"
+    ],
+    "powder_sacks_break": [
+     "debris_06",
+     "debris_04"
+    ],
+    "desk_break": [
+     "debris_00",
+     "debris_01",
+     "debris_05"
+    ]
+   },
+   "pivot": {
+    "x": 0.5,
+    "y": 1.0
+   },
+   "anchorPx": [
+    16,
+    32
+   ],
+   "strip": "strips/debris_strip.png",
+   "frameCount": 8,
+   "frames": [
+    "debris_00",
+    "debris_01",
+    "debris_02",
+    "debris_03",
+    "debris_04",
+    "debris_05",
+    "debris_06",
+    "debris_07"
+   ]
+  }
+ },
+ "meta": {
+  "app": "skg-art-build tiles_v2_animated (procedural cartoon, PIL/numpy, 4x supersampled)",
+  "version": "1.0",
+  "image": "tiles_v2_animated_atlas.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 1024,
+   "h": 776
+  },
+  "scale": "1",
+  "tileSize": 64,
+  "filtering": "linear (smooth art; do NOT use nearest/pixelArt)",
+  "frameNaming": "<animation>_<NN> (zero-padded, 00-based)",
+  "anchor": "pivot (0.5, 1.0) = bottom-centre, same as tiles_v2 props; anchorPx is relative to the frame"
+ }
+}

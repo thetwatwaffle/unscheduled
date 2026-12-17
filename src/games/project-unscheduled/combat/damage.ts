@@ -1,6 +1,7 @@
 /** Dealing damage: what can be hit, floating numbers, impact effects and explosions. */
 import * as Phaser from "phaser";
-import { itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import { itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
+import type { Clock } from "../clock";
 import { ITEM_SCALE, PROP_HP } from "../config";
 import { shake } from "../fx";
 import type { PropSystem } from "../dungeon/props";
@@ -8,6 +9,7 @@ import { FONT } from "../scenes/ui";
 import { baseMods, type RunMods } from "../run";
 import type { WeaponDef } from "../weapons";
 import { rollDamage, type Rng } from "./rules";
+import { getStatus, StatusSet, type StatusDef } from "./status";
 import { sfx } from "./sound";
 
 /** bullet = a projectile or beam (a shield can block it); melee and blast go around shields. */
@@ -35,7 +37,12 @@ export interface Hittable {
   hitCircle(): { x: number; y: number; r: number };
   /** Returns false when the hit did nothing (blocked by a shield, or the target cannot be hurt yet). */
   takeHit(hit: Hit): boolean;
+  /** Its own status effects (enemies react to them); targets without one get a plain set that only takes damage over time. */
+  statuses?: StatusSet;
 }
+
+/** Extras for one hit: a damage multiplier, a marker word over the number, and whether the weapon's on-hit hooks run. */
+export interface HitOpts { mult?: number; label?: string | null; hooks?: boolean }
 
 const isHittable = (o: unknown): o is Hittable => typeof (o as Hittable).takeHit === "function" && typeof (o as Hittable).hitCircle === "function";
 
@@ -47,6 +54,13 @@ export class DamageSystem {
   onCrit: () => void = () => undefined;
   /** Targets that are not in the enemy group. */
   readonly extra: Hittable[] = [];
+  /** Called when a hook or a status with a sound cue goes off (key of the abilities manifest). */
+  onCue: (sound: string) => void = () => undefined;
+  /** Status sets of targets that have none of their own (the boss, practice dummies). */
+  private readonly plain = new Map<Hittable, StatusSet>();
+  private readonly overlays = new Map<Hittable, Phaser.GameObjects.Sprite>();
+  /** When each "at most once per cooldown" hook may fire again, by weapon and status. */
+  private readonly hookReadyAt = new Map<string, number>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -55,6 +69,7 @@ export class DamageSystem {
     readonly rng: Rng = Math.random,
     /** The run's buffs (crit chance, melee damage). */
     private readonly mods: () => RunMods = baseMods,
+    private readonly clock: Clock = { now: 0, after: () => undefined },
   ) {
     this.fxPool = scene.add.group({ classType: Phaser.GameObjects.Sprite, maxSize: 80 });
   }
@@ -64,17 +79,127 @@ export class DamageSystem {
     return [...(this.enemies.getChildren() as unknown[]), ...this.extra].filter((e): e is Hittable => isHittable(e) && e.active);
   }
 
-  /** One weapon hit on one target: rolls the crit, pushes it away along (dirX, dirY) and shows the number. */
-  hit(target: Hittable, weapon: WeaponDef, dirX: number, dirY: number, knockback: number, stunMs = 0, kind: HitKind = "bullet"): void {
+  /** The status effects on a target. */
+  statusOf(target: Hittable): StatusSet {
+    if (target.statuses) return target.statuses;
+    let set = this.plain.get(target);
+    if (!set) {
+      set = new StatusSet();
+      this.plain.set(target, set);
+    }
+    return set;
+  }
+
+  /** Puts a status from the registry on a target. */
+  applyStatus(target: Hittable, status: string | StatusDef, durationMs?: number): void {
+    const def = typeof status === "string" ? getStatus(status) : status;
+    if (def && target.active) this.statusOf(target).apply(def, this.clock.now, durationMs);
+  }
+
+  /** Call every frame: damage over time ticks, and the overlay art follows each afflicted target. */
+  update(): void {
+    const now = this.clock.now;
+    for (const t of this.targets()) {
+      const set = t.statuses ?? this.plain.get(t);
+      if (!set) continue;
+      for (const tick of set.tick(now)) {
+        if (!t.active) break;
+        const c = t.hitCircle();
+        if (t.takeHit({ kind: "blast", dx: 0, dy: 0, amount: tick.amount, crit: false, kx: 0, ky: 0, stunMs: 0 })) this.floatText(c.x + (this.rng() - 0.5) * 20, c.y - c.r, String(tick.amount), tick.color, 16);
+      }
+      const art = t.active ? set.overlay(now) : null;
+      let sprite = this.overlays.get(t);
+      if (!art) {
+        sprite?.setVisible(false);
+        continue;
+      }
+      if (!sprite) {
+        sprite = this.scene.add.sprite(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE * 1.5);
+        this.overlays.set(t, sprite);
+      }
+      const c = t.hitCircle();
+      // Sticky and greased pool at the feet; the confused swirl sits over the head.
+      const top = art.includes("confused");
+      sprite.setVisible(true).setPosition(c.x, top ? c.y - c.r - 14 : c.y + c.r * 0.4).setDepth(t.y + (top ? 2 : 1));
+      if (sprite.anims.currentAnim?.key !== itemAnim(art)) sprite.play({ key: itemAnim(art), repeat: -1 });
+    }
+    // Targets that are gone take their overlay and their statuses with them.
+    for (const [t, sprite] of this.overlays) {
+      if (t.active) continue;
+      sprite.destroy();
+      this.overlays.delete(t);
+      this.plain.delete(t);
+    }
+  }
+
+  /** One weapon hit on one target: rolls the crit, pushes it away along (dirX, dirY), shows the number, runs the weapon's on-hit hooks. */
+  hit(target: Hittable, weapon: WeaponDef, dirX: number, dirY: number, knockback: number, stunMs = 0, kind: HitKind = "bullet", opts: HitOpts = {}): boolean {
     const mods = this.mods();
-    const { amount, crit } = rollDamage(Math.round(weapon.damage * (kind === "melee" ? mods.meleeMult : 1)), weapon.critChance + mods.critBonus, this.rng);
+    const base = Math.max(1, Math.round(weapon.damage * (kind === "melee" ? mods.meleeMult : 1) * (opts.mult ?? 1)));
+    const { amount, crit } = rollDamage(base, weapon.critChance + mods.critBonus, this.rng);
     const len = Math.hypot(dirX, dirY) || 1;
     const dx = dirX / len, dy = dirY / len;
     const c = target.hitCircle();
-    if (!target.takeHit({ kind, dx, dy, amount, crit, kx: dx * knockback, ky: dy * knockback, stunMs })) return;
-    this.number(c.x, c.y - c.r, amount, crit);
+    if (!target.takeHit({ kind, dx, dy, amount, crit, kx: dx * knockback, ky: dy * knockback, stunMs })) return false;
+    const marked = Boolean(opts.label);
+    this.number(c.x, c.y - c.r, amount, crit || marked);
+    if (opts.label) this.floatText(c.x, c.y - c.r - 26, opts.label, "#f87171", 20);
     sfx(this.scene, "hit");
-    if (crit) this.onCrit();
+    if (crit || marked) this.onCrit();
+    if (opts.hooks !== false) this.runHooks(target, weapon, dx, dy);
+    return true;
+  }
+
+  /** The weapon's chain and status hooks (the per-shot ones are decided when the shot is fired). */
+  private runHooks(target: Hittable, weapon: WeaponDef, dx: number, dy: number): void {
+    const now = this.clock.now;
+    for (const hook of weapon.onHit ?? []) {
+      if (hook.kind === "status") {
+        const key = `${weapon.id}:${hook.status}`;
+        if (hook.cooldownMs !== undefined) {
+          if (now < (this.hookReadyAt.get(key) ?? 0)) continue;
+          this.hookReadyAt.set(key, now + hook.cooldownMs);
+        }
+        const fresh = !this.statusOf(target).hasStatus(hook.status, now);
+        this.applyStatus(target, hook.status, hook.durationMs);
+        if (hook.sound && (fresh || hook.cooldownMs !== undefined)) this.onCue(hook.sound);
+      } else if (hook.kind === "chain") {
+        const from = target.hitCircle();
+        const others = this.targets().filter((o) => o !== target)
+          .map((o) => ({ o, c: o.hitCircle() }))
+          .map((e) => ({ ...e, d: Math.hypot(e.c.x - from.x, e.c.y - from.y) }))
+          .filter((e) => e.d <= hook.rangePx)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, hook.targets);
+        for (const e of others) {
+          if (!this.hit(e.o, weapon, dx, dy, 0, 0, "bullet", { mult: hook.damageMult, hooks: false })) continue;
+          this.bolt(from, e.c, hook.art);
+          if (hook.sound) this.onCue(hook.sound);
+        }
+      }
+    }
+  }
+
+  /** A short-lived beam segment between two points (the chain arc). */
+  bolt(from: { x: number; y: number }, to: { x: number; y: number }, art: string, ms = 90): void {
+    const frame = this.scene.textures.get(itemTex(art)).has(art) ? art : `${art}_00`;
+    const len = Math.hypot(to.x - from.x, to.y - from.y);
+    const img = this.scene.add.image(from.x, from.y, itemTex(frame), frame).setOrigin(0, 0.5).setDepth(1e6).setRotation(Math.atan2(to.y - from.y, to.x - from.x));
+    img.setDisplaySize(len, img.height * ITEM_SCALE * 1.6);
+    this.scene.tweens.add({ targets: img, alpha: 0, duration: ms, delay: 40, onComplete: () => img.destroy() });
+  }
+
+  /** A flat hit with no weapon behind it (a summon's strike, a turned enemy bullet): no crit roll, goes through shields. */
+  strike(target: Hittable, amount: number, dirX: number, dirY: number, knockback = 160, big = true): boolean {
+    if (!target.active) return false;
+    const len = Math.hypot(dirX, dirY) || 1;
+    const dx = dirX / len, dy = dirY / len;
+    const c = target.hitCircle();
+    if (!target.takeHit({ kind: "blast", dx, dy, amount, crit: false, kx: dx * knockback, ky: dy * knockback, stunMs: 0 })) return false;
+    this.number(c.x, c.y - c.r, amount, big);
+    this.fx("fx/hit_spark", c.x, c.y);
+    sfx(this.scene, "hit");
+    return true;
   }
 
   /** Floating damage number: white, or bigger and yellow for a crit. */
@@ -92,7 +217,8 @@ export class DamageSystem {
     const s = this.fxPool.get(x, y, ITEMS_ATLAS) as Phaser.GameObjects.Sprite | null;
     if (!s) return;
     s.setActive(true).setVisible(true).setPosition(x, y).setRotation(rotation).setScale(scale).setDepth(1e6).setAlpha(1);
-    s.play(itemAnim(anim));
+    // Always once, even for art that is marked as a loop.
+    s.play({ key: itemAnim(anim), repeat: 0 });
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.fxPool.killAndHide(s));
   }
 

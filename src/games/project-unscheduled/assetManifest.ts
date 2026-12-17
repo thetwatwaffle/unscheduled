@@ -16,6 +16,7 @@ import { BOSSES } from "./bosses";
 import { CHARACTERS } from "./characters";
 import { ASSET_ROOT, FRAME } from "./config";
 import { ENEMIES } from "./enemies";
+import { SUMMONS } from "./summons";
 import { THEMES } from "./themes";
 import { VENDOR_SPRITE } from "./vendor/stock";
 
@@ -51,8 +52,28 @@ export interface AssetEntry {
 const ph = (shape: PlaceholderShape, w: number, h: number, color: number, accent: number): PlaceholderSpec => ({ shape, w, h, color, accent });
 const at = (path: string) => `${ASSET_ROOT}/${path}`;
 
-/** Texture key of the items atlas. */
+/** Texture key of the main items atlas. */
 export const ITEMS_ATLAS = "items";
+/** The other item atlases: signature weapons, loot-box weapons and boss / rare weapons. Same frame naming. */
+export const ITEMS_SIGNATURE_ATLAS = "items.signature";
+/** Portraits, HUD heads, stat icons and perk icons. */
+export const UI_V2_ATLAS = "ui.v2";
+
+/** Single images that stand in for item frames (art delivered outside an atlas): frame name -> file. */
+export const ITEM_EXTRA_IMAGES: Record<string, string> = {
+  "icon/ghillie_sniper_rifle": "items/extra/ghillie_sniper_rifle_icon.png",
+  "inhand/ghillie_sniper_rifle": "items/extra/ghillie_sniper_rifle_inhand.png",
+};
+const extraKey = (frame: string) => `items.extra:${frame}`;
+
+/** Which texture holds an item frame. Filled once at boot from every item atlas (frame names never clash). */
+const frameTexture = new Map<string, string>();
+export function registerItemFrame(frame: string, texture: string): void {
+  if (!frameTexture.has(frame)) frameTexture.set(frame, texture);
+}
+/** Texture key for an item frame (icon/<id>, inhand/<id>, proj/<type>, fx...). */
+export const itemTex = (frame: string): string => frameTexture.get(frame) ?? ITEMS_ATLAS;
+export const hasItemFrame = (frame: string): boolean => frameTexture.has(frame);
 
 /**
  * Frame names inside the items atlas. Weapons use icon/<id>, inhand/<id> and
@@ -101,6 +122,11 @@ const bosses: Record<string, AssetEntry> = Object.fromEntries(
   BOSSES.map((b) => [b.sprite.key, { path: b.sprite.url, kind: "spritesheet", frame: { frameWidth: b.sprite.frameWidth, frameHeight: b.sprite.frameHeight } } satisfies AssetEntry]),
 );
 
+/** Summon and cloud sheets, from the summons registry. */
+const summons: Record<string, AssetEntry> = Object.fromEntries(
+  SUMMONS.map((s) => [s.key, { path: s.url, kind: "spritesheet", frame: { frameWidth: s.frameSize, frameHeight: s.frameSize }, placeholder: ph("blob", s.frameSize, s.frameSize, 0x4c1d95, 0xd8b4fe) } satisfies AssetEntry]),
+);
+
 /** One atlas per theme, from the themes registry. */
 const tiles: Record<string, AssetEntry> = Object.fromEntries(
   Object.values(THEMES).map((t) => [t.atlasKey, { path: t.image, json: t.json, kind: "atlas", filter: "nearest", required: true } satisfies AssetEntry]),
@@ -121,9 +147,16 @@ export const ASSET_MANIFEST = {
   /** Weapons, projectiles, effects, pickups and chests: one atlas, frame names in ITEM_FRAMES below. */
   items: {
     [ITEMS_ATLAS]: { path: at("items/items_atlas.png"), json: at("items/items_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    [ITEMS_SIGNATURE_ATLAS]: { path: at("items/items_signature_atlas.png"), json: at("items/items_signature_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    ...Object.fromEntries(Object.entries(ITEM_EXTRA_IMAGES).map(([frame, file]) => [extraKey(frame), { path: at(file), placeholder: ph("bullet", 96, 32, 0x334155, 0xe2e8f0) } satisfies AssetEntry])),
+  },
+  summons,
+  uiV2: {
+    [UI_V2_ATLAS]: { path: at("ui_v2/ui_v2_atlas.png"), json: at("ui_v2/ui_v2_atlas.json"), kind: "atlas", filter: "linear", required: true },
   },
   props: {
-    "pickup.portal": { path: at("items/portal.png"), placeholder: ph("portal", 112, 112, 0x7c3aed, 0xc4b5fd) },
+    // No portal art yet: drawn in code. Set a path here when the file exists.
+    "pickup.portal": { path: null, placeholder: ph("portal", 112, 112, 0x7c3aed, 0xc4b5fd) },
   },
   /** Sound effects: paths get filled in when sound arrives. null = silent. */
   sfx: {
@@ -132,6 +165,11 @@ export const ASSET_MANIFEST = {
     "sfx.pickup": { path: null, kind: "audio" },
   },
 } satisfies Record<string, Record<string, AssetEntry>>;
+
+/** Every atlas that holds item frames, in lookup order. */
+export const ITEM_ATLASES: string[] = [ITEMS_ATLAS, ITEMS_SIGNATURE_ATLAS];
+/** [frame name, texture key] of every single-image item frame. */
+export const itemExtraImages = (): [string, string][] => Object.keys(ITEM_EXTRA_IMAGES).map((frame) => [frame, extraKey(frame)]);
 
 /** Every entry as a flat list of [key, entry]. */
 export function allAssets(): [string, AssetEntry][] {

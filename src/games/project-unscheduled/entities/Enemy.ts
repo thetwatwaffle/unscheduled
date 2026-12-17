@@ -8,6 +8,7 @@ import type { Agent, Memory } from "../behaviors/types";
 import type { Clock } from "../clock";
 import type { Hit, Hittable } from "../combat/damage";
 import { shieldBlocks } from "../combat/rules";
+import { StatusSet } from "../combat/status";
 import { BULLET_HEIGHT, SPEED_SCALE } from "../config";
 import { dirFromVector, type Dir8 } from "../directions";
 import { enemyAnimId, hasSheet, resolveEnemyAnim, type EnemyDef } from "../enemies";
@@ -31,7 +32,10 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
   aim = Math.PI / 2;
   warn = false;
   mem: Memory = {};
-  readonly speed: number;
+  /** Status effects on this enemy (slow, damage over time, confused, disarmed, sliding). */
+  readonly statuses = new StatusSet();
+  private readonly baseSpeed: number;
+  private sliding = false;
   dead = false;
   /** The summoner that called this one in, if any. */
   summonedBy: Enemy | null = null;
@@ -51,7 +55,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
   constructor(scene: Phaser.Scene, x: number, y: number, readonly def: EnemyDef, readonly roomId: number, private readonly hooks: EnemyHooks, private readonly clock: Clock) {
     super(scene, x, y, def.sprite.key, 0);
     this.hp = def.hp;
-    this.speed = def.speed * SPEED_SCALE;
+    this.baseSpeed = def.speed * SPEED_SCALE;
     this.sheet = hasSheet(def) && scene.textures.get(def.sprite.key).frameTotal > 2;
     this.baseScale = def.sprite.scale;
     scene.add.existing(this);
@@ -71,6 +75,29 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
     this.setAlpha(0);
     scene.tweens.add({ targets: this, alpha: 1, duration: SPAWN_MS });
     this.playAnim("idle");
+  }
+
+  /** Top speed right now: slows cut it. */
+  get speed(): number {
+    return this.baseSpeed * this.statuses.speedMult(this.clock.now);
+  }
+
+  /** Disarmed enemies cannot fire. */
+  get disarmed(): boolean {
+    return this.statuses.has("disarmed", this.clock.now);
+  }
+
+  /** Confused enemies go for their own side. */
+  get confused(): boolean {
+    return this.statuses.has("confused", this.clock.now);
+  }
+
+  /** How long after the attack animation starts the shot leaves, ms: the sheet's fireFrame, or at once. */
+  fireDelay(): number {
+    const frame = this.def.sprite.fireFrame;
+    const key = this.sheet && frame ? resolveEnemyAnim(this.def, "attack", this.dir) : null;
+    const anim = key ? this.def.sprite.anims[key] : undefined;
+    return anim && frame ? (Math.min(frame, anim.frames - 1) / anim.fps) * 1000 : 0;
   }
 
   get hitWall(): boolean {
@@ -155,7 +182,17 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
     if (this.dead) return;
     const body = this.body as Phaser.Physics.Arcade.Body;
     const acting = this.canAct(now);
-    if (now >= this.knockUntil) {
+    const slide = this.statuses.has("slide", now);
+    if (slide && !this.sliding) {
+      // Greased: off it goes in a random direction, bouncing off whatever it meets.
+      const a = Math.random() * Math.PI * 2;
+      body.setBounce(1, 1).setVelocity(Math.cos(a) * 260, Math.sin(a) * 260);
+    } else if (!slide && this.sliding) body.setBounce(0, 0);
+    this.sliding = slide;
+    if (slide) {
+      // Low friction: it keeps drifting and steers only a little.
+      body.setVelocity(body.velocity.x * 0.99 + this.want.x * 0.02, body.velocity.y * 0.99 + this.want.y * 0.02);
+    } else if (now >= this.knockUntil) {
       if (acting) body.setVelocity(this.want.x, this.want.y);
       else body.setVelocity(0, 0);
     }
@@ -176,7 +213,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
 
     // Warnings (wind-up, lit fuse) flash red and shake; a stun wobbles; a fresh hit flashes white.
     const stunned = now < this.stunUntil;
-    this.setAngle(this.warn ? Math.sin(now / 22) * 7 : stunned ? Math.sin(now / 40) * 9 : 0);
+    this.setAngle(this.warn ? Math.sin(now / 22) * 7 : stunned || slide ? Math.sin(now / 40) * 9 : 0);
     if (now < this.flashUntil) this.setTintFill(0xffffff);
     else if (this.warn && Math.floor(now / 80) % 2 === 0) this.setTint(0xff4d4d);
     else if (this.def.sprite.tint !== undefined) this.setTint(this.def.sprite.tint);

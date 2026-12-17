@@ -69,6 +69,15 @@ export const ARMOR_REGEN_INTERVAL_MS = 1000;
 export const COIN_MAGNET_TILES = 2;
 /** Energy from one crystal: a random whole number in this range. */
 export const ENERGY_CRYSTAL: [number, number] = [10, 20];
+/**
+ * Energy is meant to be easy to keep: it comes back slowly whenever the room is clear or nothing
+ * has been fired for quietMs, and the HUD warns at lowShare of the pool.
+ */
+export const ENERGY_REGEN = { perSec: 5, quietMs: 3000, lowShare: 0.25 } as const;
+/** No character starts with a smaller energy pool than this. */
+export const MIN_MAX_ENERGY = 250;
+/** Energy crystals that burst out on every room clear, and from every broken crate or barrel. */
+export const ENERGY_DROPS = { roomClear: 4, brokenProp: 1 } as const;
 
 /** Dark Web Vendor visits. */
 export const VENDOR = {

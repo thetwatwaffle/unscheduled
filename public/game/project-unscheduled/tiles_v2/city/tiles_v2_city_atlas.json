@@ -1,0 +1,1396 @@
+{
+ "frames": {
+  "floor_0": {
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_1_cracked": {
+   "frame": {
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_2_stained": {
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_3_drain": {
+   "frame": {
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_00": {
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_01": {
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_02": {
+   "frame": {
+    "x": 384,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_03": {
+   "frame": {
+    "x": 448,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_04": {
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_05": {
+   "frame": {
+    "x": 64,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_06": {
+   "frame": {
+    "x": 128,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_07": {
+   "frame": {
+    "x": 192,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_08": {
+   "frame": {
+    "x": 256,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_09": {
+   "frame": {
+    "x": 320,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_10": {
+   "frame": {
+    "x": 384,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_11": {
+   "frame": {
+    "x": 448,
+    "y": 64,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_12": {
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_13": {
+   "frame": {
+    "x": 64,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_14": {
+   "frame": {
+    "x": 128,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_15": {
+   "frame": {
+    "x": 192,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_NE": {
+   "frame": {
+    "x": 256,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_NW": {
+   "frame": {
+    "x": 320,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_SE": {
+   "frame": {
+    "x": 384,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_top_inner_SW": {
+   "frame": {
+    "x": 448,
+    "y": 128,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_0": {
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_1": {
+   "frame": {
+    "x": 64,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_2_pipe": {
+   "frame": {
+    "x": 128,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_3_vent": {
+   "frame": {
+    "x": 192,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_4_graffiti": {
+   "frame": {
+    "x": 256,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_edge_W": {
+   "frame": {
+    "x": 320,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "wall_face_edge_E": {
+   "frame": {
+    "x": 384,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_shadow_N": {
+   "frame": {
+    "x": 448,
+    "y": 192,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "floor_shadow_W": {
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_h_closed": {
+   "frame": {
+    "x": 64,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_h_open": {
+   "frame": {
+    "x": 128,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_v_closed": {
+   "frame": {
+    "x": 192,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "door_v_open": {
+   "frame": {
+    "x": 256,
+    "y": 256,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "crate": {
+   "frame": {
+    "x": 196,
+    "y": 322,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "barrel": {
+   "frame": {
+    "x": 130,
+    "y": 322,
+    "w": 64,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 80
+   }
+  },
+  "dumpster": {
+   "frame": {
+    "x": 0,
+    "y": 322,
+    "w": 128,
+    "h": 104
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 104
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 104
+   }
+  },
+  "traffic_cone": {
+   "frame": {
+    "x": 328,
+    "y": 322,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "pallet_stack": {
+   "frame": {
+    "x": 262,
+    "y": 322,
+    "w": 64,
+    "h": 72
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 72
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 72
+   }
+  },
+  "neon_sign": {
+   "frame": {
+    "x": 394,
+    "y": 322,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "trash_bags": {
+   "frame": {
+    "x": 0,
+    "y": 428,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  },
+  "fire_hydrant": {
+   "frame": {
+    "x": 66,
+    "y": 428,
+    "w": 64,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 64,
+    "h": 64
+   }
+  }
+ },
+ "animations": {},
+ "meta": {
+  "app": "skg-art-build v2 (procedural cartoon, PIL/numpy, 4x supersampled)",
+  "version": "2.0",
+  "image": "tiles_v2_city_atlas.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 512,
+   "h": 512
+  },
+  "scale": "1",
+  "theme": "city",
+  "tileSize": 64,
+  "gridColumns": 8,
+  "tileCount": 37,
+  "filtering": "linear (smooth art; do NOT use nearest/pixelArt)"
+ },
+ "tileset": {
+  "tileSize": 64,
+  "floorVariants": [
+   "floor_0",
+   "floor_1_cracked",
+   "floor_2_stained",
+   "floor_3_drain"
+  ],
+  "mixableFloors": [
+   "floor_0",
+   "floor_1_cracked",
+   "floor_2_stained",
+   "floor_3_drain"
+  ],
+  "autotile": {
+   "wallTop": "wall_top_%02d where mask = N*1 + E*2 + S*4 + W*8; a bit is set when that neighbour is a wall cell (out of bounds counts as wall; faces count as wall)",
+   "wallFace": "a wall cell whose SOUTH neighbour is not a wall renders a wall_face_* instead; add wall_face_edge_W/E when its W/E neighbour is not a wall",
+   "innerCorners": "draw wall_top_inner_NE/NW/SE/SW over a wall_top cell when both orthogonal neighbours on that side are walls but the diagonal is not",
+   "floorShadow": "floor_shadow_N on a floor cell whose north neighbour is a wall; floor_shadow_W when its west neighbour is a wall",
+   "doors": "door_h_* on floor cells of a gap in a horizontal wall, door_v_* in a vertical wall; they include the floor underneath and tile seamlessly for 2+ cell gaps",
+   "props": "draw after tiles, y-sorted by bottom edge with characters; sprite bottom-left = bottom-left of its footprint cell(s); collider [x,y,w,h] px relative to sprite top-left (null = none)"
+  },
+  "tiles": {
+   "floor_0": {
+    "kind": "floor",
+    "purpose": "concrete slab",
+    "mixable": true,
+    "gridIndex": 0
+   },
+   "floor_1_cracked": {
+    "kind": "floor",
+    "purpose": "cracked slab with weed and flower",
+    "mixable": true,
+    "gridIndex": 1
+   },
+   "floor_2_stained": {
+    "kind": "floor",
+    "purpose": "glossy oil spill with purple sheen",
+    "mixable": true,
+    "gridIndex": 2
+   },
+   "floor_3_drain": {
+    "kind": "floor",
+    "purpose": "storm-drain grate",
+    "mixable": true,
+    "gridIndex": 3
+   },
+   "wall_top_00": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 0 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 0,
+    "gridIndex": 4
+   },
+   "wall_top_01": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 1 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 1,
+    "gridIndex": 5
+   },
+   "wall_top_02": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 2 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 2,
+    "gridIndex": 6
+   },
+   "wall_top_03": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 3 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 3,
+    "gridIndex": 7
+   },
+   "wall_top_04": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 4 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 4,
+    "gridIndex": 8
+   },
+   "wall_top_05": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 5 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 5,
+    "gridIndex": 9
+   },
+   "wall_top_06": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 6 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 6,
+    "gridIndex": 10
+   },
+   "wall_top_07": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 7 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 7,
+    "gridIndex": 11
+   },
+   "wall_top_08": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 8 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 8,
+    "gridIndex": 12
+   },
+   "wall_top_09": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 9 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 9,
+    "gridIndex": 13
+   },
+   "wall_top_10": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 10 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 10,
+    "gridIndex": 14
+   },
+   "wall_top_11": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 11 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 11,
+    "gridIndex": 15
+   },
+   "wall_top_12": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 12 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 12,
+    "gridIndex": 16
+   },
+   "wall_top_13": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 13 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 13,
+    "gridIndex": 17
+   },
+   "wall_top_14": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 14 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 14,
+    "gridIndex": 18
+   },
+   "wall_top_15": {
+    "kind": "wall_top",
+    "purpose": "wall cap, autotile mask 15 (N=1,E=2,S=4,W=8 neighbours that are wall)",
+    "mask": 15,
+    "gridIndex": 19
+   },
+   "wall_top_inner_NE": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the NE diagonal is not wall",
+    "gridIndex": 20
+   },
+   "wall_top_inner_NW": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the NW diagonal is not wall",
+    "gridIndex": 21
+   },
+   "wall_top_inner_SE": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the SE diagonal is not wall",
+    "gridIndex": 22
+   },
+   "wall_top_inner_SW": {
+    "kind": "overlay",
+    "purpose": "inner-corner notch; draw over wall_top when the SW diagonal is not wall",
+    "gridIndex": 23
+   },
+   "wall_face_0": {
+    "kind": "wall_face",
+    "purpose": "red brick",
+    "gridIndex": 24
+   },
+   "wall_face_1": {
+    "kind": "wall_face",
+    "purpose": "red brick, mixed tints",
+    "gridIndex": 25
+   },
+   "wall_face_2_pipe": {
+    "kind": "wall_face",
+    "purpose": "brick with drain pipe",
+    "gridIndex": 26
+   },
+   "wall_face_3_vent": {
+    "kind": "wall_face",
+    "purpose": "brick with vent",
+    "gridIndex": 27
+   },
+   "wall_face_4_graffiti": {
+    "kind": "wall_face",
+    "purpose": "brick with purple tag",
+    "gridIndex": 28
+   },
+   "wall_face_edge_W": {
+    "kind": "overlay",
+    "purpose": "outer edge of a wall face whose W neighbour is not wall",
+    "gridIndex": 29
+   },
+   "wall_face_edge_E": {
+    "kind": "overlay",
+    "purpose": "outer edge of a wall face whose E neighbour is not wall",
+    "gridIndex": 30
+   },
+   "floor_shadow_N": {
+    "kind": "overlay",
+    "purpose": "soft shadow on a floor cell with a wall to the north",
+    "gridIndex": 31
+   },
+   "floor_shadow_W": {
+    "kind": "overlay",
+    "purpose": "soft shadow on a floor cell with a wall to the west",
+    "gridIndex": 32
+   },
+   "door_h_closed": {
+    "kind": "door",
+    "purpose": "horizontal wall gap (player walks N-S), closed: steel floor track with purple laser bars",
+    "blocksMove": true,
+    "blocksBullets": true,
+    "gridIndex": 33
+   },
+   "door_h_open": {
+    "kind": "door",
+    "purpose": "horizontal wall gap (player walks N-S), open: steel floor track with purple laser bars (gate retracted, only the track shows)",
+    "blocksMove": false,
+    "blocksBullets": false,
+    "gridIndex": 34
+   },
+   "door_v_closed": {
+    "kind": "door",
+    "purpose": "vertical wall gap (player walks E-W), closed: steel floor track with purple laser bars",
+    "blocksMove": true,
+    "blocksBullets": true,
+    "gridIndex": 35
+   },
+   "door_v_open": {
+    "kind": "door",
+    "purpose": "vertical wall gap (player walks E-W), open: steel floor track with purple laser bars (gate retracted, only the track shows)",
+    "blocksMove": false,
+    "blocksBullets": false,
+    "gridIndex": 36
+   }
+  },
+  "props": {
+   "crate": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     72
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     72
+    ],
+    "collider": [
+     8,
+     26,
+     48,
+     42
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "wooden supply crate (breaks)"
+   },
+   "barrel": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     80
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     80
+    ],
+    "collider": [
+     14,
+     50,
+     36,
+     28
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "blue chemical drum (breakable)"
+   },
+   "dumpster": {
+    "footprint": [
+     2,
+     1
+    ],
+    "size": [
+     128,
+     104
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     64,
+     104
+    ],
+    "collider": [
+     10,
+     50,
+     108,
+     48
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "green dumpster with purple graffiti"
+   },
+   "traffic_cone": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     64
+    ],
+    "collider": [
+     18,
+     44,
+     28,
+     16
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "traffic cone (kicked over by shots)"
+   },
+   "pallet_stack": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     72
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     72
+    ],
+    "collider": [
+     6,
+     22,
+     52,
+     46
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "stack of wooden pallets"
+   },
+   "neon_sign": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     64
+    ],
+    "collider": null,
+    "blocksMove": false,
+    "blocksMovement": false,
+    "blocksBullets": false,
+    "destructible": false,
+    "layer": "wall_decor",
+    "purpose": "purple neon kratom-leaf sign; hang on a wall_face cell (no collision)"
+   },
+   "trash_bags": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     64
+    ],
+    "collider": [
+     8,
+     30,
+     48,
+     28
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": false,
+    "destructible": true,
+    "layer": "object",
+    "purpose": "pile of trash bags (soft cover, pops when shot)"
+   },
+   "fire_hydrant": {
+    "footprint": [
+     1,
+     1
+    ],
+    "size": [
+     64,
+     64
+    ],
+    "pivot": {
+     "x": 0.5,
+     "y": 1.0
+    },
+    "anchorPx": [
+     32,
+     64
+    ],
+    "collider": [
+     16,
+     40,
+     32,
+     20
+    ],
+    "blocksMove": true,
+    "blocksMovement": true,
+    "blocksBullets": true,
+    "destructible": false,
+    "layer": "object",
+    "purpose": "fire hydrant"
+   }
+  }
+ }
+}

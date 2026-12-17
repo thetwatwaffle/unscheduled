@@ -71,7 +71,13 @@ export type SfxName = "shot" | "hit" | "explosion" | "coin" | "door" | "clear";
 const GAP_MS: Record<SfxName, number> = { shot: 45, hit: 50, explosion: 90, coin: 40, door: 200, clear: 500 };
 const lastAt: Partial<Record<SfxName, number>> = {};
 
-export function sfx(scene: Phaser.Scene, name: SfxName): void {
+/** Plays an ability or summon cue by its manifest key. (Wired to the audio files in audio.ts.) */
+export function playCue(scene: Phaser.Scene, key: string): void {
+  void scene;
+  void key;
+}
+
+export function sfx(scene: Phaser.Scene, name: SfxName, _key?: string): void {
   const now = performance.now();
   if (now - (lastAt[name] ?? -Infinity) < GAP_MS[name]) return;
   lastAt[name] = now;

@@ -25,6 +25,8 @@ export class PropSystem {
   private blockers: Prop[] = [];
   /** Called when a barrel blows up, so the scene can hurt whoever is nearby. */
   onExplosion: (x: number, y: number, radius: number, damage: number) => void = () => undefined;
+  /** Called when a breakable prop breaks, with its centre (the scene drops energy there). */
+  onBreak: (x: number, y: number, name: string) => void = () => undefined;
 
   constructor(private readonly scene: Phaser.Scene, dungeon: Dungeon, private readonly theme: ThemeDef, defs: Record<string, TilesetProp>) {
     this.solids = scene.physics.add.staticGroup();
@@ -88,6 +90,7 @@ export class PropSystem {
     const cx = image.x + image.displayWidth / 2;
     const cy = image.y - image.displayHeight / 2;
     this.scene.tweens.add({ targets: image, alpha: 0, scaleX: 1.15, scaleY: 0.7, duration: 140, onComplete: () => image.destroy() });
+    this.onBreak(cx, cy, prop.spawn.name);
     if (prop.spawn.name !== "barrel") return;
 
     const blast = this.scene.add.circle(cx, cy, 10, 0xffa63d, 0.75).setDepth(1e6);

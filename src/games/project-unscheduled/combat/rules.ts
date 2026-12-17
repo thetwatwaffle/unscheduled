@@ -118,3 +118,27 @@ export function bounce(vx: number, vy: number, hitX: boolean, hitY: boolean): Po
   if (!hitX && !hitY) return { x: -vx, y: -vy };
   return { x: hitX ? -vx : vx, y: hitY ? -vy : vy };
 }
+
+/** What the Nth shot of a weapon (1 = the first) carries because of its on-hit hooks. */
+export interface ShotMods { mult: number; label: string | null; orbit: { hits: number; intervalMs: number; radiusPx: number } | null; sound: string | null }
+
+export function shotMods(weapon: Pick<WeaponDef, "onHit">, shotNo: number): ShotMods {
+  const out: ShotMods = { mult: 1, label: null, orbit: null, sound: null };
+  for (const hook of weapon.onHit ?? []) {
+    if (hook.kind === "nthShotCrit" && hook.every > 0 && shotNo % hook.every === 0) {
+      out.mult *= hook.mult;
+      out.label = hook.label;
+      out.sound = hook.sound ?? out.sound;
+    } else if (hook.kind === "orbitHits" && hook.every > 0 && shotNo % hook.every === 0) {
+      out.orbit = { hits: hook.hits, intervalMs: hook.intervalMs, radiusPx: hook.radiusPx };
+      out.sound = hook.sound ?? out.sound;
+    }
+  }
+  return out;
+}
+
+/** Should this shot be paid for? Weapons with energyEvery charge only every Nth shot. */
+export function chargesEnergy(weapon: Pick<WeaponDef, "energyEvery">, shotNo: number): boolean {
+  const every = Math.max(1, weapon.energyEvery ?? 1);
+  return shotNo % every === 0;
+}

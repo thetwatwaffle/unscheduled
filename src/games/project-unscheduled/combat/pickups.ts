@@ -1,6 +1,6 @@
 /** Things lying on the floor: coins, energy, hearts, the objective powders, and weapons. */
 import * as Phaser from "phaser";
-import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS } from "../assetManifest";
+import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
 import type { Clock } from "../clock";
 import { COIN_MAGNET_TILES, ITEM_SCALE, TILE } from "../config";
 import type { RunState } from "../run";
@@ -39,7 +39,7 @@ export class PickupSystem {
   spawnWeapon(id: string, x: number, y: number, scatter = 0): void {
     const def = getWeapon(id);
     if (!def) return;
-    const image = this.scene.add.image(x, y, ITEMS_ATLAS, def.sprite.inhand).setScale(ITEM_SCALE * 1.15).setRotation(-0.35).setDepth(y);
+    const image = this.scene.add.image(x, y, itemTex(def.sprite.inhand), def.sprite.inhand).setScale(ITEM_SCALE * 1.15).setRotation(-0.35).setDepth(y);
     this.weapons.push({ id, image, readyAt: this.toss(image, scatter) });
   }
 
