@@ -186,7 +186,7 @@ export class UIScene extends Phaser.Scene {
   private buildTopLeft(): void {
     const def = this.gameScene.character;
     const ring = this.add.graphics().fillStyle(0x221634, 0.9).fillCircle(30, 46, 30).lineStyle(3, 0xd9b8ff, 1).strokeCircle(30, 46, 30);
-    const head = this.add.image(30, 46, UI_V2_ATLAS, def.hudHead).setOrigin(0.5).setDisplaySize(54, 54);
+    const head = this.add.image(30, 46, def.sheet.key, 0).setOrigin(0.5).setDisplaySize(54, 54);
     const parts: Phaser.GameObjects.GameObject[] = [ring, head];
     this.bars = BARS.map(({ bar, icon }, i) => {
       // Trough, fill (9-sliced to value/max so its round end survives), frame, number; then the icon overlapping the left end.
@@ -204,7 +204,7 @@ export class UIScene extends Phaser.Scene {
     const below = 2 + BARS.length * BAR_STEP + 16;
     // The passive's cooldown icon, then one small heart per extra life.
     const ps = this.gameScene.passiveStatus();
-    this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? UI_V2_ATLAS, ps?.icon.frame ?? def.hudHead).setOrigin(0.5);
+    this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? def.sheet.key, ps?.icon.frame ?? 0).setOrigin(0.5);
     this.passiveIcon.setDisplaySize(30, 30);
     this.passiveRing = this.add.graphics();
     this.passiveText = this.add.text(24, 0, "", label(12, "#86efac")).setOrigin(0, 0.5);

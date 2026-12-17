@@ -1,9 +1,8 @@
 /** Pick a character: one card per entry in the characters registry, in pages that fit the screen. */
 import * as Phaser from "phaser";
-import { UI_V2_ATLAS } from "../assetManifest";
 import { playMusic } from "../audio";
 import { sfx } from "../combat/sound";
-import { CHARACTERS, type CharacterDef } from "../characters";
+import { CHARACTERS, readSavedCharacterId, rememberCharacterId, type CharacterDef } from "../characters";
 import { MIN_MAX_ENERGY } from "../config";
 import { SCENES } from "../events";
 import { selectLayout } from "../hud/selectLayout";
@@ -31,7 +30,9 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   init(data: { selected?: number }): void {
-    this.selected = Phaser.Math.Clamp(data.selected ?? this.selected, 0, CHARACTERS.length - 1);
+    const saved = CHARACTERS.findIndex((c) => c.id === readSavedCharacterId());
+    const initial = data.selected ?? (saved >= 0 ? saved : 0);
+    this.selected = Phaser.Math.Clamp(initial, 0, CHARACTERS.length - 1);
   }
 
   create(): void {
@@ -99,7 +100,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     const art = compact ? Math.min(92, h - 16) : Math.min(104, h * 0.36, w - 24);
     const px = compact ? x + 10 + art / 2 : x + w / 2;
     const py = compact ? y + h / 2 : y + 8 + art / 2;
-    this.add.image(px, py, UI_V2_ATLAS, def.portrait).setOrigin(0.5).setDisplaySize(art, art);
+    this.add.image(px, py, def.sheet.key, 0).setOrigin(0.5).setDisplaySize(art, art);
 
     const tx = compact ? x + 20 + art : x + 10;
     const tw = x + w - 10 - tx;
@@ -158,6 +159,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     if (!def) return;
     playVoice(def.id, "select");
     sfx(this, "confirm");
+    rememberCharacterId(def.id);
     this.scene.start(SCENES.Game, { characterId: def.id });
   }
 }

@@ -42,7 +42,7 @@ export interface AssetEntry {
   frame?: { frameWidth: number; frameHeight: number };
   /** The atlas's JSON file (TexturePacker hash), for atlases. */
   json?: string;
-  /** "nearest" keeps pixel art crisp (tiles, UI). Default is smooth (characters). */
+  /** "nearest" keeps pixel art crisp (tiles, UI, and the 8-bit player sheets). */
   filter?: "nearest" | "linear";
   /** The game cannot run without it: boot stops with a message if it fails to load. */
   required?: boolean;
@@ -112,6 +112,7 @@ const characters: Record<string, AssetEntry> = Object.fromEntries(
       path: c.sheet.url,
       kind: "spritesheet",
       frame: { frameWidth: c.sheet.frameWidth, frameHeight: c.sheet.frameHeight },
+      filter: "nearest",
       placeholder: ph("humanoid", FRAME, FRAME, 0x8b5cf6, 0xf5f3ff),
     } satisfies AssetEntry,
   ]),

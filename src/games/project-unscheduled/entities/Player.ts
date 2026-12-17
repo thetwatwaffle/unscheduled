@@ -1,7 +1,7 @@
 /** The player sprite: movement, facing, animations and skill timing. */
 import * as Phaser from "phaser";
-import { animKey, type AnimName, type CharacterDef } from "../characters";
-import { CHARACTER_SCALE, PLAYER_ACCEL, SPEED_SCALE } from "../config";
+import { animKey, sideFacingLeft, type AnimName, type CharacterDef } from "../characters";
+import { characterWorldScale, PLAYER_ACCEL, SPEED_SCALE } from "../config";
 import { dirFromVector, dirVector, type Dir8 } from "../directions";
 
 /** Dash speed as a multiple of normal speed (Shadow Dash). */
@@ -23,6 +23,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   private dash = { x: 0, y: 0 };
   /** A one-shot animation (hit) that must finish before run/idle resume. */
   private lockedAnimUntil = 0;
+  /** Side-view sheets face right until the player moves or aims left. North and south keep this. */
+  private facingLeft = false;
 
   constructor(scene: Phaser.Scene, x: number, y: number, def: CharacterDef) {
     super(scene, x, y, def.sheet.key, 0);
@@ -31,10 +33,11 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
     scene.add.existing(this);
     scene.physics.add.existing(this);
     // Origin = the feet, so depth sorting and wall collisions use where the character stands.
-    this.setOrigin(0.5, def.sheet.originY).setScale(CHARACTER_SCALE);
+    const scale = characterWorldScale(def.sheet.frameHeight);
+    this.setOrigin(0.5, def.sheet.originY).setScale(scale);
     // Small collision box around the feet (sizes are in unscaled frame pixels).
-    const bw = 28 / CHARACTER_SCALE;
-    const bh = 16 / CHARACTER_SCALE;
+    const bw = 28 / scale;
+    const bh = 16 / scale;
     const body = this.body as Phaser.Physics.Arcade.Body;
     body.setSize(bw, bh);
     body.setOffset((def.sheet.frameWidth - bw) / 2, def.sheet.frameHeight * def.sheet.originY - bh);
@@ -73,8 +76,7 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   /** Plays the hit animation once, then run/idle take over again. */
   playHit(now: number): void {
     const anim = this.def.anims.hit;
-    const frames = typeof anim.frames === "number" ? anim.frames : anim.frames.default;
-    this.lockedAnimUntil = now + (frames / anim.fps) * 1000;
+    this.lockedAnimUntil = now + (anim.frames / anim.fps) * 1000;
     this.playAnim("hit", true);
   }
 
@@ -118,6 +120,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private playAnim(anim: AnimName, restart = false): void {
+    this.facingLeft = sideFacingLeft(this.dir, this.facingLeft);
+    this.setFlipX(this.def.sideView && this.facingLeft);
     this.anims.play(animKey(this.def.id, anim, this.dir), !restart);
   }
 }

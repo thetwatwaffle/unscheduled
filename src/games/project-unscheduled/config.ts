@@ -21,6 +21,11 @@ export const FRAME = 128;
 /** World scale of a 128px character frame (0.85 ≈ 100px tall, about 1.5 tiles). */
 export const CHARACTER_SCALE = 0.85;
 
+/** Scale that draws any frame height at the same world size as a 128px frame. */
+export function characterWorldScale(frameHeight: number): number {
+  return (FRAME * CHARACTER_SCALE) / frameHeight;
+}
+
 /**
  * Character "speed" stats were written for 32px tiles. This converts them to
  * world pixels per second so 150 still feels like 150 on the 64px grid.

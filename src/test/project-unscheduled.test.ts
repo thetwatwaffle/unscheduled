@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildAnimSpecs, CHARACTERS, getCharacter, animKey } from "@/games/project-unscheduled/characters";
-import { CHARACTER_SCALE, CHEESE_WALL, REVIVE_INVULN_MS } from "@/games/project-unscheduled/config";
+import { buildAnimSpecs, CHARACTERS, getCharacter, animKey, readSavedCharacterId, rememberCharacterId, resolveCharacterId, SAVED_CHARACTER_KEY, sideFacingLeft } from "@/games/project-unscheduled/characters";
+import { CHARACTER_SCALE, characterWorldScale, CHEESE_WALL, REVIVE_INVULN_MS } from "@/games/project-unscheduled/config";
 import { dirFromVector } from "@/games/project-unscheduled/directions";
 import { readFileSync } from "node:fs";
 import { buildTileLayers } from "@/games/project-unscheduled/dungeon/autotile";
@@ -33,33 +33,57 @@ const tileIds = (data: TilesetData) => Object.fromEntries(Object.entries(data.ti
 
 const base = { maxHp: 6, maxArmor: 5, maxEnergy: 180, speed: 150, startingWeapon: "pistol" };
 const spec = (id: string, key: string) => buildAnimSpecs(getCharacter(id)).find((s) => s.key === `${id}:${key}`);
+const pngSize = (file: string) => {
+  const b = readFileSync(file);
+  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
+};
 
 describe("character sheets", () => {
-  it("starts each animation at slot*8 and uses the first N frames", () => {
-    expect(spec("kryptic", "idle_S")).toMatchObject({ start: 0, end: 3, fps: 6, loop: true });
-    expect(spec("kryptic", "run_SE")).toMatchObject({ start: 72, end: 79, fps: 12 });
-    expect(spec("provolone", "boost_SW")).toMatchObject({ start: 184, end: 191, fps: 14 });
-    expect(spec("kryptic", "hit_S")).toMatchObject({ start: 192, end: 193, loop: false });
-    expect(spec("provolone", "dizzy_W")).toMatchObject({ start: 248, end: 255, fps: 10 });
-    expect(spec("kryptic", "stuck_W")).toMatchObject({ start: 280, end: 280 });
+  it("plays one right-facing range for every direction", () => {
+    expect(spec("waffle", "idle_S")).toMatchObject({ start: 0, end: 0, fps: 6, loop: true });
+    expect(spec("waffle", "run_SE")).toMatchObject({ start: 1, end: 2, fps: 10, loop: true });
+    expect(spec("waffle", "run_W")).toMatchObject({ start: 1, end: 2, fps: 10, loop: true });
+    expect(spec("waffle", "run_E")).toMatchObject({ start: 1, end: 2, fps: 10 });
+    expect(spec("waffle", "boost_SW")).toMatchObject({ start: 3, end: 4, fps: 12 });
+    expect(spec("cheese", "hit_S")).toMatchObject({ start: 6, end: 6, loop: false });
+    expect(spec("crusader", "dizzy_W")).toMatchObject({ start: 5, end: 5, fps: 6, loop: true });
+    expect(spec("crusader", "dizzy_E")).toMatchObject({ start: 5, end: 5, fps: 6, loop: true });
+    expect(spec("crusader", "stuck_N")).toMatchObject({ start: 4, end: 4 });
+    for (const c of CHARACTERS) {
+      const frames = buildAnimSpecs(c);
+      expect(frames, c.id).toHaveLength(36);
+      expect(Math.max(...frames.map((s) => s.end)), c.id).toBeLessThan(c.sheet.columns);
+      const size = pngSize(`public${c.sheet.url}`);
+      expect(size, c.id).toEqual({ w: c.sheet.frameWidth * c.sheet.columns, h: c.sheet.frameHeight });
+    }
   });
-  it("gives Rasta 4 hit frames facing S and N and 3 facing E and W", () => {
-    expect(spec("rasta", "hit_S")).toMatchObject({ start: 192, end: 195, fps: 10 });
-    expect(spec("rasta", "hit_E")).toMatchObject({ start: 200, end: 202 });
-    expect(spec("rasta", "hit_N")).toMatchObject({ start: 208, end: 211 });
-    expect(spec("rasta", "hit_W")).toMatchObject({ start: 216, end: 218 });
+  it("snaps diagonals to S/E/N/W for hit, dizzy and stuck only, and flips only when facing left", () => {
+    expect(animKey("waffle", "run", "NE")).toBe("waffle:run_NE");
+    expect(animKey("waffle", "hit", "NE")).toBe("waffle:hit_N");
+    expect(animKey("waffle", "dizzy", "SW")).toBe("waffle:dizzy_S");
+    expect(sideFacingLeft("W", false)).toBe(true);
+    expect(sideFacingLeft("NW", false)).toBe(true);
+    expect(sideFacingLeft("E", true)).toBe(false);
+    expect(sideFacingLeft("S", true)).toBe(true);
+    expect(sideFacingLeft("N", false)).toBe(false);
+    expect(characterWorldScale(256)).toBeCloseTo(CHARACTER_SCALE / 2);
   });
-  it("snaps diagonals to S/E/N/W for hit, dizzy and stuck only", () => {
-    expect(animKey("kryptic", "run", "NE")).toBe("kryptic:run_NE");
-    expect(animKey("kryptic", "hit", "NE")).toBe("kryptic:hit_N");
-    expect(animKey("kryptic", "dizzy", "SW")).toBe("kryptic:dizzy_S");
-  });
-  it("uses the owner's stats", () => {
-    expect(CHARACTERS.slice(0, 3).map((c) => [c.id, c.stats.maxHp, c.stats.maxArmor, c.stats.speed])).toEqual([
-      ["kryptic", 6, 5, 150], ["provolone", 5, 6, 140], ["rasta", 7, 4, 145],
+  it("uses the three imported characters and falls back to Waffle", () => {
+    expect(CHARACTERS.map((c) => [c.id, c.stats.maxHp, c.stats.maxArmor, c.stats.speed])).toEqual([
+      ["waffle", 6, 5, 152], ["cheese", 5, 6, 140], ["crusader", 7, 6, 136],
     ]);
-    // The owner's rule: a big energy pool for everyone.
     for (const c of CHARACTERS) expect(c.stats.maxEnergy, c.id).toBeGreaterThanOrEqual(250);
+    for (const id of ["kryptic", "provolone", "rasta", "twat_waffler", "syrup", "trs_scientist", "ghillie", "tentacle_sorcerer", "rasta_ninja", "labcoat", "funky_skunky", "", "nope"]) {
+      expect(getCharacter(id).id, id).toBe("waffle");
+      expect(resolveCharacterId(id), id).toBe("waffle");
+    }
+    localStorage.setItem(SAVED_CHARACTER_KEY, "kryptic");
+    expect(readSavedCharacterId()).toBe("waffle");
+    rememberCharacterId("cheese");
+    expect(localStorage.getItem(SAVED_CHARACTER_KEY)).toBe("cheese");
+    rememberCharacterId("rasta");
+    expect(localStorage.getItem(SAVED_CHARACTER_KEY)).toBe("waffle");
+    localStorage.removeItem(SAVED_CHARACTER_KEY);
   });
 });
 
@@ -227,8 +251,7 @@ describe("combat rules", () => {
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
     expect(Object.fromEntries(CHARACTERS.map((c) => [c.id, c.signatureWeapon]))).toEqual({
-      kryptic: "black_lightning_gun", provolone: "cheese_cannon", rasta: "smg", twat_waffler: "waffle_laser", syrup: "syrup_gun", trs_scientist: "plasma_gun",
-      ghillie: "ghillie_sniper_rifle", tentacle_sorcerer: "sea_water_gun", rasta_ninja: "ninja_stars", labcoat: "assault_rifle", funky_skunky: "shotgun",
+      waffle: "waffle_laser", cheese: "cheese_cannon", crusader: "katana",
     });
     for (const c of CHARACTERS) expect(getWeapon(c.signatureWeapon), c.id).toBeDefined();
   });
@@ -753,9 +776,10 @@ describe("step 6: boss, skills and touch", () => {
     expect(hasNextLevel(1)).toBe(false);
   });
 
-  it("finishes the skills: Cheese Wall 4s on a 10s cooldown, Irie Dual Wield 5s on a 12s cooldown", () => {
-    expect(getCharacter("provolone").skill).toMatchObject({ id: "cheese_wall", durationMs: 4000, cooldownMs: 10000 });
-    expect(getCharacter("rasta").skill).toMatchObject({ id: "dual_wield", durationMs: 5000, cooldownMs: 12000 });
+  it("finishes the skills: Cheese Wall 4s on a 10s cooldown, and both fighters can dash", () => {
+    expect(getCharacter("cheese").skill).toMatchObject({ id: "cheese_wall", durationMs: 4000, cooldownMs: 10000 });
+    expect(getCharacter("waffle").skill).toMatchObject({ id: "shadow_dash", durationMs: 220, cooldownMs: 3000 });
+    expect(getCharacter("crusader").skill).toMatchObject({ id: "shadow_dash", durationMs: 240, cooldownMs: 2800 });
     expect(CHEESE_WALL.widthTiles).toBe(3);
     // A bullet is stopped near the wall's line, not past its ends.
     const a = { x: 0, y: 0 }, b = { x: 192, y: 0 };
