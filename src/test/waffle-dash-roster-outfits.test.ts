@@ -4,6 +4,9 @@ import { OUTFIT_ATLASES } from "@/games/waffle-dash/outfit-atlases";
 import { DRESSED_CHARACTER_IDS, outfitPainter } from "@/games/waffle-dash/outfit-painters";
 import { OUTFIT_SLOTS, PACK_CHARACTERS, WEARABLE_CHARACTERS, lookId, packOnSale } from "@/games/waffle-dash/outfits";
 
+/** Characters whose outfits are picture sheets rather than dressed drawings. */
+const SHEET_CHARACTERS = [DEFAULT_CHARACTER_ID, "crusader"];
+
 describe("outfits for the whole roster", () => {
   it("every pack character can wear and sell its pack; Santa cannot", () => {
     for (const c of PACK_CHARACTERS) expect(packOnSale(c.id), c.id).toBe(true);
@@ -14,11 +17,11 @@ describe("outfits for the whole roster", () => {
   it("every wearable character has all five outfits drawn", () => {
     for (const c of PACK_CHARACTERS) {
       for (const slot of OUTFIT_SLOTS) {
-        const drawn = c.id === DEFAULT_CHARACTER_ID ? Boolean(OUTFIT_ATLASES[lookId(c.id, slot.id)]) : Boolean(outfitPainter(c.id, slot.id));
+        const drawn = SHEET_CHARACTERS.includes(c.id) ? Boolean(OUTFIT_ATLASES[lookId(c.id, slot.id)]) : Boolean(outfitPainter(c.id, slot.id));
         expect(drawn, lookId(c.id, slot.id)).toBe(true);
       }
     }
-    expect([...DRESSED_CHARACTER_IDS, DEFAULT_CHARACTER_ID].sort()).toEqual([...WEARABLE_CHARACTERS].sort());
+    expect([...DRESSED_CHARACTER_IDS, ...SHEET_CHARACTERS].sort()).toEqual([...WEARABLE_CHARACTERS].sort());
   });
 
   it("draws nothing for an unknown character, an unknown outfit or Santa", () => {

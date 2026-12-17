@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeviceSafetySettings, PrivacyLock } from "@/components/device-safety";
-import { PRIVACY_LOCK_IDLE_MS } from "@/lib/device-safety";
+import { PRIVACY_LOCK_AFTER_MS } from "@/lib/device-safety";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
@@ -19,6 +19,7 @@ beforeEach(() => {
   rpc.mockReset();
   rpc.mockImplementation(async (name: string, args?: { _current?: string; _pin?: string | null }) => {
     if (name === "privacy_unlock_status") return { data: { hasPin: storedPin !== null, unlocked: storedPin === null || serverUnlocked, remainingMs: serverUnlocked ? 30 * 60_000 : 0 }, error: null };
+    if (name === "renew_privacy_session") return { data: { hasPin: storedPin !== null, unlocked: storedPin === null || serverUnlocked, remainingMs: serverUnlocked ? 20 * 60_000 : 0 }, error: null };
     if (name === "lock_privacy_session") { serverUnlocked = false; return { data: null, error: null }; }
     if (name === "privacy_pin_status") return { data: storedPin !== null, error: null };
     if (name === "verify_privacy_pin") { serverUnlocked = args?._pin === storedPin; return { data: serverUnlocked ? "ok" : "wrong", error: null }; }
@@ -88,7 +89,7 @@ describe("device safety PIN settings", () => {
     expect(rpc.mock.calls.filter(([name]) => name === "set_privacy_pin")).toEqual([
       ["set_privacy_pin", { _current: "", _pin: "483726", _panic: "918254" }],
     ]);
-    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).at(-1)?.[0];
+    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_AFTER_MS && String(fn).includes("lock")).at(-1)?.[0];
     expect(idle).toBeTypeOf("function");
     act(() => { if (typeof idle === "function") idle(); });
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
@@ -167,11 +168,11 @@ describe("device safety PIN settings", () => {
     storedPin = "483726"; serverUnlocked = true;
     const timers = vi.spyOn(window, "setTimeout");
     await openSettings();
-    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).at(-1)?.[0];
+    const idle = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_AFTER_MS && String(fn).includes("lock")).at(-1)?.[0];
     expect(idle).toBeTypeOf("function");
-    const idleCount = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock")).length;
+    const idleCount = timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_AFTER_MS && String(fn).includes("lock")).length;
     await act(async () => { client.setQueryData(["privacy-unlock-status"], { hasPin: true, unlocked: true, remainingMs: 29 * 60_000 }); });
-    expect(timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_IDLE_MS && String(fn).includes("lock"))).toHaveLength(idleCount);
+    expect(timers.mock.calls.filter(([fn, delay]) => delay === PRIVACY_LOCK_AFTER_MS && String(fn).includes("lock"))).toHaveLength(idleCount);
     await act(async () => { if (typeof idle === "function") idle(); });
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith("lock_privacy_session");
@@ -189,18 +190,63 @@ describe("device safety PIN settings", () => {
     expect(serverUnlocked).toBe(false);
   });
 
-  it("locks after a minute in the background and revokes the server grant", async () => {
+  it("locks after twenty minutes in another app and revokes the server grant", async () => {
     storedPin = "483726"; serverUnlocked = true;
     await openSettings();
     let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
     Object.defineProperty(document, "hidden", { configurable: true, value: true });
     fireEvent(document, new Event("visibilitychange"));
-    now += 60_001;
+    now += PRIVACY_LOCK_AFTER_MS;
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
     await act(async () => { fireEvent(document, new Event("visibilitychange")); });
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
     expect(serverUnlocked).toBe(false);
     expect(rpc).toHaveBeenCalledWith("lock_privacy_session");
+  });
+
+  it("keeps the page and unsaved typing after nineteen minutes in another app, without asking for the code", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    await openSettings();
+    fireEvent.change(screen.getByLabelText("New unlock code"), { target: { value: "5555" } });
+    let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    fireEvent(document, new Event("visibilitychange"));
+    now += 19 * 60_000;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.queryByRole("heading", { name: "Enter your code" })).not.toBeInTheDocument();
+    expect(screen.getByLabelText("New unlock code")).toHaveValue("5555");
+    expect(rpc).not.toHaveBeenCalledWith("lock_privacy_session");
+    expect(rpc).toHaveBeenCalledWith("renew_privacy_session");
+  });
+
+  it("does not lock when the page is merely left, such as opening a photo picker", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    await openSettings();
+    await act(async () => { fireEvent(window, new Event("pagehide")); });
+    expect(screen.queryByRole("heading", { name: "Enter your code" })).not.toBeInTheDocument();
+    expect(serverUnlocked).toBe(true);
+  });
+
+  it("keeps an open page and its typing when one status check fails", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    await openSettings();
+    fireEvent.change(screen.getByLabelText("New unlock code"), { target: { value: "5555" } });
+    client.setQueryData(["market", "orders"], [{ id: "kept" }]);
+    rpc.mockRejectedValueOnce(new Error("Offline"));
+    await act(async () => { await client.refetchQueries({ queryKey: ["privacy-unlock-status"] }).catch(() => undefined); });
+    expect(screen.getByLabelText("New unlock code")).toHaveValue("5555");
+    expect(screen.queryByText("Unlock code status unavailable.")).not.toBeInTheDocument();
+    expect(client.getQueryData(["market", "orders"])).toEqual([{ id: "kept" }]);
+  });
+
+  it("extends the unlock while the member keeps using the page", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    await openSettings();
+    await act(async () => { fireEvent.keyDown(window, { key: "a" }); });
+    expect(rpc.mock.calls.filter(([name]) => name === "renew_privacy_session")).toHaveLength(1);
+    await act(async () => { fireEvent.keyDown(window, { key: "b" }); });
+    expect(rpc.mock.calls.filter(([name]) => name === "renew_privacy_session")).toHaveLength(1);
   });
 
 });

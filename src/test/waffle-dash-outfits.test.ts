@@ -6,6 +6,7 @@ import { vaultSectionTools } from "@/lib/vault-tools";
 
 const migration = readFileSync("drizzle/migrations/0094_waffle_dash_outfit_packs.sql", "utf8");
 const santaMigration = readFileSync("drizzle/migrations/0096_santa_no_outfit_pack.sql", "utf8");
+const crusaderMigration = readFileSync("drizzle/migrations/0100_crusader_outfit_pack.sql", "utf8");
 const paymentMigration = readFileSync("drizzle/migrations/0098_waffle_dash_outfit_payments.sql", "utf8");
 
 describe("Waffle Dash outfit packs", () => {
@@ -20,7 +21,7 @@ describe("Waffle Dash outfit packs", () => {
     expect(outfitPackPriceId("classic-waffle")).toBe("waffle_dash_classic_waffle_outfits_999_usd");
     expect(characterIdForOutfitPackPrice("waffle_dash_classic_waffle_outfits_999_usd")).toBe("classic-waffle");
     expect(characterIdForOutfitPackPrice("waffle_dash_santa_waffle_outfits_999_usd")).toBeNull();
-    expect(new Set(PACK_CHARACTERS.map((c) => outfitPackPriceId(c.id))).size).toBe(14);
+    expect(new Set(PACK_CHARACTERS.map((c) => outfitPackPriceId(c.id))).size).toBe(15);
   });
 
   it("lets only the payment server fulfill a validated purchase, with members reading their own", () => {
@@ -36,12 +37,13 @@ describe("Waffle Dash outfit packs", () => {
     expect(OUTFIT_SLOTS.map((o) => o.name)).toEqual(["Xmas", "Halloween", "4th of July", "Cyberpunk", "Infernal"]);
   });
 
-  it("gives every dressed character its own pack, but none to Santa or Crusader", () => {
-    const regularIds = CHARACTERS.filter((c) => c.id !== "santa-waffle" && c.id !== "crusader").map((c) => c.id);
+  it("gives every dressed character its own pack, Crusader included, but none to Santa", () => {
+    const regularIds = CHARACTERS.filter((c) => c.id !== "santa-waffle").map((c) => c.id);
     expect(PACK_CHARACTERS.map((c) => c.id)).toEqual(regularIds);
     expect(PACK_CHARACTERS.some((c) => c.id === "santa-waffle")).toBe(false);
-    expect(PACK_CHARACTERS.some((c) => c.id === "crusader")).toBe(false);
-    for (const c of PACK_CHARACTERS) expect(santaMigration).toContain(`'${c.id}'`);
+    expect(PACK_CHARACTERS.some((c) => c.id === "crusader")).toBe(true);
+    for (const c of PACK_CHARACTERS) expect(c.id === "crusader" ? crusaderMigration : santaMigration).toContain(`'${c.id}'`);
+    for (const fn of ["set_waffle_dash_outfit_pack", "fulfill_waffle_dash_outfit_pack", "record_waffle_dash_run"]) expect(crusaderMigration).toContain(fn);
     const allowedIds = santaMigration.match(/_character_id <> ALL \(ARRAY\[([\s\S]*?)\]\)/)?.[1] ?? "";
     expect(allowedIds).not.toContain("'santa-waffle'");
   });

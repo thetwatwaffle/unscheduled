@@ -1,12 +1,40 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 beforeEach(() => {
-  vi.resetModules(); rpc.mockReset();
+  vi.resetModules(); rpc.mockReset(); sessionStorage.clear();
+  // Each test is its own browser: no other tab answers unless the test opens one.
+  vi.stubGlobal("BroadcastChannel", undefined);
   rpc.mockImplementation(async (name: string) => ({ error: null, data: name === "privacy_unlock_status" ? { hasPin: true, unlocked: false, remainingMs: 0 } : null }));
 });
+afterEach(() => { vi.unstubAllGlobals(); });
 describe("device opening and server status", () => {
-  it("revokes once on a new page lifetime before reading unlock status", async () => {
+  it("keeps the unlock across a reload of a tab that stayed open", async () => {
+    const first = await import("@/lib/device-unlock");
+    await first.openDeviceForNavigation("member");
+    vi.resetModules(); rpc.mockClear();
+    const reloaded = await import("@/lib/device-unlock");
+    await reloaded.openDeviceForNavigation("member");
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["privacy_unlock_status"]);
+  });
+  it("keeps the unlock when a second tab opens beside one that is still open", async () => {
+    vi.unstubAllGlobals();
+    const firstTab = await import("@/lib/device-unlock");
+    await firstTab.openDeviceForNavigation("member");
+    vi.resetModules(); rpc.mockClear(); sessionStorage.clear();
+    const secondTab = await import("@/lib/device-unlock");
+    await secondTab.openDeviceForNavigation("member");
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["privacy_unlock_status"]);
+  });
+  it("revokes for a different account even in a tab that stayed open", async () => {
+    const first = await import("@/lib/device-unlock");
+    await first.openDeviceForNavigation("first");
+    vi.resetModules(); rpc.mockClear();
+    const reloaded = await import("@/lib/device-unlock");
+    await reloaded.openDeviceForNavigation("second");
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["lock_privacy_session", "privacy_unlock_status"]);
+  });
+  it("revokes once in a reopened browser before reading unlock status", async () => {
     const { openDeviceForNavigation } = await import("@/lib/device-unlock");
     expect(await openDeviceForNavigation("member")).toEqual({ hasPin: true, unlocked: false, remainingMs: 0 });
     expect(rpc.mock.calls.map(([name]) => name)).toEqual(["lock_privacy_session", "privacy_unlock_status"]);

@@ -2,11 +2,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Lock, ShieldAlert, LogOut, KeyRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { deviceUnlockOptions, type DeviceUnlockStatus } from "@/lib/device-unlock";
+import { deviceUnlockOptions, renewDeviceUnlock, type DeviceUnlockStatus } from "@/lib/device-unlock";
 import { Button } from "@/components/ui/button";
 import { PasskeySettings, PasskeyUnlock } from "@/components/unlock-passkeys";
 import { Input } from "@/components/ui/input";
-import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_HIDDEN_MS, PRIVACY_LOCK_IDLE_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
+import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_AFTER_MS, PRIVACY_RENEW_EVERY_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
 const PrivacyUnlockContext = createContext<() => Promise<void>>(async () => {});
 const pinStatusOptions = { queryKey: ["privacy-pin-status"], queryFn: async () => {
@@ -22,6 +22,7 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
   const [locked, setLocked] = useState(false);
   const hiddenAt = useRef<number | null>(null);
   const locking = useRef(false);
+  const lastRenew = useRef(0);
   const clearPrivateData = useCallback(async () => {
     await client.cancelQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
     client.removeQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
@@ -46,24 +47,32 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     client.setQueryData(["privacy-pin-status"], fresh.hasPin);
     setLocked(false);
   }, [client]);
+  // Using TRS extends the server's unlock; it never unlocks, and a failed attempt leaves the next status check to decide.
+  const renew = useCallback(async () => {
+    lastRenew.current = Date.now();
+    try { client.setQueryData(deviceUnlockOptions.queryKey, await renewDeviceUnlock()); } catch { /* offline: the unlock simply runs out */ }
+  }, [client]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
-    let idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_IDLE_MS);
-    function activity() { window.clearTimeout(idle); idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_IDLE_MS); }
+    let idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
+    function activity() {
+      window.clearTimeout(idle); idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
+      if (Date.now() - lastRenew.current >= PRIVACY_RENEW_EVERY_MS) void renew();
+    }
+    // Switching apps keeps the page and everything typed on it; only a long absence asks for the code again.
     function visibility() {
-      if (document.hidden) hiddenAt.current = Date.now();
+      if (document.hidden) { hiddenAt.current = Date.now(); void renew(); }
       else if (hiddenAt.current !== null) {
-        if (Date.now() - hiddenAt.current >= PRIVACY_LOCK_HIDDEN_MS) void lock();
+        const away = Date.now() - hiddenAt.current;
         hiddenAt.current = null;
+        if (away >= PRIVACY_LOCK_AFTER_MS) void lock(); else activity();
       }
     }
     const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
     events.forEach(e => window.addEventListener(e, activity, { passive: true }));
-    const leaving = () => { void lock(); };
-    window.addEventListener("pagehide", leaving);
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(idle); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); window.removeEventListener("pagehide", leaving); };
-  }, [status.data?.hasPin, status.data?.unlocked, locked, lock]);
+    return () => { window.clearTimeout(idle); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
+  }, [status.data?.hasPin, status.data?.unlocked, locked, lock, renew]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
     // Polls may update the remaining lifetime but must never reset the idle timer.
@@ -71,9 +80,10 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     return () => window.clearTimeout(expiry);
   }, [status.data?.hasPin, status.data?.unlocked, status.data?.remainingMs, locked, lock]);
   useEffect(() => {
-    if (status.isError || (status.data?.hasPin && !status.data.unlocked)) void clearPrivateData();
-  }, [status.isError, status.data?.hasPin, status.data?.unlocked, clearPrivateData]);
-  if (status.isError) return <div className="fixed inset-0 z-[100] grid place-items-center bg-background px-6"><div className="text-center"><p role="alert" className="text-sm text-destructive">Unlock code status unavailable.</p><Button variant="outline" className="mt-4" onClick={() => { void status.refetch(); }}>Try again</Button></div></div>;
+    // One failed check must not throw away an open page; with no answer at all, nothing private is shown.
+    if ((status.isError && !status.data) || (status.data?.hasPin && !status.data.unlocked)) void clearPrivateData();
+  }, [status.isError, status.data, clearPrivateData]);
+  if (status.isError && !status.data) return <div className="fixed inset-0 z-[100] grid place-items-center bg-background px-6"><div className="text-center"><p role="alert" className="text-sm text-destructive">Unlock code status unavailable.</p><Button variant="outline" className="mt-4" onClick={() => { void status.refetch(); }}>Try again</Button></div></div>;
   if (!status.data) return null;
   if (status.data.hasPin && (locked || !status.data.unlocked)) return <UnlockScreen onUnlock={unlock} />;
   return <PrivacyUnlockContext value={unlock}>{children}</PrivacyUnlockContext>;
@@ -145,7 +155,7 @@ export function DeviceSafetySettings() {
     <h2 className="flex items-center gap-2 font-display text-xl"><ShieldAlert className="shrink-0 text-primary" />Device safety</h2>
     <p className="mt-2 text-sm text-muted-foreground"><strong>Unlock code:</strong> opens this device. <strong>Emergency PIN:</strong> locks your account.</p>
     <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>
-    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal hides when reopened, after 5 idle minutes, or after a minute in the background. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Even during continuous use, unlock again after 30 minutes with your code or device verification. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
+    <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal asks for your code when you reopen your browser, or after 20 minutes away or idle. Switching to another app for less than that keeps you unlocked and your page as you left it. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
     <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
       {hasPin && <label className="text-sm">Current unlock code<Input name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
       <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>

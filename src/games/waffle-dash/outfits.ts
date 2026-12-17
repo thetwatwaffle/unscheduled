@@ -33,18 +33,18 @@ export function parseLookId(look: string): { characterId: string; outfitId?: str
 
 /**
  * One pack per character whose outfits are drawn and listed in set_waffle_dash_outfit_pack.
- * Santa is seasonal. Crusader is playable, but has no outfit art and is not in that allow-list yet.
+ * Santa is seasonal and has none.
  */
-const WITHOUT_PACK = new Set<string>([SECRET_CHARACTER_ID, "crusader"]);
+const WITHOUT_PACK = new Set<string>([SECRET_CHARACTER_ID]);
 export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => !WITHOUT_PACK.has(c.id));
 
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);
 
-/** Characters whose five outfits are drawn in the game: Classic Waffle's sheets (`OUTFIT_ATLASES`) and the rest of the roster's dressed looks (`outfit-painters.ts`). A new character joins only once its outfits are drawn. */
+/** Characters whose five outfits are drawn in the game: Classic Waffle's and Crusader's sheets (`OUTFIT_ATLASES`) and the rest of the roster's dressed looks (`outfit-painters.ts`). A new character joins only once its outfits are drawn. */
 export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([
   DEFAULT_CHARACTER_ID, "kryptic", "rasta-scientist", "waffle-professor", "funky-skunky", "tentacle-wizard", "masked-operative",
-  "grey-alien", "dj-speaker", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare",
+  "grey-alien", "dj-speaker", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare", "crusader",
 ]);
 /** A pack is sold only once its outfits can be worn. The server refuses checkout for the rest. */
 export const packOnSale = (characterId: unknown): characterId is string => isPackCharacterId(characterId) && WEARABLE_CHARACTERS.has(characterId);
