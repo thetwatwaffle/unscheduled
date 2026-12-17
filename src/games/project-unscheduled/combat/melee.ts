@@ -5,6 +5,7 @@ import { RARITY_COLOR, type WeaponDef } from "../weapons";
 import type { DamageSystem } from "./damage";
 import type { EnemyShots } from "./enemyShots";
 import { inArc } from "./rules";
+import { sfx } from "./sound";
 
 export class MeleeSystem {
   constructor(
@@ -21,6 +22,9 @@ export class MeleeSystem {
     const origin = { x, y };
     this.slash(x, y, aim, m.reachPx, m.arcDeg, Phaser.Display.Color.HexStringToColor(RARITY_COLOR[weapon.rarity]).color);
 
+    sfx(this.scene, "swing", weapon.sound);
+    // A heavy weapon's mark on the ground where the swing lands.
+    if (weapon.fx?.impact) this.damage.fx(weapon.fx.impact, x + Math.cos(aim) * m.reachPx * 0.75, y + Math.sin(aim) * m.reachPx * 0.75 + 30, 0, 0.9);
     for (const t of this.damage.targets()) {
       const c = t.hitCircle();
       if (inArc(origin, aim, c, m.reachPx, m.arcDeg, c.r)) this.damage.hit(t, weapon, c.x - x, c.y - y, m.knockback, m.stunMs, "melee");

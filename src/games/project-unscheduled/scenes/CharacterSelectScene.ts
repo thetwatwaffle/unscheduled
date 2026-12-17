@@ -1,6 +1,8 @@
 /** Pick a character: one card per entry in the characters registry, in pages that fit the screen. */
 import * as Phaser from "phaser";
 import { UI_V2_ATLAS } from "../assetManifest";
+import { playMusic } from "../audio";
+import { sfx } from "../combat/sound";
 import { CHARACTERS, type CharacterDef } from "../characters";
 import { MIN_MAX_ENERGY } from "../config";
 import { SCENES } from "../events";
@@ -33,6 +35,7 @@ export class CharacterSelectScene extends Phaser.Scene {
   }
 
   create(): void {
+    playMusic(this.game, "title");
     const { width, height } = this.scale;
     this.frames = new Map();
     this.add.text(width / 2, 30, "Choose your character", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: COLORS.text }).setOrigin(0.5);
@@ -137,6 +140,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     this.selected = next;
     const def = CHARACTERS[next];
     if (def) playVoice(def.id, "select");
+    sfx(this, "click");
     // Stepping past the edge of a page turns it.
     if (Math.floor(next / this.perPage) !== this.page) this.scene.restart({ selected: next });
     else this.highlight();
@@ -153,6 +157,7 @@ export class CharacterSelectScene extends Phaser.Scene {
     const def = CHARACTERS[this.selected];
     if (!def) return;
     playVoice(def.id, "select");
+    sfx(this, "confirm");
     this.scene.start(SCENES.Game, { characterId: def.id });
   }
 }

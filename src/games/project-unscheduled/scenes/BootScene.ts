@@ -1,10 +1,12 @@
 /** Loads everything in the asset manifest, fills gaps with placeholders, then opens the menu. */
 import * as Phaser from "phaser";
 import { allAssets, ITEM_ATLASES, itemAnim, itemExtraImages, registerItemFrame } from "../assetManifest";
+import { preloadAudio } from "../audio";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
 import { buildAnimSpecs, CHARACTERS } from "../characters";
 import { enemyAnimId, ENEMIES } from "../enemies";
+import { createEnemyFxAnims } from "../combat/enemyFx";
 import { SCENES } from "../events";
 import { summonAnimId, SUMMONS } from "../summons";
 import { isMuted, setMuted } from "../settings";
@@ -29,6 +31,7 @@ export class BootScene extends Phaser.Scene {
     // A missing optional file is expected (placeholder art takes over), so it must never stop the boot.
     this.load.on("loaderror", () => undefined);
 
+    preloadAudio(this);
     for (const [key, entry] of allAssets()) {
       if (!entry.path) continue;
       if (entry.kind === "spritesheet" && entry.frame) this.load.spritesheet(key, entry.path, entry.frame);
@@ -100,6 +103,7 @@ export class BootScene extends Phaser.Scene {
       }
     }
     this.createItemAnims();
+    createEnemyFxAnims(this);
     setMuted(this.game, isMuted());
     this.scene.launch(SCENES.Transition);
     this.scene.start(SCENES.Menu);

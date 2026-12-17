@@ -38,7 +38,9 @@ export interface BossFightDeps {
   /** The name card at the start of the fight. */
   intro(def: BossDef): void;
   banner(text: string, big: boolean): void;
-  dropChest(x: number, y: number, roomId: number): void;
+  dropChest(x: number, y: number, roomId: number, weaponId?: string): void;
+  /** The slam landed or a new phase began (sound, effects, floor hazards). */
+  bossEvent(kind: "slam" | "phase", x: number, y: number): void;
   /** Both powders are safe: the level is won. */
   levelClear(): void;
 }
@@ -62,6 +64,7 @@ export class BossFight {
       minions: () => this.aliveMinions().length,
       blocked: d.map.blocksBullets,
       shake: (ms, intensity) => shake(scene, ms, intensity),
+      event: d.bossEvent,
       // Once he is dying the bar is gone for good.
       changed: () => { if (this.phase === "fight") d.status(this.boss.status()); },
       died: () => this.died(),
@@ -172,7 +175,7 @@ export class BossFight {
       for (let i = 0; i < death.coins; i++) d.pickups.spawn("coin", boss.x, boss.y, 150);
       d.pickups.spawn("powder_7oh", boss.x - 46, boss.y + 30, 12);
       d.pickups.spawn("powder_mgm15", boss.x + 46, boss.y + 30, 12);
-      d.dropChest(boss.x, boss.y - 70, this.room.id);
+      d.dropChest(boss.x, boss.y - 70, this.room.id, d.def.chestWeapon);
       d.map.setRoomLocked(this.room.id, false);
       d.banner("Grab the powder!", false);
       this.phase = "loot";

@@ -1,6 +1,7 @@
 /** Small shared UI helpers for the menu-style scenes, built on the UI atlas. */
 import * as Phaser from "phaser";
 import { UI_ATLAS } from "../assetManifest";
+import { sfx } from "../combat/sound";
 
 export const FONT = '"Trebuchet MS", system-ui, sans-serif';
 export const COLORS = { text: "#f5f3ff", dim: "#a5a1c2", accent: 0x8b5cf6, accentHover: 0xa78bfa, panel: 0x1e1b2e, panelEdge: 0x3b3560, hp: 0xef4444, armor: 0x94a3b8, energy: 0x38bdf8, speed: 0x4ade80 } as const;
@@ -35,7 +36,7 @@ export function makeButton(scene: Phaser.Scene, x: number, y: number, label: str
   const hit = scene.add.zone(0, 0, width, height).setInteractive({ useHandCursor: true })
     .on("pointerover", () => show(hover))
     .on("pointerout", () => show(normal))
-    .on("pointerdown", () => show(pressed, true))
+    .on("pointerdown", () => { show(pressed, true); sfx(scene, "click"); })
     .on("pointerup", () => { show(hover); onClick(); });
   return scene.add.container(x, y, [...faces, text, hit]);
 }

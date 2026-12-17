@@ -22,7 +22,7 @@ import type { ChestTier } from "../weapons";
 import { composeWave, RoomTracker, waveBudget, waveOver } from "./waves";
 
 interface Fight { room: Room; wave: number; total: number; startedAt: number; pending: boolean }
-interface Chest { x: number; y: number; roomId: number; tier: ChestTier; image: Phaser.GameObjects.Image; open: boolean }
+interface Chest { x: number; y: number; roomId: number; tier: ChestTier; image: Phaser.GameObjects.Image; open: boolean; /** A weapon it always holds (a boss chest). */ weaponId?: string }
 
 export interface DirectorHooks {
   banner(text: string, big: boolean): void;
@@ -32,6 +32,8 @@ export interface DirectorHooks {
   roomCleared(room: Room): void;
   /** The player stepped into the exit portal. */
   portalEntered(): void;
+  /** A chest was just opened (sound, bonus pickups). */
+  chestOpened?(x: number, y: number, tier: ChestTier): void;
 }
 
 export interface DirectorConfig {
@@ -176,11 +178,11 @@ export class RoomDirector {
   }
 
   /** Puts a closed chest on the floor (room chests, and the boss's). */
-  dropChest(x: number, y: number, roomId: number, tier: ChestTier): void {
+  dropChest(x: number, y: number, roomId: number, tier: ChestTier, weaponId?: string): void {
     // Wood has its own art; silver, gold and boss chests share the rare art, told apart by tint.
     const image = this.scene.add.image(x, y, ITEMS_ATLAS, tier === "wood" ? ITEM_FRAMES.chests.closed : ITEM_FRAMES.chests.rareClosed)
       .setOrigin(0.5, 0.85).setScale(0.55).setDepth(y).setTint(CHEST.tint[tier]);
-    this.chests.push({ x, y, roomId, tier, image, open: false });
+    this.chests.push({ x, y, roomId, tier, image, open: false, ...(weaponId ? { weaponId } : {}) });
     this.hooks.changed();
   }
 
@@ -193,9 +195,14 @@ export class RoomDirector {
     this.chestTip.setVisible(false);
     // Keep the chest's own origin: setFrame would otherwise move it to the frame's pivot.
     chest.image.setFrame(chest.tier === "wood" ? ITEM_FRAMES.chests.open : ITEM_FRAMES.chests.rareOpen, false, false);
-    this.scene.tweens.add({ targets: chest.image, scaleY: 0.63, duration: 90, yoyo: true });
+    // A bouncy squash as the lid pops.
+    this.scene.tweens.add({ targets: chest.image, scaleY: 0.4, scaleX: 0.64, duration: 90, yoyo: true, ease: "Quad.easeOut" });
     const loot = chestLoot(chest.tier, this.cfg.levelId, this.rng);
-    if (loot.weaponId) this.pickups.spawnWeapon(loot.weaponId, chest.x, chest.y + 56);
+    const weaponId = chest.weaponId ?? loot.weaponId;
+    if (weaponId) this.pickups.spawnWeapon(weaponId, chest.x, chest.y + 56);
+    // A chest with a set weapon holds a second, rolled one as well.
+    if (chest.weaponId && loot.weaponId && loot.weaponId !== chest.weaponId) this.pickups.spawnWeapon(loot.weaponId, chest.x + 60, chest.y + 56);
+    this.hooks.chestOpened?.(chest.x, chest.y + 30, chest.tier);
     for (let i = loot.coins; i > 0; i--) this.pickups.spawn("coin", chest.x, chest.y + 30, 60);
     for (let i = loot.energy; i > 0; i--) this.pickups.spawn("energy", chest.x, chest.y + 30, 60);
     if (loot.heart) this.pickups.spawn("heart", chest.x, chest.y + 30, 60);

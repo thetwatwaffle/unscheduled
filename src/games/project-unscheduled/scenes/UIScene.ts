@@ -5,9 +5,11 @@
  */
 import * as Phaser from "phaser";
 import { ITEM_FRAMES, ITEMS_ATLAS, itemTex, UI_ATLAS, UI_V2_ATLAS } from "../assetManifest";
+import { getVolume, nextVolume, setVolume } from "../audio";
 import type { BossStatus } from "../bosses";
 import { getBuff } from "../buffs";
 import { energyCost } from "../combat/rules";
+import { sfx } from "../combat/sound";
 import { ENERGY_REGEN, FACTIONS, isDevMode, PHONE_MAX_WIDTH } from "../config";
 import type { GameHost } from "../createGame";
 import { EV, REG_BOSS, REG_HOST, REG_MAP, REG_PAD, REG_RUN, REG_UI_PRESS, REG_USE, REG_WEAPONS, SCENES, type Banner, type BossIntro, type HoverInfo, type RunEnd, type WeaponState } from "../events";
@@ -79,6 +81,7 @@ export class UIScene extends Phaser.Scene {
   private passiveText!: Text;
   private lowEnergy!: Text;
   private energyLow = false;
+  private keys!: { icon: Image; text: Text };
 
   constructor() {
     super(SCENES.UI);
@@ -217,13 +220,17 @@ export class UIScene extends Phaser.Scene {
     };
     const a = counter(ITEM_FRAMES.pickups.powder_7oh, -164), b = counter(ITEM_FRAMES.pickups.powder_mgm15, -112);
     this.powder = { powder_7oh: a.text, powder_mgm15: b.text };
+    // Vendor keycards: shown only while the player holds one.
+    const key = this.add.image(-220, row, UI_V2_ATLAS, "hud_keys").setOrigin(0.5).setDisplaySize(26, 26);
+    const keyText = this.add.text(-204, row, "0", label(15)).setOrigin(0, 0.5);
+    this.keys = { icon: key, text: keyText };
 
     const top = 86;
     const bg = this.add.image(0, top, UI_ATLAS, "minimap_bg").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
     this.minimap = this.add.container(-MINIMAP / 2, top + MINIMAP / 2);
     const frame = this.add.image(0, top, UI_ATLAS, "minimap_frame").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
     this.minimapParts = [bg, this.minimap, frame];
-    this.topRight = this.add.container(0, MARGIN, [pause, pill, coin, this.coins, this.stage, a.icon, a.text, b.icon, b.text, bg, this.minimap, frame]);
+    this.topRight = this.add.container(0, MARGIN, [pause, pill, coin, this.coins, this.stage, a.icon, a.text, b.icon, b.text, key, keyText, bg, this.minimap, frame]);
   }
 
   /** The held weapon (big, with its energy cost), the other slot (small) and the skill ring. */
@@ -325,6 +332,8 @@ export class UIScene extends Phaser.Scene {
       for (let i = 0; i < run.livesRemaining; i++) this.hearts.add(this.add.image(i * 20, 0, UI_ATLAS, "icon_health").setOrigin(0).setScale(0.75));
     }
     this.coins.setText(String(run.coins));
+    this.keys.icon.setVisible(run.keycards > 0);
+    this.keys.text.setVisible(run.keycards > 0).setText(String(run.keycards));
     this.powder.powder_7oh.setText(String(run.powder.powder_7oh));
     this.powder.powder_mgm15.setText(String(run.powder.powder_mgm15));
     if (run.mods.energyCostMult !== this.costMult) {
@@ -541,13 +550,16 @@ export class UIScene extends Phaser.Scene {
   };
 
   private drawPause(box: Phaser.GameObjects.Container): { w: number; h: number } {
-    const w = 320, h = 462;
+    const w = 320, h = 606;
+    const pct = (v: number) => (v <= 0 ? "off" : `${Math.round(v * 100)}%`);
     box.add([nineSlice(this, 0, 0, "panel_9slice", w, h), this.title("Paused", -h / 2 + 44)]);
     this.buttons(box, -h / 2 + 84, w - 48, [
       ["Resume", () => this.close(true)],
       ["Restart run", this.restart],
       ["Character select", this.toCharacterSelect],
       [`Sound: ${isMuted() ? "off" : "on"}`, () => { setMuted(this.game, !isMuted()); this.drawOverlay(); }],
+      [`Music volume: ${pct(getVolume("music"))}`, () => { setVolume(this.game, "music", nextVolume(getVolume("music"))); this.drawOverlay(); }],
+      [`Effects volume: ${pct(getVolume("sfx"))}`, () => { setVolume(this.game, "sfx", nextVolume(getVolume("sfx"))); sfx(this, "confirm"); this.drawOverlay(); }],
       ["Exit to games", this.exit],
     ]);
     return { w, h };
@@ -566,6 +578,7 @@ export class UIScene extends Phaser.Scene {
       const x = stacked ? 0 : (i - (n - 1) / 2) * (cw + gap);
       const y = -h / 2 + 70 + ch / 2 + (stacked ? i * (ch + gap) : 0);
       const pick = () => {
+        sfx(this, "confirm");
         this.close(false);
         this.game.events.emit(EV.BuffPicked, id);
       };

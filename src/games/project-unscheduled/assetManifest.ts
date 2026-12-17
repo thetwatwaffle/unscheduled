@@ -56,6 +56,8 @@ const at = (path: string) => `${ASSET_ROOT}/${path}`;
 export const ITEMS_ATLAS = "items";
 /** The other item atlases: signature weapons, loot-box weapons and boss / rare weapons. Same frame naming. */
 export const ITEMS_SIGNATURE_ATLAS = "items.signature";
+export const ITEMS_LOOTBOX_ATLAS = "items.lootbox";
+export const ITEMS_BOSS_RARE_ATLAS = "items.bossRare";
 /** Portraits, HUD heads, stat icons and perk icons. */
 export const UI_V2_ATLAS = "ui.v2";
 
@@ -83,7 +85,14 @@ export const ITEM_FRAMES = {
   /** Animations declared in the atlas JSON; the key is also the animation name (see itemAnim). */
   anims: { muzzleFlash: "fx/muzzle_flash", hitSpark: "fx/hit_spark", explosion: "fx/explosion", laserHit: "fx/laser_hit", coinSpin: "coin_spin" },
   beam: "proj/laser_segment",
-  pickups: { coin: "coin_spin_00", energy: "world/energy_crystal", heart: "world/health_heart", powder_7oh: "world/powder_7oh", powder_mgm15: "world/powder_mgm15" },
+  pickups: {
+    coin: "coin_spin_00", energy: "world/energy_crystal", heart: "world/health_heart", powder_7oh: "world/powder_7oh", powder_mgm15: "world/powder_mgm15",
+    ammo_crate: "world/ammo_crate", armor_shard: "world/armor_shard", mystery_capsule: "world/mystery_capsule", vendor_keycard: "world/vendor_keycard",
+  },
+  /** Pickups that play an animation while they lie there. */
+  pickupAnims: { mystery_capsule: "pickup/mystery_capsule_bounce" } as Record<string, string>,
+  /** The Dark Web Vendor's merchandise crate: a 6-frame open animation; the last frame stays up. */
+  vendorCrate: { closed: "chest/vendor_crate_open_00", open: "chest/vendor_crate_open", iconClosed: "icon/vendor_crate_closed" },
   chests: { closed: "icon/chest_closed", open: "icon/chest_open", rareClosed: "icon/chest_rare_closed", rareOpen: "icon/chest_rare_open" },
 } as const;
 
@@ -148,9 +157,15 @@ export const ASSET_MANIFEST = {
   items: {
     [ITEMS_ATLAS]: { path: at("items/items_atlas.png"), json: at("items/items_atlas.json"), kind: "atlas", filter: "linear", required: true },
     [ITEMS_SIGNATURE_ATLAS]: { path: at("items/items_signature_atlas.png"), json: at("items/items_signature_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    [ITEMS_LOOTBOX_ATLAS]: { path: at("items_lootbox/items_lootbox_atlas.png"), json: at("items_lootbox/items_lootbox_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    [ITEMS_BOSS_RARE_ATLAS]: { path: at("items_boss_rare/items_boss_rare_atlas.png"), json: at("items_boss_rare/items_boss_rare_atlas.json"), kind: "atlas", filter: "linear", required: true },
     ...Object.fromEntries(Object.entries(ITEM_EXTRA_IMAGES).map(([frame, file]) => [extraKey(frame), { path: at(file), placeholder: ph("bullet", 96, 32, 0x334155, 0xe2e8f0) } satisfies AssetEntry])),
   },
   summons,
+  /** Enemy combat effects (see data/packs/enemy_fx.md). Optional: without it the drawn puffs are used. */
+  enemyFx: {
+    "enemy.fx": { path: at("enemies/fx/enemy_fx_atlas.png"), json: at("enemies/fx/enemy_fx_atlas.json"), kind: "atlas", filter: "linear" },
+  },
   uiV2: {
     [UI_V2_ATLAS]: { path: at("ui_v2/ui_v2_atlas.png"), json: at("ui_v2/ui_v2_atlas.json"), kind: "atlas", filter: "linear", required: true },
   },
@@ -167,7 +182,13 @@ export const ASSET_MANIFEST = {
 } satisfies Record<string, Record<string, AssetEntry>>;
 
 /** Every atlas that holds item frames, in lookup order. */
-export const ITEM_ATLASES: string[] = [ITEMS_ATLAS, ITEMS_SIGNATURE_ATLAS];
+export const ITEM_ATLASES: string[] = [ITEMS_ATLAS, ITEMS_SIGNATURE_ATLAS, ITEMS_LOOTBOX_ATLAS, ITEMS_BOSS_RARE_ATLAS];
+
+/** One-shot effects whose art is anchored somewhere other than its centre: animation name prefix -> origin. */
+export const FX_ORIGINS: [string, number, number][] = [
+  // Loot-box muzzle flashes sit with their left-middle on the muzzle.
+  ["fx/muzzle_flash_cryo", 0.02, 0.5], ["fx/muzzle_flash_fire", 0.02, 0.5], ["fx/muzzle_flash_purple", 0.02, 0.5],
+];
 /** [frame name, texture key] of every single-image item frame. */
 export const itemExtraImages = (): [string, string][] => Object.keys(ITEM_EXTRA_IMAGES).map((frame) => [frame, extraKey(frame)]);
 

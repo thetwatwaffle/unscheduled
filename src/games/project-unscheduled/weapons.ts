@@ -59,6 +59,8 @@ export interface WeaponFx {
   beam?: string;
   /** Looping effect at the far end of a beam (default fx/laser_hit). */
   beamEnd?: string;
+  /** Melee: a one-shot effect on the ground where the swing lands (a stamp's shockwave). */
+  impact?: string;
 }
 
 export interface MeleeDef {
@@ -119,6 +121,16 @@ const perSec = (n: number) => Math.round(1000 / n);
 const proj = (type: string, speed: number, extra: Partial<ProjectileDef> = {}): ProjectileDef =>
   ({ type, speed, count: 1, pierce: 0, bounce: 0, explodeRadius: 0, knockback: 120, sticks: false, beam: false, ...extra });
 
+/** Loot-box weapons: wood, silver and gold chests, and the vendor. */
+const LOOTBOX: Record<"common" | "uncommon" | "rare" | "epic", WeaponDef["dropSources"]> = {
+  common: { chests: ["wood", "silver", "gold"], vendor: true, minLevel: 0, weight: 8 },
+  uncommon: { chests: ["wood", "silver", "gold"], vendor: true, minLevel: 0, weight: 6 },
+  rare: { chests: ["wood", "silver", "gold"], vendor: true, minLevel: 0, weight: 3 },
+  epic: { chests: ["wood", "silver", "gold"], vendor: true, minLevel: 0, weight: 2 },
+};
+/** Boss / rare weapons: gold and boss chests, and the vendor at a high price. */
+const BOSS_RARE: WeaponDef["dropSources"] = { chests: ["gold", "boss"], vendor: true, minLevel: 1, weight: 2 };
+
 /** A signature weapon is found nowhere. */
 const NO_DROPS: WeaponDef["dropSources"] = { chests: [], vendor: false, minLevel: 0, weight: 0 };
 
@@ -156,18 +168,34 @@ function melee(c: Common & { tip: [number, number]; reach: number; arc?: number;
 
 export const WEAPONS: WeaponDef[] = [
   // ---- Guns ----
-  gun({ id: "pistol", name: "Pocket Pistol", rarity: "common", grip: [14, 36], muzzle: [64, 14], damage: 3, perSec: 4, energy: 0, spread: 4, crit: 0.05, projectile: proj("bullet", 900) }),
+  gun({ id: "pistol", sound: "gun_pistol", name: "Pocket Pistol", rarity: "common", grip: [14, 36], muzzle: [64, 14], damage: 3, perSec: 4, energy: 0, spread: 4, crit: 0.05, projectile: proj("bullet", 900) }),
   gun({ id: "smg", name: "Buzz SMG", rarity: "common", grip: [14, 41], muzzle: [82, 17], damage: 2, perSec: 10, energy: 1, energyEvery: 3, spread: 9, sound: "gun_smg", crit: 0.03, projectile: proj("bullet_small", 950, { knockback: 60 }) }),
   gun({ id: "shotgun", name: "Boom Stick Shotgun", rarity: "uncommon", grip: [13, 37], muzzle: [100, 16], damage: 3, perSec: 1.5, energy: 1, spread: 25, sound: "gun_shotgun", projectile: proj("pellet", 800, { count: 6, knockback: 180, range: 520 }) }),
   gun({ id: "assault_rifle", name: "Chonk AR", rarity: "uncommon", grip: [34, 38], muzzle: [106, 20], damage: 3, perSec: 8, energy: 1, energyEvery: 3, spread: 5, sound: "gun_smg", projectile: proj("rifle_round", 1000) }),
-  gun({ id: "sniper", name: "Long Boi Sniper", rarity: "rare", grip: [27, 41], muzzle: [118, 27], damage: 12, perSec: 0.8, energy: 3, spread: 0, crit: 0.2, projectile: proj("sniper_tracer", 1500, { pierce: 3, knockback: 260 }) }),
-  gun({ id: "rocket_launcher", name: "Party Rocket Launcher", rarity: "epic", grip: [35, 49], muzzle: [126, 25], damage: 20, perSec: 0.6, energy: 5, spread: 2, projectile: proj("rocket", 600, { explodeRadius: 80, knockback: 420 }) }),
-  gun({ id: "laser_gun", name: "Purple Ray Gun", rarity: "rare", grip: [16, 42], muzzle: [84, 20], damage: 5, perSec: 6, energy: 2, spread: 0, projectile: proj("laser_segment", 0, { beam: true, knockback: 0, range: 900 }) }),
-  gun({ id: "bubble_gun", name: "Bubble Popper", rarity: "common", grip: [22, 61], muzzle: [78, 43], damage: 2, perSec: 5, energy: 1, spread: 14, projectile: proj("bubble", 300, { bounce: 2, knockback: 40, range: 700 }) }),
-  gun({ id: "fish_launcher", name: "Trout Cannon", rarity: "uncommon", grip: [12, 45], muzzle: [57, 25], damage: 6, perSec: 2, energy: 2, spread: 5, projectile: proj("fish", 650, { knockback: 220 }) }),
-  gun({ id: "plunger_crossbow", name: "Plunger Crossbow", rarity: "uncommon", grip: [16, 40], muzzle: [100, 28], damage: 7, perSec: 1.2, energy: 1, spread: 1, crit: 0.1, projectile: proj("plunger", 850, { sticks: true, knockback: 200 }) }),
-  gun({ id: "leaf_blower", name: "Leaf Blower Cannon", rarity: "rare", grip: [20, 50], muzzle: [102, 24], damage: 1, perSec: 12, energy: 1, spread: 22, crit: 0, projectile: proj("leaf", 700, { knockback: 520, range: 230 }) }),
-  gun({ id: "disco_blaster", name: "Disco Ball Blaster", rarity: "legendary", grip: [18, 55], muzzle: [102, 30], damage: 4, perSec: 3, energy: 3, spread: 20, crit: 0.1, projectile: proj("disco_mini", 600, { count: 3, bounce: 1, knockback: 160 }) }),
+  gun({ id: "sniper", sound: "gun_sniper", name: "Long Boi Sniper", rarity: "rare", grip: [27, 41], muzzle: [118, 27], damage: 12, perSec: 0.8, energy: 3, spread: 0, crit: 0.2, projectile: proj("sniper_tracer", 1500, { pierce: 3, knockback: 260 }) }),
+  gun({ id: "rocket_launcher", sound: "gun_shotgun", name: "Party Rocket Launcher", rarity: "epic", grip: [35, 49], muzzle: [126, 25], damage: 20, perSec: 0.6, energy: 5, spread: 2, projectile: proj("rocket", 600, { explodeRadius: 80, knockback: 420 }) }),
+  gun({ id: "laser_gun", sound: "gun_laser", name: "Purple Ray Gun", rarity: "rare", grip: [16, 42], muzzle: [84, 20], damage: 5, perSec: 6, energy: 2, spread: 0, projectile: proj("laser_segment", 0, { beam: true, knockback: 0, range: 900 }) }),
+  gun({ id: "bubble_gun", sound: "gun_water", name: "Bubble Popper", rarity: "common", grip: [22, 61], muzzle: [78, 43], damage: 2, perSec: 5, energy: 1, spread: 14, projectile: proj("bubble", 300, { bounce: 2, knockback: 40, range: 700 }) }),
+  gun({ id: "fish_launcher", sound: "gun_water", name: "Trout Cannon", rarity: "uncommon", grip: [12, 45], muzzle: [57, 25], damage: 6, perSec: 2, energy: 2, spread: 5, projectile: proj("fish", 650, { knockback: 220 }) }),
+  gun({ id: "plunger_crossbow", sound: "gun_pistol", name: "Plunger Crossbow", rarity: "uncommon", grip: [16, 40], muzzle: [100, 28], damage: 7, perSec: 1.2, energy: 1, spread: 1, crit: 0.1, projectile: proj("plunger", 850, { sticks: true, knockback: 200 }) }),
+  gun({ id: "leaf_blower", sound: "gun_water", name: "Leaf Blower Cannon", rarity: "rare", grip: [20, 50], muzzle: [102, 24], damage: 1, perSec: 12, energy: 1, spread: 22, crit: 0, projectile: proj("leaf", 700, { knockback: 520, range: 230 }) }),
+  gun({ id: "disco_blaster", sound: "gun_plasma", name: "Disco Ball Blaster", rarity: "legendary", grip: [18, 55], muzzle: [102, 30], damage: 4, perSec: 3, energy: 3, spread: 20, crit: 0.1, projectile: proj("disco_mini", 600, { count: 3, bounce: 1, knockback: 160 }) }),
+  // ---- Loot-box guns (wood / silver / gold chests and the vendor). Projectile art per data/packs/items_boss_rare.md. ----
+  gun({ id: "nail_gun", name: "Rivet Nail Gun", rarity: "common", grip: [16, 42], muzzle: [85, 19], damage: 3, perSec: 5, energy: 1, spread: 6, drops: LOOTBOX.common, sound: "gun_pistol",
+    fx: { muzzle: "fx/muzzle_flash_fire", hit: "fx/hit_spark_melee" }, projectile: proj("nail", 950, { sticks: true, knockback: 90, range: 460, anim: "proj/nail" }) }),
+  gun({ id: "cryo_gun", name: "Frostbite Cryo Gun", rarity: "rare", grip: [16, 53], muzzle: [94, 34], damage: 3, perSec: 3, energy: 2, spread: 4, drops: LOOTBOX.rare, sound: "gun_laser",
+    onHit: [{ kind: "status", status: "chilled", durationMs: 1500 }], fx: { muzzle: "fx/muzzle_flash_cryo", hit: "fx/hit_spark_purple" }, projectile: proj("cryo_shard", 760, { knockback: 80, anim: "proj/cryo_shard", puddle: "ice" }) }),
+  gun({ id: "flare_gun", name: "Matchstick Flare Gun", rarity: "uncommon", grip: [17, 50], muzzle: [78, 37], damage: 6, perSec: 1.5, energy: 2, spread: 3, drops: LOOTBOX.uncommon, sound: "gun_shotgun",
+    onHit: [{ kind: "status", status: "burning", durationMs: 2000 }], fx: { muzzle: "fx/muzzle_flash_fire", hit: "fx/hit_spark_melee" }, projectile: proj("flare", 620, { knockback: 140, anim: "proj/flare", puddle: "fire" }) }),
+  gun({ id: "booster_blaster", name: "Dark Market Booster Blaster", rarity: "epic", grip: [16, 44], muzzle: [92, 31], damage: 5, perSec: 3.5, energy: 2, spread: 3, drops: LOOTBOX.epic, sound: "gun_plasma",
+    fx: { muzzle: "fx/muzzle_flash_purple", hit: "fx/hit_spark_purple" }, projectile: proj("booster_bolt", 980, { pierce: 1, anim: "proj/booster_bolt" }) }),
+  // ---- Boss / rare guns (gold and boss chests, and the vendor at a high price). ----
+  gun({ id: "golden_waffle_railgun", name: "Golden Waffle Railgun", rarity: "legendary", grip: [22, 52], muzzle: [126, 27], damage: 14, perSec: 0.8, energy: 4, spread: 0, crit: 0.15, price: 220, drops: BOSS_RARE, sound: "gun_sniper",
+    fx: { muzzle: "fx/muzzle_flash_purple", hit: "fx/hit_spark_purple" }, projectile: proj("waffle_rail_bolt", 1500, { pierce: 99, knockback: 300, anim: "proj/waffle_rail_bolt" }) }),
+  gun({ id: "riot_grenade_launcher", name: "Riot Grenade Launcher", rarity: "epic", grip: [17, 56], muzzle: [106, 39], damage: 16, perSec: 1, energy: 3, spread: 2, price: 180, drops: BOSS_RARE, sound: "gun_shotgun",
+    fx: { muzzle: "fx/muzzle_flash_purple" }, projectile: proj("grenade", 560, { explodeRadius: 90, knockback: 380, range: 620, anim: "proj/grenade", puddle: "toxic" }) }),
+  gun({ id: "redacted_file_shredder_cannon", name: "Redacted File Shredder Cannon", rarity: "epic", grip: [16, 55], muzzle: [93, 36], damage: 4, perSec: 6, energy: 2, energyEvery: 2, spread: 16, price: 190, drops: BOSS_RARE, sound: "gun_smg",
+    fx: { muzzle: "fx/muzzle_flash_purple", hit: "fx/hit_spark_purple" }, projectile: proj("redacted_paper", 720, { knockback: 70, range: 560, anim: "proj/redacted_paper" }) }),
   // ---- Signature weapons: one per character (characters.ts), never dropped or sold. Every number here is free to tune. ----
   // Twat Waffler: a hitscan beam that finds the nearest enemy itself and jumps on to one more for half damage.
   gun({ id: "waffle_laser", name: "Laser Beam Gun", rarity: "legendary", signature: true, grip: [21, 50], muzzle: [98, 23], damage: 3, perSec: 10, energy: 1, energyEvery: 5, spread: 0, crit: 0, autoTarget: true, sound: "gun_laser",
@@ -201,6 +229,14 @@ export const WEAPONS: WeaponDef[] = [
   melee({ id: "katana", name: "Purple Katana", rarity: "rare", grip: [13, 14], tip: [122, 10], damage: 9, perSec: 3, reach: 120, crit: 0.15 }),
   melee({ id: "frying_pan", name: "Frying Pan", rarity: "uncommon", grip: [12, 16], tip: [88, 16], damage: 8, perSec: 2, reach: 86, stunMs: 500, deflects: true, knockback: 320 }),
   melee({ id: "crowbar", name: "Crowbar", rarity: "uncommon", grip: [32, 11], tip: [100, 13], damage: 7, perSec: 2.5, reach: 98 }),
+  // Loot-box melee.
+  melee({ id: "spiked_sledge", name: "Spiked Rune Sledge", rarity: "rare", grip: [15, 40], tip: [98, 38], damage: 12, perSec: 1.2, reach: 96, arc: 140, knockback: 640, drops: LOOTBOX.rare, fx: { hit: "fx/hit_spark_melee" } }),
+  melee({ id: "neon_kanabo", name: "Neon Kanabo", rarity: "epic", grip: [13, 31], tip: [102, 30], damage: 9, perSec: 2, reach: 100, arc: 120, knockback: 420, drops: LOOTBOX.epic, fx: { hit: "fx/hit_spark_purple" } }),
+  melee({ id: "bo_staff", name: "Purple-Wrap Bo Staff", rarity: "uncommon", grip: [40, 16], tip: [126, 14], damage: 6, perSec: 3.5, reach: 124, arc: 180, drops: LOOTBOX.uncommon, fx: { hit: "fx/hit_spark_melee" } }),
+  // Boss / rare melee. The hammer is Dr. Schedule's own: it only ever comes out of his chest (bosses.ts chestWeapon).
+  melee({ id: "giant_rubber_stamp_hammer", name: "Giant Rubber Stamp Hammer", rarity: "legendary", grip: [19, 33], tip: [114, 33], damage: 20, perSec: 0.9, reach: 112, arc: 150, knockback: 720, stunMs: 400, price: 250,
+    drops: { chests: ["boss"], vendor: false, minLevel: 0, weight: 0 }, fx: { hit: "fx/hit_spark_melee", impact: "proj/stamp_shockwave" }, sound: "boss_stamp" }),
+  melee({ id: "neon_katana", name: "Neon Katana", rarity: "epic", grip: [20, 15], tip: [126, 7], damage: 11, perSec: 3, reach: 124, arc: 130, crit: 0.2, price: 170, drops: BOSS_RARE, fx: { hit: "fx/hit_spark_melee" } }),
   melee({ id: "neon_blade", name: "Neon Blade", rarity: "legendary", grip: [12, 13], tip: [118, 11], damage: 12, perSec: 3, reach: 116, crit: 0.15, deflects: true }),
 ];
 

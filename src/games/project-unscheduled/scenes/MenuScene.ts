@@ -1,5 +1,6 @@
 /** Title screen. */
 import * as Phaser from "phaser";
+import { playMusic } from "../audio";
 import { FACTIONS, GAME_SUBTITLE, GAME_TITLE } from "../config";
 import { SCENES } from "../events";
 import { COLORS, FONT, makeButton, restartOnResize } from "./ui";
@@ -10,6 +11,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create(): void {
+    playMusic(this.game, "title");
     const { width, height } = this.scale;
     const size = Math.round(Math.min(64, Math.max(26, width / 13)));
     const wrap = { width: width - 40 };

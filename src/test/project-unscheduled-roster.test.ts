@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { getBoss } from "@/games/project-unscheduled/bosses";
 import { buildAnimSpecs, CHARACTERS, getCharacter, VOICE_EVENTS } from "@/games/project-unscheduled/characters";
+import { rollWeapon } from "@/games/project-unscheduled/combat/loot";
+import { applyPickup, rollBonus } from "@/games/project-unscheduled/combat/pickups.rules";
 import { chargesEnergy, shotMods } from "@/games/project-unscheduled/combat/rules";
 import { getStatus, StatusSet, STATUSES } from "@/games/project-unscheduled/combat/status";
 import { ENERGY_REGEN } from "@/games/project-unscheduled/config";
+import { getHazard, HAZARDS, inPuddle } from "@/games/project-unscheduled/hazards";
 import { ENEMIES, getEnemy } from "@/games/project-unscheduled/enemies";
 import { PassiveTimer } from "@/games/project-unscheduled/passives";
 import { RunState } from "@/games/project-unscheduled/run";
@@ -226,5 +230,106 @@ describe("character select paging", () => {
     expect(phone.perPage * phone.pages).toBeGreaterThanOrEqual(11);
     const landscape = selectLayout(844, 390, 11);
     expect(landscape.perPage * landscape.pages).toBeGreaterThanOrEqual(11);
+  });
+});
+
+describe("pack 2 weapons", () => {
+  it("adds 4 loot-box guns, 3 loot-box melee, 3 boss/rare guns and 2 boss/rare melee with the pack's grip and muzzle points", () => {
+    const lootbox = ["nail_gun", "cryo_gun", "flare_gun", "booster_blaster", "spiked_sledge", "neon_kanabo", "bo_staff"];
+    const rare = ["golden_waffle_railgun", "riot_grenade_launcher", "redacted_file_shredder_cannon", "neon_katana"];
+    for (const id of lootbox) {
+      const w = must(getWeapon(id));
+      expect(w.dropSources.chests, id).toEqual(["wood", "silver", "gold"]);
+      expect(w.dropSources.vendor, id).toBe(true);
+    }
+    for (const id of rare) {
+      const w = must(getWeapon(id));
+      expect(w.dropSources.chests, id).toEqual(["gold", "boss"]);
+      expect(w.dropSources.vendor, id).toBe(true);
+      expect(w.price, id).toBeGreaterThanOrEqual(170);
+    }
+    expect(must(getWeapon("nail_gun")).sprite).toMatchObject({ grip: { x: 16, y: 42 }, muzzle: { x: 85, y: 19 } });
+    expect(must(getWeapon("golden_waffle_railgun")).sprite).toMatchObject({ grip: { x: 22, y: 52 }, muzzle: { x: 126, y: 27 } });
+    expect(must(getWeapon("bo_staff")).sprite).toMatchObject({ grip: { x: 40, y: 16 }, tip: { x: 126, y: 14 } });
+  });
+
+  it("follows the pack's projectile mapping and puddle procs", () => {
+    const proj = (id: string) => must(getWeapon(id)).projectile;
+    expect(proj("nail_gun")?.anim).toBe("proj/nail");
+    expect(proj("cryo_gun")).toMatchObject({ anim: "proj/cryo_shard", puddle: "ice" });
+    expect(proj("flare_gun")).toMatchObject({ anim: "proj/flare", puddle: "fire" });
+    expect(proj("booster_blaster")?.anim).toBe("proj/booster_bolt");
+    expect(proj("riot_grenade_launcher")).toMatchObject({ anim: "proj/grenade", puddle: "toxic" });
+  });
+
+  it("the rubber-stamp hammer only comes out of Dr. Schedule's chest", () => {
+    const hammer = must(getWeapon("giant_rubber_stamp_hammer"));
+    expect(hammer.dropSources).toMatchObject({ vendor: false, weight: 0 });
+    expect(must(getBoss("health_czar")).chestWeapon).toBe("giant_rubber_stamp_hammer");
+    expect(must(getBoss("health_czar")).name).toBe("Dr. Schedule");
+    const rng = () => 0.5;
+    for (let i = 0; i < 50; i++) expect(rollWeapon(rng, { level: 1, chest: "boss" })).not.toBe("giant_rubber_stamp_hammer");
+  });
+});
+
+describe("floor hazards", () => {
+  it("ice slows, fire burns and toxic poisons, each for a set time", () => {
+    expect(must(getHazard("ice"))).toMatchObject({ status: "chilled" });
+    expect(must(getHazard("fire"))).toMatchObject({ status: "burning" });
+    expect(must(getHazard("toxic"))).toMatchObject({ status: "toxic" });
+    expect(must(getStatus("chilled")).effects).toEqual(["slow"]);
+    expect(must(getStatus("burning")).effects).toEqual(["dot"]);
+    expect(must(getStatus("toxic")).effects).toEqual(["dot"]);
+    for (const h of Object.values(HAZARDS)) {
+      expect(h.durationMs, h.id).toBeGreaterThan(0);
+      expect(getStatus(h.status), h.id).toBeDefined();
+    }
+  });
+
+  it("only whoever stands inside the puddle is caught", () => {
+    const ice = must(getHazard("ice"));
+    expect(inPuddle(ice, 100, 100, 100, 100)).toBe(true);
+    expect(inPuddle(ice, 100, 100, 100 + ice.radiusPx - 1, 100)).toBe(true);
+    expect(inPuddle(ice, 100, 100, 100 + ice.radiusPx + 1, 100)).toBe(false);
+    // It is shallower than it is wide.
+    expect(inPuddle(ice, 100, 100, 100, 100 + ice.radiusPx - 1)).toBe(false);
+  });
+});
+
+describe("bonus pickups", () => {
+  const run = () => new RunState(applyUpgrades({ maxHp: 6, maxArmor: 5, maxEnergy: 250, speed: 150, startingWeapon: "pistol" }, {}));
+
+  it("an ammo crate refills energy, an armor shard gives 2 armor, a keycard is kept", () => {
+    const r = run();
+    r.energy = 50;
+    r.armor = 1;
+    expect(applyPickup("ammo_crate", r, () => 0)).toBe(true);
+    expect(r.energy).toBe(130);
+    expect(applyPickup("armor_shard", r, () => 0)).toBe(true);
+    expect(r.armor).toBe(3);
+    expect(applyPickup("vendor_keycard", r, () => 0)).toBe(true);
+    expect(r.keycards).toBe(1);
+    expect(r.snapshot().keycards).toBe(1);
+  });
+
+  it("refills stay on the floor when there is nothing to refill", () => {
+    const r = run();
+    expect(applyPickup("ammo_crate", r, () => 0)).toBe(false);
+    expect(applyPickup("armor_shard", r, () => 0)).toBe(false);
+  });
+
+  it("a mystery capsule gives one of its prizes", () => {
+    const r = run();
+    applyPickup("mystery_capsule", r, () => 0);
+    expect(r.coins).toBe(6);
+    r.energy = 100;
+    applyPickup("mystery_capsule", r, () => 0.3);
+    expect(r.energy).toBe(140);
+  });
+
+  it("drops follow their chances", () => {
+    expect(rollBonus("chest", () => 0)).toEqual(["ammo_crate", "armor_shard", "vendor_keycard"]);
+    expect(rollBonus("enemy", () => 0.99)).toEqual([]);
+    expect(rollBonus("prop", () => 0.07)).toEqual(["mystery_capsule"]);
   });
 });

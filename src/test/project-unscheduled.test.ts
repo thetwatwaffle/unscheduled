@@ -221,8 +221,8 @@ describe("combat rules", () => {
     expect((angles[5] ?? 0) - (angles[0] ?? 0)).toBeCloseTo((25 * Math.PI) / 180, 5);
   });
 
-  it("has the 18 loot weapons with prices by rarity; every character starts with its own signature weapon", () => {
-    expect(WEAPONS.filter((w) => !w.signature)).toHaveLength(18);
+  it("has the 30 loot weapons (18 original + 12 from pack 2) with prices by rarity; every character starts with its own signature weapon", () => {
+    expect(WEAPONS.filter((w) => !w.signature)).toHaveLength(30);
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
     expect(Object.fromEntries(CHARACTERS.map((c) => [c.id, c.signatureWeapon]))).toEqual({
@@ -676,9 +676,13 @@ describe("step 6: boss, skills and touch", () => {
   const czar = getBoss("health_czar");
   if (!czar) throw new Error("health_czar is missing from the boss registry");
 
-  it("level 1's boss is The Health Czar, with the owner's sheet layout", () => {
+  it("level 1's boss is Dr. Schedule (on the Health Czar sheet), with the owner's sheet layout", () => {
     expect(levelBoss(getLevel(1)).id).toBe("health_czar");
-    expect(czar.title).toBe("THE HEALTH CZAR");
+    expect(czar.title).toBe("DR. SCHEDULE");
+    expect(czar.name).toBe("Dr. Schedule");
+    // The art and its id stay; only the display name changed. No voice lines were supplied.
+    expect(czar.sprite.url).toBe("/game/project-unscheduled/boss/health_czar.png");
+    expect(Object.values(czar.voices).flat()).toEqual([]);
     expect(czar.sprite).toMatchObject({ frameWidth: 192, frameHeight: 192, originY: 0.9766 });
     const a = czar.sprite.anims;
     expect(a["attack_charge_S"]).toMatchObject({ start: 0, frames: 6, loop: false });

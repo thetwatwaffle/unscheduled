@@ -128,6 +128,7 @@ export class ProjectileSystem {
     const px = b.x - vx * dt, py = b.y - vy * dt;
     if (b.proj.explodeRadius > 0) {
       this.damage.explode(px, py, b.proj.explodeRadius, b.weapon, b.proj.knockback);
+      if (b.proj.puddle) this.onPuddle(b.proj.puddle, px, py + BULLET_HEIGHT);
       this.kill(b, false);
     } else if (b.bounceLeft > 0) {
       b.bounceLeft -= 1;
@@ -153,12 +154,13 @@ export class ProjectileSystem {
       if (Phaser.Math.Distance.Between(b.x, b.y, c.x, c.y) > c.r + 8) continue;
       if (b.proj.explodeRadius > 0) {
         this.damage.explode(b.x, b.y, b.proj.explodeRadius, b.weapon, b.proj.knockback);
+        if (b.proj.puddle) this.onPuddle(b.proj.puddle, t.x, t.y);
         this.kill(b, false);
         return true;
       }
       b.seen.add(t);
       const landed = this.damage.hit(t, b.weapon, vx, vy, b.proj.knockback, 0, "bullet", { mult: b.mods?.mult ?? 1, label: b.mods?.label ?? null });
-      this.damage.fx(b.weapon.fx?.hit ?? "fx/hit_spark", b.x, b.y);
+      // The spark is drawn by the hit itself (the weapon's own art, or the target's).
       if (b.proj.puddle) this.onPuddle(b.proj.puddle, t.x, t.y);
       if (landed && b.mods?.orbit && t.active) {
         this.startOrbit(b, t);
@@ -213,7 +215,6 @@ export class ProjectileSystem {
       o.waitMs += o.intervalMs;
       o.hitsLeft -= 1;
       this.damage.hit(o.target, o.weapon, -Math.sin(o.angle), Math.cos(o.angle), 0, 0, "bullet", { hooks: false });
-      this.damage.fx(o.weapon.fx?.hit ?? "fx/hit_spark", o.sprite.x, o.sprite.y);
     }
     this.orbits = this.orbits.filter((o) => o.hitsLeft > 0 && o.target.active || (o.sprite.destroy(), false));
   }

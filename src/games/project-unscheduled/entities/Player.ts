@@ -15,6 +15,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   speed = 0;
   /** While true the player ignores input (game over). */
   frozen = false;
+  /** Speed multiplier from status effects (a chill). */
+  slow = 1;
   private skillActiveUntil = 0;
   private skillReadyAt = 0;
   private boostUntil = 0;
@@ -104,8 +106,8 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
       // Ease toward the wanted velocity for smooth starts and stops.
       const t = Math.min(1, (PLAYER_ACCEL * deltaMs) / 1000);
       body.setVelocity(
-        body.velocity.x + (nx * this.speed - body.velocity.x) * t,
-        body.velocity.y + (ny * this.speed - body.velocity.y) * t,
+        body.velocity.x + (nx * this.speed * this.slow - body.velocity.x) * t,
+        body.velocity.y + (ny * this.speed * this.slow - body.velocity.y) * t,
       );
       if (faceAngle !== undefined) this.dir = dirFromVector(Math.cos(faceAngle), Math.sin(faceAngle)) ?? this.dir;
       else if (moving) this.dir = dirFromVector(nx, ny) ?? this.dir;

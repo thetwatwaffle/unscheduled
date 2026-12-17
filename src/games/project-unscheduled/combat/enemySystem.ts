@@ -12,12 +12,14 @@ import { isWalkable, type Dungeon, type Room } from "../dungeon/generator";
 import type { PropSystem } from "../dungeon/props";
 import type { DungeonMap } from "../dungeon/tilemap";
 import { getEnemy } from "../enemies";
-import { Enemy } from "../entities/Enemy";
+import { Enemy, SPAWN_MS } from "../entities/Enemy";
+import { reducedMotion } from "../fx";
 import type { DamageSystem } from "./damage";
+import { EnemyFx } from "./enemyFx";
 import { EnemyShots } from "./enemyShots";
 import { rollDrops, type DropRoll } from "./loot";
 import { hasLineOfSight, rayDistance, shotAngles, type Rng } from "./rules";
-import { blip } from "./sound";
+import { blip, sfx } from "./sound";
 
 /** Gap between the shots of a burst. */
 const BURST_GAP_MS = 110;
@@ -37,10 +39,16 @@ export interface EnemySystemHooks {
 
 export class EnemySystem {
   readonly shots: EnemyShots;
+  /** The enemy combat effects (spawn, alert, glint, shockwave, dust, sparks, death). */
+  readonly efx: EnemyFx;
   /** Called after an enemy dies. */
   onDeath: (enemy: Enemy) => void = () => undefined;
   /** Called as an enemy's shot leaves its muzzle (flash and sound). */
-  onShot: (enemy: Enemy, x: number, y: number, angle: number) => void = () => blip(this.scene, 520, 30, 0.02);
+  onShot: (enemy: Enemy, x: number, y: number, angle: number) => void = (_e, x, y, angle) => {
+    // Enemy muzzle flash (the loot-box fire flash, anchored on the muzzle) and a small pop.
+    this.damage.fx("fx/muzzle_flash_fire", x, y, angle, 0.34);
+    blip(this.scene, 520, 30, 0.02);
+  };
   private readonly ctx: BehaviorCtx;
   private readonly lasers: Phaser.GameObjects.Graphics;
   private readonly fields = new Map<number, { key: string; field: FlowField }>();
@@ -64,6 +72,7 @@ export class EnemySystem {
     private readonly rng: Rng = Math.random,
   ) {
     this.shots = new EnemyShots(scene, map.blocksBullets, props, damage, clock);
+    this.efx = new EnemyFx(scene);
     this.lasers = scene.add.graphics().setDepth(1e6);
     scene.physics.add.collider(group, map.ground);
     scene.physics.add.collider(group, props.solids);
@@ -76,13 +85,19 @@ export class EnemySystem {
     const def = getEnemy(id);
     if (!def) return null;
     const enemy = new Enemy(this.scene, x, y, def, roomId, {
-      blocked: (bx, by) => this.damage.fx("fx/hit_spark", bx, by),
+      blocked: (bx, by) => { if (!this.efx.play("shield_spark", bx, by, { scale: 0.7 })) this.damage.fx("fx/hit_spark", bx, by); },
       died: (e) => this.died(e),
     }, this.clock);
     this.group.add(enemy);
     // Turrets and other immovable enemies are never shoved by the others.
     if (def.knockbackResist >= 1 || def.speed === 0) (enemy.body as Phaser.Physics.Arcade.Body).setImmovable(true);
-    this.puff(x, y - 24);
+    // A warning ring on the ground while it arrives, then a burst as it lands.
+    const ring = this.efx.play("spawn_ring", x, y, { depth: -3, scale: 0.75 });
+    if (ring) this.clock.after(SPAWN_MS, () => {
+      this.efx.stop(ring);
+      if (enemy.active && !enemy.dead) this.efx.play("spawn_burst", enemy.x, enemy.y, { depth: enemy.y + 1, scale: 0.8 });
+    });
+    else this.puff(x, y - 24);
     return enemy;
   }
 
@@ -120,6 +135,7 @@ export class EnemySystem {
         this.blind = lost;
         this.ctx.player = ally ?? (lost ? this.wanderPoint(e, now) : player);
         getBehavior(e.def.behavior)?.(e, this.ctx, dt);
+        this.behaviorFx(e, now);
         if (!this.offTarget && !e.dead && e.def.contactDamage > 0 && Phaser.Math.Distance.Between(e.x, e.y, player.x, player.y) <= CONTACT_RADIUS) {
           this.hooks.damagePlayer(e.def.contactDamage);
         }
@@ -155,11 +171,34 @@ export class EnemySystem {
     return { x: e.mem["wanderX"] ?? e.x, y: e.mem["wanderY"] ?? e.y };
   }
 
+  /** Effects tied to what an enemy is doing: an alert as a wind-up starts, a shockwave as a charge leaves, dust behind runners. */
+  private behaviorFx(e: Enemy, now: number): void {
+    if (e.dead) return;
+    const m = e.mem;
+    const head = e.hitCircle();
+    if (e.warn && !m["fxWarn"]) this.efx.play("telegraph_alert", e.x, head.y - head.r - 4, { scale: 0.55 });
+    m["fxWarn"] = e.warn ? 1 : 0;
+    const dashing = e.def.behavior === "charger" && m.phase === 2;
+    if (dashing && !m["fxDash"]) this.efx.play("brute_shockwave", e.x, e.y - 30, { rotation: Math.atan2(m.dirY ?? 0, m.dirX ?? 1), scale: 0.9 });
+    m["fxDash"] = dashing ? 1 : 0;
+    const body = e.body as Phaser.Physics.Arcade.Body;
+    const runner = e.def.behavior === "chaser" || e.def.behavior === "kamikaze" || dashing;
+    if (runner && !reducedMotion() && now >= (m["fxDust"] ?? 0) && body.velocity.length() > 120) {
+      m["fxDust"] = now + 240;
+      this.efx.play("k9_dust", e.x, e.y, { flipX: body.velocity.x < 0, depth: e.y - 1, scale: 0.55 });
+    }
+  }
+
   private died(e: Enemy): void {
     this.group.remove(e);
-    this.puff(e.x, e.y - 24);
     const p = e.def.behaviorParams;
-    if (p.explodeRadius) this.damage.boom(e.x, e.y - 20, p.explodeRadius, p.explodeDamage ?? 2);
+    const c = e.hitCircle();
+    sfx(this.scene, "death");
+    if (p.explodeRadius) {
+      // Exploding deaths have their own burst; everyone else goes in a poof.
+      const drawn = this.efx.play("explosion_burst", e.x, e.y - 20, { scale: (p.explodeRadius * 2.4) / 256 }) !== null;
+      this.damage.boom(e.x, e.y - 20, p.explodeRadius, p.explodeDamage ?? 2, !drawn);
+    } else if (!this.efx.play("death_poof", c.x, c.y, { scale: 0.8 })) this.puff(e.x, e.y - 24);
     this.hooks.drop(e.x, e.y, rollDrops(e.def.drops, this.hooks.levelId, this.rng));
     this.onDeath(e);
   }
@@ -263,6 +302,11 @@ export class EnemySystem {
         const from = { x: e.x + Math.cos(angle) * 26, y: e.y - BULLET_HEIGHT + Math.sin(angle) * 18 };
         // Walls are tested at ground level, like the bullet that follows.
         const len = rayDistance((x, y) => this.map.blocksBullets(x, y + BULLET_HEIGHT), from, angle, TILE * 30);
+        // A glint off the scope as the aim begins.
+        if (progress < 0.08 && this.clock.now >= (e.mem["fxGlint"] ?? 0)) {
+          e.mem["fxGlint"] = this.clock.now + 600;
+          this.efx.play("sniper_glint", from.x, from.y, { scale: 0.6 });
+        }
         this.lasers.lineStyle(locked ? 3 : 1.5, locked ? 0xff2d2d : 0xff5a5a, locked ? 0.95 : 0.35 + progress * 0.4);
         this.lasers.lineBetween(from.x, from.y, from.x + Math.cos(angle) * len, from.y + Math.sin(angle) * len);
       },

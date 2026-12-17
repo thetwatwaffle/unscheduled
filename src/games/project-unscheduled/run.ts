@@ -13,6 +13,8 @@ export interface RunSnapshot {
   energy: number; maxEnergy: number;
   livesRemaining: number;
   coins: number;
+  /** Vendor keycards held: each opens one of the vendor's crates. */
+  keycards: number;
   /** Objective items collected this run. */
   powder: Record<PowderId, number>;
   dead: boolean;
@@ -53,6 +55,7 @@ export class RunState {
   armor: number;
   energy: number;
   coins = 0;
+  keycards = 0;
   powder: Record<PowderId, number> = { powder_7oh: 0, powder_mgm15: 0 };
   readonly mods: RunMods = baseMods();
   readonly buffs: string[] = [];
@@ -168,6 +171,10 @@ export class RunState {
     this.energy = Math.min(this.stats.maxEnergy, this.energy + amount);
   }
 
+  addArmor(amount: number): void {
+    if (!this.dead) this.armor = Math.min(this.stats.maxArmor, this.armor + amount);
+  }
+
   heal(amount: number): void {
     if (!this.dead) this.hp = Math.min(this.stats.maxHp, this.hp + amount);
   }
@@ -194,7 +201,7 @@ export class RunState {
       hp: this.hp, maxHp: this.stats.maxHp,
       armor: this.armor, maxArmor: this.stats.maxArmor,
       energy: this.energy, maxEnergy: this.stats.maxEnergy,
-      livesRemaining: this.livesRemaining, coins: this.coins, powder: { ...this.powder }, dead: this.dead,
+      livesRemaining: this.livesRemaining, coins: this.coins, keycards: this.keycards, powder: { ...this.powder }, dead: this.dead,
       mods: { ...this.mods }, buffs: [...this.buffs], tally: { ...this.tally },
     };
   }

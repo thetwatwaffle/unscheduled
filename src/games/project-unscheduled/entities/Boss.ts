@@ -29,6 +29,8 @@ export interface BossHooks {
   /** True where a bullet (or his charge line) stops. Ground level. */
   blocked(x: number, y: number): boolean;
   shake(ms: number, intensity: number): void;
+  /** Something the scene answers with sound and effects: the slam landed, or a new phase began (shield up). */
+  event(kind: "slam" | "phase", x: number, y: number): void;
   /** Health or shield changed. */
   changed(): void;
   died(): void;
@@ -290,6 +292,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
     const p = this.def.patterns.ring;
     const player = this.hooks.player();
     this.hooks.shake(220, 0.012);
+    this.hooks.event("slam", this.x, this.y);
     if (Phaser.Math.Distance.Between(this.x, this.y, player.x, player.y) <= p.slamRadiusTiles * TILE) this.hooks.damagePlayer(p.slamDamage);
   }
 
@@ -393,6 +396,7 @@ export class Boss extends Phaser.Physics.Arcade.Sprite implements Hittable {
   /** "Bureaucratic Shield": whatever he was doing stops; he stands behind the shield and calls for help. */
   private startShield(now: number): void {
     this.hooks.shake(160, 0.008);
+    this.hooks.event("phase", this.x, this.y);
     this.setVelocity(0, 0);
     this.mode = "shield";
     this.streaming = false;

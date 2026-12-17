@@ -3,6 +3,7 @@ import * as Phaser from "phaser";
 import { ITEM_FRAMES, itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
 import type { Clock } from "../clock";
 import { COIN_MAGNET_TILES, ITEM_SCALE, TILE } from "../config";
+import { reducedMotion } from "../fx";
 import type { RunState } from "../run";
 import { getWeapon } from "../weapons";
 import { applyPickup, type PickupKind } from "./pickups.rules";
@@ -30,8 +31,14 @@ export class PickupSystem {
 
   /** Drops a pickup at (x, y). scatter > 0 tosses it a little way in a random direction. */
   spawn(kind: PickupKind, x: number, y: number, scatter = 0): void {
-    const sprite = this.scene.add.sprite(x, y, ITEMS_ATLAS, ITEM_FRAMES.pickups[kind]).setScale(ITEM_SCALE).setDepth(y);
+    const frame = ITEM_FRAMES.pickups[kind];
+    const sprite = this.scene.add.sprite(x, y, itemTex(frame), frame).setOrigin(0.5).setScale(ITEM_SCALE).setDepth(y);
     if (kind === "coin") sprite.play({ key: itemAnim(ITEM_FRAMES.anims.coinSpin), startFrame: Math.floor(this.rng() * 6) });
+    const loop = ITEM_FRAMES.pickupAnims[kind];
+    if (loop) {
+      sprite.play({ key: itemAnim(loop), repeat: -1 });
+      sprite.setOrigin(0.5);
+    }
     this.pickups.push({ kind, sprite, readyAt: this.toss(sprite, scatter) });
   }
 
@@ -67,7 +74,7 @@ export class PickupSystem {
       if (dist > COLLECT_RADIUS || !applyPickup(p.kind, run, this.rng)) continue;
       this.pickups = this.pickups.filter((x) => x !== p);
       this.scene.tweens.add({ targets: s, y: s.y - 24, alpha: 0, duration: 160, onComplete: () => s.destroy() });
-      if (p.kind === "coin") sfx(this.scene, "coin");
+      sfx(this.scene, p.kind === "coin" ? "coin" : "pickup");
       this.onCollect(p.kind);
     }
 
@@ -92,7 +99,19 @@ export class PickupSystem {
     const a = this.rng() * Math.PI * 2;
     const d = scatter * (0.4 + this.rng() * 0.6);
     const x = obj.x + Math.cos(a) * d, y = obj.y + Math.sin(a) * d;
-    this.scene.tweens.add({ targets: obj, x, y, duration: LAND_MS, ease: "Quad.easeOut", onUpdate: () => obj.setDepth(obj.y) });
+    const sx = obj.scaleX, sy = obj.scaleY;
+    this.scene.tweens.add({
+      targets: obj, x, y, duration: LAND_MS, ease: "Quad.easeOut", onUpdate: () => obj.setDepth(obj.y),
+      // A bouncy squash as it lands (skipped for players who asked for less motion).
+      onComplete: () => {
+        if (reducedMotion() || !obj.active) return;
+        this.scene.tweens.chain({ targets: obj, tweens: [
+          { scaleY: sy * 0.72, scaleX: sx * 1.2, duration: 70, ease: "Quad.easeOut" },
+          { scaleY: sy * 1.14, scaleX: sx * 0.92, duration: 90, ease: "Quad.easeOut" },
+          { scaleY: sy, scaleX: sx, duration: 90, ease: "Quad.easeIn" },
+        ] });
+      },
+    });
     return this.clock.now + LAND_MS;
   }
 }

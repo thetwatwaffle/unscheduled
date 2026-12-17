@@ -137,7 +137,7 @@ async def main():
 
         print("boss stage")
         await fight("after the last cycle")
-        for card, stage in [("1-2 · SWAMP", "1-2"), ("1-3 · OFFICE", "1-3"), ("1-BOSS · THE HEALTH CZAR", "1-BOSS")]:
+        for card, stage in [("1-2 · SWAMP", "1-2"), ("1-3 · OFFICE", "1-3"), ("1-BOSS · DR. SCHEDULE", "1-BOSS")]:
             build = await ev("T.build()")
             await page.keyboard.press("n", delay=120)
             await arrived(f"to {stage}", build, card, stage)

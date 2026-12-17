@@ -21,7 +21,7 @@ export const gameCatalog = [
     to: "/games/project-unscheduled",
     title: "PROJECT: UNSCHEDULED",
     tagline: "Federal Forces vs. The Waffle Resistance",
-    description: "Top-down roguelike shooter. Blast through Federal Forces across three maps per level and take down The Health Czar to keep the powder legal.",
+    description: "Top-down roguelike shooter. Blast through Federal Forces across three maps per level and take down Dr. Schedule to keep the powder legal.",
     players: "1 player · keyboard, mouse or touch",
     themeClass: "project-unscheduled",
     cover: { url: projectUnscheduledCover.url, width: 512, height: 512, alt: "PROJECT: UNSCHEDULED cover" },

@@ -1,9 +1,10 @@
 /** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
 import * as Phaser from "phaser";
-import { itemTex, UI_ATLAS } from "../assetManifest";
+import { ITEM_FRAMES, itemAnim, itemTex, UI_ATLAS } from "../assetManifest";
+import { rollWeapon } from "../combat/loot";
 import type { Clock } from "../clock";
 import type { Rng } from "../combat/rules";
-import { blip } from "../combat/sound";
+import { blip, sfx } from "../combat/sound";
 import { CHARACTER_SCALE, TILE, VENDOR } from "../config";
 import type { Room } from "../dungeon/generator";
 import type { HoverInfo } from "../events";
@@ -14,7 +15,9 @@ import { getWeapon } from "../weapons";
 import { buy, REFILL_TEXT, rollStock, VENDOR_SPRITE, vendorAnim, VendorSchedule, type StockItem } from "./stock";
 
 interface Slot { item: StockItem; x: number; y: number; sold: boolean; mat: Phaser.GameObjects.Graphics; parts: Phaser.GameObjects.GameObject[]; tag: Phaser.GameObjects.Text }
-interface Visit { roomId: number; sprite: Phaser.GameObjects.Sprite; slots: Slot[]; leftMs: number; leaving: boolean }
+/** His merchandise crate: a keycard opens it for one free weapon. */
+interface Crate { x: number; y: number; sprite: Phaser.GameObjects.Sprite; opened: boolean }
+interface Visit { roomId: number; sprite: Phaser.GameObjects.Sprite; slots: Slot[]; leftMs: number; leaving: boolean; crate: Crate }
 
 export interface VendorDeps {
   levelId: number;
@@ -30,6 +33,8 @@ export interface VendorDeps {
   held(): string[];
   /** Hands a bought weapon to the player. */
   giveWeapon(id: string): void;
+  /** Lays a weapon on the floor (out of his crate). */
+  dropWeapon(id: string, x: number, y: number): void;
   banner(text: string): void;
   floatText(x: number, y: number, text: string, color: string): void;
   /** He arrived, left, sold something, or the item being stood on changed. */
@@ -42,6 +47,7 @@ const REFILL_ICON = { health: "icon/health_heart", energy: "icon/energy_crystal"
 export class VendorSystem {
   private visit: Visit | null = null;
   private hovered: Slot | null = null;
+  private atCrate = false;
   private readonly schedule: VendorSchedule;
 
   constructor(private readonly scene: Phaser.Scene, private readonly deps: VendorDeps, private readonly clock: Clock, private readonly rng: Rng = Math.random) {
@@ -60,6 +66,10 @@ export class VendorSystem {
   /** The pop-up for the item being stood on. */
   hover(): HoverInfo | null {
     const item = this.hovered?.item;
+    if (!item && this.atCrate && this.visit && !this.visit.crate.opened) {
+      const keys = this.deps.run().keycards;
+      return { name: "Vendor's crate", description: "A keycard opens it: one free weapon.", icon: ITEM_FRAMES.vendorCrate.iconClosed, tip: keys > 0 ? "E: open with a keycard" : "Needs a keycard" };
+    }
     if (!item) return null;
     if (item.kind === "weapon") return { weaponId: item.weaponId, price: item.price, tip: "E: buy" };
     return { ...REFILL_TEXT[item.kind], icon: REFILL_ICON[item.kind], price: item.price, tip: "E: buy" };
@@ -75,15 +85,42 @@ export class VendorSystem {
       return;
     }
     const near = v.slots.find((s) => !s.sold && Phaser.Math.Distance.Between(px, py, s.x, s.y) <= HOVER_RADIUS) ?? null;
-    if (near !== this.hovered) {
+    const atCrate = !near && !v.crate.opened && Phaser.Math.Distance.Between(px, py, v.crate.x, v.crate.y) <= HOVER_RADIUS + 14;
+    if (near !== this.hovered || atCrate !== this.atCrate) {
       this.hovered = near;
+      this.atCrate = atCrate;
       this.deps.changed();
     }
+  }
+
+  /** E at the crate: a keycard pops it open and one free weapon comes out. */
+  private openCrate(v: Visit): void {
+    const run = this.deps.run();
+    const { crate } = v;
+    if (run.keycards <= 0) {
+      this.deps.floatText(crate.x, crate.y - 70, "Needs a keycard", "#fca5a5");
+      blip(this.scene, 180, 90);
+      return;
+    }
+    run.keycards -= 1;
+    crate.opened = true;
+    this.atCrate = false;
+    crate.sprite.play({ key: itemAnim(ITEM_FRAMES.vendorCrate.open), repeat: 0 });
+    crate.sprite.setOrigin(0.5, 0.97);
+    sfx(this.scene, "chest");
+    const id = rollWeapon(this.rng, { level: this.deps.levelId, vendor: true, exclude: this.deps.held() });
+    // The weapon comes out as the lid pops (the 4th frame of the animation).
+    if (id) this.clock.after(300, () => this.deps.dropWeapon(id, crate.x, crate.y + 34));
+    this.deps.changed();
   }
 
   /** E: buys the item being stood on. Returns false when the player is not standing on one. */
   tryBuy(): boolean {
     const v = this.visit, slot = this.hovered;
+    if (v && !v.leaving && !slot && this.atCrate && !v.crate.opened) {
+      this.openCrate(v);
+      return true;
+    }
     if (!v || !slot || slot.sold) return false;
     const result = buy(slot.item, this.deps.run());
     if (result !== "bought") {
@@ -97,8 +134,8 @@ export class VendorSystem {
     this.hovered = null;
     if (slot.item.kind === "weapon") this.deps.giveWeapon(slot.item.weaponId);
     // A two-note coin jingle, and the hand-over animation.
-    blip(this.scene, 1320, 60);
-    this.scene.time.delayedCall(70, () => blip(this.scene, 1760, 90));
+    sfx(this.scene, "coin");
+    sfx(this.scene, "confirm");
     v.sprite.play(vendorAnim("trade_S")).chain(vendorAnim("idle_S"));
     // Sold out: he goes once the trade has played.
     if (v.slots.every((s) => s.sold)) this.clock.after(1300, () => this.leave());
@@ -119,7 +156,12 @@ export class VendorSystem {
     // Never a weapon the player is already holding.
     const stock = rollStock(this.rng, this.deps.levelId, VENDOR.items, this.deps.held());
     const slots = stock.map((item, i) => this.layOut(item, x + (i - (stock.length - 1) / 2) * TILE, y + TILE * 0.55));
-    this.visit = { roomId: spot.roomId, sprite, slots, leftMs: VENDOR.stayMs, leaving: false };
+    // His merchandise crate stands beside him.
+    const cx = x + TILE, cy = y - 4;
+    const crateFrame = ITEM_FRAMES.vendorCrate.closed;
+    const crateSprite = this.scene.add.sprite(cx, cy, itemTex(crateFrame), crateFrame).setOrigin(0.5, 0.97).setScale(0.5).setDepth(cy).setAlpha(0);
+    this.scene.tweens.add({ targets: crateSprite, alpha: 1, duration: 300, delay: 120 });
+    this.visit = { roomId: spot.roomId, sprite, slots, leftMs: VENDOR.stayMs, leaving: false, crate: { x: cx, y: cy, sprite: crateSprite, opened: false } };
     this.deps.banner("Dark Web Vendor has appeared");
     this.deps.changed();
     return true;
@@ -154,11 +196,14 @@ export class VendorSystem {
     if (!v || v.leaving) return;
     v.leaving = true;
     this.hovered = null;
+    this.atCrate = false;
+    this.scene.tweens.add({ targets: v.crate.sprite, alpha: 0, duration: 250 });
     this.puff(v.sprite.x, v.sprite.y - 40);
     this.scene.tweens.add({
       targets: v.sprite, alpha: 0, duration: 250,
       onComplete: () => {
         v.sprite.destroy();
+        v.crate.sprite.destroy();
         for (const s of v.slots) for (const part of [s.mat, ...s.parts]) part.destroy();
         this.visit = null;
         this.deps.changed();

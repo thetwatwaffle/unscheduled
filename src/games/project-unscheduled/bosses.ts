@@ -35,8 +35,12 @@ export type PatternId = "ring" | "charge" | "taskForce" | "spiral";
 export interface BossDef {
   id: string;
   name: string;
-  /** Shown on the intro card and the health bar, e.g. "THE HEALTH CZAR". */
+  /** Shown on the intro card and the health bar, e.g. "DR. SCHEDULE". */
   title: string;
+  /** Voice clips per moment (intro, a pattern id, hurt, death...). Empty = silent. */
+  voices: Record<string, string[]>;
+  /** A weapon his chest always holds. */
+  chestWeapon?: string;
   faction: string;
   sprite: { key: string; url: string; frameWidth: number; frameHeight: number; originY: number; scale: number; anims: Record<string, SheetAnim>; events: BossEvents };
   hp: number;
@@ -52,7 +56,7 @@ export interface BossDef {
   enragedTempo: number;
   patterns: {
     /** "Regulation Ring": a gavel slam that hurts around his feet, then rings of bullets in every direction, each ring turned a little. */
-    ring: { name: string; slamRadiusTiles: number; slamDamage: number; rings: number; count: number; offsetDeg: number; gapMs: number; projectile: string; tint: number; speed: number; damage: number };
+    ring: { name: string; slamRadiusTiles: number; slamDamage: number; /** Floor hazard (hazards.ts) the slam leaves under him. */ slamPuddle?: string; rings: number; count: number; offsetDeg: number; gapMs: number; projectile: string; tint: number; speed: number; damage: number };
     /** "Executive Order": a warning line, then a dash. Hitting a wall turns him for another dash, up to `bounces` times. */
     charge: { name: string; speed: number; bounces: number; damage: number; recoverMs: number };
     /** "Task Force": a fan of papers thrown at the player, and enemies called in from the enemy registry. */
@@ -73,7 +77,11 @@ const four = (name: string, start: number, frames: number, fps: number, loop: bo
 export const BOSSES: BossDef[] = [
   {
     // A fictional parody bureaucrat who wants to ban the powders. Not based on any real person.
-    id: "health_czar", name: "The Health Czar", title: "THE HEALTH CZAR", faction: FACTIONS.enemy,
+    // The id and the sheet keep their first name ("health_czar" is his art); in the game he is Dr. Schedule.
+    id: "health_czar", name: "Dr. Schedule", title: "DR. SCHEDULE", faction: FACTIONS.enemy,
+    // No voice lines yet (none were supplied): every hook stays silent.
+    voices: {},
+    chestWeapon: "giant_rubber_stamp_hammer",
     sprite: {
       key: "boss.health_czar", url: `${ASSET_ROOT}/boss/health_czar.png`, frameWidth: 192, frameHeight: 192, originY: 0.9766,
       // 1.5x the player's scale: his art is drawn on 192px cells, the player's on 128px.
@@ -98,7 +106,7 @@ export const BOSSES: BossDef[] = [
     cycle: ["ring", "charge", "taskForce", "spiral"],
     restMs: 1800, enragedBelow: 0.5, enragedTempo: 0.6,
     patterns: {
-      ring: { name: "Regulation Ring", slamRadiusTiles: 2.5, slamDamage: 2, rings: 3, count: 18, offsetDeg: 10, gapMs: 650, projectile: "proj/energy_orb", tint: 0xff3b3b, speed: 300, damage: 1 },
+      ring: { name: "Regulation Ring", slamRadiusTiles: 2.5, slamDamage: 2, slamPuddle: "toxic", rings: 3, count: 18, offsetDeg: 10, gapMs: 650, projectile: "proj/energy_orb", tint: 0xff3b3b, speed: 300, damage: 1 },
       charge: { name: "Executive Order", speed: 1300, bounces: 2, damage: 3, recoverMs: 900 },
       taskForce: { name: "Task Force", ids: ["field_agent", "drone_k9"], count: [3, 4], maxAlive: 6, fan: { count: 5, spreadDeg: 56, projectile: "paper", tint: 0xffffff, speed: 340, damage: 1 } },
       spiral: { name: "Red Tape", durationMs: 3000, everyMs: 90, arms: 2, turnDeg: 13, projectile: "paper", tint: 0xffffff, speed: 260, damage: 1 },

@@ -1,11 +1,14 @@
 /** One map: builds it, runs the player, combat, enemies and rooms, and owns the run's rules. */
 import * as Phaser from "phaser";
 import { getBoss, type BossStatus } from "../bosses";
+import { playJingle, playMusic } from "../audio";
 import { applyBuff, rollBuffs } from "../buffs";
 import { getCharacter, type CharacterDef } from "../characters";
 import { GameClock } from "../clock";
 import { CheeseWalls } from "../combat/cheeseWall";
 import { DamageSystem } from "../combat/damage";
+import { HazardSystem } from "../combat/hazards";
+import { rollBonus } from "../combat/pickups.rules";
 import { EnemySystem } from "../combat/enemySystem";
 import type { DropRoll } from "../combat/loot";
 import { MeleeSystem } from "../combat/melee";
@@ -74,6 +77,7 @@ export class GameScene extends Phaser.Scene {
   director!: RoomDirector;
   vendor!: VendorSystem;
   cheese!: CheeseWalls;
+  hazards!: HazardSystem;
   /** Only on the boss stage. */
   bossFight: BossFight | null = null;
   private stage: Stage = 0;
@@ -167,7 +171,11 @@ export class GameScene extends Phaser.Scene {
       this.blastPlayer(x, y, radius, amount);
     };
     // Every broken crate or barrel gives a little energy back.
-    this.props.onBreak = (x, y) => { for (let i = 0; i < ENERGY_DROPS.brokenProp; i++) this.pickups.spawn("energy", x, y, 26); };
+    this.props.onBreak = (x, y) => {
+      for (let i = 0; i < ENERGY_DROPS.brokenProp; i++) this.pickups.spawn("energy", x, y, 26);
+      for (const kind of rollBonus("prop", Math.random)) this.pickups.spawn(kind, x, y, 30);
+    };
+    this.hazards = new HazardSystem(this, this.damage, this.clock);
     this.pickups = new PickupSystem(this, this.clock);
     // Practice targets in the start room, only with ?dev=1.
     if (isDevMode() && !onBoss) this.spawnDummies(start.cx * TILE, (start.cy - 1.5) * TILE);
@@ -191,9 +199,12 @@ export class GameScene extends Phaser.Scene {
         playVoice(this.def.id, "kill");
       }
     };
+    // Hits on enemies use the enemy effects atlas's spark.
+    this.damage.onImpact = (x, y) => { if (!this.enemySystem.efx.play("hit_spark", x, y, { scale: 0.5 })) this.damage.fx("fx/hit_spark", x, y); };
     this.cheese = new CheeseWalls(this);
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
     this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods);
+    this.projectiles.onPuddle = (hazard, x, y) => this.hazards.spawn(hazard, x, y, "enemies");
     const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots);
     this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon);
     this.rig.onShot = (weapon, cue) => {
@@ -201,6 +212,8 @@ export class GameScene extends Phaser.Scene {
       if (cue) playCue(this, cue);
     };
     this.rig.onChange = (state) => {
+      // The reload sting marks a weapon coming to hand (there is no reloading in this game).
+      if (this.built) playCue(this, "reload");
       this.registry.set(REG_WEAPONS, state);
       this.game.events.emit(EV.WeaponsChanged, state);
     };
@@ -219,6 +232,10 @@ export class GameScene extends Phaser.Scene {
         for (let i = 0; i < ENERGY_DROPS.roomClear; i++) this.pickups.spawn("energy", this.player.x, this.player.y, 70);
       },
       portalEntered: () => this.offerBuffs(),
+      chestOpened: (x, y) => {
+        sfx(this, "chest");
+        for (const kind of rollBonus("chest", Math.random)) this.pickups.spawn(kind, x, y, 60);
+      },
     }, this.clock);
     this.vendor = new VendorSystem(this, {
       levelId: this.levelId, map: mapDef,
@@ -228,6 +245,7 @@ export class GameScene extends Phaser.Scene {
       run: () => this.run,
       held: () => this.rig.slots.filter((id): id is string => id !== null),
       giveWeapon: (id) => this.takeWeapon(id),
+      dropWeapon: (id, x, y) => this.pickups.spawnWeapon(id, x, y, 20),
       banner: (text) => this.game.events.emit(EV.Banner, { text, big: false } satisfies Banner),
       floatText: (x, y, text, color) => this.damage.floatText(x, y, text, color, 16),
       changed: () => {
@@ -280,7 +298,14 @@ export class GameScene extends Phaser.Scene {
           playVoice(this.def.id, "bossIntro");
         },
         banner: (text, big) => this.game.events.emit(EV.Banner, { text, big } satisfies Banner),
-        dropChest: (x, y, roomId) => this.director.dropChest(x, y, roomId, "boss"),
+        dropChest: (x, y, roomId, weaponId) => this.director.dropChest(x, y, roomId, "boss", weaponId),
+        bossEvent: (kind, x, y) => {
+          if (kind === "slam") {
+            sfx(this, "stamp");
+            const puddle = bossDef.patterns.ring.slamPuddle;
+            if (puddle) this.hazards.spawn(puddle, x, y, "player");
+          } else playCue(this, "boss_phase_sting");
+        },
         levelClear: () => this.levelClear(),
       }, this.clock);
     }
@@ -304,6 +329,9 @@ export class GameScene extends Phaser.Scene {
       this.game.events.off(EV.Retry, this.retry, this);
       this.game.events.off(EV.CharacterSelect, this.toCharacterSelect, this);
     });
+
+    // Music for where we are: the map's theme, or the boss's own track.
+    playMusic(this.game, onBoss ? "boss" : this.theme.id);
 
     // The HUD runs as its own scene on top, unaffected by the camera zoom.
     if (this.scene.isActive(SCENES.UI)) this.scene.get(SCENES.UI).scene.restart();
@@ -410,7 +438,10 @@ export class GameScene extends Phaser.Scene {
     const usedSkill = skillKey && this.player.tryUseSkill(time, x, y);
     if (usedSkill) {
       // Shadow Dash: nothing can hurt the player for the length of the dash.
-      if (this.def.skill.id === "shadow_dash") this.run.setInvulnerable(time, this.def.skill.durationMs);
+      if (this.def.skill.id === "shadow_dash") {
+        this.run.setInvulnerable(time, this.def.skill.durationMs);
+        playCue(this, "dash");
+      }
       playVoice(this.def.id, "skill");
     }
     // Test hotkey (only with ?dev=1): K deals 1 damage.
@@ -455,6 +486,10 @@ export class GameScene extends Phaser.Scene {
     if (usedSkill && this.def.skill.id === "cheese_wall") this.cheese.spawn(this.player.x, this.player.y, aim, time, this.def.skill.durationMs);
     const doubled = this.def.skill.id === "dual_wield" && this.player.isSkillActive(time);
 
+    // Status effects on the player: a chill slows, fire and poison bite (the usual hurt window applies).
+    this.hazards.update(this.player, (status) => this.playerStatus.apply(status, time));
+    this.player.slow = this.playerStatus.speedMult(time);
+    for (const tick of this.playerStatus.tick(time)) this.damagePlayer(tick.amount);
     this.player.step(time, delta, x, y, trigger ? aim : undefined);
     const shot = this.rig.update(time, aim, trigger, this.run, doubled);
     if (shot.fired) this.run.noteFired(time);
@@ -582,6 +617,7 @@ export class GameScene extends Phaser.Scene {
     if (result === "ignored") return;
     this.publishRun();
     if (result === "hurt") {
+      sfx(this, "hurt");
       this.player.playHit(now);
       playVoice(this.def.id, "hurt");
       shake(this, 90, 0.004);
@@ -635,6 +671,7 @@ export class GameScene extends Phaser.Scene {
     for (let i = 0; i < loot.energy; i++) this.pickups.spawn("energy", x, y, 44);
     if (loot.heart) this.pickups.spawn("heart", x, y, 44);
     if (loot.weaponId) this.pickups.spawnWeapon(loot.weaponId, x, y, 30);
+    for (const kind of rollBonus("enemy", Math.random)) this.pickups.spawn(kind, x, y, 44);
   }
 
   /**
@@ -649,6 +686,7 @@ export class GameScene extends Phaser.Scene {
 
   /** Puts a weapon in the player's hands; the weapon it replaces is dropped at their feet. */
   private takeWeapon(id: string): void {
+    sfx(this, "pickup");
     const dropped = this.rig.pickUp(id);
     if (dropped) this.pickups.spawnWeapon(dropped, this.player.x, this.player.y, 40);
   }
@@ -728,6 +766,7 @@ export class GameScene extends Phaser.Scene {
   /** Death or victory: the HUD shows the run summary. */
   private endRun(victory: boolean): void {
     this.halted = true;
+    playJingle(this.game, victory ? "victory" : "gameover");
     this.publishRun();
     this.game.events.emit(EV.Hover, null);
     this.game.events.emit(EV.RunEnded, { victory, stage: stageLabel(this.levelId, this.stage), levelId: this.levelId, hasNextLevel: hasNextLevel(this.levelId) } satisfies RunEnd);

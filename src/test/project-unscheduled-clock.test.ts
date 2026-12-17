@@ -89,7 +89,7 @@ describe("carrying a run to the next map", () => {
 describe("stage cards", () => {
   it("names the stage and where it is", () => {
     expect(stageCard(1, 1, "Swamp")).toBe("1-2 · SWAMP");
-    expect(stageCard(1, "boss", "The Health Czar")).toBe("1-BOSS · THE HEALTH CZAR");
+    expect(stageCard(1, "boss", "Dr. Schedule")).toBe("1-BOSS · DR. SCHEDULE");
   });
 });
 

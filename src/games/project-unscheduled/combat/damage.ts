@@ -1,6 +1,6 @@
 /** Dealing damage: what can be hit, floating numbers, impact effects and explosions. */
 import * as Phaser from "phaser";
-import { itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
+import { FX_ORIGINS, itemAnim, ITEMS_ATLAS, itemTex } from "../assetManifest";
 import type { Clock } from "../clock";
 import { ITEM_SCALE, PROP_HP } from "../config";
 import { shake } from "../fx";
@@ -54,6 +54,8 @@ export class DamageSystem {
   onCrit: () => void = () => undefined;
   /** Targets that are not in the enemy group. */
   readonly extra: Hittable[] = [];
+  /** Draws the spark where a hit lands (the scene swaps in the enemy effects atlas). */
+  onImpact: (x: number, y: number) => void = (x, y) => this.fx("fx/hit_spark", x, y);
   /** Called when a hook or a status with a sound cue goes off (key of the abilities manifest). */
   onCue: (sound: string) => void = () => undefined;
   /** Status sets of targets that have none of their own (the boss, practice dummies). */
@@ -144,6 +146,8 @@ export class DamageSystem {
     const marked = Boolean(opts.label);
     this.number(c.x, c.y - c.r, amount, crit || marked);
     if (opts.label) this.floatText(c.x, c.y - c.r - 26, opts.label, "#f87171", 20);
+    if (weapon.fx?.hit) this.fx(weapon.fx.hit, c.x, c.y);
+    else this.onImpact(c.x + (this.rng() - 0.5) * c.r, c.y + (this.rng() - 0.5) * c.r);
     sfx(this.scene, "hit");
     if (crit || marked) this.onCrit();
     if (opts.hooks !== false) this.runHooks(target, weapon, dx, dy);
@@ -197,7 +201,7 @@ export class DamageSystem {
     const c = target.hitCircle();
     if (!target.takeHit({ kind: "blast", dx, dy, amount, crit: false, kx: dx * knockback, ky: dy * knockback, stunMs: 0 })) return false;
     this.number(c.x, c.y - c.r, amount, big);
-    this.fx("fx/hit_spark", c.x, c.y);
+    this.onImpact(c.x, c.y);
     sfx(this.scene, "hit");
     return true;
   }
@@ -219,6 +223,9 @@ export class DamageSystem {
     s.setActive(true).setVisible(true).setPosition(x, y).setRotation(rotation).setScale(scale).setDepth(1e6).setAlpha(1);
     // Always once, even for art that is marked as a loop.
     s.play({ key: itemAnim(anim), repeat: 0 });
+    // Set after the frame is: atlas frames carry their own pivot. Most effects are centred.
+    const origin = FX_ORIGINS.find(([prefix]) => anim.startsWith(prefix));
+    s.setOrigin(origin?.[1] ?? 0.5, origin?.[2] ?? 0.5);
     s.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => this.fxPool.killAndHide(s));
   }
 
@@ -236,8 +243,8 @@ export class DamageSystem {
   }
 
   /** An explosion that is nobody's weapon (an exploding enemy): hurts enemies, breakable props and the player. */
-  boom(x: number, y: number, radius: number, damage: number): void {
-    this.fx("fx/explosion", x, y, 0, (radius * 2.4) / 192);
+  boom(x: number, y: number, radius: number, damage: number, draw = true): void {
+    if (draw) this.fx("fx/explosion", x, y, 0, (radius * 2.4) / 192);
     shake(this.scene, 120, 0.006);
     sfx(this.scene, "explosion");
     this.blast(x, y, radius, damage);
