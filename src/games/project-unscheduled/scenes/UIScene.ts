@@ -21,28 +21,39 @@ import type { RunSnapshot } from "../run";
 import { isMuted, setMuted } from "../settings";
 import { getWeapon, RARITY_COLOR, weaponStatLines } from "../weapons";
 import type { GameScene } from "./GameScene";
-import { COLORS, FONT, makeButton, nineSlice, uiInfo } from "./ui";
+import { COLORS, FONT, INK, makeButton, nineSlice, panelWithBanner, uiInfo, type ButtonKind } from "./ui";
 
-const FILLS = ["bar_fill_health", "bar_fill_armor", "bar_fill_energy"] as const;
+/** The three stat bars, top to bottom: bar art from the cartoon kit, icon from ui_v2. */
+const BARS = [{ bar: "hp", icon: "hud_hp" }, { bar: "armor", icon: "hud_armor" }, { bar: "energy", icon: "hud_energy" }] as const;
+/** Stat bars are drawn at this share of their 288x40 art, one every BAR_STEP px. */
+const BAR_SCALE = 0.72, BAR_STEP = 31, BAR_H = 40;
+/** Narrowest a bar fill can be before its round end squashes. */
+const FILL_MIN = 22;
+/** Where the bars start, right of the character's head. */
+const BARS_X = 66;
 const MARGIN = 8;
 /** Side of the minimap, before the HUD scale. */
 const MINIMAP = 132;
-/** Minimap grid: a 24px room every 34px, joined by 12px corridor pieces. */
-const MM_STEP = 34;
-const SLOT_BIG = 0.62, SLOT_SMALL = 0.42;
+/** Minimap grid: a 24px room every 34px, joined by corridor pieces (the kit's 28px rooms at MM_SCALE). */
+const MM_STEP = 34, MM_SCALE = 0.85;
+/** Weapon slot art is 136px; the held weapon's slot is drawn bigger. */
+const SLOT = 136;
+const SLOT_BIG = 0.66, SLOT_SMALL = 0.45;
+/** The boss bar's art: 760x60 with the fill window starting 9px in, 742 wide. */
+const BOSS_BAR = { w: 760, h: 60, x: 9, fill: 742, plateH: 76 } as const;
 
 type Overlay = { kind: "pause" } | { kind: "buffs"; ids: string[] } | { kind: "summary"; end: RunEnd } | { kind: "tbc" };
 type Text = Phaser.GameObjects.Text;
 type Image = Phaser.GameObjects.Image;
 
 const label = (size: number, color = "#ffffff", bold = true): Phaser.Types.GameObjects.Text.TextStyle =>
-  ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? "bold" : "normal", color, stroke: "#000000", strokeThickness: 3 });
+  ({ fontFamily: FONT, fontSize: `${size}px`, fontStyle: bold ? "bold" : "normal", color, stroke: INK, strokeThickness: 4 });
 
 export class UIScene extends Phaser.Scene {
   private topLeft!: Phaser.GameObjects.Container;
   private topRight!: Phaser.GameObjects.Container;
   private bottomRight!: Phaser.GameObjects.Container;
-  private bars: { fill: Image; text: Text }[] = [];
+  private bars: { fill: Phaser.GameObjects.NineSlice; width: number; text: Text }[] = [];
   private hearts!: Phaser.GameObjects.Container;
   private coins!: Text;
   private powder!: { powder_7oh: Text; powder_mgm15: Text };
@@ -70,6 +81,7 @@ export class UIScene extends Phaser.Scene {
   private bossTrail!: Image;
   private bossShield!: Phaser.GameObjects.Rectangle;
   private bossName!: Text;
+  private bossPlate!: Image;
   /** Share of the bar the pale "recent damage" trail still covers. */
   private trail = 1;
   private card: Phaser.GameObjects.Container | undefined;
@@ -170,45 +182,57 @@ export class UIScene extends Phaser.Scene {
 
   // ---------------------------------------------------------------- building
 
-  /** hud_panel has the three icons and troughs drawn in; each fill is cropped to value/max inside its trough. */
+  /** The character's head in a ring, three stat bars beside it, and under them the passive's cooldown and the spare lives. */
   private buildTopLeft(): void {
-    const panel = this.add.image(0, 0, UI_ATLAS, "hud_panel").setOrigin(0);
-    const slots = uiInfo(this, "hud_panel").bars ?? [];
-    const parts: Phaser.GameObjects.GameObject[] = [panel];
-    this.bars = FILLS.map((frame, i) => {
-      const slot = slots[i] ?? { x: 36, y: 10 + 24 * i, w: 188, h: 12 };
-      const fill = this.add.image(slot.x, slot.y, UI_ATLAS, frame).setOrigin(0).setDisplaySize(slot.w, slot.h);
-      const text = this.add.text(slot.x + slot.w / 2, slot.y + slot.h / 2, "", label(11)).setOrigin(0.5);
-      parts.push(fill, text);
-      return { fill, text };
-    });
-    this.hearts = this.add.container(4, 92);
-    // The character's head, and next to it the passive's cooldown icon.
     const def = this.gameScene.character;
-    const head = this.add.image(26, 142, UI_V2_ATLAS, def.hudHead).setOrigin(0.5).setDisplaySize(52, 52);
+    const ring = this.add.graphics().fillStyle(0x221634, 0.9).fillCircle(30, 46, 30).lineStyle(3, 0xd9b8ff, 1).strokeCircle(30, 46, 30);
+    const head = this.add.image(30, 46, UI_V2_ATLAS, def.hudHead).setOrigin(0.5).setDisplaySize(54, 54);
+    const parts: Phaser.GameObjects.GameObject[] = [ring, head];
+    this.bars = BARS.map(({ bar, icon }, i) => {
+      // Trough, fill (9-sliced to value/max so its round end survives), frame, number; then the icon overlapping the left end.
+      const inner = uiInfo(this, `bar_${bar}_bg`).inner ?? { x: 9, y: 9, w: 270, h: 22 };
+      const cut = uiInfo(this, `bar_${bar}_fill`).nineSlice ?? { left: 22, top: 14, right: 22, bottom: 16 };
+      const bg = this.add.image(0, 0, UI_ATLAS, `bar_${bar}_bg`).setOrigin(0);
+      const fill = this.add.nineslice(inner.x, 0, UI_ATLAS, `bar_${bar}_fill`, inner.w, BAR_H, cut.left, cut.right, cut.top, cut.bottom).setOrigin(0);
+      const frame = this.add.image(0, 0, UI_ATLAS, `bar_${bar}_frame`).setOrigin(0);
+      const text = this.add.text(144, BAR_H / 2 - 1, "", label(17)).setOrigin(0.5);
+      const y = 2 + i * BAR_STEP;
+      parts.push(this.add.container(BARS_X + 14, y, [bg, fill, frame, text]).setScale(BAR_SCALE));
+      parts.push(this.add.image(BARS_X + 10, y + (BAR_H * BAR_SCALE) / 2, UI_V2_ATLAS, icon).setOrigin(0.5).setDisplaySize(32, 32));
+      return { fill, width: inner.w, text };
+    });
+    const below = 2 + BARS.length * BAR_STEP + 16;
+    // The passive's cooldown icon, then one small heart per extra life.
     const ps = this.gameScene.passiveStatus();
     this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? UI_V2_ATLAS, ps?.icon.frame ?? def.hudHead).setOrigin(0.5);
-    this.passiveIcon.setDisplaySize(34, 34);
+    this.passiveIcon.setDisplaySize(30, 30);
     this.passiveRing = this.add.graphics();
-    this.passiveText = this.add.text(24, 0, "", label(11, "#86efac")).setOrigin(0, 0.5);
-    this.passiveBox = this.add.container(82, 142, [this.add.circle(0, 0, 21, 0x1e1b2e, 0.85), this.passiveIcon, this.passiveRing, this.passiveText]).setVisible(ps !== null);
-    this.lowEnergy = this.add.text(238, 64, "LOW ENERGY", label(12, "#7dd3fc")).setOrigin(0, 0.5).setVisible(false);
-    this.topLeft = this.add.container(MARGIN, MARGIN, [...parts, this.hearts, head, this.passiveBox, this.lowEnergy]);
+    this.passiveText = this.add.text(24, 0, "", label(12, "#86efac")).setOrigin(0, 0.5);
+    this.passiveBox = this.add.container(BARS_X + 22, below, [this.add.circle(0, 0, 19, 0x221634, 0.9), this.passiveIcon, this.passiveRing, this.passiveText]).setVisible(ps !== null);
+    this.hearts = this.add.container(BARS_X + (ps ? 150 : 8), below - 9);
+    this.lowEnergy = this.add.text(BARS_X + 14 + 288 * BAR_SCALE + 6, 2 + 2 * BAR_STEP + (BAR_H * BAR_SCALE) / 2, "LOW\nENERGY", { ...label(11, "#7dd3fc"), align: "left", lineSpacing: -3 }).setOrigin(0, 0.5).setVisible(false);
+    this.topLeft = this.add.container(MARGIN, MARGIN, [...parts, this.hearts, this.passiveBox, this.lowEnergy]);
   }
 
   /** Right-aligned: everything sits at negative x from the corner. */
   private buildTopRight(): void {
+    // The round button swaps faces; its symbol follows the pressed face 4px down.
+    const pause = this.add.image(-25, 25, UI_ATLAS, "btn_round_normal").setOrigin(0.5).setScale(0.62);
+    const symbol = this.add.image(-25, 25 - 2 * 0.62, UI_ATLAS, "icon_pause").setOrigin(0.5).setScale(0.62);
     // setFrame would move the origin to the frame's own pivot, so the origin is left alone on every swap.
-    const face = (name: string) => pause.setFrame(name, false, false);
-    const pause = this.add.image(0, 0, UI_ATLAS, "btn_pause_normal").setOrigin(1, 0).setScale(0.55).setInteractive({ useHandCursor: true })
-      .on("pointerover", () => face("btn_pause_hover"))
-      .on("pointerout", () => face("btn_pause_normal"))
-      .on("pointerdown", () => { this.registry.set(REG_UI_PRESS, true); face("btn_pause_pressed"); })
-      .on("pointerup", () => { face("btn_pause_normal"); this.togglePause(); });
-    const cx = -52 - 112;
-    const pill = this.add.nineslice(cx, 2, UI_ATLAS, "coin_counter_frame", 112, 40, 16, 16, 12, 12).setOrigin(0);
-    const coin = this.add.image(cx + 8, 10, UI_ATLAS, "icon_coin").setOrigin(0);
-    this.coins = this.add.text(cx + 40, 22, "0", label(16, "#fde68a")).setOrigin(0, 0.5);
+    const face = (name: string, down = false) => { pause.setFrame(name, false, false); symbol.setY(25 + (down ? 2 : -2) * 0.62); };
+    pause.setInteractive({ useHandCursor: true })
+      .on("pointerover", () => face("btn_round_hover"))
+      .on("pointerout", () => face("btn_round_normal"))
+      .on("pointerdown", () => { this.registry.set(REG_UI_PRESS, true); face("btn_round_pressed", true); })
+      .on("pointerup", () => { face("btn_round_normal"); this.togglePause(); });
+    // Coin pill: the kit's pill stretched sideways, the ui_v2 coin at its left, the count in gold.
+    const pillW = 164, pillScale = 0.75;
+    const cx = -56 - pillW * pillScale;
+    const cut = uiInfo(this, "counter_pill").nineSlice ?? { left: 30, top: 24, right: 30, bottom: 28 };
+    const pill = this.add.nineslice(cx, 4, UI_ATLAS, "counter_pill", pillW, 56, cut.left, cut.right, cut.top, cut.bottom).setOrigin(0).setScale(pillScale);
+    const coin = this.add.image(cx + 24, 4 + 26 * pillScale, UI_V2_ATLAS, "hud_coins").setOrigin(0.5).setDisplaySize(30, 30);
+    this.coins = this.add.text(cx + 46, 4 + 26 * pillScale, "0", label(17, "#ffecaa")).setOrigin(0, 0.5);
 
     // Second row: the two powder counters, then the stage.
     const row = 64;
@@ -226,47 +250,56 @@ export class UIScene extends Phaser.Scene {
     this.keys = { icon: key, text: keyText };
 
     const top = 86;
-    const bg = this.add.image(0, top, UI_ATLAS, "minimap_bg").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
-    this.minimap = this.add.container(-MINIMAP / 2, top + MINIMAP / 2);
-    const frame = this.add.image(0, top, UI_ATLAS, "minimap_frame").setOrigin(1, 0).setDisplaySize(MINIMAP, MINIMAP);
+    // Background and frame are 9-sliced to a square (at 0.6 so their rims stay in proportion), with the rooms in between.
+    const mm = (frame: string) => {
+      const c = uiInfo(this, frame).nineSlice ?? { left: 30, top: 30, right: 30, bottom: 34 };
+      return this.add.nineslice(0, top, UI_ATLAS, frame, MINIMAP / 0.6, MINIMAP / 0.6, c.left, c.right, c.top, c.bottom).setOrigin(1, 0).setScale(0.6);
+    };
+    const bg = mm("minimap_bg");
+    this.minimap = this.add.container(-MINIMAP / 2, top + MINIMAP / 2 - 1);
+    const frame = mm("minimap_frame");
     this.minimapParts = [bg, this.minimap, frame];
-    this.topRight = this.add.container(0, MARGIN, [pause, pill, coin, this.coins, this.stage, a.icon, a.text, b.icon, b.text, key, keyText, bg, this.minimap, frame]);
+    this.topRight = this.add.container(0, MARGIN, [pause, symbol, pill, coin, this.coins, this.stage, a.icon, a.text, b.icon, b.text, key, keyText, bg, this.minimap, frame]);
   }
 
   /** The held weapon (big, with its energy cost), the other slot (small) and the skill ring. */
   private buildBottomRight(): void {
-    const big = 144 * SLOT_BIG, small = 144 * SLOT_SMALL;
+    const big = SLOT * SLOT_BIG, small = SLOT * SLOT_SMALL;
     const make = (x: number, scale: number, frame: string) => ({
       frame: this.add.image(x, 0, UI_ATLAS, frame).setOrigin(1, 1).setScale(scale),
-      icon: this.add.image(x - (144 * scale) / 2, -(144 * scale) / 2, ITEMS_ATLAS).setOrigin(0.5).setScale(scale * 0.85).setVisible(false),
+      // The icon sits in the slot's window, a touch above the middle of the art.
+      icon: this.add.image(x - (SLOT * scale) / 2, -(SLOT * scale) * 0.515, ITEMS_ATLAS).setOrigin(0.5).setScale(scale * 0.8).setVisible(false),
     });
     // slots[0] always shows the held weapon, slots[1] the other one.
-    this.slots = [make(0, SLOT_BIG, "weapon_slot_selected"), make(-big - 6, SLOT_SMALL, "weapon_slot_normal")];
-    // The badge has the crystal drawn in; the number goes at (28, 6) inside it.
-    this.costBadge = this.add.image(-big + 2, -2, UI_ATLAS, "weapon_cost_badge").setOrigin(0, 1);
-    this.cost = this.add.text(-big + 2 + 30, -2 - 24 + 12, "", label(13)).setOrigin(0, 0.5);
+    this.slots = [make(0, SLOT_BIG, "weapon_slot_selected"), make(-big - 6, SLOT_SMALL, "weapon_slot")];
+    // The round badge on the slot's corner carries the energy cost.
+    this.costBadge = this.add.image(-big + 12, -14, UI_ATLAS, "weapon_cost_badge").setOrigin(0.5).setScale(0.8);
+    this.cost = this.add.text(-big + 12, -15, "", label(12, "#e0f2fe")).setOrigin(0.5);
 
     const rx = -big - small - 46, ry = -34;
     // Atlas frames can carry their own pivot, so origins are always set explicitly.
     const round = this.add.image(rx, ry, UI_ATLAS, "btn_round_normal").setOrigin(0.5).setScale(0.62);
     this.ring = this.add.graphics({ x: rx, y: ry });
-    this.skillText = this.add.text(rx, ry, "", label(13)).setOrigin(0.5);
-    this.skillName = this.add.text(rx, ry - 36, "", label(11, "#c4b5fd")).setOrigin(0.5, 1);
+    this.skillText = this.add.text(rx, ry - 1, "", label(12)).setOrigin(0.5);
+    this.skillName = this.add.text(rx, ry - 36, "", label(11, "#d9b8ff")).setOrigin(0.5, 1);
     this.skillParts = [round, this.ring, this.skillText, this.skillName];
     this.bottomRight = this.add.container(0, 0, [...this.slots.flatMap((s) => [s.frame, s.icon]), this.costBadge, this.cost, round, this.ring, this.skillText, this.skillName]);
   }
 
-  /** Top centre: the trough, a pale trail of recent damage, the fill, a thin shield strip, the frame and his name. */
+  /** The trough, a pale trail of recent damage, the fill, a thin shield strip, the frame, and his nameplate above. */
   private buildBossBar(): void {
-    const inner = { x: 52, y: 18 };
-    const piece = (frame: string) => this.add.image(inner.x, inner.y, UI_ATLAS, frame).setOrigin(0);
+    const top = BOSS_BAR.plateH * 0.62;
+    const piece = (frame: string) => this.add.image(0, top, UI_ATLAS, frame).setOrigin(0);
     const bg = piece("boss_bar_bg");
+    // Trail and fill are cropped, not stretched, so the phase ticks drawn in the fill stay at 1/3 and 2/3.
     this.bossTrail = piece("boss_bar_fill_damage");
     this.bossFill = piece("boss_bar_fill");
-    this.bossShield = this.add.rectangle(inner.x, inner.y + 15, 576, 5, 0x7dd3fc).setOrigin(0).setVisible(false);
-    const frame = this.add.image(0, 0, UI_ATLAS, "boss_bar_frame").setOrigin(0);
-    this.bossName = this.add.text(inner.x + 288, inner.y + 9, "", label(13)).setOrigin(0.5);
-    this.bossBar = this.add.container(0, 0, [bg, this.bossTrail, this.bossFill, this.bossShield, frame, this.bossName]).setVisible(false).setDepth(4);
+    this.bossShield = this.add.rectangle(BOSS_BAR.x, top + 41, BOSS_BAR.fill, 6, 0x7dd3fc).setOrigin(0).setVisible(false);
+    const frame = piece("boss_bar_frame");
+    // A nameplate with the name drawn in when the kit has one for this boss, else the blank one with the name on it.
+    this.bossPlate = this.add.image(BOSS_BAR.w / 2, 0, UI_ATLAS, "boss_nameplate").setOrigin(0.5, 0);
+    this.bossName = this.add.text(BOSS_BAR.w / 2, 35, "", label(26)).setOrigin(0.5);
+    this.bossBar = this.add.container(0, 0, [bg, this.bossTrail, this.bossFill, this.bossShield, frame, this.bossPlate, this.bossName]).setVisible(false).setDepth(4);
   }
 
   private pad(): PadState {
@@ -292,7 +325,7 @@ export class UIScene extends Phaser.Scene {
     const s = game.skillStatus();
     const left = s.cooldownMs > 0 ? Phaser.Math.Clamp(s.cooldownLeftMs / s.cooldownMs, 0, 1) : 0;
     // The ring fills clockwise as the cooldown runs down, and glows when the skill is ready.
-    this.ring.clear().lineStyle(5, 0x1e1b2e, 0.9).strokeCircle(0, 0, 28);
+    this.ring.clear().lineStyle(5, 0x221634, 0.9).strokeCircle(0, 0, 28);
     this.ring.lineStyle(5, s.active ? 0xfde047 : left > 0 ? 0x8b5cf6 : 0x4ade80, 1).beginPath()
       .arc(0, 0, 28, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - left), false).strokePath();
     this.skillText.setText(s.active ? "ON" : left > 0 ? (s.cooldownLeftMs / 1000).toFixed(1) : "Space");
@@ -300,9 +333,9 @@ export class UIScene extends Phaser.Scene {
     const p = game.passiveStatus();
     if (p) {
       const wait = p.cooldownMs > 0 ? Phaser.Math.Clamp(p.cooldownLeftMs / p.cooldownMs, 0, 1) : 0;
-      this.passiveRing.clear().lineStyle(4, 0x1e1b2e, 0.9).strokeCircle(0, 0, 21);
+      this.passiveRing.clear().lineStyle(4, 0x221634, 0.9).strokeCircle(0, 0, 19);
       this.passiveRing.lineStyle(4, p.active ? 0xfde047 : wait > 0 ? 0x8b5cf6 : 0x4ade80, 1).beginPath()
-        .arc(0, 0, 21, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - wait), false).strokePath();
+        .arc(0, 0, 19, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - wait), false).strokePath();
       this.passiveIcon.setAlpha(wait > 0 && !p.active ? 0.55 : 1);
       this.passiveText.setText(p.active ? p.name : wait > 0 ? `${Math.ceil(p.cooldownLeftMs / 1000)}s` : "READY");
     }
@@ -320,8 +353,8 @@ export class UIScene extends Phaser.Scene {
       const bar = this.bars[i];
       if (!bar) return;
       const ratio = max > 0 ? Phaser.Math.Clamp(value / max, 0, 1) : 0;
-      // Crop is measured in the fill's own pixels, so the art is cut, not squashed.
-      bar.fill.setVisible(ratio > 0).setCrop(0, 0, bar.fill.frame.width * ratio, bar.fill.frame.height);
+      // The fill never gets narrower than its round ends: any value above zero still shows a sliver.
+      bar.fill.setVisible(ratio > 0).setSize(Math.max(FILL_MIN, bar.width * ratio), BAR_H);
       bar.text.setText(`${value}/${max}`);
     });
     this.energyLow = run.maxEnergy > 0 && run.energy <= run.maxEnergy * ENERGY_REGEN.lowShare;
@@ -329,7 +362,7 @@ export class UIScene extends Phaser.Scene {
     // One small heart per extra life.
     if (this.hearts.length !== run.livesRemaining) {
       this.hearts.removeAll(true);
-      for (let i = 0; i < run.livesRemaining; i++) this.hearts.add(this.add.image(i * 20, 0, UI_ATLAS, "icon_health").setOrigin(0).setScale(0.75));
+      for (let i = 0; i < run.livesRemaining; i++) this.hearts.add(this.add.image(i * 20, 0, UI_V2_ATLAS, "hud_hp").setOrigin(0).setDisplaySize(18, 18));
     }
     this.coins.setText(String(run.coins));
     this.keys.icon.setVisible(run.keycards > 0);
@@ -373,15 +406,15 @@ export class UIScene extends Phaser.Scene {
     const at = (gx: number, gy: number) => ({ x: (gx - ox) * MM_STEP, y: (gy - oy) * MM_STEP });
     for (const link of view.links) {
       const p = at(link.gx, link.gy);
-      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, link.orient === "h" ? "mm_corridor_h" : "mm_corridor_v").setOrigin(0.5));
+      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, link.orient === "h" ? "mm_corridor_h" : "mm_corridor_v").setOrigin(0.5).setScale(MM_SCALE));
     }
     for (const room of view.rooms) {
       const p = at(room.gx, room.gy);
-      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, room.look === "current" ? "mm_room_current" : room.look === "visited" ? "mm_room" : "mm_room_unvisited").setOrigin(0.5));
+      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, room.look === "current" ? "mm_room_current" : room.look === "visited" ? "mm_room_visited" : "mm_room_unvisited").setOrigin(0.5).setScale(MM_SCALE));
       const here = room.look === "current";
       // A marker shares the room with the player dot by moving to its corner.
-      if (room.icon) this.minimap.add(this.add.image(p.x + (here ? 7 : 0), p.y - (here ? 7 : 0), UI_ATLAS, `mm_icon_${room.icon}`).setOrigin(0.5));
-      if (here) this.minimap.add(this.add.image(p.x - (room.icon ? 4 : 0), p.y + (room.icon ? 4 : 0), UI_ATLAS, "mm_icon_player").setOrigin(0.5));
+      if (room.icon) this.minimap.add(this.add.image(p.x + (here ? 7 : 0), p.y - (here ? 7 : 0), UI_ATLAS, `mm_icon_${room.icon}`).setOrigin(0.5).setScale(MM_SCALE));
+      if (here) this.minimap.add(this.add.image(p.x - (room.icon ? 4 : 0), p.y + (room.icon ? 4 : 0), UI_ATLAS, "mm_icon_player").setOrigin(0.5).setScale(MM_SCALE));
     }
   }
 
@@ -394,24 +427,32 @@ export class UIScene extends Phaser.Scene {
     }
     const ratio = Phaser.Math.Clamp(status.hp / status.maxHp, 0, 1);
     const crop = (image: Image, share: number) => image.setCrop(0, 0, image.frame.width * share, image.frame.height);
-    crop(this.bossFill, ratio);
-    this.bossName.setText(status.title);
-    this.bossShield.setVisible(status.shield > 0).setSize(576 * Phaser.Math.Clamp(status.shield / status.shieldMax, 0, 1), 5);
+    crop(this.bossFill, (BOSS_BAR.x + BOSS_BAR.fill * ratio) / BOSS_BAR.w);
+    const plate = nameplateFrame(status.title);
+    const named = this.textures.get(UI_ATLAS).has(plate);
+    this.bossPlate.setFrame(named ? plate : "boss_nameplate", false, false);
+    this.bossName.setText(named ? "" : status.title);
+    this.bossShield.setVisible(status.shield > 0).setSize(BOSS_BAR.fill * Phaser.Math.Clamp(status.shield / status.shieldMax, 0, 1), 6);
     // The pale trail lingers, then shrinks to the new health.
     this.trail = Math.max(this.trail, ratio);
-    crop(this.bossTrail, this.trail);
-    this.tweens.add({ targets: this, trail: ratio, delay: 350, duration: 400, onUpdate: () => crop(this.bossTrail, this.trail) });
+    const trail = () => crop(this.bossTrail, (BOSS_BAR.x + BOSS_BAR.fill * this.trail) / BOSS_BAR.w);
+    trail();
+    this.tweens.add({ targets: this, trail: ratio, delay: 350, duration: 400, onUpdate: trail });
   }
 
   /** The boss's name card: slides in, holds, fades. */
   private showBossCard(intro: BossIntro): void {
     this.card?.destroy();
     const { width, height } = this.scale;
-    const w = Math.min(460, width - 24), h = 96;
-    const icon = this.add.image(-w / 2 + 50, 0, UI_ATLAS, "icon_boss_gavel").setOrigin(0.5).setScale(1.6);
-    const title = this.add.text(-w / 2 + 96, -h / 2 + 18, intro.title, { fontFamily: FONT, fontSize: w < 400 ? "22px" : "28px", fontStyle: "bold", color: "#fde68a" });
-    const sub = this.add.text(-w / 2 + 96, title.y + title.height + 2, `— ${intro.faction}`, { fontFamily: FONT, fontSize: "15px", color: "#c4b5fd" });
-    const card = this.add.container(width / 2, height * 0.72, [nineSlice(this, 0, 0, "panel_9slice", w, h), icon, title, sub]).setDepth(50).setAlpha(0);
+    const w = Math.min(460, width - 24), h = 118;
+    // His nameplate heads the card when the kit has one; otherwise the name is written out.
+    const plate = nameplateFrame(intro.title);
+    const named = this.textures.get(UI_ATLAS).has(plate);
+    const head = named
+      ? this.add.image(0, -h / 2 + 8, UI_ATLAS, plate).setOrigin(0.5).setScale(Math.min(1, (w - 20) / 440))
+      : this.add.text(0, -h / 2 + 30, intro.title, { ...label(w < 400 ? 22 : 28, "#ffecaa"), strokeThickness: 5 }).setOrigin(0.5);
+    const sub = this.add.text(0, h / 2 - 34, intro.faction, label(15, "#d9b8ff", false)).setOrigin(0.5);
+    const card = this.add.container(width / 2, height * 0.72, [nineSlice(this, 0, 0, "panel_pause", w, h), head, sub]).setDepth(50).setAlpha(0);
     this.card = card;
     const slide = reducedMotion() ? 0 : 40;
     card.x -= slide;
@@ -426,9 +467,9 @@ export class UIScene extends Phaser.Scene {
     this.popup = undefined;
     if (!info) return;
     const def = info.weaponId ? getWeapon(info.weaponId) : undefined;
-    const w = 250, h = def ? 150 : 110;
+    const w = 262, h = def ? 164 : 122;
     const left = -w / 2, top = -h / 2;
-    const parts: Phaser.GameObjects.GameObject[] = [nineSlice(this, 0, 0, "panel_9slice", w, h)];
+    const parts: Phaser.GameObjects.GameObject[] = [nineSlice(this, 0, 0, "panel_pause", w, h)];
     const frame = def?.sprite.icon ?? info.icon;
     if (frame) parts.push(this.add.image(left + 46, top + 46, itemTex(frame), frame).setOrigin(0.5).setScale(0.5));
     const name = this.add.text(left + 86, top + 16, def?.name ?? info.name ?? "", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: def ? RARITY_COLOR[def.rarity] : COLORS.text, wordWrap: { width: w - 100 } });
@@ -439,7 +480,7 @@ export class UIScene extends Phaser.Scene {
         parts.push(this.add.text(left + 18 + (i % 2) * (w / 2 - 10), top + 84 + Math.floor(i / 2) * 20, `${line.label}: ${line.value}`, { fontFamily: FONT, fontSize: "13px", color: COLORS.text })));
     }
     const tip = info.price === undefined ? info.tip : `${info.tip} for ${info.price} coins`;
-    parts.push(this.add.text(0, h / 2 - 12, tip, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: info.price === undefined ? "#c4b5fd" : "#fde68a" }).setOrigin(0.5, 1));
+    parts.push(this.add.text(0, h / 2 - 18, tip, { fontFamily: FONT, fontSize: "12px", fontStyle: "bold", color: info.price === undefined ? "#c4b5fd" : "#fde68a" }).setOrigin(0.5, 1));
     this.popup = this.add.container(0, 0, parts).setDepth(5);
     this.layout();
   }
@@ -460,15 +501,20 @@ export class UIScene extends Phaser.Scene {
     this.topLeft.setScale(s);
     this.topRight.setPosition(width - MARGIN, MARGIN).setScale(s);
     // With on-screen buttons in the right corner, the weapon slots move to the bottom left.
-    const slotsWide = 144 * (SLOT_BIG + SLOT_SMALL) + 6;
+    const slotsWide = SLOT * (SLOT_BIG + SLOT_SMALL) + 6;
     this.bottomRight.setPosition(this.touch ? MARGIN + slotsWide * s : width - MARGIN, height - MARGIN).setScale(s);
     this.touch?.layout(width, height);
     // The key hints are for keyboards; phones have no room for them.
     this.hint.setPosition(12, height - 10).setVisible(width >= PHONE_MAX_WIDTH && !this.touch);
-    // Boss bar: top centre when there is room between the corner panels, otherwise just under them.
-    const bs = Math.min(1, (width - 16) / 640);
-    const fits = width >= 640 * bs + 2 * 250 * s + 16;
-    this.bossBar.setScale(bs).setPosition(width / 2 - 320 * bs, fits ? MARGIN : MARGIN + 96 * s);
+    // Boss bar: along the bottom on a keyboard (clear of the weapon slots). With thumbs down there, or no room,
+    // it goes top centre, shrunk to fit between the corner panels; on a narrow screen it sits just under them.
+    const full = Math.min(0.8, (width - 16) / BOSS_BAR.w);
+    const roomBelow = width - 2 * (slotsWide * s + 90 * s + MARGIN) >= BOSS_BAR.w * full;
+    const between = width - 2 * 345 * s - 16;
+    const below = !this.touch && roomBelow, above = !below && between >= 300;
+    const bs = above ? Math.min(full, between / BOSS_BAR.w) : full;
+    const barH = (BOSS_BAR.plateH * 0.62 + BOSS_BAR.h) * bs;
+    this.bossBar.setScale(bs).setPosition(width / 2 - (BOSS_BAR.w / 2) * bs, below ? height - barH - 26 : above ? MARGIN : MARGIN + 132 * s);
     // A gentle nudge in portrait; the game stays playable either way.
     this.tweens.killTweensOf(this.rotateHint);
     this.rotateHint.setPosition(width / 2, height * 0.42).setAlpha(0);
@@ -477,9 +523,9 @@ export class UIScene extends Phaser.Scene {
       this.tweens.add({ targets: this.rotateHint, alpha: 0, delay: 4000, duration: 600 });
     }
     this.banner.setPosition(width / 2, height * 0.3);
-    const ps = Math.min(1, (width - 16) / 250);
+    const ps = Math.min(1, (width - 16) / 262);
     // On touch the pop-up sits above the slots on the left, clear of the buttons.
-    this.popup?.setPosition(this.touch ? MARGIN + 125 * ps : width / 2, height - 100 * s - 96).setScale(ps);
+    this.popup?.setPosition(this.touch ? MARGIN + 131 * ps : width / 2, height - 100 * s - 104).setScale(ps);
     if (this.overlay) this.drawOverlay();
   }
 
@@ -523,14 +569,14 @@ export class UIScene extends Phaser.Scene {
   }
 
   private title(text: string, y: number, size = 34): Text {
-    return this.add.text(0, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color: COLORS.text }).setOrigin(0.5);
+    return this.add.text(0, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color: COLORS.text, stroke: INK, strokeThickness: 6 }).setOrigin(0.5);
   }
 
   /** A column of buttons starting at y; returns the y after the last one. */
-  private buttons(box: Phaser.GameObjects.Container, y: number, width: number, items: [string, () => void][]): number {
-    for (const [text, onClick] of items) {
-      box.add(makeButton(this, 0, y + 32, text, onClick, width));
-      y += 72;
+  private buttons(box: Phaser.GameObjects.Container, y: number, width: number, items: [string, () => void, ButtonKind?][]): number {
+    for (const [text, onClick, kind] of items) {
+      box.add(makeButton(this, 0, y + 32, text, onClick, width, kind));
+      y += 70;
     }
     return y;
   }
@@ -550,24 +596,25 @@ export class UIScene extends Phaser.Scene {
   };
 
   private drawPause(box: Phaser.GameObjects.Container): { w: number; h: number } {
-    const w = 320, h = 606;
+    const w = 340, h = 590;
     const pct = (v: number) => (v <= 0 ? "off" : `${Math.round(v * 100)}%`);
-    box.add([nineSlice(this, 0, 0, "panel_9slice", w, h), this.title("Paused", -h / 2 + 44)]);
-    this.buttons(box, -h / 2 + 84, w - 48, [
+    box.add(panelWithBanner(this, "pause", w, h));
+    this.buttons(box, -h / 2 + 56, w - 64, [
       ["Resume", () => this.close(true)],
-      ["Restart run", this.restart],
-      ["Character select", this.toCharacterSelect],
-      [`Sound: ${isMuted() ? "off" : "on"}`, () => { setMuted(this.game, !isMuted()); this.drawOverlay(); }],
-      [`Music volume: ${pct(getVolume("music"))}`, () => { setVolume(this.game, "music", nextVolume(getVolume("music"))); this.drawOverlay(); }],
-      [`Effects volume: ${pct(getVolume("sfx"))}`, () => { setVolume(this.game, "sfx", nextVolume(getVolume("sfx"))); sfx(this, "confirm"); this.drawOverlay(); }],
-      ["Exit to games", this.exit],
+      ["Restart run", this.restart, "danger"],
+      ["Character select", this.toCharacterSelect, "secondary"],
+      [`Sound: ${isMuted() ? "off" : "on"}`, () => { setMuted(this.game, !isMuted()); this.drawOverlay(); }, "secondary"],
+      [`Music volume: ${pct(getVolume("music"))}`, () => { setVolume(this.game, "music", nextVolume(getVolume("music"))); this.drawOverlay(); }, "secondary"],
+      [`Effects volume: ${pct(getVolume("sfx"))}`, () => { setVolume(this.game, "sfx", nextVolume(getVolume("sfx"))); sfx(this, "confirm"); this.drawOverlay(); }, "secondary"],
+      ["Exit to games", this.exit, "secondary"],
     ]);
-    return { w, h };
+    // The banner stands half above the panel.
+    return { w, h: h + 84 };
   }
 
   /** Three cards side by side, or stacked on a phone. Click a card or press 1, 2 or 3. */
   private drawBuffs(box: Phaser.GameObjects.Container, ids: string[], stacked: boolean): { w: number; h: number } {
-    const cw = stacked ? 320 : 210, ch = stacked ? 104 : 250, gap = 14;
+    const cw = stacked ? 320 : 216, ch = stacked ? 112 : 262, gap = 14;
     const n = ids.length;
     const w = stacked ? cw : n * cw + (n - 1) * gap, h = (stacked ? n * ch + (n - 1) * gap : ch) + 70;
     box.add(this.title("Choose a buff", -h / 2 + 22, 30));
@@ -582,15 +629,15 @@ export class UIScene extends Phaser.Scene {
         this.close(false);
         this.game.events.emit(EV.BuffPicked, id);
       };
-      const panel = nineSlice(this, 0, 0, "panel_9slice", cw, ch);
-      const icon = this.add.image(stacked ? -cw / 2 + 52 : 0, stacked ? 0 : -ch / 2 + 62, buff.icon.atlas === "ui" ? UI_ATLAS : ITEMS_ATLAS, buff.icon.frame).setOrigin(0.5);
-      icon.setScale(64 / Math.max(icon.width, icon.height));
-      const tx = stacked ? -cw / 2 + 100 : 0, wrap = stacked ? cw - 116 : cw - 28;
-      const name = this.add.text(tx, stacked ? -ch / 2 + 16 : -ch / 2 + 112, buff.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#fde68a", align: stacked ? "left" : "center", wordWrap: { width: wrap } }).setOrigin(stacked ? 0 : 0.5, 0);
+      const panel = nineSlice(this, 0, 0, "panel_pause", cw, ch);
+      const icon = this.add.image(stacked ? -cw / 2 + 56 : 0, stacked ? 0 : -ch / 2 + 66, buff.icon.atlas === "perk" ? UI_V2_ATLAS : itemTex(buff.icon.frame), buff.icon.frame).setOrigin(0.5);
+      icon.setScale((buff.icon.atlas === "perk" ? 76 : 64) / Math.max(icon.width, icon.height));
+      const tx = stacked ? -cw / 2 + 104 : 0, wrap = stacked ? cw - 124 : cw - 40;
+      const name = this.add.text(tx, stacked ? -ch / 2 + 20 : -ch / 2 + 116, buff.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#fde68a", align: stacked ? "left" : "center", wordWrap: { width: wrap } }).setOrigin(stacked ? 0 : 0.5, 0);
       const text = this.add.text(tx, name.y + name.height + 6, buff.description, { fontFamily: FONT, fontSize: "14px", color: COLORS.text, align: stacked ? "left" : "center", wordWrap: { width: wrap } }).setOrigin(stacked ? 0 : 0.5, 0);
-      const key = this.add.text(cw / 2 - 12, ch / 2 - 10, String(i + 1), { fontFamily: FONT, fontSize: "13px", color: COLORS.dim }).setOrigin(1, 1);
+      const key = this.add.text(cw / 2 - 18, ch / 2 - 18, String(i + 1), { fontFamily: FONT, fontSize: "13px", color: COLORS.dim }).setOrigin(1, 1);
       const hit = this.add.zone(0, 0, cw, ch).setInteractive({ useHandCursor: true })
-        .on("pointerover", () => panel.setTint(0xc4b5fd))
+        .on("pointerover", () => panel.setTint(0xe9d5ff))
         .on("pointerout", () => panel.clearTint())
         .on("pointerup", pick);
       box.add(this.add.container(x, y, [panel, icon, name, text, key, hit]));
@@ -603,13 +650,11 @@ export class UIScene extends Phaser.Scene {
   /** Death or victory: time, rooms cleared, enemies defeated, coins and powder saved. */
   private drawSummary(box: Phaser.GameObjects.Container, end: RunEnd): { w: number; h: number } {
     const run = this.registry.get(REG_RUN) as RunSnapshot | undefined;
-    const w = 360, h = 530;
+    const w = 360, h = 520;
     const top = -h / 2;
-    box.add([
-      nineSlice(this, 0, 0, "panel_9slice", w, h),
-      this.title(end.victory ? `Level ${end.levelId} clear` : "Game Over", top + 46, 36),
-      this.add.text(0, top + 84, end.victory ? "The powder is safe" : `The ${FACTIONS.enemy} got you on ${end.stage}`, { fontFamily: FONT, fontSize: "14px", color: "#c4b5fd", align: "center", wordWrap: { width: w - 40 } }).setOrigin(0.5),
-    ]);
+    // Victory gets the gold-rimmed panel; a defeat the muted one. Each banner has its word drawn in.
+    box.add(panelWithBanner(this, end.victory ? "victory" : "gameover", w, h));
+    box.add(this.add.text(0, top + 70, end.victory ? `Level ${end.levelId} clear: the powder is safe` : `The ${FACTIONS.enemy} got you on ${end.stage}`, { ...label(15, "#d9b8ff", false), align: "center", wordWrap: { width: w - 60 } }).setOrigin(0.5));
     const tally = run?.tally;
     const rows: [string, string][] = [
       ["Time", formatTime(tally?.timeMs ?? 0)],
@@ -618,14 +663,14 @@ export class UIScene extends Phaser.Scene {
       ["Coins collected", String(tally?.coinsCollected ?? 0)],
     ];
     rows.forEach(([name, value], i) => {
-      const y = top + 122 + i * 28;
+      const y = top + 116 + i * 28;
       box.add([
         this.add.text(-w / 2 + 34, y, name, { fontFamily: FONT, fontSize: "16px", color: COLORS.text }).setOrigin(0, 0.5),
         this.add.text(w / 2 - 34, y, value, { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#fde68a" }).setOrigin(1, 0.5),
       ]);
     });
     // Powder saved: both jars with their counts.
-    const py = top + 122 + rows.length * 28 + 6;
+    const py = top + 116 + rows.length * 28 + 6;
     box.add(this.add.text(-w / 2 + 34, py, "Powder saved", { fontFamily: FONT, fontSize: "16px", color: COLORS.text }).setOrigin(0, 0.5));
     (["powder_mgm15", "powder_7oh"] as const).forEach((id, i) => {
       const x = w / 2 - 34 - i * 62;
@@ -634,13 +679,13 @@ export class UIScene extends Phaser.Scene {
         this.add.image(x - 30, py, ITEMS_ATLAS, ITEM_FRAMES.pickups[id]).setOrigin(0.5).setScale(0.42),
       ]);
     });
-    this.buttons(box, top + 290, w - 60, [
-      end.victory ? ["Continue", () => this.continueRun(end)] : ["Retry", this.restart],
-      ["Character select", this.toCharacterSelect],
-      ["Exit to games", this.exit],
+    this.buttons(box, top + 282, w - 72, [
+      end.victory ? ["Continue", () => this.continueRun(end), "gold"] : ["Retry", this.restart],
+      ["Character select", this.toCharacterSelect, "secondary"],
+      ["Exit to games", this.exit, "secondary"],
     ]);
     if (!end.victory) this.input.keyboard?.removeAllListeners("keydown-R").once("keydown-R", this.restart);
-    return { w, h };
+    return { w, h: h + 84 };
   }
 
   /** Continue after a win: the next level when levels.ts has one, otherwise the "To be continued" screen. */
@@ -654,18 +699,20 @@ export class UIScene extends Phaser.Scene {
   }
 
   private drawToBeContinued(box: Phaser.GameObjects.Container): { w: number; h: number } {
-    const w = 360, h = 380;
+    const w = 360, h = 370;
     const top = -h / 2;
-    box.add([
-      nineSlice(this, 0, 0, "panel_9slice", w, h),
-      this.title("To be continued", top + 48, 32),
-      this.add.text(0, top + 104, `${FACTIONS.player} holds the line. The next level is on its way.`, { fontFamily: FONT, fontSize: "15px", color: "#c4b5fd", align: "center", wordWrap: { width: w - 48 } }).setOrigin(0.5),
-    ]);
-    this.buttons(box, top + 146, w - 60, [
+    box.add(panelWithBanner(this, "victory", w, h, "To be continued"));
+    box.add(this.add.text(0, top + 84, `${FACTIONS.player} holds the line. The next level is on its way.`, { ...label(15, "#d9b8ff", false), align: "center", wordWrap: { width: w - 64 } }).setOrigin(0.5));
+    this.buttons(box, top + 132, w - 72, [
       ["Play again", this.restart],
-      ["Character select", this.toCharacterSelect],
-      ["Exit to games", this.exit],
+      ["Character select", this.toCharacterSelect, "secondary"],
+      ["Exit to games", this.exit, "secondary"],
     ]);
-    return { w, h };
+    return { w, h: h + 84 };
   }
+}
+
+/** The kit's nameplate frame for a boss title: "DR. SCHEDULE" -> boss_nameplate_dr_schedule. */
+function nameplateFrame(title: string): string {
+  return `boss_nameplate_${title.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")}`;
 }

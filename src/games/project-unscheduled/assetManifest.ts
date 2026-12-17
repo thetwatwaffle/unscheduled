@@ -7,7 +7,7 @@
  * listed path under public/ — no code change needed.
  *
  * Everything lives under public/game/project-unscheduled/: characters/,
- * tiles/<theme>/, ui/, items/, and (planned) enemies/, boss/, vendor/, sfx/.
+ * tiles_v2/<theme>/, tiles_v2_animated/, ui/, items/, and (planned) enemies/, boss/, vendor/, sfx/.
  *
  * Tile, UI and item atlases are the exception: they are real art with a JSON that
  * the map builder depends on, so they are required and have no placeholder.
@@ -15,6 +15,7 @@
 import { BOSSES } from "./bosses";
 import { CHARACTERS } from "./characters";
 import { ASSET_ROOT, FRAME } from "./config";
+import { ANIMATED_ATLAS, PARTICLES_ATLAS } from "./dungeon/animatedProps";
 import { ENEMIES } from "./enemies";
 import { SUMMONS } from "./summons";
 import { THEMES } from "./themes";
@@ -100,7 +101,8 @@ export const ITEM_FRAMES = {
 export const itemAnim = (name: string): string => `items:${name}`;
 
 /** Texture key of the UI atlas. */
-export const UI_ATLAS = "ui.atlas";
+/** The cartoon HUD kit (see data/packs/ui_cartoon.md): bars, buttons, panels, minimap pieces. */
+export const UI_ATLAS = "ui.cartoon";
 
 /** Characters come from the characters registry, so adding one there is enough. */
 const characters: Record<string, AssetEntry> = Object.fromEntries(
@@ -138,14 +140,19 @@ const summons: Record<string, AssetEntry> = Object.fromEntries(
 
 /** One atlas per theme, from the themes registry. */
 const tiles: Record<string, AssetEntry> = Object.fromEntries(
-  Object.values(THEMES).map((t) => [t.atlasKey, { path: t.image, json: t.json, kind: "atlas", filter: "nearest", required: true } satisfies AssetEntry]),
+  Object.values(THEMES).map((t) => [t.atlasKey, { path: t.image, json: t.json, kind: "atlas", filter: "linear", required: true } satisfies AssetEntry]),
 );
 
 export const ASSET_MANIFEST = {
   characters,
   tiles,
+  /** Animated and breakable props, and the ambient particles (see data/packs/tiles_v2_animated.md and tiles_v2.md). Optional: without them props stand still. */
+  tilesExtra: {
+    [ANIMATED_ATLAS]: { path: at("tiles_v2_animated/tiles_v2_animated_atlas.png"), json: at("tiles_v2_animated/tiles_v2_animated_atlas.json"), kind: "atlas", filter: "linear" },
+    [PARTICLES_ATLAS]: { path: at("tiles_v2/particles/particles_atlas.png"), json: at("tiles_v2/particles/particles_atlas.json"), kind: "atlas", filter: "linear" },
+  },
   ui: {
-    [UI_ATLAS]: { path: at("ui/ui_atlas.png"), json: at("ui/ui_atlas.json"), kind: "atlas", filter: "nearest", required: true },
+    [UI_ATLAS]: { path: at("ui_cartoon/ui_cartoon_atlas.png"), json: at("ui_cartoon/ui_cartoon_atlas.json"), kind: "atlas", filter: "linear", required: true },
   },
   enemies,
   boss: bosses,

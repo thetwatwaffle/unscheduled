@@ -1,6 +1,6 @@
 /** The Dark Web Vendor on the map: warps in, lays out his items on mats, sells them, and leaves. */
 import * as Phaser from "phaser";
-import { ITEM_FRAMES, itemAnim, itemTex, UI_ATLAS } from "../assetManifest";
+import { ITEM_FRAMES, itemAnim, itemTex, UI_V2_ATLAS } from "../assetManifest";
 import { rollWeapon } from "../combat/loot";
 import type { Clock } from "../clock";
 import type { Rng } from "../combat/rules";
@@ -45,6 +45,11 @@ const HOVER_RADIUS = 34;
 const REFILL_ICON = { health: "icon/health_heart", energy: "icon/energy_crystal" } as const;
 
 export class VendorSystem {
+  /** The vendor and his crate while he is in (for drop shadows). */
+  sprites(): Phaser.GameObjects.Sprite[] {
+    return this.visit ? [this.visit.sprite, this.visit.crate.sprite] : [];
+  }
+
   private visit: Visit | null = null;
   private hovered: Slot | null = null;
   private atCrate = false;
@@ -186,7 +191,7 @@ export class VendorSystem {
     const frame = item.kind === "weapon" ? getWeapon(item.weaponId)?.sprite.icon ?? "icon/coin" : REFILL_ICON[item.kind];
     const icon = this.scene.add.image(x, y - 6, itemTex(frame), frame).setOrigin(0.5).setScale(0.36).setDepth(y);
     this.scene.tweens.add({ targets: icon, y: icon.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-    const coin = this.scene.add.image(x - 14, y + 28, UI_ATLAS, "icon_coin").setOrigin(0.5).setScale(0.6).setDepth(y + 1);
+    const coin = this.scene.add.image(x - 14, y + 28, UI_V2_ATLAS, "hud_coins").setOrigin(0.5).setDisplaySize(22, 22).setDepth(y + 1);
     const tag = this.scene.add.text(x - 4, y + 28, String(item.price), { fontFamily: FONT, fontSize: "14px", fontStyle: "bold", color: "#fde68a", stroke: "#000000", strokeThickness: 4 }).setOrigin(0, 0.5).setDepth(y + 1);
     return { item, x, y, sold: false, mat, parts: [icon, coin, tag], tag };
   }

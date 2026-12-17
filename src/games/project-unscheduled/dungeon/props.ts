@@ -2,13 +2,15 @@
 import * as Phaser from "phaser";
 import { BARREL_BLAST, PROP_HP, TILE } from "../config";
 import type { ThemeDef, TilesetProp } from "../themes";
+import { reducedMotion } from "../fx";
+import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./animatedProps";
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
 
 export interface Prop {
   spawn: PropSpawn;
   def: TilesetProp;
-  image: Phaser.GameObjects.Image;
+  image: Phaser.GameObjects.Sprite;
   /** Solid box, when the prop blocks movement. */
   body: Phaser.GameObjects.Zone | null;
   /** Hits left; Infinity for props that cannot break. */
@@ -40,9 +42,21 @@ export class PropSystem {
     // The sprite's bottom-left corner sits on the bottom-left corner of its footprint.
     const left = spawn.x * TILE;
     const bottom = (spawn.y + 1) * TILE;
-    const image = this.scene.add.image(left, bottom, this.theme.atlasKey, spawn.name).setOrigin(0, 1);
-    // Standing props sort with characters by their bottom edge; flat decor lies under everything.
-    image.setDepth(spawn.layer === "object" ? bottom : -5);
+    // Blinking and breakable props are drawn from the animated atlas; frame 00 there matches the still prop exactly.
+    const animated = this.scene.textures.exists(ANIMATED_ATLAS);
+    const anim = animated ? def.anim : undefined;
+    const breaks = animated ? def.breakAnim : undefined;
+    const image = anim ? this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, `${anim}_00`)
+      : breaks ? this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, breakFrame(breaks, 1, 1))
+        : this.scene.add.sprite(left, bottom, this.theme.atlasKey, spawn.name);
+    image.setOrigin(0, 1);
+    if (anim && !reducedMotion()) {
+      const key = propAnimId(anim);
+      // Copies start on different frames so they never blink in step.
+      if (this.scene.anims.exists(key)) image.play({ key, startFrame: Math.floor(Math.random() * (this.scene.anims.get(key)?.frames.length ?? 1)) });
+    }
+    // Standing props sort with characters by their bottom edge; flat decor lies on the floor, a ceiling shadow below that.
+    image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
 
     let body: Phaser.GameObjects.Zone | null = null;
     if (spawn.layer === "object" && def.blocksMovement) {
@@ -76,20 +90,53 @@ export class PropSystem {
     if (prop.hp === Infinity || !this.props.includes(prop)) return;
     prop.hp -= amount;
     if (prop.hp > 0) {
+      if (prop.def.breakAnim && prop.image.texture.key === ANIMATED_ATLAS) prop.image.setFrame(breakFrame(prop.def.breakAnim, prop.hp, PROP_HP));
       this.scene.tweens.add({ targets: prop.image, alpha: 0.5, duration: 60, yoyo: true });
       return;
     }
     this.break(prop);
   }
 
+  /** A few bits fly off a breaking prop and fade. Skipped when the player asked for less motion. */
+  private debris(x: number, y: number, bits: number[]): void {
+    if (bits.length === 0 || reducedMotion()) return;
+    const count = Phaser.Math.Between(DEBRIS.min, DEBRIS.max);
+    for (let i = 0; i < count; i++) {
+      const bit = bits[i % bits.length] ?? 0;
+      const piece = this.scene.add.image(x, y, ANIMATED_ATLAS, `debris_${String(bit).padStart(2, "0")}`).setDepth(y + TILE);
+      const angle = Math.random() * Math.PI * 2, reach = Phaser.Math.Between(24, 64);
+      this.scene.tweens.add({
+        targets: piece, x: x + Math.cos(angle) * reach, y: y + Math.sin(angle) * reach * 0.6, angle: Phaser.Math.Between(-240, 240), alpha: 0,
+        duration: DEBRIS.ms, ease: "Quad.easeOut", onComplete: () => piece.destroy(),
+      });
+    }
+  }
+
   private break(prop: Prop): void {
     this.props.splice(this.props.indexOf(prop), 1);
     this.blockers = this.blockers.filter((p) => p !== prop);
-    prop.body?.destroy();
-    const { image } = prop;
+    const { image, def } = prop;
     const cx = image.x + image.displayWidth / 2;
     const cy = image.y - image.displayHeight / 2;
-    this.scene.tweens.add({ targets: image, alpha: 0, scaleX: 1.15, scaleY: 0.7, duration: 140, onComplete: () => image.destroy() });
+    const breaks = image.texture.key === ANIMATED_ATLAS ? def.breakAnim : undefined;
+    if (breaks) {
+      // The broken frame stays on the floor as debris; a collapsed desk is still in the way but no longer stops bullets.
+      this.scene.tweens.killTweensOf(image);
+      image.setAlpha(1).setFrame(breakFrame(breaks, 0, PROP_HP));
+      const left = def.destroyed;
+      if (left?.blocksMovement && left.collider && prop.body) {
+        const [x, y, w, h] = left.collider;
+        prop.body.setPosition(image.x + x + w / 2, image.y - def.size[1] + y + h / 2).setSize(w, h);
+        (prop.body.body as Phaser.Physics.Arcade.StaticBody).updateFromGameObject();
+      } else {
+        prop.body?.destroy();
+        image.setDepth(-4);
+      }
+      this.debris(cx, cy, DEBRIS_BITS[breaks] ?? []);
+    } else {
+      prop.body?.destroy();
+      this.scene.tweens.add({ targets: image, alpha: 0, scaleX: 1.15, scaleY: 0.7, duration: 140, onComplete: () => image.destroy() });
+    }
     this.onBreak(cx, cy, prop.spawn.name);
     if (prop.spawn.name !== "barrel") return;
 

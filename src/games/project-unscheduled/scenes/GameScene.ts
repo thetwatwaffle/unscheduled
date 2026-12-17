@@ -25,6 +25,7 @@ import { generateDungeon, type Dungeon } from "../dungeon/generator";
 import { PropSystem } from "../dungeon/props";
 import { themeLayout } from "../dungeon/themeLayout";
 import { DungeonMap, tilesetData } from "../dungeon/tilemap";
+import { WorldLook } from "./look";
 import { getEnemy } from "../enemies";
 import { Dummy } from "../entities/Dummy";
 import { Player } from "../entities/Player";
@@ -72,6 +73,7 @@ export class GameScene extends Phaser.Scene {
   damage!: DamageSystem;
   enemySystem!: EnemySystem;
   projectiles!: ProjectileSystem;
+  private look!: WorldLook;
   pickups!: PickupSystem;
   rig!: WeaponRig;
   director!: RoomDirector;
@@ -258,6 +260,7 @@ export class GameScene extends Phaser.Scene {
     const cam = this.cameras.main;
     cam.setBackgroundColor(0x000000).setRoundPixels(true);
     cam.startFollow(this.player, true, CAMERA_LERP, CAMERA_LERP);
+    this.look = new WorldLook(this, this.theme, this.dungeon);
     this.applyZoom();
     this.scale.on("resize", this.applyZoom, this);
 
@@ -321,6 +324,7 @@ export class GameScene extends Phaser.Scene {
       // Nothing of this map may act again: its timers go, late answers are ignored, shared input is let go.
       this.buildId++;
       this.clock.clear();
+      this.look.destroy();
       this.damage.extra.length = 0;
       this.resetShared();
       this.scale.off("resize", this.applyZoom, this);
@@ -391,6 +395,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
+    this.updateLook(delta);
     // A transition is under way: the map holds still and nothing can be done.
     if (this.leaving || this.arriving) {
       this.physics.world.isPaused = this.leaving;
@@ -821,11 +826,18 @@ export class GameScene extends Phaser.Scene {
     this.travel(null);
   }
 
-  /** Zoom to show the wanted number of tiles; tiles land on whole pixels so the pixel art stays even. */
+  /** Zoom to show the wanted number of tiles; a tile is a whole number of pixels so tiles meet without gaps. */
   private applyZoom(): void {
     const { width, height } = this.scale;
     const across = width < PHONE_MAX_WIDTH ? PHONE_TILES_ACROSS : DESKTOP_TILES_ACROSS;
     const tilePx = Math.min(width / across, height / MIN_TILES_DOWN);
     this.cameras.main.setZoom(Math.max(16, Math.round(tilePx)) / TILE);
+    this.look.resize();
+  }
+
+  /** Drop shadows, outlines and drifting particles follow whatever is on the floor right now. */
+  private updateLook(delta: number): void {
+    const standing = [this.player, ...(this.enemies.getChildren() as Phaser.GameObjects.Sprite[]), ...(this.damage.extra as unknown as Phaser.GameObjects.Sprite[]), ...this.vendor.sprites()];
+    this.look.update(delta, standing, this.pickups.sprites());
   }
 }

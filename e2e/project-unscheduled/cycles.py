@@ -33,7 +33,8 @@ window.T = {
   godmode: (on) => { T.s().run.invulnerableUntil = on ? Infinity : 0; },
   watch: () => { const s = T.s(); T.fired = 0; T.playerShots = 0; T.hurtPlayer = 0;
     const shots = s.enemySystem.shots, f = shots.fire.bind(shots); shots.fire = (...a) => { T.fired++; return f(...a); };
-    const pr = s.projectiles, pf = pr.fire.bind(pr); pr.fire = (...a) => { T.playerShots++; return pf(...a); }; },
+    // Every weapon counts, beams included: the rig reports each shot it lets off.
+    const rig = s.rig, ru = rig.update.bind(rig); rig.update = (...a) => { const r = ru(...a); if (r.fired) T.playerShots++; return r; }; },
   enterCombat: () => { const s = T.s(); const r = s.dungeon.rooms.find(r => r.type === 'combat' && s.director.tracker.phase(r.id) === 'unvisited'); if (!r) return false; const x = r.cx * 64, y = (r.cy + 0.5) * 64; s.player.setPosition(x, y); s.player.body.reset(x, y); return true; },
   enemies: () => { const s = T.s(), now = s.clock.now; return s.enemySystem.alive().map(e => ({ hp: e.hp, max: e.def.hp, canAct: e.canAct(now), spawnIn: Math.round(e.spawnUntil - now) })); },
   anyHurt: () => T.s().enemySystem.alive().some(e => e.hp < e.def.hp),
@@ -61,6 +62,10 @@ async def main():
             except Exception:
                 print(f"FAILED waiting for: {what}\n  state: {await ev('T.state()')}\n  enemies: {(await ev('T.enemies()'))[:4]}\n  errors: {errors}")
                 await page.screenshot(path=str(OUT / "failure.png")); raise
+
+        async def pause_button(i):
+            """Screen y of the pause menu's i-th button (0 = Resume): 70 px apart, the first 88 px below the panel's top edge."""
+            return await ev(f"(() => {{ const box = T.ui().overlayBox.list[1]; return box.y + (-590 / 2 + 88 + 70 * {i}) * box.scaleY; }})()")
 
         def check(ok, what):
             if not ok: raise AssertionError(what)
@@ -131,7 +136,7 @@ async def main():
                 await page.wait_for_timeout(600)
                 check((await ev("T.state()"))["clock"] == clock, f"{tag}: the clock ran while paused")
                 await page.screenshot(path=str(OUT / f"cycle{i}_pause.png"))
-                await page.mouse.click(W / 2, H / 2 - 43)        # "Restart run", the second button
+                await page.mouse.click(W / 2, await pause_button(1))   # "Restart run", the second button
                 st = await arrived(tag, build, "1-1 · CITY", "1-1")
                 check(st["kills"] == 0, f"{tag}: Restart run did not start a fresh run: {st}")
 
@@ -156,7 +161,7 @@ async def main():
         print("character select")
         await page.keyboard.press("Escape", delay=80)
         await until("() => T.ui().overlay && T.ui().overlay.kind === 'pause'", "the pause menu opens")
-        await page.mouse.click(W / 2, H / 2 + 29)                # "Character select", the third button
+        await page.mouse.click(W / 2, await pause_button(2))   # "Character select", the third button
         await until("() => T.g().scene.isActive('CharacterSelect') && !T.g().scene.isActive('Game') && !T.g().scene.isActive('UI') && !T.curtain().busy", "character select opens")
         check(await ev("window.__marker") == marker, "character select reloaded the page")
         await ev("() => T.g().scene.getScene('CharacterSelect').confirm()")

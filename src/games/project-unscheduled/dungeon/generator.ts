@@ -47,6 +47,10 @@ export interface ThemeLayout {
   pillars?: string[];
   /** Plank walkways run from room centre to room centre (needs boardwalk_* tiles). */
   boardwalk?: boolean;
+  /** Flat walk-through decor on the ground (steam vents, bubbling puddles, glowing mushrooms). */
+  groundDecor?: string[];
+  /** Shadows cast on the floor from above (ceiling fans), with the cells they cover. */
+  ceiling?: { name: string; w: number; h: number }[];
 }
 
 export const EMPTY_LAYOUT: ThemeLayout = { scatter: [], wallDecor: [], water: false, waterDecor: [], farmPlants: [] };
@@ -375,6 +379,22 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     for (let n = int(2, 4); n > 0; n--) {
       const w = int(2, 4), h = int(2, 4);
       patches.push({ x: int(room.x, room.x + room.w - w), y: int(room.y, room.y + room.h - h), w, h, style: int(0, 99) });
+    }
+
+    // Flat decor on the ground: walk-through, so any free floor cell will do.
+    const ground = layout.groundDecor ?? [];
+    if (ground.length > 0) {
+      for (let n = int(1, 3); n > 0; n--) {
+        const x = int(room.x + 1, room.x + room.w - 2), y = int(room.y + 1, room.y + room.h - 2);
+        if (cells[y]?.[x] !== Cell.Floor || taken.has(key(x, y))) continue;
+        taken.add(key(x, y));
+        props.push({ name: pick(ground), x, y, layer: "ground", roomId: room.id });
+      }
+    }
+    // One ceiling fan per room that has the space, its shadow turning on the floor.
+    const fan = (layout.ceiling ?? [])[0];
+    if (fan && room.w >= fan.w + 2 && room.h >= fan.h + 2) {
+      props.push({ name: fan.name, x: int(room.x + 1, room.x + room.w - fan.w - 1), y: int(room.y + fan.h, room.y + room.h - 2), layer: "ground", roomId: room.id });
     }
 
     // Signs on the north wall, away from any gate.

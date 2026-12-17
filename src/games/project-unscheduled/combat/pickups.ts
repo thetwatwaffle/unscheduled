@@ -29,6 +29,11 @@ export class PickupSystem {
 
   constructor(private readonly scene: Phaser.Scene, private readonly clock: Clock, private readonly rng: Rng = Math.random) {}
 
+  /** Everything lying on the floor (for drop shadows). */
+  sprites(): (Phaser.GameObjects.Sprite | Phaser.GameObjects.Image)[] {
+    return [...this.pickups.map((p) => p.sprite), ...this.weapons.map((w) => w.image)];
+  }
+
   /** Drops a pickup at (x, y). scatter > 0 tosses it a little way in a random direction. */
   spawn(kind: PickupKind, x: number, y: number, scatter = 0): void {
     const frame = ITEM_FRAMES.pickups[kind];

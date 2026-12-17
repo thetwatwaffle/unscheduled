@@ -42,6 +42,19 @@ export const MIN_TILES_DOWN = 9;
 /** Viewports narrower than this are treated as phones. */
 export const PHONE_MAX_WIDTH = 700;
 
+/**
+ * The cartoon look (scenes/look.ts). Shadow widths are a share of the sprite's width; outline strengths
+ * are the black glow's outer strength (0 = none). Particles are cut to phoneParticleShare on phones.
+ */
+export const LOOK = {
+  vignette: 0.5,
+  overlayDepth: 400000,
+  mistAlpha: 0.07,
+  phoneParticleShare: 0.5,
+  shadow: { character: 0.5, pickup: 0.75, maxWidth: 190 },
+  outline: { color: 0x160a26, character: 3, pickup: 4, padding: 6, quality: 6 },
+} as const;
+
 /** Revive (extra life) tuning. */
 export const REVIVE_INVULN_MS = 2000;
 export const REVIVE_BURST_RADIUS = TILE * 5;

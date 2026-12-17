@@ -7,6 +7,7 @@ import type { SheetAnim } from "../enemies";
 import { buildAnimSpecs, CHARACTERS } from "../characters";
 import { enemyAnimId, ENEMIES } from "../enemies";
 import { createEnemyFxAnims } from "../combat/enemyFx";
+import { ambientAnimId, ANIMATED_ATLAS, PARTICLES_ATLAS, propAnimId } from "../dungeon/animatedProps";
 import { SCENES } from "../events";
 import { summonAnimId, SUMMONS } from "../summons";
 import { isMuted, setMuted } from "../settings";
@@ -45,7 +46,7 @@ export class BootScene extends Phaser.Scene {
     const missing: string[] = [];
     for (const [key, entry] of allAssets()) {
       if (this.textures.exists(key)) {
-        // Pixel art (tiles, UI) stays crisp; characters keep the default smooth filter.
+        // Only the old pixel-art HUD atlas asks for crisp pixels; everything else is smooth.
         if (entry.filter === "nearest") this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
         continue;
       }
@@ -104,9 +105,25 @@ export class BootScene extends Phaser.Scene {
     }
     this.createItemAnims();
     createEnemyFxAnims(this);
+    this.createLoops(ANIMATED_ATLAS, propAnimId);
+    this.createLoops(PARTICLES_ATLAS, ambientAnimId);
     setMuted(this.game, isMuted());
     this.scene.launch(SCENES.Transition);
     this.scene.start(SCENES.Menu);
+  }
+
+  /** Looping animations listed in an atlas's JSON (blinking props, ambient particles). */
+  private createLoops(atlas: string, id: (name: string) => string): void {
+    if (!this.textures.exists(atlas)) return;
+    const data = this.textures.get(atlas).customData as {
+      animations?: Record<string, string[]>;
+      animationInfo?: Record<string, { fps?: number; loop?: boolean; kind?: string }>;
+    };
+    for (const [name, frames] of Object.entries(data.animations ?? {})) {
+      const info = data.animationInfo?.[name];
+      if (info?.loop === false || info?.kind === "break" || info?.kind === "particles" || this.anims.exists(id(name))) continue;
+      this.anims.create({ key: id(name), frames: frames.map((frame) => ({ key: atlas, frame })), frameRate: info?.fps ?? 8, repeat: -1 });
+    }
   }
 
   /** Item frames are looked up by name across every item atlas; effects and spins come from each atlas's JSON. */

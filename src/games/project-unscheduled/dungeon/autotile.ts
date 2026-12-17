@@ -28,9 +28,16 @@ export interface TileLayers {
 /** Share of wall faces that are a decorated variant, and of plain floor that is a cracked, stained or otherwise marked one. */
 export const FANCY_FACE_RATE = 0.3;
 export const RARE_FLOOR_RATE = 0.2;
-/** Floor variants that only look right as a whole patch, and ones that are a single object (never a patch). */
+/** Floor variants that only look right as a whole patch, and the ones worth laying as a patch (the rest are single marks). */
 const PATCH_ONLY = /hazard/;
-const OBJECT_FLOOR = /drain|vent|roots/;
+const PATCH_FLOOR = /hazard|grassy|puddle|worn|tile/;
+
+export interface TileOptions {
+  /** Floors that may be mixed at random; any other floor variant is only laid as a patch. Left out = all of them. */
+  mixable?: string[];
+  /** Share of plain floor that is a marked variant. */
+  rareFloorRate?: number;
+}
 
 /** Most overlays any single cell can need (four inner corners or four water edges). */
 export const OVERLAY_LAYERS = 4;
@@ -44,7 +51,7 @@ export function cellHash(x: number, y: number, seed: number): number {
 
 export const wallTopName = (mask: number): string => `wall_top_${String(mask).padStart(2, "0")}`;
 
-export function buildTileLayers(dungeon: Dungeon, ids: TileIds, floorVariants: string[], seed: number): TileLayers {
+export function buildTileLayers(dungeon: Dungeon, ids: TileIds, floorVariants: string[], seed: number, options: TileOptions = {}): TileLayers {
   const { cells, width, height } = dungeon;
   const need = (name: string): number => {
     const id = ids[name];
@@ -55,18 +62,20 @@ export function buildTileLayers(dungeon: Dungeon, ids: TileIds, floorVariants: s
   const isWall = (x: number, y: number) => (x < 0 || y < 0 || x >= width || y >= height ? true : cells[y]?.[x] === Cell.Wall);
   const land = (x: number, y: number) => isWalkable(cells[y]?.[x]);
 
-  // Plain faces (the first two) are the base; decorated ones (pipes, vents, windows, posters, clocks, lanterns, signs) break them up.
+  // Plain faces (wall_face_0, wall_face_1) are the base; named ones (pipes, vents, windows, posters, clocks, lanterns, signs) break them up.
   const faces = Object.keys(ids).filter((n) => n.startsWith("wall_face_") && !n.startsWith("wall_face_edge_")).sort();
-  const plainFaces = faces.slice(0, 2);
-  const fancyFaces = faces.slice(2);
-  // Floors lean heavily toward the first two variants.
+  const plainFaces = faces.filter((n) => /^wall_face_\d+$/.test(n));
+  const fancyFaces = faces.filter((n) => !/^wall_face_\d+$/.test(n));
   const floors = floorVariants.filter(has);
-  const commonFloors = floors.slice(0, 2);
-  // Single decorated floors (cracks, stains, drains…) are sprinkled about; hazard stripes only ever come as a patch.
-  const rareFloors = floors.slice(2).filter((n) => !PATCH_ONLY.test(n));
-  // What a floor patch can be laid with: tiles on carpet, hazard stripes, grass, puddles, worn or stained ground.
+  const mixable = options.mixable ? floors.filter((n) => options.mixable?.includes(n)) : floors;
+  // Plain floors (floor_0, floor_1) cover most of the ground; marked ones (cracks, stains, drains…) are sprinkled about.
+  const plain = mixable.filter((n) => /^floor_\d+$/.test(n));
+  const commonFloors = plain.length > 0 ? plain : mixable.slice(0, 1);
+  const rareFloors = mixable.filter((n) => !commonFloors.includes(n) && !PATCH_ONLY.test(n));
+  const rareRate = options.rareFloorRate ?? RARE_FLOOR_RATE;
+  // What a floor patch can be laid with: tiles on carpet, hazard stripes, grass, puddles, worn ground.
   const tiles = Object.keys(ids).filter((n) => /^tile_\d/.test(n)).sort();
-  const patchSets: string[][] = [...(tiles.length > 0 ? [tiles] : []), ...floors.slice(2).filter((n) => !OBJECT_FLOOR.test(n)).map((n) => [n])];
+  const patchSets: string[][] = [...(tiles.length > 0 ? [tiles] : []), ...floors.filter((n) => !commonFloors.includes(n) && PATCH_FLOOR.test(n)).map((n) => [n])];
   const patchAt = new Map<string, string[]>();
   if (patchSets.length > 0) {
     for (const p of dungeon.patches ?? []) {
@@ -119,13 +128,14 @@ export function buildTileLayers(dungeon: Dungeon, ids: TileIds, floorVariants: s
       const useCrop = cell === Cell.Crop && crops.length > 0;
       const orient = cell === Cell.Floor ? plankAt.get(`${x},${y}`) : undefined;
       const patch = cell === Cell.Floor ? patchAt.get(`${x},${y}`) : undefined;
-      const plankName = orient ? `boardwalk_${orient}_${roll2 < 0.5 ? 0 : 1}` : "";
+      const plankVariant = orient ? `boardwalk_${orient}_${roll2 < 0.5 ? 0 : 1}` : "";
+      const plankName = !orient || has(plankVariant) ? plankVariant : `boardwalk_${orient}`;
       row[x] = need(
         useCrop ? pickFrom(crops, roll2)
           : plankName && has(plankName) ? plankName
             // In a patch the last tile of a set (the cracked one) is the odd one out.
             : patch ? (patch.length > 2 && roll < 0.12 ? (patch[patch.length - 1] as string) : pickFrom(patch.length > 2 ? patch.slice(0, -1) : patch, roll2))
-              : rareFloors.length > 0 && roll < RARE_FLOOR_RATE ? pickFrom(rareFloors, roll2) : pickFrom(commonFloors, roll2),
+              : rareFloors.length > 0 && roll < rareRate ? pickFrom(rareFloors, roll2) : pickFrom(commonFloors, roll2),
       );
       if (isWall(x, y - 1)) overlay(x, y, "floor_shadow_N");
       if (isWall(x - 1, y)) overlay(x, y, "floor_shadow_W");

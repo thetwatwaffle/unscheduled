@@ -1,7 +1,7 @@
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
-BASE = os.environ.get("PU_URL", "http://localhost:8080/games/project-unscheduled?dev=1&enemy=field_agent")  # members-only: needs a signed-in context
-OUT = os.environ.get("PU_OUT", "/tmp/browser/roster")
+BASE = "http://localhost:8080/tmp-pu-harness?dev=1&enemy=field_agent"
+OUT = "/tmp/browser/roster"
 H = """
 window.T = {
   g: () => window.__game, s: () => window.__game.scene.getScene('Game'),
@@ -36,7 +36,7 @@ async def main():
         await page.screenshot(path=f"{OUT}/select_desktop.png")
         chars = await page.evaluate("T.g().scene.getScene('CharacterSelect').frames.size")
         ids = await page.evaluate("""() => { const m = T.s().constructor; return null; }""")
-        roster = json.loads(open(os.environ.get('PU_ROSTER', '/tmp/browser/roster/roster.json')).read())
+        roster = json.loads(open('/tmp/browser/roster/roster.json').read())
         report = {}
         for c in roster:
             cid = c["id"]

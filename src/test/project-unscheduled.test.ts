@@ -148,12 +148,11 @@ describe("map", () => {
     expect(a.props).toEqual(b.props);
   });
 
-  it("adds ponds and farm plots only in the swamp", () => {
+  it("adds ponds only in the swamp", () => {
     const count = (name: "city" | "swamp" | "office", cell: number) =>
       [1, 2, 3, 4, 5, 6].reduce((n, seed) => n + generateDungeon(seed, [8, 8], layout(name)).cells.flat().filter((c) => c === cell).length, 0);
     expect(count("swamp", Cell.Water)).toBeGreaterThan(0);
-    expect(count("swamp", Cell.Crop)).toBeGreaterThan(0);
-    for (const t of ["city", "office"] as const) expect(count(t, Cell.Water) + count(t, Cell.Crop)).toBe(0);
+    for (const t of ["city", "office"] as const) expect(count(t, Cell.Water)).toBe(0);
   });
 });
 
@@ -200,8 +199,10 @@ describe("wall autotile", () => {
 
 describe("props", () => {
   it("uses the atlas collider, or a box around the base when the atlas one falls outside the sprite", () => {
-    expect(colliderRect(tileset("city").props["desk"] as TilesetProp)).toEqual({ x: 8, y: 44, w: 112, h: 48 });
-    expect(colliderRect(tileset("office").props["water_cooler"] as TilesetProp)).toEqual({ x: 8, y: 44, w: 48, h: 48 });
+    expect(colliderRect(tileset("office").props["desk"] as TilesetProp)).toEqual({ x: 6, y: 40, w: 116, h: 50 });
+    // Walk-through props have no collider at all.
+    expect(tileset("swamp").props["cattails"]?.collider).toBeNull();
+    expect(colliderRect(tileset("swamp").props["cattails"] as TilesetProp)).toEqual({ x: 8, y: 36, w: 48, h: 48 });
   });
 });
 
