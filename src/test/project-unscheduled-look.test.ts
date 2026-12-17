@@ -14,10 +14,10 @@ const animated = read<{ animationInfo: Record<string, AnimatedInfo>; frames: Rec
 const tileset = (id: ThemeId) => withAnimatedProps(id, raw(id), animated.animationInfo);
 
 describe("cartoon tiles (tiles_v2)", () => {
-  it("every theme loads the smooth v2 atlas, and no map art asks for pixel filtering", () => {
+  it("every theme loads the v2 atlas with nearest pixel filtering", () => {
     for (const id of THEME_IDS) expect(THEMES[id].image).toBe(`/game/project-unscheduled/tiles_v2/${id}/tiles_v2_${id}_atlas.png`);
-    for (const entry of Object.values(ASSET_MANIFEST.tiles)) expect(entry.filter).toBe("linear");
-    for (const entry of Object.values(ASSET_MANIFEST.tilesExtra)) expect(entry.filter).toBe("linear");
+    for (const entry of Object.values(ASSET_MANIFEST.tiles)) expect(entry.filter).toBe("nearest");
+    for (const entry of Object.values(ASSET_MANIFEST.tilesExtra)) expect(entry.filter).toBe("nearest");
   });
 
   it("every atlas has the tiles the map builder needs", () => {

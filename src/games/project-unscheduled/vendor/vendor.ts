@@ -187,7 +187,9 @@ export class VendorSystem {
   /** One item on its mat with a price tag. */
   private layOut(item: StockItem, x: number, y: number): Slot {
     const mat = this.scene.add.graphics({ x, y }).setDepth(-5);
-    mat.fillStyle(0x2e1065, 0.95).fillRoundedRect(-26, -16, 52, 32, 6).lineStyle(2, 0xa78bfa, 1).strokeRoundedRect(-26, -16, 52, 32, 6);
+    mat.fillStyle(0x000000, 1).fillRect(-28, -18, 56, 36);
+    mat.fillStyle(0x2e1065, 1).fillRect(-24, -14, 48, 28);
+    mat.fillStyle(0xa78bfa, 1).fillRect(-24, -14, 48, 4).fillRect(-24, 10, 48, 4).fillRect(-24, -14, 4, 28).fillRect(20, -14, 4, 28);
     const frame = item.kind === "weapon" ? getWeapon(item.weaponId)?.sprite.icon ?? "icon/coin" : REFILL_ICON[item.kind];
     const icon = this.scene.add.image(x, y - 6, itemTex(frame), frame).setOrigin(0.5).setScale(0.36).setDepth(y);
     this.scene.tweens.add({ targets: icon, y: icon.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });

@@ -1,98 +1,201 @@
 /**
- * Placeholder art for enemies that have no sheet yet, drawn at runtime: a
- * readable top-down figure in a dark windbreaker and cap, with one accent per
- * type, plus the thing it holds (gun, ram, shield), which is drawn separately
- * so it can point at the player. Everything here is keyed by
- * sprite.placeholder, so real art replaces it by setting sprite.url.
+ * Placeholder art for enemies that have no sheet yet. Drawn on a 4px grid
+ * with flat tones and a solid black outline so they match the chunky 8-bit
+ * enemy sheets. The held gun, ram or shield is a separate nearest-filtered
+ * sprite so it can point at the player. Real art replaces this by setting
+ * sprite.url.
  */
 import * as Phaser from "phaser";
 import type { EnemyDef, EnemyShape } from "../enemies";
 
 type G = Phaser.GameObjects.Graphics;
 type Spec = EnemyDef["sprite"]["placeholder"];
-const S = 96;
+type Grid = (number | null)[][];
+const CELL = 4;
+const N = 24;
+const S = CELL * N;
+const INK = 0x12141c;
+const SKIN = 0xe09558;
+const SKIN_DARK = 0xb57444;
+const WHITE = 0xf4f1ea;
+const RANK = 0xfacc15;
 
 function shade(color: number, amount: number): number {
   const c = Phaser.Display.Color.IntegerToColor(color);
   return amount >= 0 ? c.lighten(amount).color : c.darken(-amount).color;
 }
 
-/** Shoulders, arms, head and cap seen from above and slightly in front. */
-function figure(g: G, s: Spec, wide = 1): void {
-  g.fillStyle(0x000000, 0.28).fillEllipse(S / 2, S * 0.9, S * 0.5 * wide, S * 0.12);
-  g.fillStyle(0x0b0f1a).fillRoundedRect(S * 0.36, S * 0.68, S * 0.11, S * 0.2, 3).fillRoundedRect(S * 0.53, S * 0.68, S * 0.11, S * 0.2, 3);
-  g.fillStyle(s.color).fillRoundedRect(S * (0.5 - 0.23 * wide), S * 0.38, S * 0.46 * wide, S * 0.36, 10);
-  g.fillStyle(shade(s.color, 12)).fillRoundedRect(S * (0.5 - 0.3 * wide), S * 0.42, S * 0.1, S * 0.24, 4).fillRoundedRect(S * (0.5 + 0.3 * wide) - S * 0.1, S * 0.42, S * 0.1, S * 0.24, 4);
-  // Head, cap and brim.
-  g.fillStyle(0xd9a37c).fillCircle(S / 2, S * 0.29, S * 0.15);
-  g.fillStyle(0x0b0f1a).fillCircle(S / 2, S * 0.25, S * 0.16).fillRoundedRect(S * 0.34, S * 0.27, S * 0.32, S * 0.07, 3);
-  g.fillStyle(0x111827).fillRect(S * 0.4, S * 0.33, S * 0.2, S * 0.035);
+function blank(): Grid {
+  return Array.from({ length: N }, () => Array.from({ length: N }, () => null));
 }
 
-const PAINT: Record<EnemyShape, (g: G, s: Spec) => void> = {
-  agent(g, s) {
-    figure(g, s);
-    // Vest stripe across the chest.
-    g.fillStyle(s.accent).fillRect(S * 0.28, S * 0.5, S * 0.44, S * 0.07);
+function stamp(grid: Grid, x: number, y: number, w: number, h: number, color: number): void {
+  for (let yy = y; yy < y + h; yy++) {
+    const row = grid[yy];
+    if (!row) continue;
+    for (let xx = x; xx < x + w; xx++) if (xx >= 0 && xx < N) row[xx] = color;
+  }
+}
+
+function filled(grid: Grid, x: number, y: number): boolean {
+  return grid[y]?.[x] != null;
+}
+
+/** Paints the grid, then a one-cell black outline around every occupied cell. */
+function paint(g: G, grid: Grid): void {
+  g.fillStyle(0x000000, 1);
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      if (filled(grid, x, y)) continue;
+      let edge = false;
+      for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && filled(grid, x + dx, y + dy)) edge = true;
+      if (edge) g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+  }
+  for (let y = 0; y < N; y++) {
+    const row = grid[y];
+    if (!row) continue;
+    for (let x = 0; x < N; x++) {
+      const color = row[x];
+      if (color == null) continue;
+      g.fillStyle(color, 1);
+      g.fillRect(x * CELL, y * CELL, CELL, CELL);
+    }
+  }
+}
+
+interface Figure {
+  wide?: boolean;
+  visor?: boolean;
+  scope?: boolean;
+  stripes?: boolean;
+  clipboard?: boolean;
+  rank?: boolean;
+}
+
+/** Front-view chibi in a cap and jacket. One accent marks the enemy's job. */
+function human(grid: Grid, spec: Spec, opt: Figure): void {
+  const mid = spec.color;
+  const dark = shade(mid, -32);
+  const lite = shade(mid, 26);
+  const x0 = opt.wide ? 7 : 9;
+  const bodyW = opt.wide ? 10 : 6;
+  stamp(grid, x0, 3, bodyW, 2, INK);
+  stamp(grid, x0 - 1, 5, bodyW + 2, 1, INK);
+  if (opt.rank) stamp(grid, x0 + 2, 3, 2, 1, RANK);
+  stamp(grid, x0, 6, bodyW, 3, SKIN);
+  stamp(grid, x0 + 1, 7, bodyW - 2, 1, opt.visor ? spec.accent : INK);
+  if (opt.scope) {
+    stamp(grid, x0 + bodyW - 2, 7, 1, 1, spec.accent);
+    stamp(grid, x0 + bodyW - 1, 6, 1, 1, WHITE);
+  }
+  stamp(grid, x0 - 2, 10, 2, 5, dark);
+  stamp(grid, x0 + bodyW, 10, 2, 5, dark);
+  stamp(grid, x0, 9, bodyW, 7, mid);
+  stamp(grid, x0 + 1, 10, bodyW - 2, 2, lite);
+  if (opt.clipboard) {
+    stamp(grid, x0 + 1, 12, bodyW - 2, 4, 0x8b5e34);
+    stamp(grid, x0 + 2, 13, Math.max(2, bodyW - 4), 3, WHITE);
+    stamp(grid, x0 + 2, 13, Math.max(2, bodyW - 4), 1, INK);
+  } else if (opt.stripes) {
+    stamp(grid, x0, 12, bodyW, 1, spec.accent);
+    stamp(grid, x0, 14, bodyW, 1, spec.accent);
+  } else {
+    stamp(grid, x0, 13, bodyW, 1, spec.accent);
+  }
+  const gap = opt.wide ? 2 : 1;
+  const leg = 2;
+  const left = x0 + Math.floor((bodyW - (leg * 2 + gap)) / 2);
+  stamp(grid, left, 16, leg, 4, dark);
+  stamp(grid, left + leg + gap, 16, leg, 4, dark);
+  stamp(grid, left - 1, 20, leg + 1, 2, INK);
+  stamp(grid, left + leg + gap, 20, leg + 1, 2, INK);
+}
+
+function turret(grid: Grid, spec: Spec): void {
+  const mid = spec.color;
+  const dark = shade(mid, -30);
+  const lite = shade(mid, 24);
+  stamp(grid, 5, 19, 2, 2, dark);
+  stamp(grid, 6, 17, 2, 2, dark);
+  stamp(grid, 7, 15, 2, 2, dark);
+  stamp(grid, 8, 13, 2, 2, dark);
+  stamp(grid, 17, 19, 2, 2, dark);
+  stamp(grid, 16, 17, 2, 2, dark);
+  stamp(grid, 15, 15, 2, 2, dark);
+  stamp(grid, 14, 13, 2, 2, dark);
+  stamp(grid, 11, 15, 2, 6, dark);
+  stamp(grid, 8, 8, 8, 6, mid);
+  stamp(grid, 9, 9, 6, 2, lite);
+  stamp(grid, 10, 11, 4, 2, spec.accent);
+}
+
+/** Side-view quadruped. The sprite is flipped when it aims left. */
+function beast(grid: Grid, spec: Spec, drone: boolean): void {
+  const mid = spec.color;
+  const dark = shade(mid, -28);
+  const lite = shade(mid, 22);
+  stamp(grid, 3, 12, 2, 2, dark);
+  stamp(grid, 5, 11, 10, 5, mid);
+  stamp(grid, 6, 11, 7, 2, lite);
+  stamp(grid, 14, 10, 6, 5, mid);
+  stamp(grid, 15, 8, 3, 2, dark);
+  stamp(grid, 18, 13, 3, 2, SKIN_DARK);
+  stamp(grid, 17, 11, 1, 1, INK);
+  if (drone) {
+    stamp(grid, 8, 9, 2, 2, spec.accent);
+    stamp(grid, 8, 9, 1, 1, WHITE);
+  } else {
+    stamp(grid, 13, 12, 2, 3, spec.accent);
+  }
+  for (const x of [6, 9, 12, 15]) {
+    stamp(grid, x, 16, 2, 4, dark);
+    stamp(grid, x, 20, 2, 2, INK);
+  }
+}
+
+const PAINT: Record<EnemyShape, (g: G, spec: Spec) => void> = {
+  agent(g, spec) {
+    const grid = blank();
+    human(grid, spec, {});
+    paint(g, grid);
   },
-  marksman(g, s) {
-    figure(g, s);
-    g.fillStyle(shade(s.color, 20)).fillRect(S * 0.3, S * 0.5, S * 0.4, S * 0.05);
-    // Red scope glint by the eye.
-    g.fillStyle(s.accent).fillCircle(S * 0.6, S * 0.31, S * 0.045);
-    g.fillStyle(0xffffff, 0.9).fillCircle(S * 0.61, S * 0.3, S * 0.018);
+  marksman(g, spec) {
+    const grid = blank();
+    human(grid, spec, { scope: true });
+    paint(g, grid);
   },
-  breacher(g, s) {
-    figure(g, s, 1.18);
-    // Tactical vest.
-    g.fillStyle(0x0b0f1a).fillRoundedRect(S * 0.31, S * 0.42, S * 0.38, S * 0.26, 6);
-    g.fillStyle(s.accent).fillRect(S * 0.36, S * 0.47, S * 0.28, S * 0.04).fillRect(S * 0.36, S * 0.56, S * 0.28, S * 0.04);
+  breacher(g, spec) {
+    const grid = blank();
+    human(grid, spec, { wide: true, stripes: true });
+    paint(g, grid);
   },
-  riot(g, s) {
-    figure(g, s, 1.12);
-    g.fillStyle(0x0b0f1a).fillRoundedRect(S * 0.31, S * 0.42, S * 0.38, S * 0.26, 6);
-    // Helmet visor.
-    g.fillStyle(s.accent, 0.75).fillRoundedRect(S * 0.38, S * 0.26, S * 0.24, S * 0.09, 3);
+  riot(g, spec) {
+    const grid = blank();
+    human(grid, spec, { wide: true, visor: true });
+    paint(g, grid);
   },
-  supervisor(g, s) {
-    figure(g, s);
-    g.fillStyle(0xfacc15).fillRect(S * 0.28, S * 0.5, S * 0.44, S * 0.04);
-    // White clipboard held at the chest.
-    g.fillStyle(0x8b5e34).fillRoundedRect(S * 0.52, S * 0.52, S * 0.2, S * 0.24, 2);
-    g.fillStyle(s.accent).fillRect(S * 0.54, S * 0.55, S * 0.16, S * 0.19);
-    g.fillStyle(0x64748b).fillRect(S * 0.56, S * 0.59, S * 0.12, S * 0.015).fillRect(S * 0.56, S * 0.64, S * 0.12, S * 0.015).fillRect(S * 0.56, S * 0.69, S * 0.08, S * 0.015);
+  supervisor(g, spec) {
+    const grid = blank();
+    human(grid, spec, { clipboard: true, rank: true });
+    paint(g, grid);
   },
-  turret(g, s) {
-    g.fillStyle(0x000000, 0.28).fillEllipse(S / 2, S * 0.88, S * 0.62, S * 0.14);
-    // Tripod legs and the gun housing; the barrel is drawn separately so it can turn.
-    g.lineStyle(6, shade(s.color, -30));
-    g.lineBetween(S / 2, S * 0.56, S * 0.22, S * 0.88).lineBetween(S / 2, S * 0.56, S * 0.78, S * 0.88).lineBetween(S / 2, S * 0.56, S / 2, S * 0.9);
-    g.fillStyle(s.color).fillRoundedRect(S * 0.32, S * 0.36, S * 0.36, S * 0.26, 6);
-    g.fillStyle(shade(s.color, 25)).fillRect(S * 0.36, S * 0.4, S * 0.28, S * 0.05);
-    g.fillStyle(s.accent).fillCircle(S / 2, S * 0.53, S * 0.045);
+  turret(g, spec) {
+    const grid = blank();
+    turret(grid, spec);
+    paint(g, grid);
   },
-  k9(g, s) {
-    quadruped(g, s);
-    // Red warning light on its back.
-    g.fillStyle(s.accent).fillCircle(S * 0.5, S * 0.5, S * 0.07);
-    g.fillStyle(0xffffff, 0.8).fillCircle(S * 0.48, S * 0.48, S * 0.025);
+  k9(g, spec) {
+    const grid = blank();
+    beast(grid, spec, true);
+    paint(g, grid);
   },
-  dog(g, s) {
-    quadruped(g, s);
-    // Collar.
-    g.fillStyle(s.accent).fillRect(S * 0.6, S * 0.5, S * 0.05, S * 0.14);
+  dog(g, spec) {
+    const grid = blank();
+    beast(grid, spec, false);
+    paint(g, grid);
   },
 };
-
-function quadruped(g: G, s: Spec): void {
-  g.fillStyle(0x000000, 0.28).fillEllipse(S / 2, S * 0.9, S * 0.6, S * 0.1);
-  g.fillStyle(shade(s.color, -25));
-  for (const x of [0.26, 0.38, 0.58, 0.7]) g.fillRoundedRect(S * x, S * 0.68, S * 0.07, S * 0.2, 2);
-  g.fillStyle(s.color).fillRoundedRect(S * 0.2, S * 0.5, S * 0.58, S * 0.24, 8);
-  g.fillStyle(shade(s.color, 12)).fillRoundedRect(S * 0.66, S * 0.4, S * 0.2, S * 0.2, 5);
-  g.fillStyle(shade(s.color, -20)).fillTriangle(S * 0.68, S * 0.42, S * 0.72, S * 0.32, S * 0.76, S * 0.42);
-  g.fillStyle(0x111827).fillCircle(S * 0.82, S * 0.48, S * 0.02);
-}
 
 /** Draws the placeholder texture for an enemy under its sprite key (a no-op when the key already has art). */
 export function generateEnemyPlaceholder(scene: Phaser.Scene, def: EnemyDef): void {
@@ -102,33 +205,54 @@ export function generateEnemyPlaceholder(scene: Phaser.Scene, def: EnemyDef): vo
   PAINT[placeholder.shape](g, placeholder);
   g.generateTexture(key, S, S);
   g.destroy();
+  scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
 }
 
-/** What a placeholder enemy holds, pointing where it aims. Lengths are world pixels. */
-interface HeldPart { length: number; thickness: number; color: number; alpha: number; /** Distance from the body along the aim. */ out: number; /** True = turned sideways (a shield). */ across: boolean }
+/** What a placeholder enemy holds, pointing where it aims. Sizes are pixels and stay on the 4px grid. */
+interface HeldPart { w: number; h: number; color: number; stripe: number; /** Distance from the body along the aim. */ out: number; /** True = turned sideways (a shield). */ across: boolean }
 
 const HELD: Record<EnemyShape, HeldPart[]> = {
-  agent: [{ length: 26, thickness: 5, color: 0x1f2937, alpha: 1, out: 10, across: false }],
-  marksman: [{ length: 44, thickness: 4, color: 0x1f2937, alpha: 1, out: 8, across: false }],
-  // Grey battering ram.
-  breacher: [{ length: 34, thickness: 12, color: 0x9ca3af, alpha: 1, out: 8, across: false }],
-  // Big translucent blue shield, plus a pistol poking past it.
-  riot: [{ length: 22, thickness: 4, color: 0x1f2937, alpha: 1, out: 16, across: false }, { length: 50, thickness: 9, color: 0x60a5fa, alpha: 0.55, out: 24, across: true }],
-  turret: [{ length: 34, thickness: 7, color: 0x1f2937, alpha: 1, out: 4, across: false }],
+  agent: [{ w: 32, h: 12, color: 0x23262e, stripe: 0x9ca3af, out: 12, across: false }],
+  marksman: [{ w: 48, h: 12, color: 0x23262e, stripe: 0xd1d5db, out: 10, across: false }],
+  breacher: [{ w: 40, h: 16, color: 0x9ca3af, stripe: 0x4b5563, out: 10, across: false }],
+  riot: [
+    { w: 28, h: 12, color: 0x23262e, stripe: 0x9ca3af, out: 18, across: false },
+    { w: 16, h: 52, color: 0x2563eb, stripe: 0x93c5fd, out: 26, across: true },
+  ],
+  turret: [{ w: 40, h: 12, color: 0x1f2937, stripe: 0x6b7280, out: 6, across: false }],
   supervisor: [],
   k9: [],
   dog: [],
 };
 
+function heldKey(shape: EnemyShape, index: number): string {
+  return `enemy.held.${shape}.${index}`;
+}
+
+function heldTexture(scene: Phaser.Scene, shape: EnemyShape, index: number, part: HeldPart): string {
+  const key = heldKey(shape, index);
+  if (!scene.textures.exists(key)) {
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0x000000, 1).fillRect(0, 0, part.w, part.h);
+    g.fillStyle(part.color, 1).fillRect(CELL, CELL, part.w - CELL * 2, part.h - CELL * 2);
+    if (part.across) g.fillStyle(part.stripe, 1).fillRect(CELL, CELL, CELL, part.h - CELL * 2);
+    else if (part.h >= 16) g.fillStyle(part.stripe, 1).fillRect(CELL, CELL, part.w - CELL * 2, CELL);
+    g.generateTexture(key, part.w, part.h);
+    g.destroy();
+  }
+  scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
+  return key;
+}
+
 /** Creates the held parts for a placeholder enemy. Position them every frame with placeHeld. */
-export function makeHeld(scene: Phaser.Scene, def: EnemyDef): Phaser.GameObjects.Rectangle[] {
-  return HELD[def.sprite.placeholder.shape].map((p) =>
-    scene.add.rectangle(0, 0, p.across ? p.thickness : p.length, p.across ? p.length : p.thickness, p.color, p.alpha)
-      .setOrigin(p.across ? 0.5 : 0, 0.5).setStrokeStyle(1, 0x000000, 0.5).setData("out", p.out));
+export function makeHeld(scene: Phaser.Scene, def: EnemyDef): Phaser.GameObjects.Image[] {
+  const shape = def.sprite.placeholder.shape;
+  return HELD[shape].map((part, index) =>
+    scene.add.image(0, 0, heldTexture(scene, shape, index, part)).setOrigin(part.across ? 0.5 : 0, 0.5).setData("out", part.out));
 }
 
 /** Puts the held parts at chest height (cx, cy), turned to the aim; behind the body when aiming up. */
-export function placeHeld(parts: Phaser.GameObjects.Rectangle[], cx: number, cy: number, aim: number, depth: number): void {
+export function placeHeld(parts: Phaser.GameObjects.Image[], cx: number, cy: number, aim: number, depth: number): void {
   for (const part of parts) {
     const out = part.getData("out") as number;
     part.setPosition(cx + Math.cos(aim) * out, cy + Math.sin(aim) * out * 0.8).setRotation(aim).setDepth(depth + (Math.sin(aim) < -0.3 ? -0.5 : 0.5));
