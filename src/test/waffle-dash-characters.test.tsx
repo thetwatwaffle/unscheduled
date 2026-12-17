@@ -15,14 +15,14 @@ describe("character roster", () => {
   it("keeps the classic waffle as the default and lists the owner's characters", () => {
     expect(DEFAULT_CHARACTER_ID).toBe("classic-waffle");
     expect(CHARACTERS[0]?.id).toBe("classic-waffle");
-    expect(CHARACTERS).toHaveLength(15);
-    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(15);
+    expect(CHARACTERS).toHaveLength(16);
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(16);
     for (const c of CHARACTERS) expect(c.id).toMatch(/^[a-z][a-z0-9]*(-[a-z0-9]+)*$/);
   });
 
   it("has artwork for every playable character and falls back to the waffle otherwise", () => {
     for (const c of CHARACTERS) if (c.status === "ready") expect(hasRunnerPainter(c.id)).toBe(true);
-    for (const id of ["classic-waffle", "kryptic", "rasta-scientist", "funky-skunky", "tentacle-wizard", "masked-operative", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare", "waffle-professor", "grey-alien", "dj-speaker", "santa-waffle"]) expect(isPlayableCharacter(id)).toBe(true);
+    for (const id of ["classic-waffle", "kryptic", "rasta-scientist", "funky-skunky", "tentacle-wizard", "masked-operative", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare", "waffle-professor", "grey-alien", "dj-speaker", "crusader", "santa-waffle"]) expect(isPlayableCharacter(id)).toBe(true);
     for (const id of ["made-up", "reindeer"]) {
       expect(isPlayableCharacter(id)).toBe(false);
       expect(hasRunnerPainter(id)).toBe(false);
@@ -66,8 +66,8 @@ describe("character picker", () => {
     fireEvent.click(screen.getByRole("button", { name: "Character for Ann: Classic Waffle. Change" }));
     const dialog = screen.getByRole("dialog", { name: "Character for Ann" });
     const tiles = within(within(dialog).getByRole("list", { name: "Characters" })).getAllByRole("button");
-    expect(tiles).toHaveLength(14);
-    expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(14);
+    expect(tiles).toHaveLength(15);
+    expect(tiles.filter((t) => !(t as HTMLButtonElement).disabled)).toHaveLength(15);
     expect(within(dialog).queryByRole("button", { name: /Santa TwatWaffler/ })).toBeNull();
     fireEvent.click(within(dialog).getByRole("button", { name: /Nymphmare/ }));
     expect(onCharacter).not.toHaveBeenCalled();

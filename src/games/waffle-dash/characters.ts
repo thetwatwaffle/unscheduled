@@ -35,6 +35,7 @@ export const CHARACTERS: readonly Character[] = [
   { id: "syrup", name: "Syrup", blurb: "Smooth syrup drop in shades.", status: "ready" },
   { id: "joe-b", name: "Joe B", blurb: "Rottweiler in a lab coat.", status: "ready" },
   { id: "nymphmare", name: "Nymphmare", blurb: "Platinum hair and a black cat.", status: "ready" },
+  { id: "crusader", name: "Crusader", blurb: "Sword, shield and a white cross.", status: "ready" },
   { id: SECRET_CHARACTER_ID, name: "Santa TwatWaffler", blurb: "Secret runner with a sack of presents.", status: "ready", unlockRaces: SECRET_UNLOCK_RACES },
 ];
 

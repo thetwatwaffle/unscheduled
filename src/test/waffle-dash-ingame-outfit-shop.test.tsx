@@ -43,6 +43,7 @@ describe("in-game outfit shop", () => {
     expect(packOnSale("classic-waffle")).toBe(true);
     expect(packOnSale("kryptic")).toBe(true);
     expect(packOnSale("santa-waffle")).toBe(false);
+    expect(packOnSale("crusader")).toBe(false);
     expect(packOnSale("nobody")).toBe(false);
   });
 
