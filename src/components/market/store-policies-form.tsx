@@ -1,37 +1,65 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type FocusEvent } from "react";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { z } from "zod";
+import { useAccountSession } from "@/components/account-session";
+import { useFieldAutosave } from "@/hooks/use-field-autosave";
+import { AutosaveStatus } from "@/components/autosave-status";
+import { formDraftOptions, writeFormDraft, clearFormDraft } from "@/lib/form-drafts";
 import { HeartPulse, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { harmReductionFields, harmStatusLabels, storePoliciesOptions, termsFields, type PolicyText } from "@/lib/store-policies";
 
+const policyDraftSchema = z.object({ harm: z.record(z.string(), z.string()), terms: z.record(z.string(), z.string()), noHarm: z.boolean(), note: z.string() });
 export function StorePoliciesForm({ vendorId }: { vendorId: string }) {
+  const user = useAccountSession();
+  if (!user) return null;
+  return <PolicyDraftLoader vendorId={vendorId} userId={user.id} />;
+}
+function PolicyDraftLoader({ vendorId, userId }: { vendorId: string; userId: string }) {
+  const { data: draft } = useSuspenseQuery(formDraftOptions(userId, `policies:${vendorId}`));
+  const parsed = policyDraftSchema.safeParse(draft["policies"]);
+  return <PolicyEditor vendorId={vendorId} userId={userId} draft={parsed.success ? parsed.data : null} />;
+}
+function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: string; draft: z.infer<typeof policyDraftSchema> | null }) {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storePoliciesOptions(vendorId));
-  const [harm, setHarm] = useState<PolicyText>(data.harm);
-  const [terms, setTerms] = useState<PolicyText>(data.terms);
-  const [noHarm, setNoHarm] = useState(data.status === "exemption_pending" || data.status === "exempt");
-  const [note, setNote] = useState(data.exemptionNote);
+  const [harm, setHarm] = useState<PolicyText>(draft?.harm ?? data.harm);
+  const [terms, setTerms] = useState<PolicyText>(draft?.terms ?? data.terms);
+  const [noHarm, setNoHarm] = useState(draft?.noHarm ?? (data.status === "exemption_pending" || data.status === "exempt"));
+  const [note, setNote] = useState(draft?.note ?? data.exemptionNote);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
 
+  const formKey = `policies:${vendorId}`;
+  const autosave = useFieldAutosave(async (key, value) => { await writeFormDraft(userId, formKey, key, value, queryClient); }, "Policy draft saved. Use Save store policies to publish it.");
+  function autosavePolicies(event: FocusEvent<HTMLFormElement>) {
+    if (!(event.target instanceof HTMLTextAreaElement)) return;
+    void autosave.saveField("policies", {harm, terms, noHarm, note});
+  }
   async function save(e: FormEvent) {
-    e.preventDefault(); setMsg(""); setErr("");
+    e.preventDefault(); await autosave.flush(); setMsg(""); setErr("");
     if (!noHarm && !(harm["safe_use"]?.trim() && harm["emergency"]?.trim())) { setErr("Fill in the two starred harm reduction answers, or choose \"Harm reduction doesn't apply\"."); return; }
     setBusy(true);
+    try {
     const { data: status, error } = await supabase.rpc("save_vendor_store_policies", { _harm: harm, _terms: terms, _request_exemption: noHarm, _exemption_note: note });
     setBusy(false);
     if (error) { setErr("Your store policies could not be saved."); return; }
+    await clearFormDraft(userId, formKey);
+    await queryClient.invalidateQueries({ queryKey: formDraftOptions(userId, formKey).queryKey });
     await queryClient.invalidateQueries({ queryKey: ["market", "store-policies", vendorId] });
     await queryClient.invalidateQueries({ queryKey: ["admin", "inbox"] });
     setMsg(status === "exemption_pending" ? "Saved. Your \"doesn't apply\" request was sent to the Admin Team." : "Store policies saved.");
+    } catch { setErr("Your store policies could not be saved. Your typing is still here; please retry."); } finally { setBusy(false); }
   }
 
   const field = (f: { key: string; label: string; placeholder: string; required?: boolean }, values: PolicyText, set: (v: PolicyText) => void, prefix: string) =>
     <div key={f.key}><label htmlFor={`${prefix}-${f.key}`} className="text-sm">{f.label}{f.required && <span className="text-primary"> *</span>}</label>
       <Textarea id={`${prefix}-${f.key}`} rows={2} maxLength={1500} placeholder={f.placeholder} value={values[f.key] ?? ""} onChange={(e) => set({ ...values, [f.key]: e.target.value })} className="mt-2" /></div>;
 
-  return <form onSubmit={save} className="mt-12 space-y-8 border-t border-border pt-8">
+  return <form onSubmit={save} onBlur={autosavePolicies} className="mt-12 space-y-8 border-t border-border pt-8">
+    <p className="text-xs text-muted-foreground">Typing saves privately when you leave a text box, even before required answers are complete. Save store policies publishes your answers or sends your exemption request.</p>
+    <AutosaveStatus status={autosave.status} error={autosave.error} />
     <section>
       <h2 className="flex items-center gap-2 font-display text-2xl"><HeartPulse className="h-5 w-5 text-primary" /> Harm reduction guide</h2>
       <p className="mt-2 text-sm text-muted-foreground">Required for every store. A few short answers so customers know how to stay safer with what you sell.</p>

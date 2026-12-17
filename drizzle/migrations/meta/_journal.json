@@ -715,6 +715,34 @@
       "when": 1797506368044,
       "tag": "0101_device_unlock_twenty_minute_window",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1797507631971,
+      "tag": "0102_private_field_autosave_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1797507654671,
+      "tag": "0103_optimize_private_draft_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1797507956293,
+      "tag": "0104_allow_shipping_text_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1797508127410,
+      "tag": "0105_restrict_private_draft_grants",
+      "breakpoints": true
     }
   ]
 }

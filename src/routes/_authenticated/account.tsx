@@ -2,6 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
+import { useFieldAutosave } from "@/hooks/use-field-autosave";
+import { AutosaveStatus } from "@/components/autosave-status";
+import { formDraftOptions, draftText, writeFormDraft, clearFormDraft } from "@/lib/form-drafts";
 import { KeyRound, Mail, Users, Check, Store, ShoppingBag, Shield, Wallet, Activity, TriangleAlert } from "lucide-react";
 import { myStoreOptions } from "@/lib/market-queries";
 import { DeviceSafetySettings } from "@/components/device-safety";
@@ -32,6 +35,11 @@ function AccountPage() {
   const { data: disputeLosses } = useQuery(myDisputeLossesOptions);
   const { data: signIns } = useQuery(myLoginHistoryOptions(account.id));
   const queryClient = useQueryClient();
+  const { data: draft } = useSuspenseQuery(formDraftOptions(account.id, "account"));
+  const autosave = useFieldAutosave(async (key, value) => {
+    if (!["username", "email"].includes(key)) return;
+    await writeFormDraft(account.id, "account", key, value, queryClient);
+  }, "Draft saved. Confirm below to change your account.");
   const [emailStatus, setEmailStatus] = useState("");
   const [emailError, setEmailError] = useState("");
   const [passwordStatus, setPasswordStatus] = useState("");
@@ -44,13 +52,15 @@ function AccountPage() {
   const changeUsername = useServerFn(changeMyUsername);
   const usernameChangesLeft = remainingUsernameChanges(account.profile.username_change_count);
   async function updateUsername(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setUsernameError(""); setUsernameStatus("");
-    const parsed = changeUsernameSchema.safeParse({ username: String(new FormData(event.currentTarget).get("username") ?? "") });
+    event.preventDefault(); const element = event.currentTarget; await autosave.flush(); setUsernameError(""); setUsernameStatus("");
+    const parsed = changeUsernameSchema.safeParse({ username: String(new FormData(element).get("username") ?? "") });
     if (!parsed.success) { setUsernameError(parsed.error.issues[0]?.message ?? "Check your login username."); return; }
     setUsernameBusy(true);
     try {
       const result = await changeUsername({ data: parsed.data });
       if (!result.success) { setUsernameError(result.message); return; }
+      await clearFormDraft(account.id, "account", "username");
+      await queryClient.invalidateQueries({ queryKey: formDraftOptions(account.id, "account").queryKey });
       await queryClient.invalidateQueries({ queryKey: myAccountOptions.queryKey });
       await queryClient.invalidateQueries({ queryKey: ["member-accounts"] });
       setUsernameStatus(`Your login username is now ${result.username}. Use it next time you sign in; your password has not changed.`);
@@ -58,11 +68,13 @@ function AccountPage() {
     finally { setUsernameBusy(false); }
   }
   async function updateEmail(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setEmailError(""); setEmailStatus(""); setEmailBusy(true);
-    const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
+    event.preventDefault(); const element = event.currentTarget; await autosave.flush(); setEmailError(""); setEmailStatus(""); setEmailBusy(true);
+    const email = String(new FormData(element).get("email") ?? "").trim();
     try {
       const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth` });
       if (error) { setEmailError("The email change could not be sent. Please try again or contact the admin team."); return; }
+      await clearFormDraft(account.id, "account", "email");
+      await queryClient.invalidateQueries({ queryKey: formDraftOptions(account.id, "account").queryKey });
       setEmailStatus("Check your new email for a confirmation link. Your email is not changed until confirmed.");
       await queryClient.invalidateQueries({ queryKey: ["my-account"] });
     } catch { setEmailError("Email update failed. Please try again."); }
@@ -102,12 +114,14 @@ function AccountPage() {
       <div className="mt-8"><DeviceSafetySettings /></div>
       <PushNotificationSettings />
       <PgpSettings userId={account.id} name={account.profile.display_name} />
+      <p className="mt-8 text-sm text-muted-foreground">Username and email typing saves as a private draft when you leave a field. Confirm below to apply it. Passwords and security codes are never autosaved.</p>
+      <AutosaveStatus status={autosave.status} error={autosave.error} />
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="flex items-center gap-3 font-display text-2xl"><Users className="text-primary" />Login username</h2>
         <p role="note" className="mt-4 flex items-start gap-2 text-sm leading-6 text-destructive"><TriangleAlert aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" /><span>You can change your login username only {USERNAME_CHANGE_LIMIT} times per account to prevent abuse. {usernameChangesLeft > 0 ? `${usernameChangesLeft} ${usernameChangesLeft === 1 ? "change remains" : "changes remain"}.` : "You have used all 3 changes. Your login username can no longer be changed."}</span></p>
-        <form onSubmit={updateUsername} className="mt-5 max-w-lg space-y-4">
+        <form onSubmit={updateUsername} onBlur={autosave.onBlur} onChange={autosave.onChange} className="mt-5 max-w-lg space-y-4">
           <label htmlFor="login-username" className="block text-sm">New login username</label>
-          <Input key={account.profile.username} id="login-username" name="username" autoComplete="username" defaultValue={account.profile.username} required maxLength={80} disabled={usernameBusy || usernameChangesLeft === 0} className="h-12" />
+          <Input id="login-username" name="username" autoComplete="username" defaultValue={draftText(draft, "username", account.profile.username)} required maxLength={80} disabled={usernameBusy || usernameChangesLeft === 0} className="h-12" />
           <p className="text-xs leading-5 text-muted-foreground">Your display name, password, profile, and private messages stay unchanged.</p>
           {usernameError && <p role="alert" className="text-sm text-destructive">{usernameError}</p>}
           {usernameStatus && <p role="status" className="break-words text-sm text-primary">{usernameStatus}</p>}
@@ -118,9 +132,9 @@ function AccountPage() {
         <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>
         <p className="mt-3 break-all text-sm text-muted-foreground">{isRealEmail(account.email) ? account.email : "No email address linked."}</p>
         {account.pendingEmail && <p className="mt-2 break-all text-sm text-primary">Awaiting confirmation: {account.pendingEmail}</p>}
-        <form onSubmit={updateEmail} className="mt-5 max-w-lg space-y-4">
+        <form onSubmit={updateEmail} onBlur={autosave.onBlur} onChange={autosave.onChange} className="mt-5 max-w-lg space-y-4">
           <label htmlFor="email" className="block text-sm">{isRealEmail(account.email) ? "New email address" : "Add your email address"}</label>
-          <Input id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="h-12" />
+          <Input defaultValue={draftText(draft, "email", "")} id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="h-12" />
           {emailError && <p role="alert" className="text-sm text-destructive">{emailError}</p>}
           {emailStatus && <p role="status" className="text-sm text-primary">{emailStatus}</p>}
           <Button disabled={emailBusy} type="submit"><Mail /> {emailBusy ? "Sending…" : "Confirm email address"}</Button>

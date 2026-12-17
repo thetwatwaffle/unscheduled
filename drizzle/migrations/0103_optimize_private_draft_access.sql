@@ -1,0 +1,1 @@
+ALTER POLICY own_drafts ON public.member_form_drafts USING (user_id=(select auth.uid())) WITH CHECK (user_id=(select auth.uid())); ALTER POLICY active_session ON public.member_form_drafts USING ((select public.member_session_active())) WITH CHECK ((select public.member_session_active()));

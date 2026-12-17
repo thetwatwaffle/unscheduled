@@ -75,3 +75,5 @@ use the editor.
 - Shipment review and dispute functions refuse callers who are the order's buyer or vendor, in the database; the UI only mirrors it via isIndependentOfOrder. Why: staff who trade must never release funds to themselves.
 - Private evidence (order-shipping, vendor-applications) is fetched with the member's session through storage download and shown from object URLs after privateFileKind; never issue signed links for it. Why: access is rechecked on every open and nothing shareable outlives a removed role.
 - member_has_feature_access answers only for the caller unless the caller is an admin; member_text_overrides reads go through can_read_page_text, which mirrors memberFeatureForPath, so change both together. Why: members must not learn others' access or wording of pages they cannot open.
+
+- Field autosave uses serialized blur writes and owner-only member_form_drafts with active-session RLS; account credentials and listing/policy publication stay explicit, and passwords/PINs/PGP passphrases never enter drafts. Why: recover incomplete typing without changing sign-in details or publishing unfinished listings.

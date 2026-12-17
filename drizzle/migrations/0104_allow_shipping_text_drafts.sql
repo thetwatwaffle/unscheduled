@@ -1,0 +1,1 @@
+ALTER TABLE public.member_form_drafts DROP CONSTRAINT member_form_drafts_field_key_check; ALTER TABLE public.member_form_drafts ADD CONSTRAINT member_form_drafts_field_key_check CHECK (length(field_key) BETWEEN 1 AND 100 AND field_key !~* '(password|secret|passphrase|token|^pin|pin$|unlock.?code|emergency.?code)');

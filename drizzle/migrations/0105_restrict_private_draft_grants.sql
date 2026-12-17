@@ -1,0 +1,1 @@
+REVOKE ALL ON public.member_form_drafts FROM anon, PUBLIC;

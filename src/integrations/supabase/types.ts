@@ -1489,6 +1489,39 @@ export type Database = {
           },
         ]
       }
+      member_form_drafts: {
+        Row: {
+          field_key: string
+          form_key: string
+          updated_at: string
+          user_id: string
+          value: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          field_key: string
+          form_key: string
+          updated_at?: string
+          user_id: string
+          value: NonNullable<Json>
+        }
+        Update: {
+          field_key?: string
+          form_key?: string
+          updated_at?: string
+          user_id?: string
+          value?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_form_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_friends: {
         Row: {
           friend_id: string
