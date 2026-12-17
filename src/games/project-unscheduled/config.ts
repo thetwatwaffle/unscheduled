@@ -43,8 +43,11 @@ export const MIN_TILES_DOWN = 9;
 export const PHONE_MAX_WIDTH = 700;
 
 /**
- * The cartoon look (scenes/look.ts). Shadow widths are a share of the sprite's width; outline strengths
- * are the black glow's outer strength (0 = none). Particles are cut to phoneParticleShare on phones.
+ * The cartoon look (scenes/look.ts, cartoon/). Shadow widths are a share of the sprite's width.
+ * The outline is a crisp black contour in world pixels. Cel gains are shadow, mid and highlight
+ * from an upper-left light (highlightAt / midAt split that light into three bands). Parallax
+ * factors are how far the two backdrops lag behind the camera. Particles are cut to
+ * phoneParticleShare on phones; the outline is cheap enough to keep.
  */
 export const LOOK = {
   vignette: 0.5,
@@ -52,7 +55,9 @@ export const LOOK = {
   mistAlpha: 0.07,
   phoneParticleShare: 0.5,
   shadow: { character: 0.5, pickup: 0.75, maxWidth: 190 },
-  outline: { color: 0x160a26, character: 3, pickup: 4, padding: 6, quality: 6 },
+  outline: { color: 0x000000, px: 2 },
+  cel: { gains: [0.7, 0.96, 1.16], highlightAt: 0.68, midAt: 0.4 },
+  parallax: { far: 0.15, near: 0.35 },
 } as const;
 
 /** Revive (extra life) tuning. */

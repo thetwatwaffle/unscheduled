@@ -1,6 +1,8 @@
 /** Draws a generated map with a theme's tile atlas and makes walls, water and closed gates solid. */
 import * as Phaser from "phaser";
-import { TILE } from "../config";
+import { seamRects } from "../cartoon/seams";
+import { styleTileGrid } from "../cartoon/shade";
+import { LOOK, TILE } from "../config";
 import type { ThemeDef, TilesetData } from "../themes";
 import { ANIMATED_ATLAS, withAnimatedProps, type AnimatedInfo } from "./animatedProps";
 import { buildTileLayers, type TileIds } from "./autotile";
@@ -38,16 +40,11 @@ function gridTexture(scene: Phaser.Scene, theme: ThemeDef, data: TilesetData): s
     const sx = (i % cols) * T, sy = Math.floor(i / cols) * T;
     const dx = (i % cols) * step + P, dy = Math.floor(i / cols) * step + P;
     ctx.drawImage(src, sx, sy, T, T, dx, dy, T, T);
-    // Edges, then corners: one row or column of pixels stretched across the border.
-    ctx.drawImage(src, sx, sy, 1, T, dx - P, dy, P, T);
-    ctx.drawImage(src, sx + T - 1, sy, 1, T, dx + T, dy, P, T);
-    ctx.drawImage(src, sx, sy, T, 1, dx, dy - P, T, P);
-    ctx.drawImage(src, sx, sy + T - 1, T, 1, dx, dy + T, T, P);
-    ctx.drawImage(src, sx, sy, 1, 1, dx - P, dy - P, P, P);
-    ctx.drawImage(src, sx + T - 1, sy, 1, 1, dx + T, dy - P, P, P);
-    ctx.drawImage(src, sx, sy + T - 1, 1, 1, dx - P, dy + T, P, P);
-    ctx.drawImage(src, sx + T - 1, sy + T - 1, 1, 1, dx + T, dy + T, P, P);
   }
+  // Cel bands and ink on the art, then the padding is rebuilt from those new edge pixels.
+  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  styleTileGrid(image.data, image.width, T, P, count, cols);
+  ctx.putImageData(image, 0, 0);
   canvas.refresh();
   return key;
 }
@@ -82,6 +79,10 @@ export class DungeonMap {
       if (cells.some((row) => row.some((id) => id !== -1))) make(cells, -9 + i * 0.1);
     });
     this.ground.setCollision(layers.solid);
+    // One black rule along every floor, water and wall-to-floor edge. Wall roofs are left plain.
+    const ink = scene.add.graphics().setDepth(-8);
+    ink.fillStyle(LOOK.outline.color, 1);
+    for (const rect of seamRects(dungeon.cells, TILE, LOOK.outline.px)) ink.fillRect(rect.x, rect.y, rect.w, rect.h);
 
     // Water shimmer: swap the two water frames.
     const w0 = this.ids["water_0"], w1 = this.ids["water_1"];
