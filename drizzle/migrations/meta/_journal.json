@@ -701,6 +701,20 @@
       "when": 1797448496237,
       "tag": "0099_waffle_dash_outfit_refunds",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1797506355708,
+      "tag": "0100_crusader_outfit_pack",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1797506368044,
+      "tag": "0101_device_unlock_twenty_minute_window",
+      "breakpoints": true
     }
   ]
 }

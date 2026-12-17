@@ -3577,6 +3577,7 @@ export type Database = {
         Args: { _claims: Json; _rp_id: string }
         Returns: undefined
       }
+      renew_privacy_session: { Args: Record<PropertyKey, never>; Returns: Json }
       resolve_mainnet_xmr_dispute: {
         Args: {
           _admin_id: string
