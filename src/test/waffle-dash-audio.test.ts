@@ -159,8 +159,7 @@ describe("Waffle Dash sound", () => {
 
   it("stays silent for a character with no recorded voice", async () => {
     const sfx = await load();
-    sfx.voice("grey-alien");
-    sfx.voice("dj-speaker");
+    sfx.voice("nobody");
     expect(FakeClip.made).toHaveLength(0);
   });
 
@@ -174,6 +173,9 @@ describe("Waffle Dash sound", () => {
     ["joe-b", "joe-b.mp3"],
     ["syrup", "syrup.mp3"],
     ["straw-hat", "trom.mp3"],
+    ["grey-alien", "human_the_alien_voice.mp3"],
+    ["dj-speaker", "teejmo_voice.mp3"],
+    ["crusader", "crusader_voice.mp3"],
     ["santa-waffle", "waffle-santa.mp3"],
   ])("plays %s's recorded voice from its stored address", async (characterId, filename) => {
     const sfx = await load();
@@ -204,6 +206,9 @@ describe("Waffle Dash sound", () => {
     expect(sources).toContain("thinklikeh20.mp3");
     expect(sources).toContain("kryptic.mp3");
     expect(sources).toContain("pseyesjay.mp3");
+    expect(sources).toContain("human_the_alien_voice.mp3");
+    expect(sources).toContain("teejmo_voice.mp3");
+    expect(sources).toContain("crusader_voice.mp3");
   });
 
   it("cuts a voice that is still playing the moment sound is switched off", async () => {

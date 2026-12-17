@@ -14,6 +14,9 @@ import thinklikeh20Voice from "@/assets/games/thinklikeh20.mp3.asset.json";
 import nymphmareVoice from "@/assets/games/nymphmare.mp3.asset.json";
 import provoloneVoice from "@/assets/games/professor-provolone.mp3.asset.json";
 import waffleVoice from "@/assets/games/the-twat-waffler.mp3.asset.json";
+import crusaderVoiceUrl from "@/assets/games/crusader_voice.mp3";
+import humanVoiceUrl from "@/assets/games/human_the_alien_voice.mp3";
+import teejmoVoiceUrl from "@/assets/games/teejmo_voice.mp3";
 
 /** Recorded voices keyed by character id: picking that character plays its clip. */
 const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
@@ -29,6 +32,9 @@ const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
   ["joe-b", joeBVoice.url],
   ["syrup", syrupVoice.url],
   ["straw-hat", tromVoice.url],
+  ["grey-alien", humanVoiceUrl],
+  ["dj-speaker", teejmoVoiceUrl],
+  ["crusader", crusaderVoiceUrl],
   [SECRET_CHARACTER_ID, santaVoice.url],
 ]);
 

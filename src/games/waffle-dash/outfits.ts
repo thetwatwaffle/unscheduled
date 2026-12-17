@@ -31,8 +31,12 @@ export function parseLookId(look: string): { characterId: string; outfitId?: str
   return canWearOutfit(characterId, outfitId) ? { characterId, outfitId } : { characterId };
 }
 
-/** One pack per regular character. Santa is seasonal and has no pack. Must match set_waffle_dash_outfit_pack. */
-export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => c.id !== SECRET_CHARACTER_ID);
+/**
+ * One pack per character whose outfits are drawn and listed in set_waffle_dash_outfit_pack.
+ * Santa is seasonal. Crusader is playable, but has no outfit art and is not in that allow-list yet.
+ */
+const WITHOUT_PACK = new Set<string>([SECRET_CHARACTER_ID, "crusader"]);
+export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => !WITHOUT_PACK.has(c.id));
 
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);

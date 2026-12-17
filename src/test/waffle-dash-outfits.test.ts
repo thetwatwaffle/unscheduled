@@ -36,10 +36,11 @@ describe("Waffle Dash outfit packs", () => {
     expect(OUTFIT_SLOTS.map((o) => o.name)).toEqual(["Xmas", "Halloween", "4th of July", "Cyberpunk", "Infernal"]);
   });
 
-  it("gives every regular character its own pack, but none to Santa", () => {
-    const regularIds = CHARACTERS.filter((c) => c.id !== "santa-waffle").map((c) => c.id);
+  it("gives every dressed character its own pack, but none to Santa or Crusader", () => {
+    const regularIds = CHARACTERS.filter((c) => c.id !== "santa-waffle" && c.id !== "crusader").map((c) => c.id);
     expect(PACK_CHARACTERS.map((c) => c.id)).toEqual(regularIds);
     expect(PACK_CHARACTERS.some((c) => c.id === "santa-waffle")).toBe(false);
+    expect(PACK_CHARACTERS.some((c) => c.id === "crusader")).toBe(false);
     for (const c of PACK_CHARACTERS) expect(santaMigration).toContain(`'${c.id}'`);
     const allowedIds = santaMigration.match(/_character_id <> ALL \(ARRAY\[([\s\S]*?)\]\)/)?.[1] ?? "";
     expect(allowedIds).not.toContain("'santa-waffle'");
