@@ -18,7 +18,7 @@
  *
  * The ten temporary characters (character_01 ... character_10) each have their own manifest entry on a
  * small grid: 768x512, i.e. 6 columns x 4 rows = 24 frames of 128px, one row per facing (S, N, W, E);
- * diagonals reuse a cardinal row. `sheetProblem` checks a loaded sheet against its entry at boot, so a
+ * diagonals reuse a cardinal row (SE=S, SW=W, NE=E, NW=N). `sheetProblem` checks a loaded sheet against its entry at boot, so a
  * sheet of another size falls back to the placeholder instead of animating wrongly.
  *
  * Every character has a signatureWeapon (always slot 1; it cannot be dropped or

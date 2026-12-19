@@ -63,19 +63,27 @@ describe("the ten temporary characters", () => {
       const specs = buildAnimSpecs(c);
       expect(specs).toHaveLength(36);
       const of = (key: string) => specs.find((s) => s.key === key);
+      const STILL = { idle: { fps: 6, loop: true }, hit: { fps: 8, loop: false }, dizzy: { fps: 8, loop: true }, stuck: { fps: 8, loop: true } } as const;
       for (const dir of ["S", "N", "W", "E"] as const) {
         const start = ROW[dir];
-        expect(of(animKey(id, "run", dir)), `${id} run ${dir}`).toMatchObject({ start, end: start + 5, fps: 10, loop: true });
-        expect(of(animKey(id, "boost", dir)), `${id} boost ${dir}`).toMatchObject({ start, end: start + 5, fps: 14, loop: true });
-        for (const still of ["idle", "hit", "dizzy", "stuck"] as const) expect(of(animKey(id, still, dir)), `${id} ${still} ${dir}`).toMatchObject({ start, end: start });
-      }
-      // Diagonals reuse a cardinal row.
-      for (const [diagonal, cardinal] of [["SE", "S"], ["SW", "S"], ["NE", "N"], ["NW", "N"]] as const) {
-        for (const anim of ["idle", "run", "boost"] as const) {
-          const d = of(animKey(id, anim, diagonal));
-          const k = of(animKey(id, anim, cardinal));
-          expect([d?.start, d?.end, d?.fps], `${id} ${anim} ${diagonal}`).toEqual([k?.start, k?.end, k?.fps]);
+        expect(of(animKey(id, "run", dir)), `${id} run ${dir}`).toEqual({ key: `${id}:run_${dir}`, start, end: start + 5, fps: 10, loop: true });
+        expect(of(animKey(id, "boost", dir)), `${id} boost ${dir}`).toEqual({ key: `${id}:boost_${dir}`, start, end: start + 5, fps: 14, loop: true });
+        for (const still of ["idle", "hit", "dizzy", "stuck"] as const) {
+          expect(of(`${id}:${still}_${dir}`), `${id} ${still} ${dir}`).toEqual({ key: `${id}:${still}_${dir}`, start, end: start, ...STILL[still] });
+          expect(anims[`${still}_${dir}`]).toEqual({ start, frames: 1, ...STILL[still] });
         }
+        expect(anims[`run_${dir}`]).toEqual({ start, frames: 6, fps: 10, loop: true });
+        expect(anims[`boost_${dir}`]).toEqual({ start, frames: 6, fps: 14, loop: true });
+      }
+      // Diagonals reuse a cardinal row exactly as the supplied manifest lists them: SE->S, SW->W, NE->E, NW->N.
+      for (const [diagonal, cardinal] of [["SE", "S"], ["SW", "W"], ["NE", "E"], ["NW", "N"]] as const) {
+        const start = ROW[cardinal];
+        expect(anims[`idle_${diagonal}`], `${id} idle ${diagonal}`).toEqual({ start, frames: 1, fps: 6, loop: true });
+        expect(anims[`run_${diagonal}`], `${id} run ${diagonal}`).toEqual({ start, frames: 6, fps: 10, loop: true });
+        expect(anims[`boost_${diagonal}`], `${id} boost ${diagonal}`).toEqual({ start, frames: 6, fps: 14, loop: true });
+        expect(of(animKey(id, "run", diagonal))).toMatchObject({ start, end: start + 5, fps: 10, loop: true });
+        // Only the cardinal keys exist for hit, dizzy and stuck.
+        for (const still of ["hit", "dizzy", "stuck"] as const) expect(anims[`${still}_${diagonal}`]).toBeUndefined();
       }
       expect(Math.max(...specs.map((s) => s.end))).toBe(23);
       expect(Math.min(...specs.map((s) => s.start))).toBe(0);

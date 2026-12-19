@@ -1855,7 +1855,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -1879,7 +1879,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -1887,97 +1887,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -1999,7 +1999,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2023,7 +2023,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2031,25 +2031,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -2084,7 +2084,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2108,7 +2108,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2116,97 +2116,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -2228,7 +2228,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2252,7 +2252,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2260,25 +2260,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -2313,7 +2313,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2337,7 +2337,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2345,97 +2345,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -2457,7 +2457,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2481,7 +2481,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2489,25 +2489,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -2542,7 +2542,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2566,7 +2566,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2574,97 +2574,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -2686,7 +2686,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2710,7 +2710,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2718,25 +2718,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -2771,7 +2771,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2795,7 +2795,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -2803,97 +2803,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -2915,7 +2915,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2939,7 +2939,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -2947,25 +2947,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -3000,7 +3000,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3024,7 +3024,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3032,97 +3032,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -3144,7 +3144,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3168,7 +3168,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3176,25 +3176,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -3229,7 +3229,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3253,7 +3253,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3261,97 +3261,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -3373,7 +3373,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3397,7 +3397,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3405,25 +3405,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -3458,7 +3458,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3482,7 +3482,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3490,97 +3490,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -3602,7 +3602,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3626,7 +3626,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3634,25 +3634,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -3687,7 +3687,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3711,7 +3711,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3719,97 +3719,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -3831,7 +3831,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3855,7 +3855,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -3863,25 +3863,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
@@ -3916,7 +3916,7 @@
 "loop": true
 },
 "boost_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3940,7 +3940,7 @@
 "loop": true
 },
 "boost_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 14,
 "loop": true
@@ -3948,97 +3948,97 @@
 "dizzy_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "dizzy_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "hit_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "hit_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": false
 },
 "idle_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SE": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NE": {
-"start": 6,
+"start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_NW": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "idle_SW": {
-"start": 0,
+"start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 6,
 "loop": true
 },
 "run_S": {
@@ -4060,7 +4060,7 @@
 "loop": true
 },
 "run_NE": {
-"start": 6,
+"start": 18,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -4084,7 +4084,7 @@
 "loop": true
 },
 "run_SW": {
-"start": 0,
+"start": 12,
 "frames": 6,
 "fps": 10,
 "loop": true
@@ -4092,25 +4092,25 @@
 "stuck_S": {
 "start": 0,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_E": {
 "start": 18,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_N": {
 "start": 6,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 },
 "stuck_W": {
 "start": 12,
 "frames": 1,
-"fps": 1,
+"fps": 8,
 "loop": true
 }
 }
