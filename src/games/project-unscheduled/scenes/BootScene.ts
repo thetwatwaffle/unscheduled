@@ -1,6 +1,7 @@
 /** Loads everything in the asset manifest, fills gaps with placeholders, then opens the menu. */
 import * as Phaser from "phaser";
 import { allAssets, ITEM_ATLASES, itemAnim, itemExtraImages, registerItemFrame } from "../assetManifest";
+import { bakeCartoonTextures } from "../cartoon/bake";
 import { preloadAudio } from "../audio";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
@@ -108,6 +109,8 @@ export class BootScene extends Phaser.Scene {
     this.createLoops(ANIMATED_ATLAS, propAnimId);
     this.createLoops(PARTICLES_ATLAS, ambientAnimId);
     setMuted(this.game, isMuted());
+    // Cel light is painted into the sheets once, before the menu or a map shows them.
+    bakeCartoonTextures(this);
     this.scene.launch(SCENES.Transition);
     this.scene.start(SCENES.Menu);
   }

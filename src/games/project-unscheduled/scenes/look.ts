@@ -1,9 +1,12 @@
 /**
- * The cartoon look of a map: colour grade, vignette, soft drop shadows, dark outlines, ambient
- * particles and light pools. Purely cosmetic: nothing here touches gameplay, and the moving parts
- * are left out when the player asked for reduced motion.
+ * The cartoon look of a map: colour grade, vignette, soft drop shadows, crisp black outlines,
+ * three-band cel light (baked into the sheets), a two-layer parallax backdrop, ambient
+ * particles and light pools. Purely cosmetic: nothing here touches gameplay, and the moving
+ * particles are left out when the player asked for reduced motion.
  */
 import * as Phaser from "phaser";
+import { paintParallax, PARALLAX_SIZE, PARALLAX_THEMES } from "../cartoon/parallax";
+import { outlineOffsets } from "../cartoon/shade";
 import { LOOK, PHONE_MAX_WIDTH, TILE } from "../config";
 import { ambientAnimId, PARTICLES_ATLAS } from "../dungeon/animatedProps";
 import type { Dungeon } from "../dungeon/generator";
@@ -14,6 +17,7 @@ const SHADOW = "fx.shadow", GLOW = "fx.softglow", VIGNETTE = "fx.vignette";
 
 type Target = Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
 interface Mote { sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image; vx: number; vy: number; phase: number; sway: number }
+interface Backdrop { sprite: Phaser.GameObjects.TileSprite; factor: number }
 
 function radial(scene: Phaser.Scene, key: string, w: number, h: number, stops: [number, string][]): void {
   if (scene.textures.exists(key)) return;
@@ -34,10 +38,14 @@ function radial(scene: Phaser.Scene, key: string, w: number, h: number, stops: [
 export class WorldLook {
   private readonly shadows = new Map<Target, Phaser.GameObjects.Image>();
   private readonly spare: Phaser.GameObjects.Image[] = [];
-  private readonly outlined = new WeakSet<Target>();
+  /** Eight black copies per on-screen sprite. Kept in a pool so a room full of props does not allocate every frame. */
+  private inks = new Map<Target, Phaser.GameObjects.Image[]>();
+  private readonly inkPool: Phaser.GameObjects.Image[][] = [];
+  private readonly offsets = outlineOffsets(LOOK.outline.px);
   private readonly motes: Mote[] = [];
   private readonly overlays: (Phaser.GameObjects.Image | Phaser.GameObjects.Rectangle)[] = [];
-  /** Outlines and extra particles are skipped on phones and tablets, which pay most for them. */
+  private readonly parallax: Backdrop[] = [];
+  /** Extra particles are skipped on phones and tablets, which pay most for them. */
   private readonly lowPower: boolean;
 
   constructor(private readonly scene: Phaser.Scene, private readonly theme: ThemeDef, dungeon: Dungeon) {
@@ -47,6 +55,7 @@ export class WorldLook {
     radial(scene, VIGNETTE, 512, 512, [[0, "rgba(16,6,32,0)"], [0.62, "rgba(16,6,32,0)"], [1, `rgba(16,6,32,${LOOK.vignette})`]]);
 
     this.grade();
+    this.mountParallax();
     this.lightPools(dungeon);
     this.ambient();
     this.resize();
@@ -65,6 +74,32 @@ export class WorldLook {
     const wash = this.scene.add.rectangle(0, 0, 8, 8, grade.tint, grade.tintAlpha).setScrollFactor(0).setDepth(LOOK.overlayDepth).setBlendMode(Phaser.BlendModes.MULTIPLY);
     const vignette = this.scene.add.image(0, 0, VIGNETTE).setScrollFactor(0).setDepth(LOOK.overlayDepth + 1);
     this.overlays.push(wash, vignette);
+  }
+
+  /**
+   * Two full-screen layers behind the map. scrollFactor 0 pins them to the view; shifting
+   * tilePosition by scroll * factor is the same lag as a scroll factor of 0.15 or 0.35,
+   * and the layers stay covered at any zoom.
+   */
+  private mountParallax(): void {
+    const colors = PARALLAX_THEMES[this.theme.id];
+    this.scene.cameras.main.setBackgroundColor(colors.far.sky);
+    this.parallax.push(
+      { sprite: this.backdrop("far", -40), factor: LOOK.parallax.far },
+      { sprite: this.backdrop("near", -30), factor: LOOK.parallax.near },
+    );
+  }
+
+  private backdrop(layer: "far" | "near", depth: number): Phaser.GameObjects.TileSprite {
+    const key = `fx.parallax.${this.theme.id}.${layer}`;
+    if (!this.scene.textures.exists(key)) {
+      const canvas = this.scene.textures.createCanvas(key, PARALLAX_SIZE, PARALLAX_SIZE);
+      if (canvas) {
+        paintParallax(canvas.context, this.theme.id, layer);
+        canvas.refresh();
+      }
+    }
+    return this.scene.add.tileSprite(0, 0, 32, 32, key).setOrigin(0, 0).setScrollFactor(0).setDepth(depth);
   }
 
   /** A soft pool of light in each room (ceiling lights, neon spill). */
@@ -110,18 +145,27 @@ export class WorldLook {
     }
   }
 
-  /** Keeps the screen-wide overlays covering the view at any zoom. Call after the camera zoom changes. */
+  /** Keeps the screen-wide overlays and the parallax covering the view at any zoom. Call after the camera zoom changes. */
   resize(): void {
     const { width, height } = this.scene.scale;
-    const zoom = this.scene.cameras.main.zoom || 1;
+    const cam = this.scene.cameras.main;
+    const zoom = cam.zoom || 1;
     for (const o of this.overlays) o.setPosition(width / 2, height / 2).setDisplaySize(width / zoom + 4, height / zoom + 4);
+    // scrollFactor 0 ignores camera scroll, so the top-left of the view is not world (0, 0) once zoom leaves 1.
+    const left = (cam.width * cam.originX) * (1 - 1 / zoom);
+    const top = (cam.height * cam.originY) * (1 - 1 / zoom);
+    const bleed = 4;
+    for (const layer of this.parallax) {
+      layer.sprite.setPosition(left - bleed, top - bleed).setSize(cam.width / zoom + bleed * 2, cam.height / zoom + bleed * 2);
+    }
   }
 
   /**
-   * Every frame: a shadow under each thing standing on the floor, an outline on each character the
-   * first time it is seen, and the drifting particles.
+   * Every frame: a shadow under each thing standing on the floor, a black contour on characters,
+   * enemies, bosses and the props passed in, and the drifting particles. Pickups keep a shadow
+   * and no contour, so loot stays easy to read.
    */
-  update(dtMs: number, standing: readonly Target[], lying: readonly Target[]): void {
+  update(dtMs: number, standing: readonly Target[], lying: readonly Target[], inked: readonly Target[] = []): void {
     const live = new Set<Target>();
     const place = (t: Target, grounded: boolean) => {
       if (!t.active || !t.scene) return;
@@ -131,10 +175,6 @@ export class WorldLook {
         shadow = this.spare.pop() ?? this.scene.add.image(0, 0, SHADOW);
         shadow.setVisible(true).setDepth(-3);
         this.shadows.set(t, shadow);
-        if (!this.outlined.has(t)) {
-          this.outlined.add(t);
-          this.outline(t, grounded ? LOOK.outline.character : LOOK.outline.pickup);
-        }
       }
       const w = Math.min(LOOK.shadow.maxWidth, t.displayWidth * (grounded ? LOOK.shadow.character : LOOK.shadow.pickup));
       // Characters stand on their origin; pickups hover, so theirs sits under the bottom edge.
@@ -147,6 +187,8 @@ export class WorldLook {
       this.shadows.delete(t);
       this.spare.push(shadow.setVisible(false));
     }
+    this.syncInk(standing, inked);
+    this.scrollParallax();
 
     if (this.motes.length === 0) return;
     const view = this.scene.cameras.main.worldView;
@@ -163,11 +205,51 @@ export class WorldLook {
     }
   }
 
-  /** A dark rim around a sprite. Needs WebGL; skipped on phones, where one extra pass per sprite costs too much. */
-  private outline(t: Target, strength: number): void {
-    if (this.lowPower || strength <= 0 || !t.preFX) return;
-    t.preFX.setPadding(LOOK.outline.padding);
-    t.preFX.addGlow(LOOK.outline.color, strength, 0, false, 0.1, LOOK.outline.quality);
+  /** Black copies of the sprite, two world pixels out, using the sprite's own alpha so the contour hugs the art. */
+  private syncInk(standing: readonly Target[], inked: readonly Target[]): void {
+    const view = this.scene.cameras.main.worldView;
+    const margin = TILE;
+    const next = new Map<Target, Phaser.GameObjects.Image[]>();
+    const consider = (t: Target) => {
+      if (!t.active || !t.scene || !t.visible || t.alpha <= 0.02) return;
+      if (t.x < view.x - margin || t.x > view.right + margin || t.y < view.y - margin || t.y > view.bottom + margin) return;
+      const copies = this.inks.get(t) ?? this.inkPool.pop() ?? this.makeInk();
+      this.placeInk(t, copies);
+      next.set(t, copies);
+    };
+    for (const t of standing) consider(t);
+    for (const t of inked) consider(t);
+    for (const [t, copies] of this.inks) {
+      if (!next.has(t)) this.stash(copies);
+    }
+    this.inks = next;
+  }
+
+  private makeInk(): Phaser.GameObjects.Image[] {
+    return this.offsets.map(() => this.scene.add.image(0, 0, SHADOW).setVisible(false).setTintFill(LOOK.outline.color));
+  }
+
+  private placeInk(src: Target, copies: readonly Phaser.GameObjects.Image[]): void {
+    copies.forEach((img, i) => {
+      const off = this.offsets[i];
+      if (!off) return;
+      if (img.texture.key !== src.texture.key || img.frame.name !== src.frame.name) img.setTexture(src.texture.key, src.frame.name);
+      img.setOrigin(src.originX, src.originY).setFlip(src.flipX, src.flipY).setScale(src.scaleX, src.scaleY).setRotation(src.rotation);
+      img.setPosition(src.x + off[0], src.y + off[1]).setAlpha(src.alpha).setVisible(true).setDepth(src.depth - 0.02).setTintFill(LOOK.outline.color);
+    });
+  }
+
+  private stash(copies: Phaser.GameObjects.Image[]): void {
+    for (const img of copies) img.setVisible(false);
+    this.inkPool.push(copies);
+  }
+
+  private scrollParallax(): void {
+    const cam = this.scene.cameras.main;
+    for (const layer of this.parallax) {
+      layer.sprite.tilePositionX = cam.scrollX * layer.factor;
+      layer.sprite.tilePositionY = cam.scrollY * layer.factor;
+    }
   }
 
   destroy(): void {
@@ -175,7 +257,10 @@ export class WorldLook {
     (this.scene.cameras as Phaser.Cameras.Scene2D.CameraManager | undefined)?.main?.postFX?.clear();
     this.shadows.clear();
     this.spare.length = 0;
+    this.inks.clear();
+    this.inkPool.length = 0;
     this.motes.length = 0;
     this.overlays.length = 0;
+    this.parallax.length = 0;
   }
 }

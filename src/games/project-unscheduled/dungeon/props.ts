@@ -70,6 +70,11 @@ export class PropSystem {
     if (spawn.layer === "object" && def.blocksBullets) this.blockers.push(prop);
   }
 
+  /** Standing props and ground decals. Floor shadows stay out so the ink does not ring them. */
+  inked(): Phaser.GameObjects.Sprite[] {
+    return this.props.filter((p) => p.def.layer !== "floor_overlay" && !p.spawn.name.includes("shadow")).map((p) => p.image);
+  }
+
   /** The prop that stops a bullet at this point, if any. */
   bulletBlockerAt(x: number, y: number): Prop | undefined {
     return this.blockers.find((p) => p.rect.contains(x, y));

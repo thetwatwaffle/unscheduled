@@ -395,7 +395,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(_time: number, delta: number): void {
-    this.updateLook(delta);
+    try {
+      this.step(delta);
+    } finally {
+      // After movement, so the contour sits on this frame's sprites rather than last frame's.
+      this.updateLook(delta);
+    }
+  }
+
+  private step(delta: number): void {
     // A transition is under way: the map holds still and nothing can be done.
     if (this.leaving || this.arriving) {
       this.physics.world.isPaused = this.leaving;
@@ -837,7 +845,9 @@ export class GameScene extends Phaser.Scene {
 
   /** Drop shadows, outlines and drifting particles follow whatever is on the floor right now. */
   private updateLook(delta: number): void {
-    const standing = [this.player, ...(this.enemies.getChildren() as Phaser.GameObjects.Sprite[]), ...(this.damage.extra as unknown as Phaser.GameObjects.Sprite[]), ...this.vendor.sprites()];
-    this.look.update(delta, standing, this.pickups.sprites());
+    const sprites = (group: readonly object[]): Phaser.GameObjects.Sprite[] =>
+      group.filter((item): item is Phaser.GameObjects.Sprite => item instanceof Phaser.GameObjects.Sprite);
+    const standing = [this.player, ...sprites(this.enemies.getChildren()), ...sprites(this.damage.extra), ...this.vendor.sprites(), ...this.summons.map((s) => s.sprite)];
+    this.look.update(delta, standing, this.pickups.sprites(), this.props.inked());
   }
 }
