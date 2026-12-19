@@ -139,6 +139,8 @@ describe("database replies and rules", () => {
   it("accepts only a confirmed count", () => {
     expect(parseRaceReply({ status: "counted", races_finished: 5 })).toEqual({ status: "counted", racesFinished: 5 });
     expect(parseRaceReply({ status: "view_as" })).toEqual({ status: "view-as" });
+    // A race the site did not time is refused, and never read as counted.
+    expect(parseRaceReply({ status: "not_counted", races_finished: 4 })).toEqual({ status: "not-counted" });
     expect(parseRaceReply({ status: "counted" })).toBeNull();
     expect(parseRaceReply(null)).toBeNull();
   });

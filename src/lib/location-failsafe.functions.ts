@@ -33,8 +33,8 @@ export const getLocationMatchAlerts = createServerFn({ method: "POST" }).middlew
 });
 
 export const dismissLocationMatch = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ context, data }) => {
-  if (!isLockdownExempt(context.userId)) await requireAdmin(context);
-  else if (!(await activeSession(context))) throw new Error("Admin access required.");
+  // Always the protected admin role: the exempt account gets no shortcut if it ever loses that role.
+  await requireAdmin(context);
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.from("location_match_events").update({ admin_dismissed_at: new Date().toISOString() }).eq("id", data.id).is("admin_dismissed_at", null);
   if (error) throw new Error("The match could not be dismissed.");

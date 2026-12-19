@@ -74,13 +74,15 @@ export interface AccountRecord {
   retrySave: () => void;
 }
 
-export type RaceReply = { status: "counted"; racesFinished: number } | { status: "view-as" };
+/** "not-counted": the site saw no race start old enough to have been run, so nothing moved. */
+export type RaceReply = { status: "counted"; racesFinished: number } | { status: "view-as" } | { status: "not-counted" };
 
 /** Only a count the database confirmed moves a member towards an unlock. */
 export function parseRaceReply(value: unknown): RaceReply | null {
   if (typeof value !== "object" || value === null) return null;
   const reply = value as Record<string, unknown>;
   if (reply["status"] === "view_as") return { status: "view-as" };
+  if (reply["status"] === "not_counted") return { status: "not-counted" };
   const count = reply["races_finished"];
   if (reply["status"] === "counted" && typeof count === "number" && Number.isInteger(count) && count >= 1) return { status: "counted", racesFinished: count };
   return null;

@@ -28,6 +28,8 @@ export function useRaceProgress(memberId: string): RaceProgress {
           return;
         }
         pending.current -= 1;
+        // The site refused to count it (no timed start behind it): drop it rather than ask again.
+        if (reply.status === "not-counted") continue;
         const key = waffleDashProgressOptions(memberId).queryKey;
         const before = queryClient.getQueryData(key);
         queryClient.setQueryData(key, reply.racesFinished);

@@ -3048,6 +3048,7 @@ export type Database = {
       }
       waffle_dash_race_starts: {
         Row: {
+          counted_at: string | null
           race_id: string
           started_at: string
           submitted_time_ms: number | null
@@ -3056,6 +3057,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          counted_at?: string | null
           race_id?: string
           started_at?: string
           submitted_time_ms?: number | null
@@ -3063,6 +3065,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          counted_at?: string | null
           race_id?: string
           started_at?: string
           submitted_time_ms?: number | null

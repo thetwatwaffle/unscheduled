@@ -771,6 +771,13 @@
       "when": 1797716438180,
       "tag": "0109_game_assets_members_only",
       "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1797717258290,
+      "tag": "0110_close_self_award_gaps",
+      "breakpoints": true
     }
   ]
 }
