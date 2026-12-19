@@ -23,6 +23,7 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
   const hiddenAt = useRef<number | null>(null);
   const locking = useRef(false);
   const lastRenew = useRef(0);
+  const renewing = useRef<Promise<void> | null>(null);
   const clearPrivateData = useCallback(async () => {
     await client.cancelQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
     client.removeQueries({ predicate: q => q.queryKey[0] !== "privacy-unlock-status" && q.queryKey[0] !== "privacy-pin-status" });
@@ -48,20 +49,40 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     setLocked(false);
   }, [client]);
   // Using TRS extends the server's unlock; it never unlocks, and a failed attempt leaves the next status check to decide.
-  const renew = useCallback(async () => {
+  const renew = useCallback(() => {
+    if (renewing.current) return renewing.current;
     lastRenew.current = Date.now();
-    try { client.setQueryData(deviceUnlockOptions.queryKey, await renewDeviceUnlock()); } catch { /* offline: the unlock simply runs out */ }
+    const request = (async () => {
+      // A poll started before renewal must not overwrite the newer server answer.
+      await client.cancelQueries({ queryKey: deviceUnlockOptions.queryKey });
+      try { client.setQueryData(deviceUnlockOptions.queryKey, await renewDeviceUnlock()); } catch { /* offline: the unlock simply runs out */ }
+    })();
+    renewing.current = request;
+    void request.finally(() => { renewing.current = null; });
+    return request;
   }, [client]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
     let idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
+    let trailingRenew: number | undefined;
     function activity() {
+      if (document.hidden) return;
       window.clearTimeout(idle); idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
       if (Date.now() - lastRenew.current >= PRIVACY_RENEW_EVERY_MS) void renew();
+      else {
+        window.clearTimeout(trailingRenew);
+        trailingRenew = window.setTimeout(() => { if (!document.hidden) void renew(); }, PRIVACY_RENEW_EVERY_MS - (Date.now() - lastRenew.current));
+      }
     }
     // Switching apps keeps the page and everything typed on it; only a long absence asks for the code again.
     function visibility() {
-      if (document.hidden) { hiddenAt.current = Date.now(); void renew(); }
+      if (document.hidden) {
+        hiddenAt.current = Date.now();
+        // Away time starts now, not at an older click on the page.
+        window.clearTimeout(idle); window.clearTimeout(trailingRenew);
+        idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
+        void renew();
+      }
       else if (hiddenAt.current !== null) {
         const away = Date.now() - hiddenAt.current;
         hiddenAt.current = null;
@@ -71,14 +92,23 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     const events = ["pointerdown", "keydown", "scroll", "touchstart"] as const;
     events.forEach(e => window.addEventListener(e, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
-    return () => { window.clearTimeout(idle); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
+    return () => { window.clearTimeout(idle); window.clearTimeout(trailingRenew); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
   }, [status.data?.hasPin, status.data?.unlocked, locked, lock, renew]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
     // Polls may update the remaining lifetime but must never reset the idle timer.
-    const expiry = window.setTimeout(() => { void lock(); }, status.data.remainingMs);
+    const expiry = window.setTimeout(() => {
+      void (async () => {
+        // A renewal or another tab may have extended this grant since the timer was set.
+        if (renewing.current) await renewing.current;
+        try {
+          const fresh = await client.fetchQuery(deviceUnlockOptions);
+          if (fresh.hasPin && !fresh.unlocked) await lock();
+        } catch { await lock(); }
+      })();
+    }, Math.max(0, status.data.remainingMs - (Date.now() - status.dataUpdatedAt)));
     return () => window.clearTimeout(expiry);
-  }, [status.data?.hasPin, status.data?.unlocked, status.data?.remainingMs, locked, lock]);
+  }, [status.data?.hasPin, status.data?.unlocked, status.data?.remainingMs, status.dataUpdatedAt, locked, lock, client]);
   useEffect(() => {
     // One failed check must not throw away an open page; with no answer at all, nothing private is shown.
     if ((status.isError && !status.data) || (status.data?.hasPin && !status.data.unlocked)) void clearPrivateData();

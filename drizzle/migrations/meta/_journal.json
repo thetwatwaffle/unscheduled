@@ -743,6 +743,13 @@
       "when": 1797508127410,
       "tag": "0105_restrict_private_draft_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1797714740207,
+      "tag": "0106_new_member_feedback_grace_period",
+      "breakpoints": true
     }
   ]
 }

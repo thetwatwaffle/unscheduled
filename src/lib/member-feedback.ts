@@ -4,8 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const FEEDBACK_INTERVAL_DAYS = 7;
 export const feedbackSchema = z.string().trim().min(1, "Enter a response, even None, N/A, or No Comment.").max(4000);
-export function feedbackDue(lastSubmitted: string | null, now: number) {
-  return lastSubmitted === null || now >= Date.parse(lastSubmitted) + FEEDBACK_INTERVAL_DAYS * 86400000;
+export function feedbackDue(lastSubmitted: string | null, now: number, joinedAt: string | null = null) {
+  const baseline = lastSubmitted ?? joinedAt;
+  return baseline !== null && now >= Date.parse(baseline) + FEEDBACK_INTERVAL_DAYS * 86400000;
 }
 export const benefitsOptions = queryOptions({
   queryKey: ["membership-benefits"], staleTime: 0,

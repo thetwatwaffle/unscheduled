@@ -183,11 +183,43 @@ describe("device safety PIN settings", () => {
     storedPin = "483726"; serverUnlocked = true;
     const timers = vi.spyOn(window, "setTimeout");
     await openSettings();
-    const expiry = timers.mock.calls.filter(([, delay]) => delay === 30 * 60_000).at(-1)?.[0];
+    const expiry = timers.mock.calls.find(([fn]) => String(fn).includes("fetchQuery"))?.[0];
     expect(expiry).toBeTypeOf("function");
+    serverUnlocked = false;
     await act(async () => { if (typeof expiry === "function") expiry(); });
     expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
     expect(serverUnlocked).toBe(false);
+  });
+
+  it("rechecks an old expiry timer instead of revoking a grant renewed by another tab", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    const timers = vi.spyOn(window, "setTimeout");
+    await openSettings();
+    const expiry = timers.mock.calls.find(([fn]) => String(fn).includes("fetchQuery"))?.[0];
+    expect(expiry).toBeTypeOf("function");
+    await act(async () => { if (typeof expiry === "function") expiry(); });
+    expect(screen.getByRole("button", { name: "Save codes" })).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalledWith("lock_privacy_session");
+  });
+
+  it("replaces the old idle timer with a full twenty-minute absence timer on switching apps", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    const timers = vi.spyOn(window, "setTimeout");
+    const clear = vi.spyOn(window, "clearTimeout");
+    await openSettings();
+    const idleIndex = timers.mock.calls.findIndex(([fn, delay]) => delay === PRIVACY_LOCK_AFTER_MS && String(fn).includes("lock"));
+    expect(idleIndex).toBeGreaterThanOrEqual(0);
+    const oldIdle = timers.mock.results[idleIndex]?.value;
+    let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
+    now += 10 * 60_000;
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(clear).toHaveBeenCalledWith(oldIdle);
+    now += 11 * 60_000;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.getByRole("button", { name: "Save codes" })).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalledWith("lock_privacy_session");
   });
 
   it("locks after twenty minutes in another app and revokes the server grant", async () => {
