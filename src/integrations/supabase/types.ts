@@ -3330,6 +3330,10 @@ export type Database = {
         }[]
       }
       grant_founding_tier: { Args: { _user_id: string }; Returns: boolean }
+      grant_password_login_unlock: {
+        Args: { _session_id: string; _user_id: string }
+        Returns: undefined
+      }
       has_account_invite_permission: {
         Args: Record<PropertyKey, never>
         Returns: boolean

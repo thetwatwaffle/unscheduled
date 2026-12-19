@@ -12,6 +12,7 @@ import { stopLoginLocationWatch } from "@/lib/login-location-warmup";
 import { LocationDataAgreement } from "@/components/location-data-agreement";
 import { supabase } from "@/integrations/supabase/client";
 import { oauthReturnPath } from "@/lib/oauth-return-path";
+import { rememberPasswordLogin } from "@/lib/device-unlock";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({ meta: [
@@ -46,8 +47,9 @@ function LoginPage() {
     try {
       const result = await login({ data: location ? { username, password, location } : { username, password } });
       if (!result.success) { setError(result.message); return; }
-      const { error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
-      if (sessionError) { setError(SIGN_IN_ERROR_MESSAGE); return; }
+      const { data: auth, error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
+      if (sessionError || !auth.user) { setError(SIGN_IN_ERROR_MESSAGE); return; }
+      rememberPasswordLogin(auth.user.id);
       // An outside-connection approval sends members here first; return them to it after sign-in.
       const back = oauthReturnPath(next);
       if (back !== "/") await navigate({ href: back }); else await navigate({ to: "/vault" });

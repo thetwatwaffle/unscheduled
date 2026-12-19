@@ -750,6 +750,13 @@
       "when": 1797714740207,
       "tag": "0106_new_member_feedback_grace_period",
       "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1797715170776,
+      "tag": "0107_password_login_device_unlock",
+      "breakpoints": true
     }
   ]
 }

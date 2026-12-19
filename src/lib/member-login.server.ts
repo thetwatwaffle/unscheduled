@@ -81,6 +81,14 @@ export async function revokeNewSession(accessToken: string) {
   try { await supabaseAdmin.auth.admin.signOut(accessToken, "local"); } catch { console.error("Session revoke failed"); }
 }
 
+/** Only call after the password and every login gate have passed; never from credential preverification. */
+export async function grantPasswordLoginUnlock(userId: string, accessToken: string): Promise<boolean> {
+  const sessionId = sessionIdFromAccessToken(accessToken);
+  if (!sessionId) return false;
+  const { error } = await supabaseAdmin.rpc("grant_password_login_unlock", { _user_id: userId, _session_id: sessionId });
+  return !error;
+}
+
 /** The token came straight from managed auth in this request, so its payload can be read directly. */
 export function sessionIdFromAccessToken(token: string): string | null {
   try {

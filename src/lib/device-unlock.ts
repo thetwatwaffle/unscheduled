@@ -57,6 +57,14 @@ function anotherTabOpen(userId: string) {
   });
 }
 
+/** Prevent the first navigation revoking the server's freshly password-verified grant. This never grants access. */
+export function rememberPasswordLogin(userId: string) {
+  openedUser = userId;
+  opening = Promise.resolve();
+  markTabOpen(userId);
+  answerOtherTabs();
+}
+
 export async function openDeviceForNavigation(userId: string) {
   if (openedUser !== userId) { openedUser = userId; opening = undefined; }
   if (!opening) {

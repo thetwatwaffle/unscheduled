@@ -26,7 +26,7 @@ export const verifyMemberCredentials = createServerFn({ method: "POST" }).middle
 export const loginMember = createServerFn({ method: "POST" }).middleware([publicLogin]).inputValidator(loginSchema).handler(async ({ data }) => {
   const { getRequest, setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken } = await import("./member-login.server");
+  const { precheckMemberLogin, signInMember, revokeNewSession, sessionIdFromAccessToken, grantPasswordLoginUnlock } = await import("./member-login.server");
   const { checkLoginLocation, locationCheckPaused, LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } = await import("./location-failsafe");
   const paused = locationCheckPaused();
   const { isLockdownExempt } = await import("./device-safety");
@@ -58,6 +58,16 @@ export const loginMember = createServerFn({ method: "POST" }).middleware([public
   const { recordVisitorIp, recordLoginHistory } = await import("./moderation.server");
   await recordVisitorIp(signed.userId, getRequest());
   await recordLoginHistory(signed.userId, getRequest());
+  // Password authentication is enough to open this newly verified session; later device locks still require the PIN.
+  try {
+    if (!(await grantPasswordLoginUnlock(signed.userId, signed.accessToken))) {
+      await revokeNewSession(signed.accessToken);
+      return { success: false as const, message: SIGN_IN_ERROR_MESSAGE };
+    }
+  } catch {
+    await revokeNewSession(signed.accessToken);
+    return { success: false as const, message: SIGN_IN_ERROR_MESSAGE };
+  }
   return { success: true as const, accessToken: signed.accessToken, refreshToken: signed.refreshToken };
 });
 

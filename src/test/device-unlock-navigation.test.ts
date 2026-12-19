@@ -9,6 +9,18 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); });
 describe("device opening and server status", () => {
+  it("does not revoke the freshly password-verified login on first navigation", async () => {
+    const { rememberPasswordLogin, openDeviceForNavigation } = await import("@/lib/device-unlock");
+    rpc.mockResolvedValue({ data: { hasPin: true, unlocked: true, remainingMs: 20 * 60_000 }, error: null });
+    rememberPasswordLogin("member");
+    expect(await openDeviceForNavigation("member")).toEqual({ hasPin: true, unlocked: true, remainingMs: 20 * 60_000 });
+    expect(rpc.mock.calls.map(([name]) => name)).toEqual(["privacy_unlock_status"]);
+  });
+  it("a claimed fresh login still cannot bypass a locked server status", async () => {
+    const { rememberPasswordLogin, openDeviceForNavigation } = await import("@/lib/device-unlock");
+    rememberPasswordLogin("member");
+    expect(await openDeviceForNavigation("member")).toEqual({ hasPin: true, unlocked: false, remainingMs: 0 });
+  });
   it("keeps the unlock across a reload of a tab that stayed open", async () => {
     const first = await import("@/lib/device-unlock");
     await first.openDeviceForNavigation("member");

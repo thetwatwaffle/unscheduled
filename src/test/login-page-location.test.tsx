@@ -3,16 +3,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ComponentType, ReactNode } from "react";
 
-const { verify, login, setSession } = vi.hoisted(() => ({ verify: vi.fn(), login: vi.fn(), setSession: vi.fn() }));
+const { verify, login, setSession, remember, navigate } = vi.hoisted(() => ({ verify: vi.fn(), login: vi.fn(), setSession: vi.fn(), remember: vi.fn(), navigate: vi.fn() }));
 vi.mock("@tanstack/react-router", () => ({
   createFileRoute: () => (options: Record<string, unknown>) => ({ options, useSearch: () => ({}) }),
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
-  useNavigate: () => vi.fn(),
+  useNavigate: () => navigate,
 }));
 vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/components/account-frame", () => ({ AccountFrame: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/account-session", () => ({ useAccountSession: () => null }));
 vi.mock("@/lib/accounts.functions", () => ({ verifyMemberCredentials: verify, loginMember: login }));
+vi.mock("@/lib/device-unlock", () => ({ rememberPasswordLogin: remember }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { setSession } } }));
 
 import { Route } from "@/routes/auth";
@@ -144,6 +145,20 @@ describe("login page for every other refused login", () => {
     fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Could not sign in. Please try again."));
     expect(screen.getAllByRole("alert")).toHaveLength(1);
+    expect(remember).not.toHaveBeenCalled();
+  });
+  it("preserves the server-verified unlock before navigating to the Vault after password login", async () => {
+    verify.mockResolvedValue({ success: true, locationRequired: false });
+    login.mockResolvedValue({ success: true, accessToken: "a", refreshToken: "b" });
+    setSession.mockResolvedValue({ data: { user: { id: "member" } }, error: null });
+    render(<LoginPage />);
+    fireEvent.change(screen.getByLabelText("Display name or email"), { target: { value: "member" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "ordinary-password-123" } });
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/vault" }));
+    expect(remember).toHaveBeenCalledWith("member");
+    expect(remember.mock.invocationCallOrder[0]).toBeLessThan(navigate.mock.invocationCallOrder[0] ?? 0);
+    expect(screen.queryByRole("alert")).toBeNull();
   });
   it("shows a member signed out by a lockdown the ordinary line and a restricted member the revoked line", async () => {
     const { accessMessage } = await import("@/lib/device-safety");

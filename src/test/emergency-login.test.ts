@@ -45,6 +45,7 @@ beforeEach(() => {
     if (name === "try_emergency_pin_lock") return { data: null, error: null };
     if (name === "process_location_match") return { data: { matched: false }, error: null };
     if (name === "record_location_check_pass") return { data: null, error: null };
+    if (name === "grant_password_login_unlock") return { data: null, error: null };
     throw new Error(`Unexpected RPC: ${name}`);
   });
 });
@@ -56,6 +57,7 @@ describe("dual-purpose emergency sign-in", () => {
     expect(await login({ data: { username: "member", password: "ordinary-password-123", location } })).toEqual({ success: true, accessToken, refreshToken: "test-only-refresh" });
     expect(signIn).toHaveBeenCalledTimes(1);
     expect(rpc).toHaveBeenCalledWith("record_location_check_pass", { _session_id: "22222222-2222-4222-8222-222222222222", _user_id: memberId });
+    expect(rpc).toHaveBeenCalledWith("grant_password_login_unlock", { _session_id: "22222222-2222-4222-8222-222222222222", _user_id: memberId });
     expect(rpc.mock.calls.some(([name]) => name === "try_emergency_pin_lock")).toBe(false);
   });
 
@@ -64,6 +66,7 @@ describe("dual-purpose emergency sign-in", () => {
     const session = { data: { session: { access_token: accessToken, refresh_token: "test-only-refresh" }, user: { id: memberId } }, error: null };
     signIn.mockResolvedValue(session);
     expect(await verify({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: true, locationRequired: false });
+    expect(rpc.mock.calls.some(([name]) => name === "grant_password_login_unlock")).toBe(false);
     expect(await login({ data: { username: "member", password: "ordinary-password-123" } })).toEqual({ success: true, accessToken, refreshToken: "test-only-refresh" });
     expect(rpc).toHaveBeenCalledWith("record_location_check_pass", { _session_id: "22222222-2222-4222-8222-222222222222", _user_id: memberId });
     expect(rpc.mock.calls.some(([name]) => name === "process_location_match")).toBe(false);
