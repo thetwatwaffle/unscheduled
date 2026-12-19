@@ -1,6 +1,5 @@
 /** Pick a character: one card per entry in the characters registry, in pages that fit the screen. */
 import * as Phaser from "phaser";
-import { UI_V2_ATLAS } from "../assetManifest";
 import { playMusic } from "../audio";
 import { sfx } from "../combat/sound";
 import { CHARACTERS, type CharacterDef } from "../characters";
@@ -99,7 +98,8 @@ export class CharacterSelectScene extends Phaser.Scene {
     const art = compact ? Math.min(92, h - 16) : Math.min(104, h * 0.36, w - 24);
     const px = compact ? x + 10 + art / 2 : x + w / 2;
     const py = compact ? y + h / 2 : y + 8 + art / 2;
-    this.add.image(px, py, UI_V2_ATLAS, def.portrait).setOrigin(0.5).setDisplaySize(art, art);
+    // Show the actual playable character sheet, not the legacy UI portrait atlas.
+    this.add.image(px, py, def.sheet.key, 0).setOrigin(0.5).setDisplaySize(art, art);
 
     const tx = compact ? x + 20 + art : x + 10;
     const tw = x + w - 10 - tx;
