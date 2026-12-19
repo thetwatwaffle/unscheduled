@@ -1,41 +1,26 @@
 // Tiny WebAudio synth: every sound effect is generated, plus recorded voice clips for a few characters.
 
 import { DEFAULT_CHARACTER_ID, SECRET_CHARACTER_ID } from "@/games/waffle-dash/characters";
-import derpaCheefVoice from "@/assets/games/derpa-cheef.mp3.asset.json";
-import funkySkunkyVoice from "@/assets/games/funky-skunky.mp3.asset.json";
-import joeBVoice from "@/assets/games/joe-b.mp3.asset.json";
-import syrupVoice from "@/assets/games/syrup.mp3.asset.json";
-import tromVoice from "@/assets/games/trom.mp3.asset.json";
-import santaVoice from "@/assets/games/waffle-santa.mp3.asset.json";
-import krypticVoice from "@/assets/games/kryptic.mp3.asset.json";
-import pseyesjayVoice from "@/assets/games/pseyesjay.mp3.asset.json";
-import jayDaRastaVoice from "@/assets/games/jay-da-rasta.mp3.asset.json";
-import thinklikeh20Voice from "@/assets/games/thinklikeh20.mp3.asset.json";
-import nymphmareVoice from "@/assets/games/nymphmare.mp3.asset.json";
-import provoloneVoice from "@/assets/games/professor-provolone.mp3.asset.json";
-import waffleVoice from "@/assets/games/the-twat-waffler.mp3.asset.json";
-import crusaderVoiceUrl from "@/assets/games/crusader_voice.mp3";
-import humanVoiceUrl from "@/assets/games/human_the_alien_voice.mp3";
-import teejmoVoiceUrl from "@/assets/games/teejmo_voice.mp3";
+import { onWaffleAssetUrls, waffleAssetUrl, type WaffleDashFile } from "@/games/waffle-dash/assetUrls";
 
-/** Recorded voices keyed by character id: picking that character plays its clip. */
-const VOICE_CLIPS: ReadonlyMap<string, string> = new Map([
-  [DEFAULT_CHARACTER_ID, waffleVoice.url],
-  ["nymphmare", nymphmareVoice.url],
-  ["waffle-professor", provoloneVoice.url],
-  ["rasta-scientist", jayDaRastaVoice.url],
-  ["thinklikeh20", thinklikeh20Voice.url],
-  ["kryptic", krypticVoice.url],
-  ["masked-operative", pseyesjayVoice.url],
-  ["tentacle-wizard", derpaCheefVoice.url],
-  ["funky-skunky", funkySkunkyVoice.url],
-  ["joe-b", joeBVoice.url],
-  ["syrup", syrupVoice.url],
-  ["straw-hat", tromVoice.url],
-  ["grey-alien", humanVoiceUrl],
-  ["dj-speaker", teejmoVoiceUrl],
-  ["crusader", crusaderVoiceUrl],
-  [SECRET_CHARACTER_ID, santaVoice.url],
+/** Recorded voices keyed by character id: picking that character plays its clip. Values are members-only file names. */
+const VOICE_CLIPS: ReadonlyMap<string, WaffleDashFile> = new Map<string, WaffleDashFile>([
+  [DEFAULT_CHARACTER_ID, "the-twat-waffler.mp3"],
+  ["nymphmare", "nymphmare.mp3"],
+  ["waffle-professor", "professor-provolone.mp3"],
+  ["rasta-scientist", "jay-da-rasta.mp3"],
+  ["thinklikeh20", "thinklikeh20.mp3"],
+  ["kryptic", "kryptic.mp3"],
+  ["masked-operative", "pseyesjay.mp3"],
+  ["tentacle-wizard", "derpa-cheef.mp3"],
+  ["funky-skunky", "funky-skunky.mp3"],
+  ["joe-b", "joe-b.mp3"],
+  ["syrup", "syrup.mp3"],
+  ["straw-hat", "trom.mp3"],
+  ["grey-alien", "human_the_alien_voice.mp3"],
+  ["dj-speaker", "teejmo_voice.mp3"],
+  ["crusader", "crusader_voice.mp3"],
+  [SECRET_CHARACTER_ID, "waffle-santa.mp3"],
 ]);
 
 type Wave = OscillatorType;
@@ -277,6 +262,11 @@ class Sfx {
     }
   }
 
+  /** Private addresses expire, so clips that are not playing are remade from the renewed ones. */
+  forgetIdleClips() {
+    for (const [id, clip] of this.clips) if (clip.paused) this.clips.delete(id);
+  }
+
   /** Readies every recorded clip once, so the first pick is not left waiting on a download. */
   private prepareClips() {
     for (const id of VOICE_CLIPS.keys()) this.prepareClip(id);
@@ -285,10 +275,13 @@ class Sfx {
   /** The clip for one character, or null when that character has no recorded voice. */
   private prepareClip(characterId: string): HTMLAudioElement | null {
     if (typeof window === "undefined" || typeof window.Audio !== "function") return null;
-    const url = VOICE_CLIPS.get(characterId);
-    if (!url) return null;
+    const file = VOICE_CLIPS.get(characterId);
+    if (!file) return null;
     const ready = this.clips.get(characterId);
     if (ready) return ready;
+    // Members-only: silent until the page has this member's private address for the clip.
+    const url = waffleAssetUrl(file);
+    if (!url) return null;
     const clip = new window.Audio(url);
     clip.preload = "auto";
     clip.volume = 0.9;
@@ -298,3 +291,4 @@ class Sfx {
 }
 
 export const sfx = new Sfx();
+onWaffleAssetUrls(() => sfx.forgetIdleClips());

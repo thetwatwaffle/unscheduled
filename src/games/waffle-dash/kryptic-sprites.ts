@@ -1,4 +1,4 @@
-import sheet from "@/assets/games/kryptic-sprite-test.png.asset.json";
+import { waffleAssetUrl } from "./assetUrls";
 import data from "@/assets/games/kryptic-sprite-test.json";
 import type { WaffleOpts } from "./render";
 
@@ -35,9 +35,11 @@ export function krypticFrame(o: WaffleOpts) {
 export function drawKrypticSprite(ctx: CanvasRenderingContext2D, o: WaffleOpts): boolean {
   if (!KRYPTIC_SPRITE_TEST || typeof window === "undefined") return false;
   if (!image) {
+    const url = waffleAssetUrl("kryptic-sprite-test.png");
+    if (!url) return false;
     image = new window.Image();
     image.onload = () => { loaded = true; for (const redraw of listeners) redraw(); };
-    image.src = sheet.url;
+    image.src = url;
   }
   if (!loaded) return false;
   const rect = krypticFrame(o)?.rect;

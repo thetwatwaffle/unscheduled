@@ -1,13 +1,12 @@
-import atlas from "@/assets/games/waffle-scientist-atlas.png.asset.json";
-import crusaderStripUrl from "@/assets/games/crusader_strip_7f.png";
+import { onWaffleAssetUrls, waffleAssetUrl, waffleAssetsUnavailable, type WaffleDashFile } from "./assetUrls";
 import { OUTFIT_ATLASES } from "./outfit-atlases";
 import type { WaffleOpts } from "./render";
 
 const CELL = 256;
 
-interface Sheet { image?: HTMLImageElement; loaded: boolean; failed: boolean; readonly url: string; readonly cells: number }
-const base: Sheet = { loaded: false, failed: false, url: atlas.url, cells: 6 };
-const crusader: Sheet = { loaded: false, failed: false, url: crusaderStripUrl, cells: 7 };
+interface Sheet { image?: HTMLImageElement; loaded: boolean; failed: boolean; readonly file: WaffleDashFile; readonly cells: number }
+const base: Sheet = { loaded: false, failed: false, file: "waffle-scientist-atlas.png", cells: 6 };
+const crusader: Sheet = { loaded: false, failed: false, file: "crusader_strip_7f.png", cells: 7 };
 const outfits = new Map<string, Sheet>();
 const listeners = new Set<() => void>();
 
@@ -61,12 +60,23 @@ export function spriteStripFlips(o: WaffleOpts, cells: number): boolean {
   return moving && Math.sin(o.run) < 0;
 }
 
+// The sheets are members-only: nothing loads until the page has this member's private addresses. When they
+// arrive or are renewed, a sheet that failed gets another try and every portrait redraws.
+onWaffleAssetUrls(() => {
+  for (const sheet of [base, crusader, ...outfits.values()]) {
+    if (sheet.failed) { sheet.failed = false; delete sheet.image; }
+  }
+  for (const redraw of listeners) redraw();
+});
+
 function load(sheet: Sheet) {
   if (sheet.image) return;
+  const url = waffleAssetUrl(sheet.file);
+  if (!url) return;
   sheet.image = new window.Image();
   sheet.image.onload = () => { sheet.loaded = true; for (const redraw of listeners) redraw(); };
   sheet.image.onerror = () => { sheet.failed = true; for (const redraw of listeners) redraw(); };
-  sheet.image.src = sheet.url;
+  sheet.image.src = url;
 }
 
 function drawSixFrame(ctx: CanvasRenderingContext2D, image: HTMLImageElement, o: WaffleOpts) {
@@ -106,7 +116,7 @@ function drawFrame(ctx: CanvasRenderingContext2D, image: HTMLImageElement, o: Wa
 
 /** Browser canvas only; retained vector artwork is the network-error fallback. */
 export function drawWaffleSprite(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
-  if (typeof window === "undefined" || base.failed) return false;
+  if (typeof window === "undefined" || base.failed || waffleAssetsUnavailable()) return false;
   load(base);
   // Don't flash the old character while the approved sheet loads.
   if (base.loaded && base.image) drawFrame(ctx, base.image, o, base.cells);
@@ -115,7 +125,7 @@ export function drawWaffleSprite(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
 
 /** The Crusader's seven-pose sheet. False only when it cannot be shown, so the painter does not substitute another runner. */
 export function drawCrusaderSprite(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
-  if (typeof window === "undefined" || crusader.failed) return false;
+  if (typeof window === "undefined" || crusader.failed || waffleAssetsUnavailable()) return false;
   load(crusader);
   if (crusader.loaded && crusader.image) drawFrame(ctx, crusader.image, o, crusader.cells);
   return true;
@@ -126,7 +136,7 @@ export function drawOutfitSprite(ctx: CanvasRenderingContext2D, look: string, o:
   const source = OUTFIT_ATLASES[look];
   if (typeof window === "undefined" || !source) return false;
   let sheet = outfits.get(look);
-  if (!sheet) { sheet = { loaded: false, failed: false, url: source.url, cells: 6 }; outfits.set(look, sheet); }
+  if (!sheet) { sheet = { loaded: false, failed: false, file: source, cells: 6 }; outfits.set(look, sheet); }
   if (sheet.failed) return false;
   load(sheet);
   if (!sheet.loaded || !sheet.image) return false;

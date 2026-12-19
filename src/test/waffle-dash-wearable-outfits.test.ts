@@ -46,9 +46,9 @@ describe("Waffle Dash wearable outfits", () => {
   });
 
   it("has a sprite sheet for every Classic Waffle outfit", () => {
-    for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId("classic-waffle", slot.id)]?.url).toBeTruthy();
+    for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId("classic-waffle", slot.id)]).toBeTruthy();
     expect(Object.keys(OUTFIT_ATLASES).filter((look) => look.startsWith("classic-waffle@"))).toHaveLength(OUTFIT_SLOTS.length);
-    for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId("crusader", slot.id)]?.url, slot.id).toBeTruthy();
+    for (const slot of OUTFIT_SLOTS) expect(OUTFIT_ATLASES[lookId("crusader", slot.id)], slot.id).toBeTruthy();
     expect(WEARABLE_CHARACTERS.has("classic-waffle")).toBe(true);
   });
 

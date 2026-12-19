@@ -54,7 +54,12 @@ class FakeClip {
   }
 }
 
-const load = async () => (await import("@/games/waffle-dash/audio")).sfx;
+/** The game with a signed-in member's private addresses in place, as the Waffle Dash page sets them. */
+const load = async () => {
+  const { setWaffleAssetUrls, WAFFLE_DASH_FILES } = await import("@/games/waffle-dash/assetUrls");
+  setWaffleAssetUrls(new Map(WAFFLE_DASH_FILES.map((file) => [file, `https://private.example/${file}?token=t`])));
+  return (await import("@/games/waffle-dash/audio")).sfx;
+};
 
 beforeEach(() => {
   FakeAudio.made = [];
@@ -155,6 +160,12 @@ describe("Waffle Dash sound", () => {
     expect(clip).toBeDefined();
     expect(clip?.src).toContain("/professor-provolone.mp3");
     expect(clip?.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays no recorded voice until the member's private addresses arrive", async () => {
+    const sfx = (await import("@/games/waffle-dash/audio")).sfx;
+    sfx.voice("classic-waffle");
+    expect(FakeClip.made).toHaveLength(0);
   });
 
   it("stays silent for a character with no recorded voice", async () => {

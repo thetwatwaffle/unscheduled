@@ -1,25 +1,17 @@
 // Outfit sheets, keyed by look id ("character@outfit"). Same frame order and cell size as that character's own sheet:
 // six poses for Classic Waffle, seven for Crusader (the loaded width decides, see `stripCellCount`).
-import xmas from "@/assets/games/classic-waffle-outfit-xmas.png.asset.json";
-import halloween from "@/assets/games/classic-waffle-outfit-halloween.png.asset.json";
-import july4th from "@/assets/games/classic-waffle-outfit-july-4th.png.asset.json";
-import cyberpunk from "@/assets/games/classic-waffle-outfit-custom-1.png.asset.json";
-import infernal from "@/assets/games/classic-waffle-outfit-custom-2.png.asset.json";
-import crusaderXmas from "@/assets/games/crusader-outfit-xmas.png.asset.json";
-import crusaderHalloween from "@/assets/games/crusader-outfit-halloween.png.asset.json";
-import crusaderJuly4th from "@/assets/games/crusader-outfit-july-4th.png.asset.json";
-import crusaderCyberpunk from "@/assets/games/crusader-outfit-custom-1.png.asset.json";
-import crusaderInfernal from "@/assets/games/crusader-outfit-custom-2.png.asset.json";
+// The values are file names in members-only storage (see assetUrls.ts), never open addresses.
+import type { WaffleDashFile } from "./assetUrls";
 
-export const OUTFIT_ATLASES: Readonly<Record<string, { url: string }>> = {
-  "classic-waffle@xmas": xmas,
-  "classic-waffle@halloween": halloween,
-  "classic-waffle@july-4th": july4th,
-  "classic-waffle@custom-1": cyberpunk,
-  "classic-waffle@custom-2": infernal,
-  "crusader@xmas": crusaderXmas,
-  "crusader@halloween": crusaderHalloween,
-  "crusader@july-4th": crusaderJuly4th,
-  "crusader@custom-1": crusaderCyberpunk,
-  "crusader@custom-2": crusaderInfernal,
+export const OUTFIT_ATLASES: Readonly<Record<string, WaffleDashFile>> = {
+  "classic-waffle@xmas": "classic-waffle-outfit-xmas.png",
+  "classic-waffle@halloween": "classic-waffle-outfit-halloween.png",
+  "classic-waffle@july-4th": "classic-waffle-outfit-july-4th.png",
+  "classic-waffle@custom-1": "classic-waffle-outfit-custom-1.png",
+  "classic-waffle@custom-2": "classic-waffle-outfit-custom-2.png",
+  "crusader@xmas": "crusader-outfit-xmas.png",
+  "crusader@halloween": "crusader-outfit-halloween.png",
+  "crusader@july-4th": "crusader-outfit-july-4th.png",
+  "crusader@custom-1": "crusader-outfit-custom-1.png",
+  "crusader@custom-2": "crusader-outfit-custom-2.png",
 };

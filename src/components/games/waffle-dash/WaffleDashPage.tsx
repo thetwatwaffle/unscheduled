@@ -7,6 +7,8 @@ import { getStripeEnvironment } from "@/lib/stripe";
 import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
 import { OutfitPackCheckout } from "@/components/games/outfit-pack-checkout";
 import { myAccountOptions } from "@/lib/account-queries";
+import { usePrivateGameFiles } from "@/components/games/use-private-game-files";
+import { markWaffleAssetsUnavailable, setWaffleAssetUrls, WAFFLE_DASH_FILES } from "@/games/waffle-dash/assetUrls";
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
 import { DEFAULT_TRACK_ID } from "@/games/waffle-dash/tracks";
 import { WaffleDashApp } from "./WaffleDashApp";
@@ -15,6 +17,12 @@ import { useRaceProgress } from "./useRaceProgress";
 
 export function WaffleDashPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
+  // Pictures and voices are members-only: hand the game this member's private addresses once they arrive.
+  const files = usePrivateGameFiles("waffle-dash/", WAFFLE_DASH_FILES);
+  useEffect(() => {
+    if (files) setWaffleAssetUrls(files);
+    else if (files === null) markWaffleAssetsUnavailable();
+  }, [files]);
   const [characterId, setCharacterId] = useState(DEFAULT_CHARACTER_ID);
   const [trackId, setTrackId] = useState(DEFAULT_TRACK_ID);
   const record = useAccountRecord(account.id, characterId, trackId);
