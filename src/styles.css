@@ -197,70 +197,13 @@
   --featured-glow: oklch(0.75 0.25 145 / 62%);
 }
 
-/* Vault cards: neon framed artwork; the gold GAMES control is independent. */
-.vault-links {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
-}
-.vault-links > span { display: none; }
-.vault-link {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  min-height: 178px;
-  overflow: hidden;
-  padding: 22px;
-  border: 1px solid color-mix(in oklab, var(--primary) 65%, var(--foreground));
-  border-radius: 22px;
-  color: var(--foreground);
-  background:
-    linear-gradient(135deg, color-mix(in oklab, var(--foreground) 16%, transparent), transparent 16%),
-    radial-gradient(ellipse at 100% 100%, color-mix(in oklab, var(--primary) 25%, transparent), transparent 70%),
-    linear-gradient(135deg, var(--background), color-mix(in oklab, var(--background) 94%, var(--primary)));
-  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 12%, transparent), 0 0 14px color-mix(in oklab, var(--primary) 15%, transparent);
-  transition: border-color .18s ease, box-shadow .18s ease;
-}
-.vault-link::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  opacity: .3;
-  background: repeating-linear-gradient(120deg, transparent 0 38px, color-mix(in oklab, var(--primary) 15%, transparent) 39px, transparent 40px 76px);
-  mask-image: linear-gradient(to right, transparent, var(--foreground));
-}
-.vault-link::after {
-  content: "";
-  position: absolute;
-  bottom: -1px;
-  left: 15%;
-  right: 15%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, var(--primary), var(--foreground), var(--primary), transparent);
-  box-shadow: 0 0 10px 2px var(--primary);
-}
-.vault-card-copy { position: relative; z-index: 1; display: flex; flex-direction: column; width: 65%; min-width: 0; }
-.vault-card-icon { width: 54px; height: 48px; object-fit: contain; margin: -10px 0 0 -7px; }
-.vault-card-title { font-family: var(--font-sans); font-size: 21px; font-weight: 700; line-height: 1.15; }
-.vault-card-detail { margin-top: 7px; max-width: 165px; color: var(--muted-foreground); font-size: 14px; line-height: 1.3; }
-.vault-link-art { position: absolute; right: 0; top: 50%; width: 45%; height: 100%; object-fit: fill; transform: translateY(-50%); transition: transform .18s ease; mask-image: linear-gradient(to right, transparent, var(--foreground) 12%); }
-.vault-link:hover, .vault-link:focus-visible { border-color: var(--foreground); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 20%, transparent), 0 0 22px color-mix(in oklab, var(--primary) 35%, transparent); }
-.vault-link:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
-.vault-link:hover .vault-link-art { transform: translateY(-50%) scale(1.05); }
-@media (max-width: 639px) {
-  .vault-links { gap: 12px; }
-  .vault-link { min-height: 132px; padding: 12px 10px; border-radius: 15px; }
-  .vault-card-copy { width: 63%; }
-  .vault-card-icon { width: 40px; height: 36px; margin: -6px 0 2px -5px; }
-  .vault-card-title { font-size: 14px; }
-  .vault-card-detail { max-width: 88px; font-size: 11px; margin-top: 6px; }
-  .vault-link-art { width: 46%; right: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .vault-link, .vault-link-art { transition: none; }
+.vault-link-detail {
+  color: var(--muted-foreground);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 /* Android-sized member experience; desktop retains the editorial layout. */
@@ -306,6 +249,43 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+  }
+  .vault-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 12px;
+    border: 0;
+    padding: 0;
+    margin-top: 1.5rem;
+  }
+  .vault-links > span {
+    display: none;
+  }
+  .vault-links > a {
+    min-height: 100px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    text-transform: none;
+  }
+  .vault-links .vault-link-detail {
+    margin-top: 2px;
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .vault-links > a svg {
+    width: 24px;
+    height: 24px;
+  }
+  .vault-links > a:active {
+    background: var(--accent);
   }
   .member-shell .chat-panel {
     height: calc(100dvh - 240px - env(safe-area-inset-bottom, 0px));

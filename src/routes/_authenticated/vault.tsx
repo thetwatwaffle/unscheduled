@@ -38,7 +38,7 @@ export const Route = createFileRoute("/_authenticated/vault")({
   component: VaultPage,
 });
 
-const quickLinkClass = "vault-link";
+const quickLinkClass = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
 
 function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const label = vaultToolLabels[tool].label;
@@ -110,7 +110,7 @@ function VaultPage() {
 
       <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
-      <nav aria-label="Vault" className="vault-links mt-8">
+      <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
         <Link to="/market" className={quickLinkClass}><VaultCardContent title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/orders" className={quickLinkClass}><VaultCardContent title="My Orders" /></Link>
