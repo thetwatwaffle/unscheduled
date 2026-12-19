@@ -9,7 +9,7 @@ export const GAME_SUBTITLE = "Federal Forces vs. The Waffle Resistance";
 /** The two sides. Use these names in any on-screen text. */
 export const FACTIONS = { player: "The Waffle Resistance", enemy: "Federal Forces" } as const;
 
-/** Every static file of this game lives under this folder in public/. */
+/** Logical folder of this game's files. They are private (members-only storage); assetUrls.ts turns a path into a real address. */
 export const ASSET_ROOT = "/game/project-unscheduled";
 
 /** Size of one dungeon tile in world pixels. */

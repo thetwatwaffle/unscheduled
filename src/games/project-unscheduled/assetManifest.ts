@@ -6,7 +6,7 @@
  * (see placeholders/). So real art is swapped in by dropping a file at the
  * listed path under public/ — no code change needed.
  *
- * Everything lives under public/game/project-unscheduled/: characters/,
+ * Everything lives under the private game-assets storage area, project-unscheduled/: characters/,
  * tiles_v2/<theme>/, tiles_v2_animated/, ui/, items/, and (planned) enemies/, boss/, vendor/, sfx/.
  *
  * Tile, UI and item atlases are the exception: they are real art with a JSON that

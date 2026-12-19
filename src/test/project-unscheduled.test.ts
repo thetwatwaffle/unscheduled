@@ -28,7 +28,7 @@ import { getWeapon, WEAPONS } from "@/games/project-unscheduled/weapons";
 import { applyUpgrades } from "@/games/project-unscheduled/upgrades";
 
 const tileset = (name: "city" | "swamp" | "office"): TilesetData =>
-  (JSON.parse(readFileSync(`public${THEMES[name].json}`, "utf8")) as { tileset: TilesetData }).tileset;
+  (JSON.parse(readFileSync(`src/test/fixtures${THEMES[name].json}`, "utf8")) as { tileset: TilesetData }).tileset;
 const tileIds = (data: TilesetData) => Object.fromEntries(Object.entries(data.tiles).map(([n, t]) => [n, t.gridIndex]));
 
 const base = { maxHp: 6, maxArmor: 5, maxEnergy: 180, speed: 150, startingWeapon: "pistol" };

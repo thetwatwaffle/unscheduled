@@ -5,6 +5,7 @@
  * Effects and cues load at boot; music tracks load the first time they are wanted.
  */
 import * as Phaser from "phaser";
+import { assetUrl } from "./assetUrls";
 import { ASSET_ROOT } from "./config";
 
 interface Entry { ogg?: string; mp3?: string; volume?: number; pitchVariance?: number; loop?: boolean }
@@ -73,14 +74,16 @@ function entries(game: Phaser.Game, group: Group): Record<string, Entry> {
 
 function urls(group: Group, e: Entry): string[] {
   const base = `${ASSET_ROOT}/${PACKS[group].dir}/`;
-  return [e.ogg, e.mp3].filter((p): p is string => typeof p === "string").map((p) => base + p);
+  return [e.ogg, e.mp3].filter((p): p is string => typeof p === "string").map((p) => assetUrl(base + p)).filter((u) => u !== "");
 }
 
 /** Call in a scene's preload: the manifests, then every effect and cue they list. Music waits until it is wanted. */
 export function preloadAudio(scene: Phaser.Scene): void {
   for (const group of Object.keys(PACKS) as Group[]) {
     const key = manifestKey(group);
-    scene.load.json(key, `${ASSET_ROOT}/${PACKS[group].dir}/manifest.json`);
+    const manifest = assetUrl(`${ASSET_ROOT}/${PACKS[group].dir}/manifest.json`);
+    if (!manifest) continue;
+    scene.load.json(key, manifest);
     if (group === "music") continue;
     scene.load.once(`filecomplete-json-${key}`, () => {
       for (const [name, e] of Object.entries(entries(scene.game, group))) {

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GAME_TITLE, isDevMode } from "@/games/project-unscheduled/config";
 import { DevPanel } from "./DevPanel";
+import { loadGameAssetUrls } from "./game-assets";
 
 export function ProjectUnscheduledPage() {
   const host = useRef<HTMLDivElement>(null);
@@ -21,9 +22,11 @@ export function ProjectUnscheduledPage() {
     let cancelled = false;
     let destroy: (() => void) | undefined;
     // Phaser and every scene arrive in their own chunk, so no other page ever downloads them.
-    import("@/games/project-unscheduled/createGame")
-      .then(({ createGame }) => {
+    // The artwork is members-only: its private addresses are fetched with this member's session before the game starts.
+    Promise.all([import("@/games/project-unscheduled/createGame"), import("@/games/project-unscheduled/assetUrls"), loadGameAssetUrls()])
+      .then(([{ createGame }, { setAssetUrls }, urls]) => {
         if (cancelled) return;
+        setAssetUrls(urls);
         const game = createGame(el, { exit: () => leave.current(), hudShown: setHud });
         destroy = () => game.destroy(true);
         // Test hook, only with ?dev=1.

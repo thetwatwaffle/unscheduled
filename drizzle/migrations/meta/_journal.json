@@ -764,6 +764,13 @@
       "when": 1797715690713,
       "tag": "0108_rls_once_per_query_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1797716438180,
+      "tag": "0109_game_assets_members_only",
+      "breakpoints": true
     }
   ]
 }

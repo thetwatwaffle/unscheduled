@@ -8,7 +8,7 @@ import { tileIds } from "@/games/project-unscheduled/dungeon/tilemap";
 import { ASSET_MANIFEST } from "@/games/project-unscheduled/assetManifest";
 import { THEME_IDS, THEMES, type ThemeId, type TilesetData } from "@/games/project-unscheduled/themes";
 
-const read = <T,>(path: string): T => JSON.parse(readFileSync(`public${path}`, "utf8")) as T;
+const read = <T,>(path: string): T => JSON.parse(readFileSync(`src/test/fixtures${path}`, "utf8")) as T;
 const raw = (id: ThemeId) => read<{ tileset: TilesetData }>(THEMES[id].json).tileset;
 const animated = read<{ animationInfo: Record<string, AnimatedInfo>; frames: Record<string, unknown> }>("/game/project-unscheduled/tiles_v2_animated/tiles_v2_animated_atlas.json");
 const tileset = (id: ThemeId) => withAnimatedProps(id, raw(id), animated.animationInfo);

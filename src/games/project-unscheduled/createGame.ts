@@ -22,7 +22,8 @@ export function createGame(parent: HTMLElement, host: GameHost): Phaser.Game {
     scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 0 }, debug: DEBUG.physics } },
     // Load images through <img> tags so missing files fail quietly and fall back to placeholders.
-    loader: { imageLoadType: "HTMLImageElement" },
+    // The files come from private storage on another address, so they must be requested with CORS or WebGL refuses them.
+    loader: { imageLoadType: "HTMLImageElement", crossOrigin: "anonymous" },
     banner: false,
     // The transition curtain is last so it draws (and takes input) on top of everything.
     scene: [BootScene, MenuScene, CharacterSelectScene, GameScene, UIScene, TransitionScene],

@@ -4,14 +4,22 @@ import { OUTFIT_PACK_CHECKOUT_KIND } from "@/lib/waffle-dash-outfit-webhook.serv
 
 export const OUTFIT_SHOP_PATH = "/games/outfit-shop";
 
-const ALLOWED_HOSTS = new Set(["trshub.info", "www.trshub.info"]);
+const ALLOWED_HOSTS = new Set(["trshub.info", "www.trshub.info", "the-reference-standard.lovable.app"]);
+/** This project's own preview addresses all carry its id; any other Lovable-hosted site is a stranger. */
+const PROJECT_ID = "0eef939c-7e3c-5553-8456-a12174bdef38";
+const ownPreviewHost = (host: string) => {
+  const [label, ...rest] = host.split(".");
+  const suffix = rest.join(".");
+  // Exactly one name in front of the Lovable address, and it must end with this project's id.
+  return (suffix === "lovable.app" || suffix === "lovableproject.com") && (label ?? "").replace(/-dev$/, "").endsWith(PROJECT_ID);
+};
 
 /** Checkout may only return to this site's own shop page, never to an address the browser invents. */
 export function outfitShopReturnUrl(origin: string): string {
   let url: URL;
   try { url = new URL(origin); } catch { throw new Error("Unknown site address"); }
   const local = url.protocol === "http:" && url.hostname === "localhost";
-  const ours = url.protocol === "https:" && (ALLOWED_HOSTS.has(url.hostname) || url.hostname.endsWith(".lovable.app") || url.hostname.endsWith(".lovableproject.com"));
+  const ours = url.protocol === "https:" && (ALLOWED_HOSTS.has(url.hostname) || ownPreviewHost(url.hostname));
   if (!local && !ours) throw new Error("Unknown site address");
   return `${url.origin}${OUTFIT_SHOP_PATH}?session_id={CHECKOUT_SESSION_ID}`;
 }

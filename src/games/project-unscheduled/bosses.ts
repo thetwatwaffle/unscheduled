@@ -10,7 +10,7 @@
  * directions (S, SE, E, NE, N, NW, W, SW) or 4 (S, E, N, W; diagonals snap).
  * Names used by the fight: idle, walk, attack_charge, attack_stamp,
  * attack_paper, hurt, death. Real art goes at
- * public/game/project-unscheduled/boss/<id>.png; without it the boss is drawn
+ * the private game-assets storage area, project-unscheduled/boss/<id>.png; without it the boss is drawn
  * only if that file fails to load by placeholders/boss.ts.
  *
  * Units: speed uses the same stat as characters (150 = a normal run). Bullet

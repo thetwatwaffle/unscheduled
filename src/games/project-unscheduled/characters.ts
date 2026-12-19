@@ -1,5 +1,5 @@
 /**
- * Playable characters. To add one: drop its sheet in public/game/project-unscheduled/characters/
+ * Playable characters. To add one: drop its sheet in the private game-assets storage area, project-unscheduled/characters/
  * and append an entry to CHARACTERS. Nothing else needs to change.
  *
  * SHEET LAYOUT (same for every character): 128x128 frames, 16 columns.

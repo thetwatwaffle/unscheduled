@@ -1,6 +1,7 @@
 /** Loads everything in the asset manifest, fills gaps with placeholders, then opens the menu. */
 import * as Phaser from "phaser";
 import { allAssets, ITEM_ATLASES, itemAnim, itemExtraImages, registerItemFrame } from "../assetManifest";
+import { assetUrl } from "../assetUrls";
 import { preloadAudio } from "../audio";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
@@ -35,10 +36,13 @@ export class BootScene extends Phaser.Scene {
     preloadAudio(this);
     for (const [key, entry] of allAssets()) {
       if (!entry.path) continue;
-      if (entry.kind === "spritesheet" && entry.frame) this.load.spritesheet(key, entry.path, entry.frame);
-      else if (entry.kind === "atlas" && entry.json) this.load.atlas(key, entry.path, entry.json);
-      else if (entry.kind === "audio") this.load.audio(key, entry.path);
-      else this.load.image(key, entry.path);
+      // Private files: no address means the member cannot load it, so it is treated as missing.
+      const url = assetUrl(entry.path);
+      if (!url) continue;
+      if (entry.kind === "spritesheet" && entry.frame) this.load.spritesheet(key, url, entry.frame);
+      else if (entry.kind === "atlas" && entry.json) { const json = assetUrl(entry.json); if (json) this.load.atlas(key, url, json); }
+      else if (entry.kind === "audio") this.load.audio(key, url);
+      else this.load.image(key, url);
     }
   }
 

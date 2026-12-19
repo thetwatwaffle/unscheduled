@@ -1,7 +1,7 @@
 /**
  * Enemy registry: every enemy type is ONE entry in ENEMIES. To add an enemy,
  * append an entry (and, when its art exists, drop the sheet in
- * public/game/project-unscheduled/enemies/<id>.png and set sprite.url).
+ * the private game-assets storage area, project-unscheduled/enemies/<id>.png and set sprite.url).
  * A new entry only needs code when it wants a brand-new behavior: write one
  * file in behaviors/ and add one line to behaviors/index.ts. No Phaser here.
  *

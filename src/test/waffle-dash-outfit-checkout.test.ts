@@ -47,6 +47,12 @@ describe("Waffle Dash outfit-pack checkout", () => {
   it("only returns to this site", () => {
     expect(outfitShopReturnUrl("https://www.trshub.info")).toContain("https://www.trshub.info/games/outfit-shop");
     expect(outfitShopReturnUrl("https://0eef939c-7e3c-5553-8456-a12174bdef38.lovableproject.com")).toContain(".lovableproject.com/games/outfit-shop");
+    expect(outfitShopReturnUrl("https://id-preview--0eef939c-7e3c-5553-8456-a12174bdef38.lovable.app")).toContain("/games/outfit-shop");
+    expect(outfitShopReturnUrl("https://the-reference-standard.lovable.app")).toContain("/games/outfit-shop");
+    // Someone else's Lovable-hosted site is not ours.
+    expect(() => outfitShopReturnUrl("https://evil.lovable.app")).toThrow();
+    expect(() => outfitShopReturnUrl("https://0eef939c-7e3c-5553-8456-a12174bdef38.evil.lovable.app")).toThrow();
+    expect(() => outfitShopReturnUrl("https://11111111-2222-3333-4444-555555555555.lovableproject.com")).toThrow();
     expect(() => outfitShopReturnUrl("https://lovableproject.com.evil.example")).toThrow();
     expect(() => outfitShopReturnUrl("https://evil.example")).toThrow();
     expect(() => outfitShopReturnUrl("http://trshub.info")).toThrow();

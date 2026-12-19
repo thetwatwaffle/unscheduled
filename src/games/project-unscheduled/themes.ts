@@ -1,6 +1,6 @@
 /**
  * Map themes. Each theme is one tile atlas (PNG + JSON) under
- * public/game/project-unscheduled/tiles_v2/<theme>/ (the smooth cartoon set). The JSON's "tileset" block
+ * the private game-assets storage area, project-unscheduled/tiles_v2/<theme>/ (the smooth cartoon set). The JSON's "tileset" block
  * names every tile and prop, so new art usually needs no code change; this
  * file only says how each theme likes its rooms dressed.
  */
