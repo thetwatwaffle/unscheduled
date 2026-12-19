@@ -136,7 +136,7 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/account" className={quickLinkClass}><VaultCardContent title="Account settings" /></Link>
         </>}
-        {account.level !== "member" && showVendorApplicationLink(account.level, Boolean(store)) && <>
+        {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-apply" className={quickLinkClass}><VaultCardContent title="Apply for Vendor Account" /></Link>
         </>}
