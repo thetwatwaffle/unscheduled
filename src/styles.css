@@ -197,6 +197,20 @@
   --featured-glow: oklch(0.75 0.25 145 / 62%);
 }
 
+/* Vault destinations: individual silver-and-purple emblems; GAMES keeps its gold treatment. */
+.vault-link-art {
+  width: 2rem;
+  height: 2rem;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: drop-shadow(0 0 8px color-mix(in oklab, var(--primary) 24%, transparent));
+  transition: transform 0.18s ease, filter 0.18s ease;
+}
+.vault-link:hover .vault-link-art {
+  transform: translateY(-2px) scale(1.06);
+  filter: drop-shadow(0 0 12px color-mix(in oklab, var(--primary) 42%, transparent));
+}
+
 /* Android-sized member experience; desktop retains the editorial layout. */
 .member-bottom-nav {
   padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -253,21 +267,27 @@
     display: none;
   }
   .vault-links > a {
-    min-height: 100px;
+    min-height: 138px;
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
-    padding: 16px;
+    gap: 8px;
+    padding: 12px 14px 16px;
+    overflow: hidden;
     border: 1px solid var(--border);
     border-radius: 8px;
-    background: var(--card);
+    background: radial-gradient(circle at 50% 20%, var(--accent), transparent 68%), var(--card);
     font-family: var(--font-sans);
     font-size: 14px;
+    line-height: 1.35;
     text-transform: none;
   }
-  .vault-links > a svg {
-    width: 24px;
-    height: 24px;
+  .vault-links > a .vault-link-art {
+    width: 76px;
+    height: 76px;
+  }
+  .vault-links > a:hover {
+    border-color: var(--primary);
   }
   .vault-links > a:active {
     background: var(--accent);
