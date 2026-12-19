@@ -128,7 +128,7 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/invites" className={quickLinkClass}><VaultCardContent title="Invite links" /></Link>
         </>}
-        {viewAs.data?.canUse && <>
+        {(viewAs.data?.canUse || viewAs.data?.isOwner) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/view-as" className={quickLinkClass}><VaultCardContent title="View as member" /></Link>
         </>}
