@@ -2,9 +2,12 @@
 import { supabase } from "@/integrations/supabase/client";
 
 const BUCKET = "game-assets";
-/** Long enough for a play session (sound loads later); short enough that a copied address soon stops working. */
-const VALID_SECONDS = 2 * 60 * 60;
-const REUSE_MS = 60 * 60_000;
+/**
+ * Addresses last ten minutes, so a suspended or signed-out member's copies stop working quickly; an open game
+ * asks for fresh ones every five minutes (each request re-checks the member's access).
+ */
+const VALID_SECONDS = 10 * 60;
+const REUSE_MS = 4 * 60_000;
 
 const cached = new Map<string, { at: number; userId: string; urls: Map<string, string> }>();
 

@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GAME_TITLE, isDevMode } from "@/games/project-unscheduled/config";
 import { DevPanel } from "./DevPanel";
+import { PRIVATE_FILES_RENEW_MS } from "@/components/games/private-game-files";
 import { loadGameAssetUrls } from "./game-assets";
 
 export function ProjectUnscheduledPage() {
@@ -21,12 +22,15 @@ export function ProjectUnscheduledPage() {
     if (!el) return;
     let cancelled = false;
     let destroy: (() => void) | undefined;
+    let renew: number | undefined;
     // Phaser and every scene arrive in their own chunk, so no other page ever downloads them.
     // The artwork is members-only: its private addresses are fetched with this member's session before the game starts.
     Promise.all([import("@/games/project-unscheduled/createGame"), import("@/games/project-unscheduled/assetUrls"), loadGameAssetUrls()])
       .then(([{ createGame }, { setAssetUrls }, urls]) => {
         if (cancelled) return;
         setAssetUrls(urls);
+        // Private addresses are short-lived: keep them fresh for music and sound that load later in the run.
+        renew = window.setInterval(() => { loadGameAssetUrls().then((next) => { if (!cancelled) setAssetUrls(next); }).catch(() => undefined); }, PRIVATE_FILES_RENEW_MS);
         const game = createGame(el, { exit: () => leave.current(), hudShown: setHud });
         destroy = () => game.destroy(true);
         // Test hook, only with ?dev=1.
@@ -35,6 +39,7 @@ export function ProjectUnscheduledPage() {
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;
+      if (renew !== undefined) window.clearInterval(renew);
       destroy?.();
     };
   }, []);

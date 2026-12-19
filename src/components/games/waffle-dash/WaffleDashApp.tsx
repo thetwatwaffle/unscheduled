@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { sfx } from "@/games/waffle-dash/audio";
 import {
@@ -35,6 +35,7 @@ import { ConfirmDialog, UnlockDialog, WaffleHero } from "./ui";
 const SOUND_KEY = "waffle-dash:sound";
 const SEEN_KEY = "waffle-dash:seen-how-to";
 
+const NO_PACKS: ReadonlySet<string> = new Set();
 type View = { kind: "party" } | { kind: "race"; run: number } | { kind: "result"; timeMs: number };
 
 export function WaffleDashApp({
@@ -67,7 +68,9 @@ export function WaffleDashApp({
   const member = { id: memberId, name: memberName };
   const storageKey = `${STORAGE_KEY}:${memberId}`;
   const [loaded, setLoaded] = useState(false);
-  const [party, setParty] = useState<Party>(emptyParty);
+  const [storedParty, setParty] = useState<Party>(emptyParty);
+  // Until the member's packs are known, nothing is drawn in an outfit: a saved or edited outfit never shows unverified.
+  const party = useMemo(() => (ownedPacks ? storedParty : enforceOutfits(storedParty, memberId, NO_PACKS)), [storedParty, ownedPacks, memberId]);
   const [view, setView] = useState<View>({ kind: "party" });
   const [soundOn, setSoundOn] = useState(true);
   const [help, setHelp] = useState<null | "info" | "before-start">(null);
@@ -93,11 +96,11 @@ export function WaffleDashApp({
   useEffect(() => {
     if (!loaded) return;
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(party));
+      window.localStorage.setItem(storageKey, JSON.stringify(storedParty));
     } catch {
       // ignore
     }
-  }, [party, loaded, storageKey]);
+  }, [storedParty, loaded, storageKey]);
 
   useEffect(() => {
     window.scrollTo(0, 0);

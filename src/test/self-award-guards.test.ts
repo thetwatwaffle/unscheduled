@@ -26,3 +26,20 @@ it("dismisses location alerts only for the protected admin role, with no exempt-
   expect(handler).toContain("await requireAdmin(context)");
   expect(handler).not.toContain("isLockdownExempt");
 });
+
+it("shows the location alert feed only while the account still holds the protected admin role", () => {
+  const src = readFileSync("src/lib/location-failsafe.functions.ts", "utf8");
+  const handler = src.slice(src.indexOf("export const getLocationMatchAlerts"), src.indexOf("export const dismissLocationMatch"));
+  expect(handler).toContain("await requireAdmin(context)");
+  expect(handler.indexOf("await requireAdmin(context)")).toBeLessThan(handler.indexOf("supabaseAdmin"));
+});
+
+it("keeps private game file addresses short-lived", () => {
+  const src = readFileSync("src/components/games/private-game-files.ts", "utf8");
+  expect(src).toMatch(/const VALID_SECONDS = 10 \* 60;/);
+});
+
+it("draws no outfit until the member's packs are known", () => {
+  const src = readFileSync("src/components/games/waffle-dash/WaffleDashApp.tsx", "utf8");
+  expect(src).toContain("ownedPacks ? storedParty : enforceOutfits(storedParty, memberId, NO_PACKS)");
+});

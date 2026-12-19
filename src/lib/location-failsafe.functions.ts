@@ -25,7 +25,9 @@ async function noStore() {
 /** Pop-up feed: only the Admin account ever receives rows. */
 export const getLocationMatchAlerts = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   await noStore();
-  if (!isLockdownExempt(context.userId) || !(await activeSession(context))) return [];
+  if (!isLockdownExempt(context.userId)) return [];
+  // The account must also still hold the protected admin role: losing it ends the feed.
+  try { await requireAdmin(context); } catch { return []; }
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin.from("location_match_events").select(EVENT_COLUMNS).is("admin_dismissed_at", null).order("created_at", { ascending: false }).limit(50);
   if (error) throw new Error("Location matches could not be loaded.");
