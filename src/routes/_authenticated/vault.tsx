@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowUpRight, Gamepad2 } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
+import { VaultCardContent } from "@/components/vault-card-content";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
 import { viewAsStatusOptions } from "@/lib/view-as";
@@ -50,11 +51,7 @@ export const Route = createFileRoute("/_authenticated/vault")({
   component: VaultPage,
 });
 
-const quickLinkClass = "vault-link flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
-
-function VaultArtwork({ src }: { src: string }) {
-  return <img src={src} alt="" width={256} height={256} decoding="async" className="vault-link-art" />;
-}
+const quickLinkClass = "vault-link";
 
 function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const label = vaultToolLabels[tool].label;
@@ -126,41 +123,41 @@ function VaultPage() {
 
       <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
-      <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
-        <Link to="/market" className={quickLinkClass}><VaultArtwork src={marketplaceArt.url} />Marketplace</Link>
+      <nav aria-label="Vault" className="vault-links mt-8">
+        <Link to="/market" className={quickLinkClass}><VaultCardContent src={marketplaceArt.url} title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/orders" className={quickLinkClass}><VaultArtwork src={ordersArt.url} />My Orders</Link>
+        <Link to="/orders" className={quickLinkClass}><VaultCardContent src={ordersArt.url} title="My Orders" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/profile" className={quickLinkClass}><VaultArtwork src={profileArt.url} />Your Profile</Link>
+        <Link to="/profile" className={quickLinkClass}><VaultCardContent src={profileArt.url} title="Your Profile" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/chat" className={quickLinkClass}><VaultArtwork src={groupChatArt.url} />Group Chat</Link>
+        <Link to="/chat" className={quickLinkClass}><VaultCardContent src={groupChatArt.url} title="Group Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/pgp-messages" className={quickLinkClass}><VaultArtwork src={pgpChatArt.url} />PGP Chat</Link>
+        <Link to="/pgp-messages" className={quickLinkClass}><VaultCardContent src={pgpChatArt.url} title="PGP Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/membership" className={quickLinkClass}><VaultArtwork src={membershipArt.url} />Membership</Link>
+        <Link to="/membership" className={quickLinkClass}><VaultCardContent src={membershipArt.url} title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/support" className={quickLinkClass}><VaultArtwork src={contactArt.url} />Contact Us</Link>
+        <Link to="/support" className={quickLinkClass}><VaultCardContent src={contactArt.url} title="Contact Us" /></Link>
         {account.canGenerateInvites && account.level === "member" && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/admin/invites" className={quickLinkClass}><VaultArtwork src={invitesArt.url} />Invite links</Link>
+          <Link to="/admin/invites" className={quickLinkClass}><VaultCardContent src={invitesArt.url} title="Invite links" /></Link>
         </>}
         {viewAs.data?.canUse && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/admin/view-as" className={quickLinkClass}><VaultArtwork src={viewAsArt.url} />View as member</Link>
+          <Link to="/admin/view-as" className={quickLinkClass}><VaultCardContent src={viewAsArt.url} title="View as member" /></Link>
         </>}
         {account.level === "member" && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/account" className={quickLinkClass}><VaultArtwork src={settingsArt.url} />Account settings</Link>
+          <Link to="/account" className={quickLinkClass}><VaultCardContent src={settingsArt.url} title="Account settings" /></Link>
         </>}
         {account.level !== "member" && showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-apply" className={quickLinkClass}><VaultArtwork src={vendorApplyArt.url} />Apply for Vendor Account</Link>
+          <Link to="/vendor-apply" className={quickLinkClass}><VaultCardContent src={vendorApplyArt.url} title="Apply for Vendor Account" /></Link>
         </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor" className={quickLinkClass}><VaultArtwork src={storeArt.url} />My Store</Link>
+          <Link to="/vendor" className={quickLinkClass}><VaultCardContent src={storeArt.url} title="My Store" /></Link>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-orders" className={quickLinkClass}><VaultArtwork src={storeOrdersArt.url} />Store Orders</Link>
+          <Link to="/vendor-orders" className={quickLinkClass}><VaultCardContent src={storeOrdersArt.url} title="Store Orders" /></Link>
         </>}
       </nav>
 
