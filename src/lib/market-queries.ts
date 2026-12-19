@@ -141,6 +141,7 @@ export const ratesOptions = queryOptions({ queryKey: ["market", "rates"], queryF
 
 export const categoriesOptions = queryOptions({
   queryKey: ["market", "categories"],
+  staleTime: 5 * 60 * 1000,
   queryFn: async () => {
     const [categories, subcategories] = await Promise.all([supabase.from("market_categories").select("id,name").order("name"), supabase.from("market_subcategories").select("id,name,category_id").order("name")]);
     if (categories.error || subcategories.error) throw new Error("Categories could not be loaded.");
