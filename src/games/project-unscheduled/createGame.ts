@@ -17,7 +17,10 @@ export function createGame(parent: HTMLElement, host: GameHost): Phaser.Game {
     type: Phaser.AUTO,
     parent,
     backgroundColor: "#000000",
+    // Characters stay on linear textures. Everything else is marked nearest in the asset manifest,
+    // and the canvas itself does not smooth, so those 8-bit edges stay sharp.
     pixelArt: false,
+    antialias: false,
     roundPixels: true,
     scale: { mode: Phaser.Scale.RESIZE, width: "100%", height: "100%" },
     physics: { default: "arcade", arcade: { gravity: { x: 0, y: 0 }, debug: DEBUG.physics } },

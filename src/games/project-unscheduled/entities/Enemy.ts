@@ -40,7 +40,7 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite implements Hittable, Age
   /** The summoner that called this one in, if any. */
   summonedBy: Enemy | null = null;
   private readonly sheet: boolean;
-  private readonly held: Phaser.GameObjects.Rectangle[];
+  private readonly held: Phaser.GameObjects.Image[];
   private readonly bar: Phaser.GameObjects.Graphics;
   private readonly baseScale: number;
   private dir: Dir8 = "S";

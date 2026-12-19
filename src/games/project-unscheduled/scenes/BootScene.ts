@@ -46,7 +46,7 @@ export class BootScene extends Phaser.Scene {
     const missing: string[] = [];
     for (const [key, entry] of allAssets()) {
       if (this.textures.exists(key)) {
-        // Only the old pixel-art HUD atlas asks for crisp pixels; everything else is smooth.
+        // Chunky 8-bit sheets ask for nearest sampling. Character sheets omit it and stay smooth.
         if (entry.filter === "nearest") this.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
         continue;
       }

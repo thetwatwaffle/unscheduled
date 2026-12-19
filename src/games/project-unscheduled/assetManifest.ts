@@ -42,7 +42,7 @@ export interface AssetEntry {
   frame?: { frameWidth: number; frameHeight: number };
   /** The atlas's JSON file (TexturePacker hash), for atlases. */
   json?: string;
-  /** "nearest" keeps pixel art crisp (tiles, UI). Default is smooth (characters). */
+  /** "nearest" keeps chunky 8-bit art sharp. Characters omit it and stay smooth. */
   filter?: "nearest" | "linear";
   /** The game cannot run without it: boot stops with a message if it fails to load. */
   required?: boolean;
@@ -124,23 +124,23 @@ const characters: Record<string, AssetEntry> = Object.fromEntries(
 const enemies: Record<string, AssetEntry> = Object.fromEntries(
   ENEMIES.filter((e) => e.sprite.url !== null).map((e) => [
     e.sprite.key,
-    { path: e.sprite.url, kind: "spritesheet", frame: { frameWidth: e.sprite.frameWidth, frameHeight: e.sprite.frameHeight } } satisfies AssetEntry,
+    { path: e.sprite.url, kind: "spritesheet", frame: { frameWidth: e.sprite.frameWidth, frameHeight: e.sprite.frameHeight }, filter: "nearest" } satisfies AssetEntry,
   ]),
 );
 
 /** Boss sheets come from the bosses registry. A missing sheet is drawn by placeholders/boss.ts. */
 const bosses: Record<string, AssetEntry> = Object.fromEntries(
-  BOSSES.map((b) => [b.sprite.key, { path: b.sprite.url, kind: "spritesheet", frame: { frameWidth: b.sprite.frameWidth, frameHeight: b.sprite.frameHeight } } satisfies AssetEntry]),
+  BOSSES.map((b) => [b.sprite.key, { path: b.sprite.url, kind: "spritesheet", frame: { frameWidth: b.sprite.frameWidth, frameHeight: b.sprite.frameHeight }, filter: "nearest" } satisfies AssetEntry]),
 );
 
 /** Summon and cloud sheets, from the summons registry. */
 const summons: Record<string, AssetEntry> = Object.fromEntries(
-  SUMMONS.map((s) => [s.key, { path: s.url, kind: "spritesheet", frame: { frameWidth: s.frameSize, frameHeight: s.frameSize }, placeholder: ph("blob", s.frameSize, s.frameSize, 0x4c1d95, 0xd8b4fe) } satisfies AssetEntry]),
+  SUMMONS.map((s) => [s.key, { path: s.url, kind: "spritesheet", frame: { frameWidth: s.frameSize, frameHeight: s.frameSize }, filter: "nearest", placeholder: ph("blob", s.frameSize, s.frameSize, 0x4c1d95, 0xd8b4fe) } satisfies AssetEntry]),
 );
 
 /** One atlas per theme, from the themes registry. */
 const tiles: Record<string, AssetEntry> = Object.fromEntries(
-  Object.values(THEMES).map((t) => [t.atlasKey, { path: t.image, json: t.json, kind: "atlas", filter: "linear", required: true } satisfies AssetEntry]),
+  Object.values(THEMES).map((t) => [t.atlasKey, { path: t.image, json: t.json, kind: "atlas", filter: "nearest", required: true } satisfies AssetEntry]),
 );
 
 export const ASSET_MANIFEST = {
@@ -148,33 +148,33 @@ export const ASSET_MANIFEST = {
   tiles,
   /** Animated and breakable props, and the ambient particles (see data/packs/tiles_v2_animated.md and tiles_v2.md). Optional: without them props stand still. */
   tilesExtra: {
-    [ANIMATED_ATLAS]: { path: at("tiles_v2_animated/tiles_v2_animated_atlas.png"), json: at("tiles_v2_animated/tiles_v2_animated_atlas.json"), kind: "atlas", filter: "linear" },
-    [PARTICLES_ATLAS]: { path: at("tiles_v2/particles/particles_atlas.png"), json: at("tiles_v2/particles/particles_atlas.json"), kind: "atlas", filter: "linear" },
+    [ANIMATED_ATLAS]: { path: at("tiles_v2_animated/tiles_v2_animated_atlas.png"), json: at("tiles_v2_animated/tiles_v2_animated_atlas.json"), kind: "atlas", filter: "nearest" },
+    [PARTICLES_ATLAS]: { path: at("tiles_v2/particles/particles_atlas.png"), json: at("tiles_v2/particles/particles_atlas.json"), kind: "atlas", filter: "nearest" },
   },
   ui: {
-    [UI_ATLAS]: { path: at("ui_cartoon/ui_cartoon_atlas.png"), json: at("ui_cartoon/ui_cartoon_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    [UI_ATLAS]: { path: at("ui_cartoon/ui_cartoon_atlas.png"), json: at("ui_cartoon/ui_cartoon_atlas.json"), kind: "atlas", filter: "nearest", required: true },
   },
   enemies,
   boss: bosses,
   vendor: {
     // The Dark Web Vendor: 128px frames, 6 columns (frame numbers in vendor/stock.ts).
-    [VENDOR_SPRITE.key]: { path: at("vendor/vendor.png"), kind: "spritesheet", frame: { frameWidth: VENDOR_SPRITE.frame, frameHeight: VENDOR_SPRITE.frame }, placeholder: ph("humanoid", FRAME, FRAME, 0x4c1d95, 0xd8b4fe) },
+    [VENDOR_SPRITE.key]: { path: at("vendor/vendor.png"), kind: "spritesheet", frame: { frameWidth: VENDOR_SPRITE.frame, frameHeight: VENDOR_SPRITE.frame }, filter: "nearest", placeholder: ph("humanoid", FRAME, FRAME, 0x4c1d95, 0xd8b4fe) },
   },
   /** Weapons, projectiles, effects, pickups and chests: one atlas, frame names in ITEM_FRAMES below. */
   items: {
-    [ITEMS_ATLAS]: { path: at("items/items_atlas.png"), json: at("items/items_atlas.json"), kind: "atlas", filter: "linear", required: true },
-    [ITEMS_SIGNATURE_ATLAS]: { path: at("items/items_signature_atlas.png"), json: at("items/items_signature_atlas.json"), kind: "atlas", filter: "linear", required: true },
-    [ITEMS_LOOTBOX_ATLAS]: { path: at("items_lootbox/items_lootbox_atlas.png"), json: at("items_lootbox/items_lootbox_atlas.json"), kind: "atlas", filter: "linear", required: true },
-    [ITEMS_BOSS_RARE_ATLAS]: { path: at("items_boss_rare/items_boss_rare_atlas.png"), json: at("items_boss_rare/items_boss_rare_atlas.json"), kind: "atlas", filter: "linear", required: true },
-    ...Object.fromEntries(Object.entries(ITEM_EXTRA_IMAGES).map(([frame, file]) => [extraKey(frame), { path: at(file), placeholder: ph("bullet", 96, 32, 0x334155, 0xe2e8f0) } satisfies AssetEntry])),
+    [ITEMS_ATLAS]: { path: at("items/items_atlas.png"), json: at("items/items_atlas.json"), kind: "atlas", filter: "nearest", required: true },
+    [ITEMS_SIGNATURE_ATLAS]: { path: at("items/items_signature_atlas.png"), json: at("items/items_signature_atlas.json"), kind: "atlas", filter: "nearest", required: true },
+    [ITEMS_LOOTBOX_ATLAS]: { path: at("items_lootbox/items_lootbox_atlas.png"), json: at("items_lootbox/items_lootbox_atlas.json"), kind: "atlas", filter: "nearest", required: true },
+    [ITEMS_BOSS_RARE_ATLAS]: { path: at("items_boss_rare/items_boss_rare_atlas.png"), json: at("items_boss_rare/items_boss_rare_atlas.json"), kind: "atlas", filter: "nearest", required: true },
+    ...Object.fromEntries(Object.entries(ITEM_EXTRA_IMAGES).map(([frame, file]) => [extraKey(frame), { path: at(file), filter: "nearest", placeholder: ph("bullet", 96, 32, 0x334155, 0xe2e8f0) } satisfies AssetEntry])),
   },
   summons,
   /** Enemy combat effects (see data/packs/enemy_fx.md). Optional: without it the drawn puffs are used. */
   enemyFx: {
-    "enemy.fx": { path: at("enemies/fx/enemy_fx_atlas.png"), json: at("enemies/fx/enemy_fx_atlas.json"), kind: "atlas", filter: "linear" },
+    "enemy.fx": { path: at("enemies/fx/enemy_fx_atlas.png"), json: at("enemies/fx/enemy_fx_atlas.json"), kind: "atlas", filter: "nearest" },
   },
   uiV2: {
-    [UI_V2_ATLAS]: { path: at("ui_v2/ui_v2_atlas.png"), json: at("ui_v2/ui_v2_atlas.json"), kind: "atlas", filter: "linear", required: true },
+    [UI_V2_ATLAS]: { path: at("ui_v2/ui_v2_atlas.png"), json: at("ui_v2/ui_v2_atlas.json"), kind: "atlas", filter: "nearest", required: true },
   },
   props: {
     // No portal art yet: drawn in code. Set a path here when the file exists.

@@ -21,9 +21,10 @@ export class CheeseWalls {
     const order = Array.from({ length: blocks }, (_, i) => (i / (blocks - 1)) * 2 - 1).sort((a, b) => a * py - b * py);
     for (const t of order) {
       const bx = px * t, by = py * t;
-      g.fillStyle(0xb45309, 1).fillRoundedRect(bx - bw / 2 - 2, by - height - 2, bw + 4, height + 10, 6);
-      g.fillStyle(0xfacc15, 1).fillRoundedRect(bx - bw / 2, by - height, bw, height + 4, 5);
-      g.fillStyle(0xeab308, 1).fillCircle(bx - 5, by - height * 0.65, 5).fillCircle(bx + 6, by - height * 0.25, 4);
+      g.fillStyle(0x000000, 1).fillRect(bx - bw / 2 - 4, by - height - 4, bw + 8, height + 16);
+      g.fillStyle(0xfacc15, 1).fillRect(bx - bw / 2, by - height, bw, height + 8);
+      g.fillStyle(0xb45309, 1).fillRect(bx - bw / 2 + 6, by - height + 8, bw - 12, height - 10);
+      g.fillStyle(0xeab308, 1).fillRect(bx - 8, by - height * 0.7, 8, 8).fillRect(bx + 4, by - height * 0.28, 8, 8);
     }
     g.setScale(1, 0);
     this.scene.tweens.add({ targets: g, scaleY: 1, duration: 140, ease: "Back.easeOut" });

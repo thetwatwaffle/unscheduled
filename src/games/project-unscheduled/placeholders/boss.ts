@@ -1,39 +1,46 @@
 /**
- * Stand-in boss art, used only when a boss's sheet is missing: one large
- * drawing of a suited figure with an oversized red tie, a clipboard and a
- * gavel. Every frame number of the sheet points at the same drawing, so the
- * boss's animations still "play" and the fight works without the real art.
+ * Stand-in for Dr. Schedule when his sheet fails to load. One chunky 8-bit
+ * figure is reused for every frame, so the fight's animations still play.
  */
 import * as Phaser from "phaser";
 import type { BossDef } from "../bosses";
 
+const CELL = 4;
+
+function block(g: Phaser.GameObjects.Graphics, x: number, y: number, w: number, h: number, color: number): void {
+  const x0 = Math.round(x / CELL) * CELL;
+  const y0 = Math.round(y / CELL) * CELL;
+  const w0 = Math.max(CELL, Math.round(w / CELL) * CELL);
+  const h0 = Math.max(CELL, Math.round(h / CELL) * CELL);
+  g.fillStyle(color, 1);
+  g.fillRect(x0, y0, w0, h0);
+}
+
 export function generateBossPlaceholder(scene: Phaser.Scene, def: BossDef): void {
   const key = def.sprite.key;
   if (scene.textures.exists(key)) return;
-  const w = def.sprite.frameWidth, h = def.sprite.frameHeight;
+  const w = def.sprite.frameWidth;
+  const h = def.sprite.frameHeight;
   const g = scene.make.graphics({ x: 0, y: 0 }, false);
   const cx = w / 2;
-  g.fillStyle(0x000000, 0.28).fillEllipse(cx, h * 0.95, w * 0.6, h * 0.08);
-  // Legs and shoes.
-  g.fillStyle(0x374151).fillRect(cx - w * 0.13, h * 0.7, w * 0.1, h * 0.22).fillRect(cx + w * 0.03, h * 0.7, w * 0.1, h * 0.22);
-  g.fillStyle(0x111827).fillRoundedRect(cx - w * 0.16, h * 0.9, w * 0.14, h * 0.05, 4).fillRoundedRect(cx + w * 0.02, h * 0.9, w * 0.14, h * 0.05, 4);
-  // Grey suit, white shirt, oversized red tie.
-  g.fillStyle(0x6b7280).fillRoundedRect(cx - w * 0.24, h * 0.34, w * 0.48, h * 0.4, w * 0.06);
-  g.fillStyle(0xf3f4f6).fillTriangle(cx - w * 0.08, h * 0.34, cx + w * 0.08, h * 0.34, cx, h * 0.52);
-  g.fillStyle(0xdc2626).fillTriangle(cx - w * 0.05, h * 0.37, cx + w * 0.05, h * 0.37, cx, h * 0.42);
-  g.fillTriangle(cx, h * 0.4, cx - w * 0.07, h * 0.66, cx + w * 0.07, h * 0.66).fillTriangle(cx - w * 0.07, h * 0.66, cx + w * 0.07, h * 0.66, cx, h * 0.72);
-  // Head with slicked-back hair.
-  g.fillStyle(0xf1c8a4).fillCircle(cx, h * 0.24, w * 0.11);
-  g.fillStyle(0x1f2937).fillEllipse(cx, h * 0.16, w * 0.24, h * 0.09);
-  g.fillStyle(0x111827).fillCircle(cx - w * 0.04, h * 0.25, 3).fillCircle(cx + w * 0.04, h * 0.25, 3).fillRect(cx - w * 0.04, h * 0.3, w * 0.08, 2);
-  // Clipboard in one hand, gavel in the other.
-  g.fillStyle(0x92400e).fillRoundedRect(cx - w * 0.38, h * 0.44, w * 0.15, h * 0.2, 3);
-  g.fillStyle(0xf9fafb).fillRect(cx - w * 0.365, h * 0.47, w * 0.1, h * 0.15);
-  g.fillStyle(0x78350f).fillRect(cx + w * 0.27, h * 0.36, w * 0.03, h * 0.26);
-  g.fillStyle(0x451a03).fillRoundedRect(cx + w * 0.21, h * 0.3, w * 0.15, h * 0.08, 4);
+  block(g, cx - w * 0.16, h * 0.72, w * 0.12, h * 0.18, 0x1f2937);
+  block(g, cx + w * 0.04, h * 0.72, w * 0.12, h * 0.18, 0x1f2937);
+  block(g, cx - w * 0.18, h * 0.88, w * 0.16, h * 0.06, 0x111827);
+  block(g, cx + w * 0.02, h * 0.88, w * 0.16, h * 0.06, 0x111827);
+  block(g, cx - w * 0.28, h * 0.34, w * 0.56, h * 0.42, 0x3b0764);
+  block(g, cx - w * 0.2, h * 0.38, w * 0.4, h * 0.1, 0x581c87);
+  block(g, cx - w * 0.08, h * 0.34, w * 0.16, h * 0.36, 0xf8fafc);
+  block(g, cx - w * 0.04, h * 0.4, w * 0.08, h * 0.26, 0xdc2626);
+  block(g, cx - w * 0.12, h * 0.14, w * 0.24, h * 0.2, 0xf1c8a4);
+  block(g, cx - w * 0.1, h * 0.2, w * 0.2, h * 0.05, 0x111827);
+  block(g, cx - w * 0.4, h * 0.46, w * 0.14, h * 0.2, 0x92400e);
+  block(g, cx - w * 0.36, h * 0.5, w * 0.08, h * 0.14, 0xf9fafb);
+  block(g, cx + w * 0.26, h * 0.36, w * 0.04, h * 0.24, 0x78350f);
+  block(g, cx + w * 0.2, h * 0.3, w * 0.16, h * 0.08, 0x451a03);
   g.generateTexture(key, w, h);
   g.destroy();
   const texture = scene.textures.get(key);
+  texture.setFilter(Phaser.Textures.FilterMode.NEAREST);
   const frames = Math.max(...Object.values(def.sprite.anims).map((a) => a.start + a.frames));
   for (let i = 0; i < frames; i++) texture.add(i, 0, 0, 0, w, h);
 }
