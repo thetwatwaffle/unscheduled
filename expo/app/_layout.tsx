@@ -8,6 +8,7 @@ import { colorScheme } from "nativewind";
 import { useLayoutEffect } from "react";
 import { Platform } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { LilitaOne_400Regular, useFonts } from "@expo-google-fonts/lilita-one";
 
 import { LovablePreviewErrorReporter } from "../components/lovable-preview-error-reporter";
 import { isEmbeddedWeb, LovablePreviewSafeArea } from "../components/lovable-preview-safe-area";
@@ -57,6 +58,8 @@ export const unstable_settings = {
 export default function RootLayout() {
   const scheme = useAppColorScheme();
   const entranceReady = useEntranceReady();
+  // The game's own lettering; screens fall back to the system face until it arrives.
+  useFonts({ LilitaOne_400Regular });
 
   useLayoutEffect(() => {
     // Native applies app.json's userInterfaceStyle itself; on web nothing reads it, so seed NativeWind's store.
@@ -84,7 +87,7 @@ export default function RootLayout() {
                 <LovablePreviewTextSelection />
                 <ReduceMotionSync />
                 <OSBridge />
-                <StatusBar style="auto" />
+                <StatusBar style="light" />
                 <ExpandHost>
                   <Stack
                     screenOptions={{

@@ -1,13 +1,17 @@
 {
   "expo": {
-    "name": "TRS hub",
+    "name": "Waffle Dash",
     "slug": "p0eef939c7e3c55538456a12174bdef38",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "dark",
     "scheme": "p0eef939c7e3c55538456a12174bdef38",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,

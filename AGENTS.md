@@ -77,3 +77,5 @@ use the editor.
 - member_has_feature_access answers only for the caller unless the caller is an admin; member_text_overrides reads go through can_read_page_text, which mirrors memberFeatureForPath, so change both together. Why: members must not learn others' access or wording of pages they cannot open.
 
 - Field autosave uses serialized blur writes and owner-only member_form_drafts with active-session RLS; account credentials and listing/policy publication stay explicit, and passwords/PINs/PGP passphrases never enter drafts. Why: recover incomplete typing without changing sign-in details or publishing unfinished listings.
+
+- The stand-alone Waffle Dash phone app lives in `expo/`: `expo/game/` holds copies of the web game's rule and drawing files, painted through `canvas2d.ts` (a Canvas-2D look-alike on Skia) so painters port without rewrites; it uses no TRS sign-in, database or payments and saves on the phone (`expo/lib/save.ts`). Why: the owner chose a separate game with its own accounts later, and digital goods in store apps must use in-app purchase, never the website's Stripe checkout.

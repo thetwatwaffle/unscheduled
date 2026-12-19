@@ -162,3 +162,11 @@
 - [x] PROJECT: UNSCHEDULED step 6: The Health Czar boss stage with the owner's sheet (intro card, boss bar, four patterns, two shield phases, death sequence, boss chest, powders, level clear, Continue / To be continued), Cheese Wall and Irie Dual Wield finished, touch joystick and FIRE/SWAP/SKILL buttons, synthesized sounds, hit-stop, reduced-motion handling and auto-pause. Boss fight, both skills and simulated multi-touch played on a temporary test route (removed). No auth, database or other game changes; nothing published.
 - [ ] PROJECT: UNSCHEDULED open items: a real phone has not been tried (touch was simulated), sounds were not listened to, and the signed-in page is unverified because the test session returns to login. Character voice clips are still empty lists. Level 2 awaits the owner. Nothing published.
 - [x] PROJECT: UNSCHEDULED step 7: Health Czar final art at 1.5x player scale, per-frame animation durations, attacks tied to marked frames (stamp slam + ring, paper release for Red Tape / fan / Task Force, charge dash frames with wall-bounce re-dash), and he is the default boss of every level. Fight played on a temporary test route (removed). Nothing published.
+
+## Waffle Dash phone app (stand-alone, in `expo/`)
+- [x] First playable version: all runners, both tracks, touch stick, Boost/shield buttons, pause, results, best times and secret-runner count saved on the phone.
+- [ ] Sound effects and character voices (needs an audio package and a phone rebuild).
+- [ ] How-to-play screen.
+- [ ] Outfits: must be sold through Apple/Google in-app purchase; waits on the owner's developer accounts.
+- [ ] Game accounts and shared top scores (owner chose "no sign-in to start").
+- [ ] Check on a real phone (only the browser-based phone view was tested), then store listing and publishing.
