@@ -16,9 +16,10 @@
  * data/roster_manifest.json (anims[key] = {start, frames, fps, loop}); `rosterChar`
  * below reads it, so such a character needs no frame numbers here.
  *
- * The ten temporary characters (character_01 ... character_10) use that same roster-pack grid:
- * 2048x1792, i.e. 16 columns x 14 rows = 224 frames. `sheetProblem` checks a loaded sheet against
- * it at boot, so a sheet of another size falls back to the placeholder instead of animating wrongly.
+ * The ten temporary characters (character_01 ... character_10) each have their own manifest entry on a
+ * small grid: 768x512, i.e. 6 columns x 4 rows = 24 frames of 128px, one row per facing (S, N, W, E);
+ * diagonals reuse a cardinal row. `sheetProblem` checks a loaded sheet against its entry at boot, so a
+ * sheet of another size falls back to the placeholder instead of animating wrongly.
  *
  * Every character has a signatureWeapon (always slot 1; it cannot be dropped or
  * sold), a Space-bar skill and an optional automatic passive on its own cooldown.
@@ -81,8 +82,10 @@ export interface CharacterDef {
   voices: Record<VoiceEvent, string[]>;
 }
 
-function sheet(id: string, originY: number): CharacterDef["sheet"] {
-  return { key: `char.${id}`, url: `${ASSET_ROOT}/characters/${id}.png`, frameWidth: FRAME, frameHeight: FRAME, columns: 16, originY };
+function sheet(id: string, originY: number, grid: { frameSize?: number; columns?: number; rows?: number } = {}): CharacterDef["sheet"] {
+  const size = grid.frameSize ?? FRAME;
+  const columns = grid.columns ?? 16;
+  return { key: `char.${id}`, url: `${ASSET_ROOT}/characters/${id}.png`, frameWidth: size, frameHeight: size, columns, originY, ...(grid.rows ? { frames: columns * grid.rows } : {}) };
 }
 
 const a = (frames: AnimDef["frames"], fps: number, loop = true): AnimDef => ({ frames, fps, loop });
@@ -91,36 +94,29 @@ const art = (id: string) => ({ portrait: `hero_${id}_portrait`, hudHead: `hero_$
 
 /** Sheet, origin and animations of a roster-pack character, straight from the manifest. */
 function rosterArt(id: string): Pick<CharacterDef, "sheet" | "anims" | "blocks"> {
-  const entry = (manifest.characters as unknown as Record<string, { origin: { y: number }; anims: Record<string, SheetBlock> }>)[id];
+  const entry = (manifest.characters as unknown as Record<string, { frameSize?: number; columns?: number; rows?: number; origin: { y: number }; anims: Record<string, SheetBlock> }>)[id];
   if (!entry) throw new Error(`No roster sheet for ${id}`);
   const of = (name: AnimName): AnimDef => {
     const block = entry.anims[`${name}_S`];
     return { frames: block?.frames ?? 1, fps: block?.fps ?? 8, loop: block?.loop ?? true };
   };
   return {
-    sheet: sheet(id, entry.origin.y),
+    sheet: sheet(id, entry.origin.y, entry),
     anims: { idle: of("idle"), run: of("run"), boost: of("boost"), hit: of("hit"), dizzy: of("dizzy"), stuck: of("stuck") },
     blocks: entry.anims,
   };
 }
 
-/** The roster-pack grid every pack sheet shares (all eight manifest entries list the same blocks). */
-const STANDARD_BLOCKS = rosterArt("twat_waffler").blocks ?? {};
-const STANDARD_FRAMES = Math.max(...Object.values(STANDARD_BLOCKS).map((b) => b.start + b.frames));
-const STANDARD_ORIGIN_Y = 0.9765625;
-
 /** How many temporary characters there are: character_01 ... character_10. */
 export const TEMP_CHARACTER_COUNT = 10;
 export const tempCharacterId = (n: number): string => `character_${String(n).padStart(2, "0")}`;
 
-/** A temporary character: its own sheet on the standard grid, a placeholder name and plain middle-of-the-road numbers. */
+/** A temporary character: its own sheet and manifest entry, a placeholder name and plain middle-of-the-road numbers. */
 function tempCharacter(n: number): CharacterDef {
   const id = tempCharacterId(n);
-  const base = rosterArt("twat_waffler");
   return {
     id, name: `Character ${String(n).padStart(2, "0")}`, description: "Temporary name. Final details to come.",
-    sheet: { ...sheet(id, STANDARD_ORIGIN_Y), frames: STANDARD_FRAMES },
-    anims: base.anims, blocks: STANDARD_BLOCKS,
+    ...rosterArt(id),
     stats: { maxHp: 6, maxArmor: 5, maxEnergy: 260, speed: 150 },
     signatureWeapon: "smg",
     skill: dash("Dash", "A short dash that nothing can hurt."),

@@ -4,7 +4,10 @@ import { ASSET_MANIFEST } from "@/games/project-unscheduled/assetManifest";
 import { GAME_FILES } from "@/games/project-unscheduled/assetFiles";
 import { assetUrl, setAssetUrls } from "@/games/project-unscheduled/assetUrls";
 import { animKey, buildAnimSpecs, CHARACTERS, getCharacter, previewFrame, sheetProblem, TEMP_CHARACTER_COUNT, tempCharacterId } from "@/games/project-unscheduled/characters";
+import manifest from "@/games/project-unscheduled/data/roster_manifest.json";
 import { getWeapon } from "@/games/project-unscheduled/weapons";
+
+const entries = manifest.characters as unknown as Record<string, { file: string; frameSize: number; columns: number; rows?: number; origin: { x: number; y: number }; anims: Record<string, { start: number; frames: number; fps: number; loop: boolean }> }>;
 
 const IDS = Array.from({ length: 10 }, (_, i) => `character_${String(i + 1).padStart(2, "0")}`);
 
@@ -41,16 +44,41 @@ describe("the ten temporary characters", () => {
     expect(new Set(IDS.map((id) => getCharacter(id).sheet.url)).size).toBe(10);
   });
 
-  it("animate from their own sheet on the standard roster grid, with every key gameplay plays", () => {
+  it("are 768x512 sheets: 6 columns x 4 rows of 128px frames, 24 frames, feet at 0.95", () => {
+    for (const id of IDS) {
+      const { sheet } = getCharacter(id);
+      expect(sheet, id).toMatchObject({ frameWidth: 128, frameHeight: 128, columns: 6, frames: 24, originY: 0.95 });
+      expect([sheet.frameWidth * sheet.columns, (sheet.frameHeight * (sheet.frames ?? 0)) / sheet.columns]).toEqual([768, 512]);
+      expect(entries[id]).toMatchObject({ file: `${id}.png`, frameSize: 128, columns: 6, rows: 4, origin: { x: 0.5, y: 0.95 } });
+    }
+  });
+
+  it("animate from their own manifest entry: one row per facing, 36 keys, all inside the 24 frames", () => {
+    const ROW = { S: 0, N: 6, W: 12, E: 18 } as const;
     for (const id of IDS) {
       const c = getCharacter(id);
+      const anims = entries[id]?.anims ?? {};
+      expect(Object.keys(anims)).toHaveLength(36);
+      expect(c.blocks).toBe(anims);
       const specs = buildAnimSpecs(c);
       expect(specs).toHaveLength(36);
       const of = (key: string) => specs.find((s) => s.key === key);
-      expect(of(animKey(id, "idle", "S"))).toMatchObject({ start: 112, end: 115, fps: 6, loop: true });
-      expect(of(animKey(id, "run", "E"))).toMatchObject({ start: 160, end: 167, loop: true });
-      expect(of(animKey(id, "hit", "SE"))).toMatchObject({ loop: false });
-      expect(Math.max(...specs.map((s) => s.end))).toBe(223);
+      for (const dir of ["S", "N", "W", "E"] as const) {
+        const start = ROW[dir];
+        expect(of(animKey(id, "run", dir)), `${id} run ${dir}`).toMatchObject({ start, end: start + 5, fps: 10, loop: true });
+        expect(of(animKey(id, "boost", dir)), `${id} boost ${dir}`).toMatchObject({ start, end: start + 5, fps: 14, loop: true });
+        for (const still of ["idle", "hit", "dizzy", "stuck"] as const) expect(of(animKey(id, still, dir)), `${id} ${still} ${dir}`).toMatchObject({ start, end: start });
+      }
+      // Diagonals reuse a cardinal row.
+      for (const [diagonal, cardinal] of [["SE", "S"], ["SW", "S"], ["NE", "N"], ["NW", "N"]] as const) {
+        for (const anim of ["idle", "run", "boost"] as const) {
+          const d = of(animKey(id, anim, diagonal));
+          const k = of(animKey(id, anim, cardinal));
+          expect([d?.start, d?.end, d?.fps], `${id} ${anim} ${diagonal}`).toEqual([k?.start, k?.end, k?.fps]);
+        }
+      }
+      expect(Math.max(...specs.map((s) => s.end))).toBe(23);
+      expect(Math.min(...specs.map((s) => s.start))).toBe(0);
     }
   });
 
@@ -59,7 +87,7 @@ describe("the ten temporary characters", () => {
       const c = getCharacter(id);
       expect(c.portrait).toBeNull();
       expect(c.hudHead).toBeNull();
-      expect(previewFrame(c)).toBe(112);
+      expect(previewFrame(c)).toBe(0);
     }
     // Slot-layout sheets stand at frame 0; pack sheets at their idle block.
     expect(previewFrame(getCharacter("kryptic"))).toBe(0);
@@ -70,10 +98,10 @@ describe("the ten temporary characters", () => {
 
   it("refuse a sheet that is not the expected grid rather than animating the wrong frames", () => {
     const c = getCharacter("character_01");
-    expect(sheetProblem(c, 2048, 1792)).toBeNull();
-    expect(sheetProblem(c, 2048, 2304)).toMatch(/expected 2048x1792 \(224 frames\), found 288 frames/);
-    expect(sheetProblem(c, 1024, 1024)).toMatch(/expected 2048 wide/);
-    expect(sheetProblem(c, 2048, 1800)).toMatch(/whole number of 128px rows/);
+    expect(sheetProblem(c, 768, 512)).toBeNull();
+    expect(sheetProblem(c, 2048, 1792)).toMatch(/expected 768 wide/);
+    expect(sheetProblem(c, 768, 640)).toMatch(/expected 768x512 \(24 frames\), found 30 frames/);
+    expect(sheetProblem(c, 768, 500)).toMatch(/whole number of 128px rows/);
     // Existing sheets still fit their own layouts.
     expect(sheetProblem(getCharacter("kryptic"), 2048, 2304)).toBeNull();
     expect(sheetProblem(getCharacter("kryptic"), 2048, 1792)).toMatch(/needs \d+ frames, found 224/);
