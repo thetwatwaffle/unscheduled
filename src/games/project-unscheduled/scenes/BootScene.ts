@@ -5,7 +5,7 @@ import { assetUrl } from "../assetUrls";
 import { preloadAudio } from "../audio";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
-import { buildAnimSpecs, CHARACTERS } from "../characters";
+import { buildAnimSpecs, CHARACTERS, sheetProblem } from "../characters";
 import { enemyAnimId, ENEMIES } from "../enemies";
 import { createEnemyFxAnims } from "../combat/enemyFx";
 import { ambientAnimId, ANIMATED_ATLAS, PARTICLES_ATLAS, propAnimId } from "../dungeon/animatedProps";
@@ -47,6 +47,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
+    // A character sheet of the wrong size would animate the wrong frames: drop it so the placeholder stands in, and say why.
+    for (const def of CHARACTERS) {
+      const source = this.textures.exists(def.sheet.key) ? this.textures.get(def.sheet.key).source[0] : undefined;
+      const problem = source ? sheetProblem(def, source.width, source.height) : null;
+      if (!problem) continue;
+      console.warn(`[project-unscheduled] ${def.name} uses placeholder art: ${problem}`);
+      this.textures.remove(def.sheet.key);
+    }
     const missing: string[] = [];
     for (const [key, entry] of allAssets()) {
       if (this.textures.exists(key)) {

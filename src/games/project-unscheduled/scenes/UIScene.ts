@@ -8,6 +8,7 @@ import { ITEM_FRAMES, ITEMS_ATLAS, itemTex, UI_ATLAS, UI_V2_ATLAS } from "../ass
 import { getVolume, nextVolume, setVolume } from "../audio";
 import type { BossStatus } from "../bosses";
 import { getBuff } from "../buffs";
+import { previewFrame } from "../characters";
 import { energyCost } from "../combat/rules";
 import { sfx } from "../combat/sound";
 import { ENERGY_REGEN, FACTIONS, isDevMode, PHONE_MAX_WIDTH } from "../config";
@@ -186,7 +187,8 @@ export class UIScene extends Phaser.Scene {
   private buildTopLeft(): void {
     const def = this.gameScene.character;
     const ring = this.add.graphics().fillStyle(0x221634, 0.9).fillCircle(30, 46, 30).lineStyle(3, 0xd9b8ff, 1).strokeCircle(30, 46, 30);
-    const head = this.add.image(30, 46, UI_V2_ATLAS, def.hudHead).setOrigin(0.5).setDisplaySize(54, 54);
+    // No drawn head yet (temporary characters): the sheet's own standing frame.
+    const head = (def.hudHead ? this.add.image(30, 46, UI_V2_ATLAS, def.hudHead) : this.add.image(30, 46, def.sheet.key, previewFrame(def))).setOrigin(0.5).setDisplaySize(54, 54);
     const parts: Phaser.GameObjects.GameObject[] = [ring, head];
     this.bars = BARS.map(({ bar, icon }, i) => {
       // Trough, fill (9-sliced to value/max so its round end survives), frame, number; then the icon overlapping the left end.
@@ -204,7 +206,7 @@ export class UIScene extends Phaser.Scene {
     const below = 2 + BARS.length * BAR_STEP + 16;
     // The passive's cooldown icon, then one small heart per extra life.
     const ps = this.gameScene.passiveStatus();
-    this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? UI_V2_ATLAS, ps?.icon.frame ?? def.hudHead).setOrigin(0.5);
+    this.passiveIcon = this.add.sprite(0, 0, ps?.icon.key ?? (def.hudHead ? UI_V2_ATLAS : def.sheet.key), ps?.icon.frame ?? def.hudHead ?? previewFrame(def)).setOrigin(0.5);
     this.passiveIcon.setDisplaySize(30, 30);
     this.passiveRing = this.add.graphics();
     this.passiveText = this.add.text(24, 0, "", label(12, "#86efac")).setOrigin(0, 0.5);

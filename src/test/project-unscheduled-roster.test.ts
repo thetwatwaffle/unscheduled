@@ -21,8 +21,8 @@ const must = <T,>(v: T | undefined): T => {
 };
 
 describe("the roster", () => {
-  it("has the 11 characters with the owner's display names; rasta keeps its id", () => {
-    expect(CHARACTERS.map((c) => c.name)).toEqual(["Kryptic", "Professor Provolone", "JayDaRasta", "Twat Waffler", "S.Y.R.U.P.", "TRS Mad Scientist", "Ghillie", "Sea Monster", "Rasta Ninja", "Lab Girl", "Funky Skunky"]);
+  it("has the 11 named characters with the owner's display names, then the ten temporary ones; rasta keeps its id", () => {
+    expect(CHARACTERS.slice(0, 11).map((c) => c.name)).toEqual(["Kryptic", "Professor Provolone", "JayDaRasta", "Twat Waffler", "S.Y.R.U.P.", "TRS Mad Scientist", "Ghillie", "Sea Monster", "Rasta Ninja", "Lab Girl", "Funky Skunky"]);
     expect(getCharacter("rasta").name).toBe("JayDaRasta");
     expect(getCharacter("tentacle_sorcerer").name).toBe("Sea Monster");
     expect(getCharacter("labcoat").name).toBe("Lab Girl");
@@ -35,8 +35,9 @@ describe("the roster", () => {
       if (!w.signature) expect(["smg", "assault_rifle", "shotgun"], c.id).toContain(w.id);
       expect(w.energyCost, c.id).toBeLessThanOrEqual(1);
       expect(Object.keys(c.voices).sort()).toEqual([...VOICE_EVENTS].sort());
-      expect(c.portrait).toBe(`hero_${c.id}_portrait`);
-      expect(c.hudHead).toBe(`hero_${c.id}_hud`);
+      const temporary = c.id.startsWith("character_");
+      expect(c.portrait).toBe(temporary ? null : `hero_${c.id}_portrait`);
+      expect(c.hudHead).toBe(temporary ? null : `hero_${c.id}_hud`);
       expect(buildAnimSpecs(c), c.id).toHaveLength(36);
     }
     for (const w of WEAPONS.filter((x) => x.signature)) expect(w.dropSources).toMatchObject({ chests: [], vendor: false, weight: 0 });

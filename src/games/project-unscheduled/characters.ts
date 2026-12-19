@@ -16,6 +16,10 @@
  * data/roster_manifest.json (anims[key] = {start, frames, fps, loop}); `rosterChar`
  * below reads it, so such a character needs no frame numbers here.
  *
+ * The ten temporary characters (character_01 ... character_10) use that same roster-pack grid:
+ * 2048x1792, i.e. 16 columns x 14 rows = 224 frames. `sheetProblem` checks a loaded sheet against
+ * it at boot, so a sheet of another size falls back to the placeholder instead of animating wrongly.
+ *
  * Every character has a signatureWeapon (always slot 1; it cannot be dropped or
  * sold), a Space-bar skill and an optional automatic passive on its own cooldown.
  */
@@ -60,7 +64,7 @@ export interface CharacterDef {
   id: string;
   name: string;
   description: string;
-  sheet: { key: string; url: string; frameWidth: number; frameHeight: number; columns: number; /** Feet line, 0-1 down the frame. */ originY: number };
+  sheet: { key: string; url: string; frameWidth: number; frameHeight: number; columns: number; /** Feet line, 0-1 down the frame. */ originY: number; /** Exact frame count the sheet must have, when its layout is only known by its size. */ frames?: number };
   anims: Record<AnimName, AnimDef>;
   /** Roster-pack sheets: explicit frame blocks keyed <anim>_<dir>, used instead of the slot rule. */
   blocks?: Record<string, SheetBlock>;
@@ -70,9 +74,9 @@ export interface CharacterDef {
   skill: { id: SkillId; name: string; description: string; cooldownMs: number; durationMs: number; /** How long the boost animation plays (defaults to the whole duration). */ boostMs?: number };
   /** Automatic ability on its own cooldown (separate from the skill). */
   passive?: PassiveDef;
-  /** ui_v2 atlas frames. */
-  portrait: string;
-  hudHead: string;
+  /** ui_v2 atlas frames; null = no drawn portrait yet, so the sheet's own standing frame is shown (see previewFrame). */
+  portrait: string | null;
+  hudHead: string | null;
   /** Voice clips per event, e.g. hurt: ["/game/project-unscheduled/voices/kryptic/hurt_1.mp3"]. Empty = silent; missing files are ignored. */
   voices: Record<VoiceEvent, string[]>;
 }
@@ -97,6 +101,30 @@ function rosterArt(id: string): Pick<CharacterDef, "sheet" | "anims" | "blocks">
     sheet: sheet(id, entry.origin.y),
     anims: { idle: of("idle"), run: of("run"), boost: of("boost"), hit: of("hit"), dizzy: of("dizzy"), stuck: of("stuck") },
     blocks: entry.anims,
+  };
+}
+
+/** The roster-pack grid every pack sheet shares (all eight manifest entries list the same blocks). */
+const STANDARD_BLOCKS = rosterArt("twat_waffler").blocks ?? {};
+const STANDARD_FRAMES = Math.max(...Object.values(STANDARD_BLOCKS).map((b) => b.start + b.frames));
+const STANDARD_ORIGIN_Y = 0.9765625;
+
+/** How many temporary characters there are: character_01 ... character_10. */
+export const TEMP_CHARACTER_COUNT = 10;
+export const tempCharacterId = (n: number): string => `character_${String(n).padStart(2, "0")}`;
+
+/** A temporary character: its own sheet on the standard grid, a placeholder name and plain middle-of-the-road numbers. */
+function tempCharacter(n: number): CharacterDef {
+  const id = tempCharacterId(n);
+  const base = rosterArt("twat_waffler");
+  return {
+    id, name: `Character ${String(n).padStart(2, "0")}`, description: "Temporary name. Final details to come.",
+    sheet: { ...sheet(id, STANDARD_ORIGIN_Y), frames: STANDARD_FRAMES },
+    anims: base.anims, blocks: STANDARD_BLOCKS,
+    stats: { maxHp: 6, maxArmor: 5, maxEnergy: 260, speed: 150 },
+    signatureWeapon: "smg",
+    skill: dash("Dash", "A short dash that nothing can hurt."),
+    portrait: null, hudHead: null, voices: noVoices(),
   };
 }
 
@@ -205,6 +233,7 @@ export const CHARACTERS: CharacterDef[] = [
     passive: { kind: "aura", id: "gas_cloud", name: "Gas Cloud", description: "Every 30 s a gas cloud poisons every enemy for 15 s.", everyMs: 30000, firstMs: 8000, status: "poisoned", durationMs: 15000, cloud: "gas_cloud", icon: { key: "summon.gas_cloud", frame: 8 }, sound: "poison_gas_hiss" },
     ...art("funky_skunky"), voices: noVoices(),
   },
+  ...Array.from({ length: TEMP_CHARACTER_COUNT }, (_, i) => tempCharacter(i + 1)),
 ];
 
 export function getCharacter(id: string): CharacterDef {
@@ -217,6 +246,24 @@ export function getCharacter(id: string): CharacterDef {
 export function animKey(characterId: string, anim: AnimName, dir: Dir8): string {
   const d = EIGHT_WAY.includes(anim) ? dir : snapDir4(dir);
   return `${characterId}:${anim}_${d}`;
+}
+
+/** The sheet frame that shows the character standing and facing the player: used for select cards and the HUD head when there is no drawn portrait. */
+export function previewFrame(def: CharacterDef): number {
+  return def.blocks ? (def.blocks["idle_S"]?.start ?? 0) : SLOT_BASE.idle * SLOT_FRAMES;
+}
+
+/** Why a loaded sheet of this pixel size cannot be this character's sheet, or null when it fits. */
+export function sheetProblem(def: CharacterDef, width: number, height: number): string | null {
+  const { frameWidth, frameHeight, columns } = def.sheet;
+  const where = `${def.sheet.url} is ${width}x${height}`;
+  if (width !== frameWidth * columns) return `${where}: expected ${frameWidth * columns} wide (${columns} frames of ${frameWidth}px)`;
+  if (height % frameHeight !== 0) return `${where}: height is not a whole number of ${frameHeight}px rows`;
+  const have = columns * (height / frameHeight);
+  const need = Math.max(...buildAnimSpecs(def).map((s) => s.end)) + 1;
+  if (def.sheet.frames !== undefined && have !== def.sheet.frames) return `${where}: expected ${frameWidth * columns}x${(def.sheet.frames / columns) * frameHeight} (${def.sheet.frames} frames), found ${have} frames`;
+  if (have < need) return `${where}: needs ${need} frames, found ${have}`;
+  return null;
 }
 
 export interface AnimSpec { key: string; start: number; end: number; fps: number; loop: boolean }

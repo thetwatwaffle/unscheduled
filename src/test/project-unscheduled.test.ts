@@ -226,7 +226,7 @@ describe("combat rules", () => {
     expect(WEAPONS.filter((w) => !w.signature)).toHaveLength(30);
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
-    expect(Object.fromEntries(CHARACTERS.map((c) => [c.id, c.signatureWeapon]))).toEqual({
+    expect(Object.fromEntries(CHARACTERS.slice(0, 11).map((c) => [c.id, c.signatureWeapon]))).toEqual({
       kryptic: "black_lightning_gun", provolone: "cheese_cannon", rasta: "smg", twat_waffler: "waffle_laser", syrup: "syrup_gun", trs_scientist: "plasma_gun",
       ghillie: "ghillie_sniper_rifle", tentacle_sorcerer: "sea_water_gun", rasta_ninja: "ninja_stars", labcoat: "assault_rifle", funky_skunky: "shotgun",
     });

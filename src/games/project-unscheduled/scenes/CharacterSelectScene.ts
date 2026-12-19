@@ -2,7 +2,7 @@
 import * as Phaser from "phaser";
 import { playMusic } from "../audio";
 import { sfx } from "../combat/sound";
-import { CHARACTERS, type CharacterDef } from "../characters";
+import { CHARACTERS, previewFrame, type CharacterDef } from "../characters";
 import { MIN_MAX_ENERGY } from "../config";
 import { SCENES } from "../events";
 import { selectLayout } from "../hud/selectLayout";
@@ -98,8 +98,8 @@ export class CharacterSelectScene extends Phaser.Scene {
     const art = compact ? Math.min(92, h - 16) : Math.min(104, h * 0.36, w - 24);
     const px = compact ? x + 10 + art / 2 : x + w / 2;
     const py = compact ? y + h / 2 : y + 8 + art / 2;
-    // Show the actual playable character sheet, not the legacy UI portrait atlas.
-    this.add.image(px, py, def.sheet.key, 0).setOrigin(0.5).setDisplaySize(art, art);
+    // Each card shows its own character sheet, standing and facing the player (not the legacy UI portrait atlas).
+    this.add.image(px, py, def.sheet.key, previewFrame(def)).setOrigin(0.5).setDisplaySize(art, art);
 
     const tx = compact ? x + 20 + art : x + 10;
     const tw = x + w - 10 - tx;

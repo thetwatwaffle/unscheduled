@@ -1,0 +1,84 @@
+import { readFileSync } from "node:fs";
+import { afterEach, describe, expect, it } from "vitest";
+import { ASSET_MANIFEST } from "@/games/project-unscheduled/assetManifest";
+import { GAME_FILES } from "@/games/project-unscheduled/assetFiles";
+import { assetUrl, setAssetUrls } from "@/games/project-unscheduled/assetUrls";
+import { animKey, buildAnimSpecs, CHARACTERS, getCharacter, previewFrame, sheetProblem, TEMP_CHARACTER_COUNT, tempCharacterId } from "@/games/project-unscheduled/characters";
+import { getWeapon } from "@/games/project-unscheduled/weapons";
+
+const IDS = Array.from({ length: 10 }, (_, i) => `character_${String(i + 1).padStart(2, "0")}`);
+
+afterEach(() => setAssetUrls(new Map()));
+
+describe("the ten temporary characters", () => {
+  it("are playable roster entries named Character 01 ... Character 10 with unique, stable ids", () => {
+    expect(TEMP_CHARACTER_COUNT).toBe(10);
+    expect(IDS.map((_, i) => tempCharacterId(i + 1))).toEqual(IDS);
+    expect(CHARACTERS).toHaveLength(21);
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(21);
+    expect(CHARACTERS.slice(11).map((c) => c.id)).toEqual(IDS);
+    expect(CHARACTERS.slice(11).map((c) => c.name)).toEqual(IDS.map((_, i) => `Character ${String(i + 1).padStart(2, "0")}`));
+    for (const id of IDS) {
+      const c = getCharacter(id);
+      expect(c.id).toBe(id);
+      expect(getWeapon(c.signatureWeapon)?.signature, id).toBeFalsy();
+    }
+  });
+
+  it("each load their own sheet from private storage under the exact uploaded key", () => {
+    for (const id of IDS) {
+      const c = getCharacter(id);
+      const file = `characters/${id}.png`;
+      expect(GAME_FILES).toContain(file);
+      expect(c.sheet.key).toBe(`char.${id}`);
+      const entry = ASSET_MANIFEST.characters[c.sheet.key];
+      expect(entry).toMatchObject({ kind: "spritesheet", frame: { frameWidth: 128, frameHeight: 128 } });
+      // No address until the member's signed addresses arrive; then that file's own address, never a public path.
+      expect(assetUrl(entry?.path ?? "")).toBe("");
+      setAssetUrls(new Map([[file, `https://private.example/${id}.png?token=t`]]));
+      expect(assetUrl(entry?.path ?? "")).toBe(`https://private.example/${id}.png?token=t`);
+    }
+    expect(new Set(IDS.map((id) => getCharacter(id).sheet.url)).size).toBe(10);
+  });
+
+  it("animate from their own sheet on the standard roster grid, with every key gameplay plays", () => {
+    for (const id of IDS) {
+      const c = getCharacter(id);
+      const specs = buildAnimSpecs(c);
+      expect(specs).toHaveLength(36);
+      const of = (key: string) => specs.find((s) => s.key === key);
+      expect(of(animKey(id, "idle", "S"))).toMatchObject({ start: 112, end: 115, fps: 6, loop: true });
+      expect(of(animKey(id, "run", "E"))).toMatchObject({ start: 160, end: 167, loop: true });
+      expect(of(animKey(id, "hit", "SE"))).toMatchObject({ loop: false });
+      expect(Math.max(...specs.map((s) => s.end))).toBe(223);
+    }
+  });
+
+  it("show their own standing frame on the select card and HUD instead of a shared portrait", () => {
+    for (const id of IDS) {
+      const c = getCharacter(id);
+      expect(c.portrait).toBeNull();
+      expect(c.hudHead).toBeNull();
+      expect(previewFrame(c)).toBe(112);
+    }
+    // Slot-layout sheets stand at frame 0; pack sheets at their idle block.
+    expect(previewFrame(getCharacter("kryptic"))).toBe(0);
+    expect(previewFrame(getCharacter("labcoat"))).toBe(112);
+    const select = readFileSync("src/games/project-unscheduled/scenes/CharacterSelectScene.ts", "utf8");
+    expect(select).toContain("this.add.image(px, py, def.sheet.key, previewFrame(def))");
+  });
+
+  it("refuse a sheet that is not the expected grid rather than animating the wrong frames", () => {
+    const c = getCharacter("character_01");
+    expect(sheetProblem(c, 2048, 1792)).toBeNull();
+    expect(sheetProblem(c, 2048, 2304)).toMatch(/expected 2048x1792 \(224 frames\), found 288 frames/);
+    expect(sheetProblem(c, 1024, 1024)).toMatch(/expected 2048 wide/);
+    expect(sheetProblem(c, 2048, 1800)).toMatch(/whole number of 128px rows/);
+    // Existing sheets still fit their own layouts.
+    expect(sheetProblem(getCharacter("kryptic"), 2048, 2304)).toBeNull();
+    expect(sheetProblem(getCharacter("kryptic"), 2048, 1792)).toMatch(/needs \d+ frames, found 224/);
+    expect(sheetProblem(getCharacter("labcoat"), 2048, 1792)).toBeNull();
+    const boot = readFileSync("src/games/project-unscheduled/scenes/BootScene.ts", "utf8");
+    expect(boot).toContain("sheetProblem(def, source.width, source.height)");
+  });
+});
