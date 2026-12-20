@@ -1,6 +1,6 @@
 /** The player sprite: movement, facing, animations and skill timing. */
 import * as Phaser from "phaser";
-import { animKey, type AnimName, type CharacterDef } from "../characters";
+import { playKey, previewFrame, type AnimName, type CharacterDef } from "../characters";
 import { CHARACTER_SCALE, PLAYER_ACCEL, SPEED_SCALE } from "../config";
 import { dirFromVector, dirVector, type Dir8 } from "../directions";
 
@@ -118,6 +118,13 @@ export class Player extends Phaser.Physics.Arcade.Sprite {
   }
 
   private playAnim(anim: AnimName, restart = false): void {
-    this.anims.play(animKey(this.def.id, anim, this.dir), !restart);
+    const key = playKey(this.def, anim, this.dir);
+    if (key && this.scene.anims.exists(key)) {
+      this.anims.play(key, !restart);
+      return;
+    }
+    // No such animation on this sheet: hold the standing frame instead of freezing mid-stride.
+    this.anims.stop();
+    this.setFrame(previewFrame(this.def), false, false);
   }
 }

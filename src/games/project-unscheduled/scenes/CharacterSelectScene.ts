@@ -19,6 +19,9 @@ const STAT_ROWS = [
   { key: "speed", label: "Speed", color: COLORS.speed },
 ] as const;
 
+/** Shown on the card of a character whose weapon, skill and numbers are stand-ins. */
+const TEMP_NOTE = "Temporary loadout";
+
 export class CharacterSelectScene extends Phaser.Scene {
   private selected = 0;
   private page = 0;
@@ -122,8 +125,9 @@ export class CharacterSelectScene extends Phaser.Scene {
       this.add.text(tx + tw, ty, String(value), { fontFamily: FONT, fontSize: size, color: COLORS.text }).setOrigin(1, 0);
       ty += rowH;
     }
-    const extra = compact ? `${def.skill.name}${def.passive ? ` · ${def.passive.name}` : ""}` : `Skill: ${def.skill.name}`;
+    const extra = compact ? `${def.skill.name}${def.passive ? ` · ${def.passive.name}` : ""}${def.temporary ? ` · ${TEMP_NOTE}` : ""}` : `Skill: ${def.skill.name}`;
     this.add.text(tx, ty + 1, extra, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#c4b5fd" }).setCrop(0, 0, tw, 16);
+    if (!compact && !def.passive && def.temporary) this.add.text(tx, ty + 15, TEMP_NOTE, { fontFamily: FONT, fontSize: "11px", color: COLORS.dim }).setCrop(0, 0, tw, 16);
     if (!compact && def.passive) this.add.text(tx, ty + 15, `Passive: ${def.passive.name}`, { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#86efac" }).setCrop(0, 0, tw, 16);
   }
 

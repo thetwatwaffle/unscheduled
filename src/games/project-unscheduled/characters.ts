@@ -78,6 +78,8 @@ export interface CharacterDef {
   /** ui_v2 atlas frames; null = no drawn portrait yet, so the sheet's own standing frame is shown (see previewFrame). */
   portrait: string | null;
   hudHead: string | null;
+  /** True while the weapon, skill and numbers are generic stand-ins awaiting the owner's design; the select card says so. */
+  temporary?: true;
   /** Voice clips per event, e.g. hurt: ["/game/project-unscheduled/voices/kryptic/hurt_1.mp3"]. Empty = silent; missing files are ignored. */
   voices: Record<VoiceEvent, string[]>;
 }
@@ -111,15 +113,27 @@ function rosterArt(id: string): Pick<CharacterDef, "sheet" | "anims" | "blocks">
 export const TEMP_CHARACTER_COUNT = 10;
 export const tempCharacterId = (n: number): string => `character_${String(n).padStart(2, "0")}`;
 
-/** A temporary character: its own sheet and manifest entry, a placeholder name and plain middle-of-the-road numbers. */
+/**
+ * TEMPORARY PLACEHOLDER LOADOUT shared by character_01 ... character_10 until the owner designs each one:
+ * the same middle-of-the-road stats as the first roster entry, the common machine gun and the plain dash, no passive.
+ * These are stand-in numbers, not a design. Change them here (or per character) once names and abilities are chosen.
+ */
+export const TEMP_LOADOUT = {
+  stats: { maxHp: 6, maxArmor: 5, maxEnergy: 260, speed: 150 },
+  signatureWeapon: "smg",
+  skill: { name: "Dash", description: "A short dash that nothing can hurt." },
+} as const;
+
+/** A temporary character: its own sheet and manifest entry, a placeholder name and the shared placeholder loadout. */
 function tempCharacter(n: number): CharacterDef {
   const id = tempCharacterId(n);
   return {
     id, name: `Character ${String(n).padStart(2, "0")}`, description: "Temporary name. Final details to come.",
     ...rosterArt(id),
-    stats: { maxHp: 6, maxArmor: 5, maxEnergy: 260, speed: 150 },
-    signatureWeapon: "smg",
-    skill: dash("Dash", "A short dash that nothing can hurt."),
+    stats: { ...TEMP_LOADOUT.stats },
+    signatureWeapon: TEMP_LOADOUT.signatureWeapon,
+    skill: dash(TEMP_LOADOUT.skill.name, TEMP_LOADOUT.skill.description),
+    temporary: true,
     portrait: null, hudHead: null, voices: noVoices(),
   };
 }
@@ -242,6 +256,33 @@ export function getCharacter(id: string): CharacterDef {
 export function animKey(characterId: string, anim: AnimName, dir: Dir8): string {
   const d = EIGHT_WAY.includes(anim) ? dir : snapDir4(dir);
   return `${characterId}:${anim}_${d}`;
+}
+
+/**
+ * The cardinal a facing is drawn as on this character's sheet. A sheet whose diagonals reuse a straight-on row
+ * (the temporary characters: SE = S, SW = W, NE = E, NW = N) answers with that row, so a hit or a knock-out
+ * keeps showing the side the character was already drawn facing. Other sheets snap the usual way.
+ */
+export function drawnDir4(def: CharacterDef, dir: Dir8): Dir4 {
+  const own = def.blocks?.[`idle_${dir}`];
+  if (own) for (const c of DIR4) if (c !== dir && def.blocks?.[`idle_${c}`]?.start === own.start) return c;
+  return snapDir4(dir);
+}
+
+/**
+ * The animation to play for a character, animation and facing. Same as animKey, except that
+ * facings sharing one sheet row answer with one key (so turning between them never restarts the walk),
+ * 4-way animations follow drawnDir4, and a missing animation falls back to idle, then to null (hold a still frame).
+ */
+export function playKey(def: CharacterDef, anim: AnimName, dir: Dir8): string | null {
+  if (!def.blocks) return animKey(def.id, anim, dir);
+  const eight = EIGHT_WAY.includes(anim);
+  const d = eight ? dir : drawnDir4(def, dir);
+  const block = def.blocks[`${anim}_${d}`];
+  if (!block) return anim === "idle" ? null : playKey(def, "idle", dir);
+  const dirs: readonly (Dir8 | Dir4)[] = eight ? DIR8 : DIR4;
+  const first = dirs.find((o) => { const b = def.blocks?.[`${anim}_${o}`]; return b !== undefined && b.start === block.start && b.frames === block.frames; });
+  return `${def.id}:${anim}_${first ?? d}`;
 }
 
 /** The sheet frame that shows the character standing and facing the player: used for select cards and the HUD head when there is no drawn portrait. */
