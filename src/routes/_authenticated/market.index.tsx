@@ -1,10 +1,26 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
+import { z } from "zod";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AccountFrame } from "@/components/account-frame";
 import { VendorCard } from "@/components/market/vendor-card";
 import { FeaturedVendors } from "@/components/market/featured-vendors";
 import { ProductSearch } from "@/components/market/product-search";
-import { categoriesOptions, featuredVendorsOptions, vendorsOptions } from "@/lib/market-queries";
+import { ProductBrowser } from "@/components/market/product-browser";
+import { browseProductsOptions, categoriesOptions, featuredVendorsOptions, vendorsOptions, type BrowseFilters } from "@/lib/market-queries";
+import { browseCategoryPair, browsePage, browseSort } from "@/lib/market-search";
+
+const searchDefaults = { view: "vendors", sort: "newest", category: "", subcategory: "", page: 1 };
+const marketSearch = z.object({
+  view: z.string().default("vendors").catch("vendors"),
+  sort: z.string().default("newest").catch("newest"),
+  category: z.string().default("").catch(""),
+  subcategory: z.string().default("").catch(""),
+  page: z.number().int().default(1).catch(1),
+});
+type Taxonomy = Parameters<typeof browseCategoryPair>[2];
+function browseFilters(search: { sort: string; category: string; subcategory: string; page: number }, taxonomy: Taxonomy): BrowseFilters {
+  return { ...browseCategoryPair(search.category, search.subcategory, taxonomy), sort: browseSort(search.sort), page: browsePage(search.page) };
+}
 
 export const Route = createFileRoute("/_authenticated/market/")({
   head: () => ({ meta: [
@@ -12,7 +28,13 @@ export const Route = createFileRoute("/_authenticated/market/")({
     { property: "og:title", content: "TRS Markets" }, { property: "og:description", content: "Where the Community Connects." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: ({ context }) => Promise.all([context.queryClient.ensureQueryData(vendorsOptions), context.queryClient.ensureQueryData(categoriesOptions), context.queryClient.ensureQueryData(featuredVendorsOptions)]),
+  validateSearch: marketSearch,
+  search: { middlewares: [stripSearchParams(searchDefaults)] },
+  loaderDeps: ({ search }) => ({ view: search.view, sort: search.sort, category: search.category, subcategory: search.subcategory, page: search.page }),
+  loader: async ({ context, deps }) => {
+    const [, taxonomy] = await Promise.all([context.queryClient.ensureQueryData(vendorsOptions), context.queryClient.ensureQueryData(categoriesOptions), context.queryClient.ensureQueryData(featuredVendorsOptions)]);
+    if (deps.view === "products") await context.queryClient.ensureQueryData(browseProductsOptions(browseFilters(deps, taxonomy)));
+  },
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">TRS Markets could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Not found.</p></AccountFrame>,
   component: MarketPage,
@@ -21,6 +43,10 @@ export const Route = createFileRoute("/_authenticated/market/")({
 function MarketPage() {
   const { data: vendors } = useSuspenseQuery(vendorsOptions);
   const { data: featured } = useSuspenseQuery(featuredVendorsOptions);
+  const { data: taxonomy } = useSuspenseQuery(categoriesOptions);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const products = search.view === "products";
   const featuredIds = new Set(featured.map((row) => row.vendor_id));
   const remainingVendors = vendors.filter((vendor) => !featuredIds.has(vendor.id));
   return <AccountFrame signedIn>
@@ -32,12 +58,15 @@ function MarketPage() {
     </section>
     <main className="mx-auto max-w-6xl px-5 py-6 md:py-12">
       <ProductSearch />
+      <p className="mb-8"><Link to="/market" search={{ view: products ? "vendors" : "products" }} className="font-mono text-sm uppercase tracking-widest text-primary underline underline-offset-4 hover:text-foreground">{products ? "View vendors" : "View products"}</Link></p>
+      {products ? <ProductBrowser filters={browseFilters(search, taxonomy)} onChange={(next) => { void navigate({ to: ".", search: { view: "products", ...next } }); }} /> : <>
       <FeaturedVendors rows={featured} vendors={vendors} />
       <h2 className="font-display text-2xl">All vendors <span className="text-muted-foreground">/ {vendors.length}</span></h2>
       {vendors.length === 0 ? <p className="mt-6 text-muted-foreground">No vendor stores are open yet.</p> : remainingVendors.length === 0 ? <p className="mt-6 text-muted-foreground">Every open store is featured above.</p> :
         <ul className="mt-6 grid grid-cols-2 gap-4">
           {remainingVendors.map((v) => <li key={v.id} className="min-w-0"><Link to="/market/$vendorId" params={{ vendorId: v.id }} className="block h-full"><VendorCard vendor={v} /></Link></li>)}
         </ul>}
+      </>}
     </main>
   </AccountFrame>;
 }

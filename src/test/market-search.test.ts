@@ -35,3 +35,26 @@ describe("market search rules", () => {
     expect(productSummary({ product_reviews: [{ rating: 1 }, { rating: 5 }], product_options: [{ price_cents: 900 }, { price_cents: 100 }] })).toEqual({ average_rating: 3, review_count: 2, lowest_price: 100 });
   });
 });
+
+import { BROWSE_PAGE_SIZE, browseCategoryPair, browsePage, browsePageCount, browseSort, browseSortChoices, browseSortLabels } from "@/lib/market-search";
+import { readFileSync, readdirSync } from "node:fs";
+describe("View products rules", () => {
+  it("shows 25 products a page, in the browser and in the database", () => {
+    expect(BROWSE_PAGE_SIZE).toBe(25);
+    expect(browsePageCount(0)).toBe(1); expect(browsePageCount(25)).toBe(1); expect(browsePageCount(26)).toBe(2); expect(browsePageCount(51)).toBe(3);
+    const file = readdirSync("drizzle/migrations").find((f) => f.endsWith("market_product_browse.sql"));
+    expect(readFileSync(`drizzle/migrations/${file}`, "utf8")).toContain("LIMIT 25 OFFSET (greatest(coalesce(page_number, 1), 1) - 1) * 25");
+  });
+  it("offers the owner's eight sort choices", () => {
+    expect(browseSortChoices.map((s) => browseSortLabels[s])).toEqual(["Name (A–Z)", "Name (Z–A)", "Price (high to low)", "Price (low to high)", "Popularity (most purchased)", "Highest rated", "Most recently added", "Favorites (most favorited)"]);
+    expect(browseSort("popular")).toBe("popular"); expect(browseSort("nonsense")).toBe("newest");
+  });
+  it("ignores a broken page number or a removed category in the address", () => {
+    expect(browsePage(-3)).toBe(1); expect(browsePage(2.9)).toBe(2); expect(browsePage(Number.NaN)).toBe(1);
+    const taxonomy = { categories: [{ id: "candy" }, { id: "other" }], subcategories: [{ id: "gum", category_id: "candy" }] };
+    expect(browseCategoryPair("gone", "gone", taxonomy)).toEqual({ category: "", subcategory: "" });
+    expect(browseCategoryPair("", "gum", taxonomy)).toEqual({ category: "candy", subcategory: "gum" });
+    expect(browseCategoryPair("other", "gum", taxonomy)).toEqual({ category: "other", subcategory: "" });
+    expect(browseCategoryPair("candy", "gum", taxonomy)).toEqual({ category: "candy", subcategory: "gum" });
+  });
+});

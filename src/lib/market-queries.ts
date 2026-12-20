@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
-import { productSummary, type SearchFilters } from "./market-search";
+import { productSummary, type BrowseSort, type SearchFilters } from "./market-search";
 import { getCryptoRates } from "./market.functions";
 import { vendorStartingPrice } from "./vendor-card";
 
@@ -161,6 +161,18 @@ export const searchProductsOptions = (filters: SearchFilters) => queryOptions({
     }
     const urls = await signImages(rows.map((p) => p.image_url));
     return rows.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null }));
+  },
+});
+
+export type BrowseFilters = { category: string; subcategory: string; sort: BrowseSort; page: number };
+export const browseProductsOptions = (filters: BrowseFilters) => queryOptions({
+  staleTime: 3 * 60 * 1000,
+  queryKey: ["market", "browse", filters],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("browse_market_products", { sort_by: filters.sort, page_number: filters.page, ...(filters.category ? { selected_category: filters.category } : {}), ...(filters.subcategory ? { selected_subcategory: filters.subcategory } : {}) });
+    if (error) throw new Error("Products could not be loaded. Please try again.");
+    const urls = await signImages(data.map((p) => p.image_url));
+    return { total: data[0]?.total_count ?? 0, products: data.map((p) => ({ ...p, imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
 

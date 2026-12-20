@@ -3160,6 +3160,30 @@ export type Database = {
         Args: { _admin_id: string; _session_id: string; _target_id: string }
         Returns: undefined
       }
+      browse_market_products: {
+        Args: {
+          page_number?: number
+          selected_category?: string
+          selected_subcategory?: string
+          sort_by?: string
+        }
+        Returns: {
+          average_rating: number
+          category_id: string
+          created_at: string
+          favorite_count: number
+          id: string
+          image_url: string
+          lowest_price: number
+          name: string
+          purchased: number
+          review_count: number
+          subcategory_id: string
+          total_count: number
+          vendor_id: string
+          vendor_name: string
+        }[]
+      }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
       can_manage_site_content: {
         Args: Record<PropertyKey, never>
@@ -3358,6 +3382,13 @@ export type Database = {
       mainnet_remaining_fee_reserve: {
         Args: { _order_id: string }
         Returns: number
+      }
+      market_product_purchases: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          product_id: string
+          purchased: number
+        }[]
       }
       mcp_admin_queue_counts: {
         Args: Record<PropertyKey, never>

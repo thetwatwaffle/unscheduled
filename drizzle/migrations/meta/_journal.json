@@ -778,6 +778,13 @@
       "when": 1797717258290,
       "tag": "0110_close_self_award_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1797742830999,
+      "tag": "0111_market_product_browse",
+      "breakpoints": true
     }
   ]
 }

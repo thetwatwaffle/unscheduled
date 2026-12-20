@@ -28,3 +28,19 @@ export function sortProducts<T extends { name: string; average_rating: number; r
     return b.created_at.localeCompare(a.created_at) || name;
   });
 }
+
+/** "View products" on the market: sort choices in the owner's order, 25 listings a page (the database limits to the same number). */
+export const BROWSE_PAGE_SIZE = 25;
+export const browseSortChoices = ["name-asc", "name-desc", "price-desc", "price-asc", "popular", "rating", "newest", "favorites"] as const;
+export type BrowseSort = typeof browseSortChoices[number];
+export const browseSortLabels: Record<BrowseSort, string> = { "name-asc": "Name (A–Z)", "name-desc": "Name (Z–A)", "price-desc": "Price (high to low)", "price-asc": "Price (low to high)", popular: "Popularity (most purchased)", rating: "Highest rated", newest: "Most recently added", favorites: "Favorites (most favorited)" };
+export function browseSort(value: string): BrowseSort { return browseSortChoices.find((s) => s === value) ?? "newest"; }
+export function browsePage(value: number) { return Number.isFinite(value) ? Math.max(1, Math.floor(value)) : 1; }
+export function browsePageCount(total: number) { return Math.max(1, Math.ceil(total / BROWSE_PAGE_SIZE)); }
+/** Drops a category or subcategory the market no longer has, and a subcategory that belongs to another category. */
+export function browseCategoryPair(category: string, subcategory: string, taxonomy: { categories: { id: string }[]; subcategories: { id: string; category_id: string }[] }) {
+  const sub = taxonomy.subcategories.find((s) => s.id === subcategory);
+  const cat = taxonomy.categories.some((c) => c.id === category) ? category : "";
+  if (!sub) return { category: cat, subcategory: "" };
+  return cat && sub.category_id !== cat ? { category: cat, subcategory: "" } : { category: sub.category_id, subcategory: sub.id };
+}
