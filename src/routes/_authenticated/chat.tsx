@@ -62,7 +62,7 @@ function ChatPage() {
   const adminIcon = "h-7 w-7 shrink-0 text-muted-foreground hover:text-foreground";
 
   return <AccountFrame signedIn>
-    <div className="chat-discord mx-auto flex h-[calc(100dvh-9rem)] min-h-[420px] max-w-7xl overflow-hidden border-border md:my-4 md:rounded-lg md:border">
+    <div className={`chat-discord mx-auto flex h-[calc(100dvh-9rem)] min-h-[420px] max-w-7xl overflow-hidden border-border md:my-4 md:rounded-lg md:border ${openRoom ? "chat-room-open" : ""}`}>
       <aside aria-label="Chat channels" className={`w-full shrink-0 flex-col border-r border-border bg-card/60 md:flex md:w-64 ${openRoom ? "hidden" : "flex"}`}>
         <div className="flex items-center justify-between border-b border-border px-3 py-3">
           <h2 className="font-display text-lg font-semibold">TRS Chat</h2>
@@ -200,8 +200,14 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   </Dialog>;
 }
 
+/** Time alone for today's messages, date and time for older ones. */
+function chatTime(time: Date) {
+  const today = new Date().toDateString() === time.toDateString();
+  return today ? time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : time.toLocaleString([], { dateStyle: "short", timeStyle: "short" });
+}
+
 function SmallAvatar({ profile }: { profile: MemberProfile | undefined }) {
-  return <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-muted">
+  return <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
     {profile?.avatarUrl ? <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" /> : <UserRound className="h-5 w-5 text-muted-foreground" aria-hidden />}
   </div>;
 }
@@ -245,16 +251,16 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
     finally { setBusy(false); }
   }
 
-  return <section className="flex min-h-0 flex-1 flex-col bg-background">
-    <header className="flex items-center gap-2 border-b border-border px-3 py-2.5 md:px-4">
+  return <section className="flex min-h-0 flex-1 flex-col bg-chat-surface">
+    <header className="flex min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4">
       <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
       <Hash className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
       <div className="min-w-0">
-        <h1 className="truncate font-semibold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
-        {room.description ? <p className="truncate text-xs text-muted-foreground">{room.description}</p> : null}
+        <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
+        {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
       </div>
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto py-3">
+    <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-4">
       {messages.length >= limit ? <div className="px-4 pb-3"><Button variant="outline" size="sm" onClick={() => setLimit((l) => l + CHAT_PAGE_SIZE)}>Load older</Button></div> : null}
       {!messages.length ? <div className="px-4 py-6"><p className="font-display text-xl font-semibold">Welcome to #{room.name}</p><p className="text-sm text-muted-foreground">No messages yet. Say hello.</p></div> : null}
       <ul>
@@ -264,29 +270,29 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
           const author = byId.get(message.author_id);
           const removable = canModerate || message.author_id === myId;
           const time = new Date(message.created_at);
-          return <li key={message.id} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "py-0.5" : "mt-3 pt-0.5 pb-0.5"}`}>
-            {grouped ? <span className="pt-1 text-right font-mono text-[10px] text-muted-foreground">{time.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span> : <SmallAvatar profile={author} />}
+          return <li key={message.id} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"}`}>
+            {grouped ? <span className="sr-only">{chatTime(time)}</span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
-              {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2">
-                <span className="text-sm font-semibold break-words">{author?.display_name ?? "Member"}</span>
-                <span className="font-mono text-[11px] text-muted-foreground">{time.toLocaleString([], { dateStyle: "short", timeStyle: "short" })}</span>
+              {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
+                <span className="text-base font-semibold break-words">{author?.display_name ?? "Member"}</span>
+                <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
-              <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{message.body}</p>
+              <p className="text-base leading-[1.375rem] break-words whitespace-pre-wrap">{message.body}</p>
             </div>
-            {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 self-start text-muted-foreground" disabled={busy} onClick={() => remove(message.id)} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : <span />}
+            {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 self-start text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => remove(message.id)} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : <span />}
           </li>;
         })}
       </ul>
       <div ref={bottom} />
     </div>
-    <div className="px-3 pb-3 md:px-4">
+    <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
-      <div className="flex items-end gap-2 rounded-lg border border-border bg-card px-2 py-1.5">
+      <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
         <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={1} maxLength={MAX_CHAT_BODY}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
-          className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-hidden" />
-        <Button size="icon" onClick={send} disabled={busy || !body.trim()} aria-label="Send"><Send aria-hidden /></Button>
+          className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
+        <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label="Send"><Send aria-hidden /></Button>
       </div>
       {body.length > MAX_CHAT_BODY - 200 ? <p className="mt-1 font-mono text-xs text-muted-foreground">{body.length}/{MAX_CHAT_BODY}</p> : null}
     </div>
