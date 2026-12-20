@@ -58,7 +58,7 @@ function MarketPage() {
     </section>
     <main className="mx-auto max-w-6xl px-5 py-6 md:py-12">
       <ProductSearch />
-      <p className="mb-8"><Link to="/market" search={{ view: products ? "vendors" : "products" }} className="font-mono text-sm uppercase tracking-widest text-primary underline underline-offset-4 hover:text-foreground">{products ? "View vendors" : "View products"}</Link></p>
+      <p className="mb-8 flex justify-center"><Link to="/market" search={{ view: products ? "vendors" : "products" }} className="inline-flex min-h-11 items-center rounded-full bg-primary px-7 font-mono text-sm font-semibold uppercase tracking-widest text-primary-foreground shadow-[0_0_18px_0_oklch(0.72_0.19_305_/_45%)] transition-shadow hover:shadow-[0_0_26px_2px_oklch(0.72_0.19_305_/_60%)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground">{products ? "View vendors" : "View products"}</Link></p>
       {products ? <ProductBrowser filters={browseFilters(search, taxonomy)} onChange={(next) => { void navigate({ to: ".", search: { view: "products", ...next } }); }} /> : <>
       <FeaturedVendors rows={featured} vendors={vendors} />
       <h2 className="font-display text-2xl">All vendors <span className="text-muted-foreground">/ {vendors.length}</span></h2>
