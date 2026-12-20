@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,7 @@ import { dropdownSearchFilters, emptyFilters, validSearchText, type SearchFilter
 import { MarketSelect } from "./market-select";
 import { ProductGrid } from "./product-grid";
 
-export function ProductSearch() {
+export function ProductSearch({ action }: { action?: ReactNode }) {
   const { data: taxonomy } = useSuspenseQuery(categoriesOptions);
   const [draft, setDraft] = useState<SearchFilters>({ ...emptyFilters });
   const [filters, setFilters] = useState<SearchFilters | null>(null);
@@ -29,7 +29,7 @@ export function ProductSearch() {
     <form onSubmit={submit} className="space-y-4">
       <label htmlFor="marketSearch" className="block font-display text-2xl">Search products</label>
       <div className="flex gap-2"><div className="relative min-w-0 flex-1"><Search className="pointer-events-none absolute left-3 top-3.5 h-5 w-5 text-muted-foreground" /><Input id="marketSearch" value={draft.text} onChange={(e) => { setDraft({ ...draft, text: e.target.value }); setError(""); }} placeholder="Search all vendors" className="h-12 pl-10" /></div><Button type="submit" aria-label="Search" title="Search products" className="h-12" disabled={results.isFetching}><Search /><span className="hidden sm:inline">Search</span></Button></div>
-      <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} aria-controls="advancedSearch"><SlidersHorizontal />Advanced search</Button>{filters && <Button type="button" variant="ghost" onClick={() => { setFilters(null); setDraft({ ...emptyFilters }); setError(""); }}><X />Clear search</Button>}</div>
+      <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="outline" onClick={() => setAdvanced(!advanced)} aria-expanded={advanced} aria-controls="advancedSearch"><SlidersHorizontal />Advanced search</Button>{filters && <Button type="button" variant="ghost" onClick={() => { setFilters(null); setDraft({ ...emptyFilters }); setError(""); }}><X />Clear search</Button>}{action}</div>
       {advanced && <div id="advancedSearch" className="grid gap-4 sm:grid-cols-3">
         <div><p className="mb-2 text-sm">Category</p><MarketSelect label="Search category" value={draft.category} onChange={(category) => searchFromDropdown({ ...draft, category, subcategory: "" })} options={[{ value: "", label: "All categories" }, ...taxonomy.categories.map((c) => ({ value: c.id, label: c.name }))]} /></div>
         <div><p className="mb-2 text-sm">Subcategory</p><MarketSelect label="Search subcategory" value={draft.subcategory} onChange={(subcategory) => { const sub = taxonomy.subcategories.find((s) => s.id === subcategory); searchFromDropdown({ ...draft, subcategory, category: sub?.category_id ?? draft.category }); }} options={[{ value: "", label: "All subcategories" }, ...taxonomy.subcategories.filter((s) => !draft.category || s.category_id === draft.category).map((s) => ({ value: s.id, label: `${s.name}${!draft.category ? ` · ${taxonomy.categories.find((c) => c.id === s.category_id)?.name ?? ""}` : ""}` }))]} /></div>
