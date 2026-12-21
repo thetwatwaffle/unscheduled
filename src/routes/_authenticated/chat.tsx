@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountFrame } from "@/components/account-frame";
+import { ChatBody } from "@/components/chat-body";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
@@ -277,7 +278,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
                 <span className="text-base font-semibold break-words">{author?.display_name ?? "Member"}</span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
-              <p className="text-base leading-[1.375rem] break-words whitespace-pre-wrap">{message.body}</p>
+              <ChatBody body={message.body} />
             </div>
             {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 self-start text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => remove(message.id)} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : <span />}
           </li>;

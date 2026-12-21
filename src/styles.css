@@ -620,3 +620,26 @@
     transition: none;
   }
 }
+
+/* Group chat formatting: the twelve text colours, and greentext lines. */
+.chat-c-red { color: #ff5c5c; }
+.chat-c-orange { color: #ff9f43; }
+.chat-c-yellow { color: #ffe066; }
+.chat-c-lime { color: #b6f24a; }
+.chat-c-green { color: #4ade80; }
+.chat-c-teal { color: #2dd4bf; }
+.chat-c-cyan { color: #5ee0ff; }
+.chat-c-blue { color: #5aa2ff; }
+.chat-c-purple { color: #b98cff; }
+.chat-c-pink { color: #ff7ad9; }
+.chat-c-white { color: #ffffff; }
+.chat-c-gray { color: #a3a3ad; }
+.chat-quote {
+  color: #9bd255;
+  border-left: 3px solid #9bd255;
+  padding-left: 0.6rem;
+}
+.chat-quote-2 {
+  border-left: 9px double #9bd255;
+  margin-left: 0.6rem;
+}
