@@ -813,6 +813,13 @@
       "when": 1797818278417,
       "tag": "0115_chat_room_vendor_link",
       "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1797888261415,
+      "tag": "0116_email_notifications_and_setup_reminder",
+      "breakpoints": true
     }
   ]
 }

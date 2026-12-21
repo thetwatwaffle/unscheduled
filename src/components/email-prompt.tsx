@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { LogOut, Mail } from "lucide-react";
 import { useAccountSession } from "./account-session";
+import { SetupReminder } from "./setup-reminder";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,9 +39,9 @@ function Prompt({ userId }: { userId: string }) {
   // Never block a member because their account details could not be loaded.
   if (!account.data || account.data.id !== userId || viewing.isPending || viewing.data?.active === true) return null;
   const state = emailPromptState(account.data.email, account.data.pendingEmail);
-  if (state === "done") return null;
+  if (state === "done") return <SetupReminder userId={userId} />;
   const awaiting = state === "awaiting" && !changing;
-  if (awaiting && reminded) return null;
+  if (awaiting && reminded) return <SetupReminder userId={userId} />;
 
   function dismissReminder() {
     try { sessionStorage.setItem(reminderKey(userId), "1"); } catch { /* the reminder simply shows again */ }

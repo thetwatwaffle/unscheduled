@@ -181,7 +181,7 @@ export function DeviceSafetySettings() {
   async function signOutEverywhere() {
     client.clear(); await supabase.auth.signOut({ scope: "global" }); window.location.assign("/auth");
   }
-  return <section className="rounded-lg border border-border p-5">
+  return <section id="device-safety" className="scroll-mt-24 rounded-lg border border-border p-5">
     <h2 className="flex items-center gap-2 font-display text-xl"><ShieldAlert className="shrink-0 text-primary" />Device safety</h2>
     <p className="mt-2 text-sm text-muted-foreground"><strong>Unlock code:</strong> opens this device. <strong>Emergency PIN:</strong> locks your account.</p>
     <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>

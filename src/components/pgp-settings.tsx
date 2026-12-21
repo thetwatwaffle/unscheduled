@@ -34,7 +34,7 @@ export function PgpSettings({ userId, name }: { userId: string; name: string }) 
     } catch (err) { setError(err instanceof Error ? err.message : "Keys could not be created."); }
     finally { setBusy(false); }
   }
-  return <section className="mt-10 border-t border-border pt-8">
+  return <section id="pgp" className="mt-10 scroll-mt-24 border-t border-border pt-8">
     <h2 className="flex items-center gap-3 font-display text-2xl"><KeyRound className="text-primary" />PGP chat keys</h2>
     <p className="mt-3 text-sm leading-6 text-muted-foreground">Your private key is backed up here encrypted with your separate chat passphrase. Keep that passphrase safe: staff cannot recover it. Clearing site data does not delete this backup. PGP does not provide forward secrecy: a stolen private key can expose past messages.</p>
     {(keysError || backupError) ? <p role="alert" className="mt-4 text-destructive">PGP keys could not be loaded. Refresh before creating keys.</p> : keys === undefined || backup === undefined ? <p className="mt-4 text-muted-foreground">Loading keys…</p> : own ? <div className="mt-5 space-y-4">

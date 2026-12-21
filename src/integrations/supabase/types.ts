@@ -605,6 +605,60 @@ export type Database = {
         }
         Relationships: []
       }
+      email_notification_sends: {
+        Row: {
+          kind: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          kind?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_notification_sends_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      email_outbox: {
+        Row: {
+          created_at: string
+          kind: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_outbox_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       founding_settings: {
         Row: {
           launch_date: string | null
@@ -1389,6 +1443,30 @@ export type Database = {
           },
         ]
       }
+      member_email_notifications: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_email_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_feature_overrides: {
         Row: {
           access: string
@@ -1743,6 +1821,33 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      member_setup_reminders: {
+        Row: {
+          dismissed_at: string
+          dismissed_session: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dismissed_at?: string
+          dismissed_session: string
+          user_id: string
+        }
+        Update: {
+          dismissed_at?: string
+          dismissed_session?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_setup_reminders_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_text_overrides: {
         Row: {
@@ -3230,6 +3335,15 @@ export type Database = {
           id: string
         }[]
       }
+      claim_email_outbox: {
+        Args: { _limit: number }
+        Returns: {
+          email: string
+          kind: string
+          queued_at: string
+          user_id: string
+        }[]
+      }
       claim_push_outbox: {
         Args: { _limit: number }
         Returns: {
@@ -3282,6 +3396,10 @@ export type Database = {
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      dismiss_setup_reminder: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
       enqueue_announcement_push: {
         Args: Record<PropertyKey, never>
@@ -3433,6 +3551,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      member_setup_status: { Args: Record<PropertyKey, never>; Returns: Json }
       membership_tier_rank: {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
@@ -3754,6 +3873,7 @@ export type Database = {
           vendor_name: string
         }[]
       }
+      set_email_notifications: { Args: { _enabled: boolean }; Returns: boolean }
       set_member_discord_link: {
         Args: {
           _discord_name: string
