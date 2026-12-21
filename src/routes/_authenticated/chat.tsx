@@ -272,7 +272,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
           const removable = canModerate || message.author_id === myId;
           const time = new Date(message.created_at);
           return <li key={message.id} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"}`}>
-            {grouped ? <span className="sr-only">{chatTime(time)}</span> : <SmallAvatar profile={author} />}
+            {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
               {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
                 <span className="text-base font-semibold break-words">{author?.display_name ?? "Member"}</span>
