@@ -484,6 +484,7 @@ export type Database = {
           parent_id: string | null
           position: number
           slug: string
+          vendor_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -497,6 +498,7 @@ export type Database = {
           parent_id?: string | null
           position?: number
           slug: string
+          vendor_id?: string | null
         }
         Update: {
           category_id?: string | null
@@ -509,6 +511,7 @@ export type Database = {
           parent_id?: string | null
           position?: number
           slug?: string
+          vendor_id?: string | null
         }
         Relationships: [
           {
@@ -530,6 +533,13 @@ export type Database = {
             columns: ["parent_id"]
             isOneToOne: false
             referencedRelation: "chat_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_rooms_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]

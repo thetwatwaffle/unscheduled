@@ -1,0 +1,2 @@
+ALTER TABLE public.chat_rooms ADD COLUMN vendor_id uuid REFERENCES public.vendors(id) ON DELETE SET NULL;
+CREATE UNIQUE INDEX chat_rooms_vendor_id_key ON public.chat_rooms (vendor_id) WHERE vendor_id IS NOT NULL;

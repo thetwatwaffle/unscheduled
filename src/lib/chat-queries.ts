@@ -77,7 +77,7 @@ export function useChatRoomRealtime(roomId: string, queryKey: readonly unknown[]
 }
 
 export type ChatCategory = { id: string; name: string; position: number };
-export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string };
+export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string; vendor_id: string | null };
 
 /** A room shows a lock when it is not open to every member: it, or the channel its thread sits in, needs a higher tier. */
 export function isChatRoomLocked(room: Pick<ChatChannel, "minimum_tier" | "parent_id">, rooms: Pick<ChatChannel, "id" | "minimum_tier" | "parent_id">[]): boolean {
@@ -92,7 +92,7 @@ export const chatTreeOptions = queryOptions({
   queryFn: async (): Promise<{ categories: ChatCategory[]; rooms: ChatChannel[] }> => {
     const [cats, rooms] = await Promise.all([
       supabase.from("chat_categories").select("id,name,position").order("position").order("created_at"),
-      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier").order("position").order("created_at"),
+      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier,vendor_id").order("position").order("created_at"),
     ]);
     if (cats.error || rooms.error) throw new Error("Chat rooms could not be loaded.");
     return { categories: cats.data, rooms: rooms.data };
@@ -103,3 +103,25 @@ export function chatRoomSlug(name: string) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 32) || "room";
   return `${base}-${Math.random().toString(36).slice(2, 8)}`;
 }
+
+/** The chat room an admin linked to a vendor's shop, when the member is allowed into it. */
+export const vendorChatRoomOptions = (vendorId: string) => queryOptions({
+  queryKey: ["chat-rooms", "vendor", vendorId],
+  staleTime: 60_000,
+  queryFn: async (): Promise<{ id: string; name: string } | null> => {
+    const { data, error } = await supabase.from("chat_rooms").select("id,name").eq("vendor_id", vendorId).maybeSingle();
+    if (error) return null;
+    return data;
+  },
+});
+
+/** Vendor names for the admin's "Vendor shop" choice on a channel. */
+export const chatVendorChoicesOptions = queryOptions({
+  queryKey: ["chat-rooms", "vendor-choices"],
+  staleTime: 60_000,
+  queryFn: async (): Promise<{ id: string; name: string }[]> => {
+    const { data, error } = await supabase.from("vendors").select("id,name").order("name");
+    if (error) throw new Error("Vendors could not be loaded.");
+    return data;
+  },
+});

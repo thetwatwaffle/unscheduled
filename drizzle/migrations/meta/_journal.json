@@ -806,6 +806,13 @@
       "when": 1797814223854,
       "tag": "0114_chat_mention_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1797818278417,
+      "tag": "0115_chat_room_vendor_link",
+      "breakpoints": true
     }
   ]
 }

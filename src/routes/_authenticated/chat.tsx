@@ -1,9 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountFrame } from "@/components/account-frame";
 import { ChatBody } from "@/components/chat-body";
@@ -16,7 +17,7 @@ import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
-import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
+import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
 import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
@@ -27,6 +28,10 @@ export const Route = createFileRoute("/_authenticated/chat")({
     { property: "og:title", content: "TRS Chat" }, { property: "og:description", content: "Talk with other TRS members." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
+  validateSearch: (search: Record<string, unknown>): { room?: string } => {
+    const room = search["room"];
+    return typeof room === "string" && /^[0-9a-f-]{36}$/i.test(room) ? { room } : {};
+  },
   loader: ({ context }) => Promise.all([
     context.queryClient.ensureQueryData(chatTreeOptions),
     context.queryClient.ensureQueryData(memberProfilesOptions),
@@ -48,8 +53,11 @@ function ChatPage() {
   const { data: profiles } = useSuspenseQuery(memberProfilesOptions);
   const { data: me } = useSuspenseQuery(myAccountOptions);
   const isAdmin = me.level === "admin";
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [openRoom, setOpenRoom] = useState(false);
+  const linked = Route.useSearch().room;
+  const linkedRoom = linked && tree.rooms.some((r) => r.id === linked) ? linked : null;
+  const [selectedId, setSelectedId] = useState<string | null>(linkedRoom);
+  const [openRoom, setOpenRoom] = useState(linkedRoom !== null);
+  useEffect(() => { if (linkedRoom) { setSelectedId(linkedRoom); setOpenRoom(true); } }, [linkedRoom]);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editor, setEditor] = useState<Editor | null>(null);
   const room = tree.rooms.find((r) => r.id === selectedId) ?? tree.rooms.find((r) => !r.parent_id) ?? tree.rooms[0];
@@ -153,6 +161,9 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isCategory = editor.kind === "new-category" || editor.kind === "edit-category";
   const isThread = editor.kind === "new-thread" || (editor.kind === "edit-room" && !!editor.room.parent_id);
+  const canLinkVendor = !isCategory && !isThread;
+  const [vendorId, setVendorId] = useState(editor.kind === "edit-room" ? editor.room.vendor_id ?? "" : "");
+  const { data: vendors = [] } = useQuery({ ...chatVendorChoicesOptions, enabled: canLinkVendor });
   const noun = isCategory ? "category" : isThread ? "thread" : "channel";
   const title = editor.kind.startsWith("new") ? `New ${noun}${editor.kind === "new-thread" ? ` in #${editor.parent.name}` : ""}` : `Edit ${noun}`;
 
@@ -160,7 +171,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     setBusy(true); setError("");
     try {
       const { error: err, data } = await action();
-      if (err) { setError(`The ${noun} could not be saved.`); return; }
+      if (err) { setError((err as { code?: string }).code === "23505" && vendorId ? "That vendor's shop already has a chat room." : `The ${noun} could not be saved.`); return; }
       await client.invalidateQueries({ queryKey: ["chat-rooms"] });
       const created = data as { id?: string } | null;
       if (created?.id && !isCategory) onCreated(created.id);
@@ -176,9 +187,9 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     switch (editor.kind) {
       case "new-category": return run(() => supabase.from("chat_categories").insert({ name: trimmed, position: Date.now() % 2_000_000_000 }));
       case "edit-category": return run(() => supabase.from("chat_categories").update({ name: trimmed }).eq("id", editor.category.id));
-      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
+      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, vendor_id: vendorId || null, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
       case "new-thread": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), parent_id: editor.parent.id, category_id: editor.parent.category_id, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
-      case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc }).eq("id", editor.room.id));
+      case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc, ...(canLinkVendor ? { vendor_id: vendorId || null } : {}) }).eq("id", editor.room.id));
     }
   }
 
@@ -202,6 +213,13 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
         {!isCategory ? <label className="text-sm">Description (optional)
           <Input className="mt-1" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
         </label> : null}
+        {canLinkVendor ? <div className="text-sm"><span id="chat-vendor-label">Vendor shop (optional)</span>
+          <Select value={vendorId || "none"} onValueChange={(v) => setVendorId(v === "none" ? "" : v)}>
+            <SelectTrigger aria-labelledby="chat-vendor-label" className="mt-1"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="none">No shop</SelectItem>{vendors.map((v) => <SelectItem key={v.id} value={v.id}>{v.name}</SelectItem>)}</SelectContent>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">That shop's page gets a link to this channel.</p>
+        </div> : null}
         {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
         {confirmDelete ? <p role="alert" className="text-sm text-destructive">{deleteWarning}</p> : null}
         <DialogFooter className="gap-2 sm:justify-between">

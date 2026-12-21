@@ -1,6 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { ArrowLeft, MessageSquare } from "lucide-react";
+import { vendorChatRoomOptions } from "@/lib/chat-queries";
 import { AccountFrame } from "@/components/account-frame";
 import { useState } from "react";
 import { ProductGrid } from "@/components/market/product-grid";
@@ -31,6 +32,7 @@ function StorePage() {
   const { vendorId } = Route.useParams();
   const { data: store } = useSuspenseQuery(storeOptions(vendorId));
   const [sort, setSort] = useState<ProductSort>("newest");
+  const { data: chatRoom } = useQuery(vendorChatRoomOptions(vendorId));
   if (!store) return null;
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-6xl px-5 py-10">
@@ -38,7 +40,8 @@ function StorePage() {
       <header className="mt-6 flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
         <div className="h-28 w-28 shrink-0 overflow-hidden rounded-full bg-muted">{store.imageUrl && <img src={store.imageUrl} alt="" className="h-full w-full object-cover" />}</div>
         <div className="min-w-0"><h1 className="break-words font-display text-4xl font-semibold">{store.name}</h1>
-          {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}</div>
+          {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}
+          {chatRoom ? <Link to="/chat" search={{ room: chatRoom.id }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><MessageSquare className="h-4 w-4" aria-hidden />Vendor chat room</Link> : null}</div>
       </header>
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <section className="rounded-lg border border-border p-5">
