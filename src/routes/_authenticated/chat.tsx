@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import emblem from "@/assets/trs-emblem.png.asset.json";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
@@ -71,7 +70,6 @@ function ChatPage() {
   return <AccountFrame signedIn>
     <div className={`chat-discord mx-auto flex h-[calc(100dvh-9rem)] min-h-[420px] max-w-7xl overflow-hidden border-border md:my-4 md:rounded-lg md:border ${openRoom ? "chat-room-open" : ""}`}>
       <aside aria-label="Chat channels" className={`chat-room-list relative m-2 min-w-0 flex-1 shrink-0 flex-col overflow-hidden rounded-2xl border border-neon-pink bg-chat-surface md:flex md:w-72 md:flex-none ${openRoom ? "hidden" : "flex"}`}>
-        <img src={emblem.url} alt="" aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 w-3/4 max-w-64 -translate-x-1/2 -translate-y-1/2 opacity-25 select-none" />
         <div className="relative flex items-center justify-between border-b border-neon-pink/40 px-4 py-4">
           <h2 className="truncate font-display text-xl font-bold text-primary md:text-lg">TRS Chat</h2>
           {isAdmin ? <Button variant="ghost" size="icon" className={adminIcon} aria-label="New category" title="New category" onClick={() => setEditor({ kind: "new-category" })}><FolderPlus aria-hidden /></Button> : null}
