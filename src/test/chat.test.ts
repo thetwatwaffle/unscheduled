@@ -120,3 +120,19 @@ describe("chat mentions", () => {
     expect(mentionsMember("yo", "")).toBe(false);
   });
 });
+
+import { isChatRoomLocked } from "@/lib/chat-queries";
+
+describe("chat room lock mark", () => {
+  const open = { id: "a", minimum_tier: "disciple", parent_id: null };
+  const gated = { id: "b", minimum_tier: "honored", parent_id: null };
+  const rooms = [open, gated];
+  it("marks only rooms that are not open to every member", () => {
+    expect(isChatRoomLocked(open, rooms)).toBe(false);
+    expect(isChatRoomLocked(gated, rooms)).toBe(true);
+  });
+  it("marks a thread inside a restricted channel", () => {
+    expect(isChatRoomLocked({ minimum_tier: "disciple", parent_id: "b" }, rooms)).toBe(true);
+    expect(isChatRoomLocked({ minimum_tier: "disciple", parent_id: "a" }, rooms)).toBe(false);
+  });
+});

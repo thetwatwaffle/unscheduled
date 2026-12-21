@@ -77,7 +77,14 @@ export function useChatRoomRealtime(roomId: string, queryKey: readonly unknown[]
 }
 
 export type ChatCategory = { id: string; name: string; position: number };
-export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number };
+export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string };
+
+/** A room shows a lock when it is not open to every member: it, or the channel its thread sits in, needs a higher tier. */
+export function isChatRoomLocked(room: Pick<ChatChannel, "minimum_tier" | "parent_id">, rooms: Pick<ChatChannel, "id" | "minimum_tier" | "parent_id">[]): boolean {
+  if (room.minimum_tier !== "disciple") return true;
+  const parent = room.parent_id ? rooms.find((r) => r.id === room.parent_id) : undefined;
+  return parent ? parent.minimum_tier !== "disciple" : false;
+}
 
 export const chatTreeOptions = queryOptions({
   queryKey: ["chat-rooms", "tree"],
@@ -85,7 +92,7 @@ export const chatTreeOptions = queryOptions({
   queryFn: async (): Promise<{ categories: ChatCategory[]; rooms: ChatChannel[] }> => {
     const [cats, rooms] = await Promise.all([
       supabase.from("chat_categories").select("id,name,position").order("position").order("created_at"),
-      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position").order("position").order("created_at"),
+      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier").order("position").order("created_at"),
     ]);
     if (cats.error || rooms.error) throw new Error("Chat rooms could not be loaded.");
     return { categories: cats.data, rooms: rooms.data };

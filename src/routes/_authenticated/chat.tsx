@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +16,7 @@ import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
-import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
+import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
 import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
@@ -69,21 +69,21 @@ function ChatPage() {
 
   return <AccountFrame signedIn>
     <div className={`chat-discord mx-auto flex h-[calc(100dvh-9rem)] min-h-[420px] max-w-7xl overflow-hidden border-border md:my-4 md:rounded-lg md:border ${openRoom ? "chat-room-open" : ""}`}>
-      <aside aria-label="Chat channels" className={`w-full shrink-0 flex-col border-r border-border bg-card/60 md:flex md:w-64 ${openRoom ? "hidden" : "flex"}`}>
-        <div className="flex items-center justify-between border-b border-border px-3 py-3">
-          <h2 className="font-display text-lg font-semibold">TRS Chat</h2>
+      <aside aria-label="Chat channels" className={`w-full shrink-0 flex-col border-r border-border bg-chat-surface md:flex md:w-72 ${openRoom ? "hidden" : "flex"}`}>
+        <div className="flex items-center justify-between border-b border-border px-4 py-4">
+          <h2 className="truncate font-display text-xl font-bold md:text-lg">TRS Chat</h2>
           {isAdmin ? <Button variant="ghost" size="icon" className={adminIcon} aria-label="New category" title="New category" onClick={() => setEditor({ kind: "new-category" })}><FolderPlus aria-hidden /></Button> : null}
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-3">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-4">
           {groups.map(({ category, channels }) => {
             const key = category?.id ?? "none";
             const isCollapsed = collapsed[key];
-            return <div key={key} className="mb-4">
+            return <div key={key} className="mb-5">
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center">
-                <button type="button" className="flex min-w-0 items-center gap-1 px-1 py-1 text-left font-mono text-[11px] font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground"
+                <button type="button" className="flex min-h-9 min-w-0 items-center gap-1.5 px-2 py-1 text-left text-[15px] font-semibold text-muted-foreground hover:text-foreground md:text-sm"
                   aria-expanded={!isCollapsed} onClick={() => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}>
-                  {isCollapsed ? <ChevronRight className="h-3 w-3 shrink-0" aria-hidden /> : <ChevronDown className="h-3 w-3 shrink-0" aria-hidden />}
                   <span className="truncate">{category?.name ?? "Uncategorized"}</span>
+                  {isCollapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                 </button>
                 {isAdmin ? <div className="flex">
                   {category ? <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" aria-label={`Edit category ${category.name}`} onClick={() => setEditor({ kind: "edit-category", category })}><Pencil className="h-3 w-3" aria-hidden /></Button> : null}
@@ -91,14 +91,14 @@ function ChatPage() {
                 </div> : null}
               </div>
               {isCollapsed ? null : <ul className="mt-1 flex flex-col gap-0.5">
-                {!channels.length ? <li className="px-3 py-1 text-xs text-muted-foreground">No channels yet.</li> : null}
+                {!channels.length ? <li className="px-3 py-1 text-sm text-muted-foreground">No channels yet.</li> : null}
                 {channels.map((channel) => {
                   const threads = tree.rooms.filter((r) => r.parent_id === channel.id);
                   return <li key={channel.id}>
-                    <RoomRow room={channel} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
+                    <RoomRow room={channel} locked={isChatRoomLocked(channel, tree.rooms)} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
                       onEdit={() => setEditor({ kind: "edit-room", room: channel })} onAddThread={() => setEditor({ kind: "new-thread", parent: channel })} />
-                    {threads.length ? <ul className="ml-4 flex flex-col gap-0.5 border-l border-border pl-1">
-                      {threads.map((t) => <li key={t.id}><RoomRow room={t} thread active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
+                    {threads.length ? <ul className="ml-5 flex flex-col gap-0.5 border-l border-border pl-1">
+                      {threads.map((t) => <li key={t.id}><RoomRow room={t} thread locked={isChatRoomLocked(t, tree.rooms)} active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
                     </ul> : null}
                   </li>;
                 })}
@@ -109,7 +109,7 @@ function ChatPage() {
         </nav>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
-        {room ? <RoomView key={room.id} room={room} parent={parent} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
+        {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
           : <p className="p-6 text-muted-foreground">No channels yet.</p>}
       </main>
     </div>
@@ -117,14 +117,23 @@ function ChatPage() {
   </AccountFrame>;
 }
 
-function RoomRow({ room, active, thread = false, isAdmin, onPick, onEdit, onAddThread }: {
-  room: ChatChannel; active: boolean; thread?: boolean; isAdmin: boolean; onPick: (id: string) => void; onEdit: () => void; onAddThread?: () => void;
+/** Discord-style channel mark: a # with a small padlock on its corner when the room is restricted. */
+function ChannelMark({ locked, className = "h-5 w-5" }: { locked: boolean; className?: string }) {
+  return <span className={`relative inline-flex shrink-0 ${className}`}>
+    <Hash className="h-full w-full" aria-hidden />
+    {locked ? <span className="absolute -top-1 -right-1.5 flex rounded-sm bg-chat-surface p-px"><Lock className="h-2.5 w-2.5" strokeWidth={3} aria-hidden /><span className="sr-only">Restricted room: </span></span> : null}
+  </span>;
+}
+
+function RoomRow({ room, active, locked, thread = false, isAdmin, onPick, onEdit, onAddThread }: {
+  room: ChatChannel; active: boolean; locked: boolean; thread?: boolean; isAdmin: boolean; onPick: (id: string) => void; onEdit: () => void; onAddThread?: () => void;
 }) {
   return <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md ${active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"}`}>
     <button type="button" onClick={() => onPick(room.id)} aria-current={active ? "page" : undefined}
-      className="flex min-h-9 min-w-0 items-center gap-1.5 px-2 py-1.5 text-left text-sm">
-      {thread ? <CornerDownRight className="h-3.5 w-3.5 shrink-0 opacity-70" aria-hidden /> : <Hash className="h-4 w-4 shrink-0 opacity-70" aria-hidden />}
+      className={`flex min-h-11 min-w-0 items-center gap-3 px-2 py-2 text-left text-[17px] md:min-h-9 md:gap-2 md:py-1.5 md:text-[15px] ${active ? "font-medium" : ""}`}>
+      {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}
       <span className="truncate">{room.name}</span>
+      {thread && locked ? <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Restricted" /> : null}
     </button>
     {isAdmin ? <div className="flex pr-1">
       {onAddThread ? <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`New thread in ${room.name}`} onClick={onAddThread}><Plus className="h-3.5 w-3.5" aria-hidden /></Button> : null}
@@ -218,7 +227,7 @@ function SmallAvatar({ profile }: { profile: MemberProfile | undefined }) {
   </div>;
 }
 
-function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatChannel; parent: ChatChannel | undefined; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void }) {
+function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { room: ChatChannel; parent: ChatChannel | undefined; locked: boolean; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void }) {
   const [limit, setLimit] = useState(CHAT_PAGE_SIZE);
   const options = useMemo(() => chatMessagesOptions(room.id, limit), [room.id, limit]);
   const { data: messages } = useSuspenseQuery(options);
@@ -299,7 +308,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   return <section className="flex min-h-0 flex-1 flex-col bg-chat-surface">
     <header className="flex min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4">
       <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
-      <Hash className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+      <ChannelMark locked={locked} className="h-5 w-5 text-muted-foreground" />
       <div className="min-w-0">
         <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
         {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
