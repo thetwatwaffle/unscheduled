@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import emblem from "@/assets/trs-emblem.png.asset.json";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
@@ -69,12 +70,13 @@ function ChatPage() {
 
   return <AccountFrame signedIn>
     <div className={`chat-discord mx-auto flex h-[calc(100dvh-9rem)] min-h-[420px] max-w-7xl overflow-hidden border-border md:my-4 md:rounded-lg md:border ${openRoom ? "chat-room-open" : ""}`}>
-      <aside aria-label="Chat channels" className={`w-full shrink-0 flex-col border-r border-border bg-chat-surface md:flex md:w-72 ${openRoom ? "hidden" : "flex"}`}>
-        <div className="flex items-center justify-between border-b border-border px-4 py-4">
-          <h2 className="truncate font-display text-xl font-bold md:text-lg">TRS Chat</h2>
+      <aside aria-label="Chat channels" className={`chat-room-list relative m-2 min-w-0 flex-1 shrink-0 flex-col overflow-hidden rounded-2xl border border-neon-pink bg-chat-surface md:flex md:w-72 md:flex-none ${openRoom ? "hidden" : "flex"}`}>
+        <img src={emblem.url} alt="" aria-hidden className="pointer-events-none absolute top-1/2 left-1/2 w-3/4 max-w-64 -translate-x-1/2 -translate-y-1/2 opacity-25 select-none" />
+        <div className="relative flex items-center justify-between border-b border-neon-pink/40 px-4 py-4">
+          <h2 className="truncate font-display text-xl font-bold text-primary md:text-lg">TRS Chat</h2>
           {isAdmin ? <Button variant="ghost" size="icon" className={adminIcon} aria-label="New category" title="New category" onClick={() => setEditor({ kind: "new-category" })}><FolderPlus aria-hidden /></Button> : null}
         </div>
-        <nav className="min-h-0 flex-1 overflow-y-auto px-2 py-4">
+        <nav className="relative min-h-0 flex-1 overflow-y-auto px-2 py-4">
           {groups.map(({ category, channels }) => {
             const key = category?.id ?? "none";
             const isCollapsed = collapsed[key];
@@ -128,7 +130,7 @@ function ChannelMark({ locked, className = "h-5 w-5" }: { locked: boolean; class
 function RoomRow({ room, active, locked, thread = false, isAdmin, onPick, onEdit, onAddThread }: {
   room: ChatChannel; active: boolean; locked: boolean; thread?: boolean; isAdmin: boolean; onPick: (id: string) => void; onEdit: () => void; onAddThread?: () => void;
 }) {
-  return <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md ${active ? "bg-accent text-foreground" : "text-muted-foreground hover:bg-accent/50 hover:text-foreground"}`}>
+  return <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md ${active ? "bg-primary/25 text-foreground" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"}`}>
     <button type="button" onClick={() => onPick(room.id)} aria-current={active ? "page" : undefined}
       className={`flex min-h-11 min-w-0 items-center gap-3 px-2 py-2 text-left text-[17px] md:min-h-9 md:gap-2 md:py-1.5 md:text-[15px] ${active ? "font-medium" : ""}`}>
       {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}

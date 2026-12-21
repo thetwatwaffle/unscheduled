@@ -329,6 +329,9 @@
 }
 
 /* Group chat: on phones an open room fills the screen, like a messaging app. */
+.chat-room-list {
+  box-shadow: 0 0 14px -4px color-mix(in oklab, var(--neon-pink) 60%, transparent);
+}
 .member-shell .chat-discord .chat-send {
   border-radius: 0.875rem;
 }
