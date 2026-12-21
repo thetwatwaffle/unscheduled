@@ -2,6 +2,7 @@ import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { LocationMatchAlert } from "@/components/location-match-alert";
 import { MemberTextManager } from "@/components/member-text-editor";
 import { WeeklyFeedback } from "@/components/weekly-feedback";
+import { EmailPrompt } from "@/components/email-prompt";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { deviceUnlockOptions, openDeviceForNavigation } from "@/lib/device-unlock";
 import { PrivacyLock } from "@/components/device-safety";
@@ -33,5 +34,5 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
 }

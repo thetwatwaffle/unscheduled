@@ -73,3 +73,16 @@ export const adminRenameMemberSchema = z.object({
   username: changeUsernameSchema.shape.username,
 });
 export function canRenameMember(isAdmin: boolean) { return isAdmin; }
+
+export const linkEmailSchema = z.string().trim().min(1, "Enter your email address.").max(254, "That email address is too long.")
+  .email("Enter a valid email address.")
+  .refine((value) => isRealEmail(value), "Enter a real email address you can open.");
+
+/**
+ * What the sign-in email prompt asks for: "required" until the member enters an address,
+ * "awaiting" while that address is unconfirmed, "done" once a real address is linked.
+ */
+export function emailPromptState(email: string | null | undefined, pendingEmail: string | null | undefined) {
+  if (isRealEmail(email)) return "done" as const;
+  return isRealEmail(pendingEmail) ? "awaiting" as const : "required" as const;
+}

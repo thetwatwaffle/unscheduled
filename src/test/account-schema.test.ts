@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canCreateMember, changePasswordSchema, changeUsernameSchema, createMemberSchema, isRealEmail, normalizeUsername, remainingUsernameChanges } from "@/lib/account-schema";
+import { emailPromptState, linkEmailSchema, canCreateMember, changePasswordSchema, changeUsernameSchema, createMemberSchema, isRealEmail, normalizeUsername, remainingUsernameChanges } from "@/lib/account-schema";
 
 describe("staff-created accounts", () => {
   it("allows three username changes per account and none after the third", () => {
@@ -63,5 +63,24 @@ describe("admin member renames", () => {
     const id = "00000000-0000-4000-8000-000000000000";
     expect(renameSchema.parse({ userId: id, displayName: "New Name", username: " NewLogin " }).username).toBe("newlogin");
     expect(renameSchema.safeParse({ userId: id, displayName: "a@b", username: "x" }).success).toBe(false);
+  });
+});
+
+describe("sign-in email prompt", () => {
+  it("is required while the account only has its placeholder address", () => {
+    expect(emailPromptState("member@members.example.invalid", "")).toBe("required");
+    expect(emailPromptState("", null)).toBe("required");
+  });
+  it("waits for confirmation once an address is entered", () => {
+    expect(emailPromptState("member@members.example.invalid", "me@example.com")).toBe("awaiting");
+  });
+  it("stops asking once a real address is linked", () => {
+    expect(emailPromptState("me@example.com", "")).toBe("done");
+  });
+  it("rejects blank, malformed and placeholder addresses", () => {
+    expect(linkEmailSchema.safeParse("  ").success).toBe(false);
+    expect(linkEmailSchema.safeParse("not-an-email").success).toBe(false);
+    expect(linkEmailSchema.safeParse("x@members.example.invalid").success).toBe(false);
+    expect(linkEmailSchema.parse(" me@example.com ")).toBe("me@example.com");
   });
 });
