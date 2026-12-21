@@ -88,7 +88,7 @@ export async function disablePush(): Promise<string | null> {
   return token || null;
 }
 
-export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product";
+export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention";
 
 /** Fixed wording per event. Nothing here may name a member, message, product, price or address. */
 export const PUSH_EVENT_MESSAGES: Record<PushKind, { title: string; body: string; path: string }> = {
@@ -97,6 +97,7 @@ export const PUSH_EVENT_MESSAGES: Record<PushKind, { title: string; body: string
   order_buyer: { title: "Order update", body: "One of your orders has been updated.", path: "/orders" },
   order_vendor: { title: "Order update", body: "One of your store's orders has been updated.", path: "/vendor-orders" },
   chat: { title: "Group chat", body: "There is new activity in a conversation you joined.", path: "/chat" },
+  mention: { title: "You were mentioned", body: "Someone tagged you in group chat.", path: "/chat" },
   lockdown: { title: "TRS lockdown", body: "The website is locked down. Access is paused until it reopens.", path: "/" },
   new_vendor: { title: "New vendor", body: "A new vendor has joined TRS Markets.", path: "/market" },
   favorite_product: { title: "New listing", body: "Your favorite vendor added a new product.", path: "/market" },

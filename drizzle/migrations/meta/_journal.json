@@ -799,6 +799,13 @@
       "when": 1797813484343,
       "tag": "0113_chat_message_edits",
       "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1797814223854,
+      "tag": "0114_chat_mention_notifications",
+      "breakpoints": true
     }
   ]
 }

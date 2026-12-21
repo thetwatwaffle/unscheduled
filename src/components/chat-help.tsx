@@ -53,6 +53,8 @@ export function ChatHelp({ prefs, onChange }: { prefs: ChatPrefs; onChange: (cha
           </div>
         </div>
         <div className="border-t border-border pt-3">
+          <h2 className="mb-1 text-sm font-semibold">Mentioning</h2>
+          <p className="mb-3 text-xs text-muted-foreground">Type @ and start a member's name, then pick them from the list. Their name becomes a link to their profile, and they get a notification if they turned notifications on.</p>
           <h2 className="mb-1 text-sm font-semibold">Replying</h2>
           <p className="mb-3 text-xs text-muted-foreground">Press and hold a message (right-click on a computer), then choose Reply.</p>
           <h2 className="mb-1 text-sm font-semibold">Editing</h2>

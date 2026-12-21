@@ -9,6 +9,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { ChatBody } from "@/components/chat-body";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { chatPlainText } from "@/lib/chat-format";
+import { applyMention, decodeMentions, encodeMentions, mentionMatches, mentionQuery, mentionsMember } from "@/lib/chat-mentions";
 import { ChatHelp } from "@/components/chat-help";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
@@ -231,6 +232,9 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   const [replyTo, setReplyTo] = useState<ChatReplyTarget | null>(null);
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
   const input = useRef<HTMLTextAreaElement | null>(null);
+  const [caret, setCaret] = useState(0);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const [mentionClosedAt, setMentionClosedAt] = useState<number | null>(null);
 
   useEffect(() => { setReplyTo(null); setEditing(null); }, [room.id]);
   const bottom = useRef<HTMLDivElement | null>(null);
@@ -238,9 +242,21 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
 
   const byId = useMemo(() => new Map(profiles.map((p) => [p.user_id, p])), [profiles]);
+  const nameOf = (id: string) => byId.get(id)?.display_name;
+  const mention = useMemo(() => mentionQuery(body, caret), [body, caret]);
+  const mentionList = useMemo(() => (mention && mention.start !== mentionClosedAt ? mentionMatches(mention.query, profiles) : []), [mention, mentionClosedAt, profiles]);
+  const mentionPick = mentionList[Math.min(mentionIndex, mentionList.length - 1)];
+  useEffect(() => { setMentionIndex(0); }, [mention?.query]);
+
+  function pickMention(name: string) {
+    if (!mention) return;
+    const next = applyMention(body, mention.start, caret, name);
+    setBody(next.text); setCaret(next.caret);
+    setTimeout(() => { input.current?.focus(); input.current?.setSelectionRange(next.caret, next.caret); }, 0);
+  }
 
   async function send() {
-    const trimmed = body.trim();
+    const trimmed = encodeMentions(body.trim(), profiles);
     if (!trimmed || busy) return;
     setBusy(true); setError("");
     try {
@@ -261,7 +277,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   /** Puts one of the member's own messages into the box; what they were typing comes back afterwards. */
   function startEdit(message: { id: string; body: string }) {
     setEditing((current) => ({ id: message.id, draft: current ? current.draft : body }));
-    setReplyTo(null); setError(""); setBody(message.body);
+    setReplyTo(null); setError(""); setBody(decodeMentions(message.body, nameOf));
     setTimeout(() => input.current?.focus(), 0);
   }
 
@@ -304,13 +320,13 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
           const replyAuthor = message.reply ? byId.get(message.reply.author_id) : undefined;
           return <ContextMenu key={message.id}>
             <ContextMenuTrigger asChild>
-          <li id={`chat-msg-${message.id}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"} ${editing?.id === message.id ? "bg-accent/40" : ""}`}>
+          <li id={`chat-msg-${message.id}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"} ${editing?.id === message.id ? "bg-accent/40" : mentionsMember(message.body, myId) ? "bg-primary/10 shadow-[inset_2px_0_0_var(--primary)]" : ""}`}>
             {message.reply_to_id ? <div className="col-span-3 mb-0.5 grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 text-[0.8125em] leading-[1.4] text-muted-foreground">
               <span className="relative" aria-hidden><span className="absolute top-1/2 right-0 -bottom-1 left-1/2 rounded-tl-md border-t-2 border-l-2 border-muted-foreground/40" /></span>
               {message.reply ? <button type="button" className="flex min-w-0 items-center gap-1.5 text-left hover:text-foreground" onClick={() => document.getElementById(`chat-msg-${message.reply_to_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>
                 <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">{replyAuthor?.avatarUrl ? <img src={replyAuthor.avatarUrl} alt="" className="size-full! object-cover" /> : <UserRound className="size-3" aria-hidden />}</span>
                 <span className="shrink-0 font-semibold text-primary">@{replyAuthor?.display_name ?? "Member"}</span>
-                <span className="truncate">{chatPlainText(message.reply.body)}</span>
+                <span className="truncate">{chatPlainText(decodeMentions(message.reply.body, nameOf))}</span>
               </button> : <span className="truncate italic">Original message is no longer available</span>}
             </div> : null}
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
@@ -319,7 +335,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
                 <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}</span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
-              <ChatBody body={message.body} />
+              <ChatBody body={message.body} nameOf={nameOf} />
               {message.edited_at ? <span className="text-[0.6875em] text-muted-foreground" title={`Edited ${chatTime(new Date(message.edited_at))}`}>(edited)</span> : null}
             </div>
             <span className="flex self-start">
@@ -344,12 +360,31 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
         <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel edit" onClick={cancelEdit}><X className="size-4" aria-hidden /></Button>
       </div> : null}
       {replyTo ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
-        <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(replyTo.body, 80)}</p>
+        <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(decodeMentions(replyTo.body, nameOf), 80)}</p>
         <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><X className="size-4" aria-hidden /></Button>
       </div> : null}
+      {mentionList.length ? <ul role="listbox" aria-label="Members to mention" className="mb-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-lg">
+        {mentionList.map((member) => <li key={member.user_id} role="option" aria-selected={member === mentionPick}>
+          <button type="button" tabIndex={-1} onMouseDown={(e) => e.preventDefault()} onClick={() => pickMention(member.display_name)}
+            className={`grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-2 py-1.5 text-left ${member === mentionPick ? "bg-accent text-foreground" : "hover:bg-accent/50"}`}>
+            <span className="relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
+              {member.avatarUrl ? <img src={member.avatarUrl} alt="" className="size-full rounded-full object-cover" /> : <UserRound className="size-4 text-muted-foreground" aria-hidden />}
+              {member.online ? <span className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-popover bg-emerald-500" aria-hidden /> : null}
+            </span>
+            <span className="truncate font-semibold">{member.display_name}</span>
+            <span className="text-xs text-muted-foreground">{member.online ? "Active now" : ""}</span>
+          </button>
+        </li>)}
+      </ul> : null}
       <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
-        <textarea ref={input} value={body} onChange={(event) => setBody(event.target.value)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
-          onKeyDown={(e) => { if (e.key === "Escape" && editing) { e.preventDefault(); cancelEdit(); return; } if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
+        <textarea ref={input} value={body} onChange={(event) => { setBody(event.target.value); setCaret(event.target.selectionStart); }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
+          onKeyDown={(e) => {
+            if (mentionList.length && mentionPick && !e.nativeEvent.isComposing) {
+              if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setMentionIndex((i) => (Math.min(i, mentionList.length - 1) + (e.key === "ArrowDown" ? 1 : mentionList.length - 1)) % mentionList.length); return; }
+              if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); pickMention(mentionPick.display_name); return; }
+              if (e.key === "Escape") { e.preventDefault(); setMentionClosedAt(mention?.start ?? null); return; }
+            }
+            if (e.key === "Escape" && editing) { e.preventDefault(); cancelEdit(); return; } if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
         <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label={editing ? "Save edit" : "Send"}>{editing ? <Check aria-hidden /> : <Send aria-hidden />}</Button>

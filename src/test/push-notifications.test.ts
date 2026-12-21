@@ -19,7 +19,7 @@ describe("notification setup", () => {
 
 describe("notification events", () => {
   it("covers every event the owner chose and ignores unknown kinds", () => {
-    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "favorite_product", "lockdown", "new_vendor", "order_buyer", "order_vendor", "private_message"]);
+    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "favorite_product", "lockdown", "mention", "new_vendor", "order_buyer", "order_vendor", "private_message"]);
     expect(pushEventMessage("constructor")).toBeNull();
   });
   it("sends each claimed alert once and forgets dead devices", async () => {

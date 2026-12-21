@@ -630,6 +630,8 @@
 .chat-c-teal { color: #2dd4bf; }
 .chat-c-cyan { color: #5ee0ff; }
 .chat-c-blue { color: #5aa2ff; }
+.chat-mention { border-radius: 0.25rem; padding: 0 0.2em; font-weight: 600; color: var(--primary); background: color-mix(in oklab, var(--primary) 22%, transparent); }
+a.chat-mention:hover { background: color-mix(in oklab, var(--primary) 38%, transparent); }
 .chat-c-purple { color: #b98cff; }
 .chat-c-pink { color: #ff7ad9; }
 .chat-c-white { color: #ffffff; }
