@@ -785,6 +785,13 @@
       "when": 1797742830999,
       "tag": "0111_market_product_browse",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1797812871034,
+      "tag": "0112_chat_message_replies",
+      "breakpoints": true
     }
   ]
 }

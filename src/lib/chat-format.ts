@@ -88,6 +88,16 @@ export function parseChatBody(body: string): ChatBlock[] {
   });
 }
 
+function inlineText(nodes: ChatInline[]): string {
+  return nodes.map((node) => (node.t === "text" || node.t === "rainbow" ? node.v : inlineText(node.c))).join("");
+}
+
+/** One line of bare wording for a reply preview: formatting marks dropped, lines joined, cut to a limit. */
+export function chatPlainText(body: string, limit = 140): string {
+  const text = parseChatBody(body).map((block) => inlineText(block.c)).join(" ").replace(/\s+/g, " ").trim();
+  return text.length > limit ? `${text.slice(0, limit)}…` : text;
+}
+
 /** Colour for each character of rainbow text; spaces keep their place without using up a colour. */
 export function rainbowLetters(value: string): { ch: string; color: ChatColor | null }[] {
   let n = 0;

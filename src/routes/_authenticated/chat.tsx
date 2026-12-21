@@ -1,19 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Pencil, Plus, Send, Trash2, UserRound } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountFrame } from "@/components/account-frame";
 import { ChatBody } from "@/components/chat-body";
+import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
+import { chatPlainText } from "@/lib/chat-format";
 import { ChatHelp } from "@/components/chat-help";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
-import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, useChatRoomRealtime, type ChatCategory, type ChatChannel } from "@/lib/chat-queries";
+import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
 import { removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
@@ -226,6 +228,10 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [prefs, setPrefs] = useChatPrefs();
+  const [replyTo, setReplyTo] = useState<ChatReplyTarget | null>(null);
+  const input = useRef<HTMLTextAreaElement | null>(null);
+
+  useEffect(() => { setReplyTo(null); }, [room.id]);
   const bottom = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
@@ -237,9 +243,9 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
     if (!trimmed || busy) return;
     setBusy(true); setError("");
     try {
-      const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed } });
+      const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
       if (!result.success) { setError(result.message || "Your message could not be sent."); return; }
-      setBody("");
+      setBody(""); setReplyTo(null);
       await queryClient.invalidateQueries({ queryKey: ["chat-messages", room.id] });
     } catch { setError("Your message could not be sent."); }
     finally { setBusy(false); }
@@ -271,11 +277,22 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
       <ul style={{ fontSize: `${chatFontSize(prefs.fontStep)}px` }}>
         {messages.map((message, i) => {
           const prev = messages[i - 1];
-          const grouped = !!prev && prev.author_id === message.author_id && new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
+          const grouped = !message.reply_to_id && !!prev && prev.author_id === message.author_id && new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
           const author = byId.get(message.author_id);
           const removable = canModerate || message.author_id === myId;
           const time = new Date(message.created_at);
-          return <li key={message.id} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"}`}>
+          const replyAuthor = message.reply ? byId.get(message.reply.author_id) : undefined;
+          return <ContextMenu key={message.id}>
+            <ContextMenuTrigger asChild>
+          <li id={`chat-msg-${message.id}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"}`}>
+            {message.reply_to_id ? <div className="col-span-3 mb-0.5 grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 text-[0.8125em] leading-[1.4] text-muted-foreground">
+              <span className="relative" aria-hidden><span className="absolute top-1/2 right-0 -bottom-1 left-1/2 rounded-tl-md border-t-2 border-l-2 border-muted-foreground/40" /></span>
+              {message.reply ? <button type="button" className="flex min-w-0 items-center gap-1.5 text-left hover:text-foreground" onClick={() => document.getElementById(`chat-msg-${message.reply_to_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>
+                <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">{replyAuthor?.avatarUrl ? <img src={replyAuthor.avatarUrl} alt="" className="size-full! object-cover" /> : <UserRound className="size-3" aria-hidden />}</span>
+                <span className="shrink-0 font-semibold text-primary">@{replyAuthor?.display_name ?? "Member"}</span>
+                <span className="truncate">{chatPlainText(message.reply.body)}</span>
+              </button> : <span className="truncate italic">Original message is no longer available</span>}
+            </div> : null}
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
               {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
@@ -285,15 +302,24 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
               <ChatBody body={message.body} />
             </div>
             {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 self-start text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => remove(message.id)} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : <span />}
-          </li>;
+          </li>
+            </ContextMenuTrigger>
+            <ContextMenuContent>
+              <ContextMenuItem onSelect={() => { setReplyTo({ id: message.id, author_id: message.author_id, body: message.body }); setTimeout(() => input.current?.focus(), 0); }}><Reply aria-hidden /> Reply</ContextMenuItem>
+            </ContextMenuContent>
+          </ContextMenu>;
         })}
       </ul>
       <div ref={bottom} />
     </div>
     <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
+      {replyTo ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
+        <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(replyTo.body, 80)}</p>
+        <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><X className="size-4" aria-hidden /></Button>
+      </div> : null}
       <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
+        <textarea ref={input} value={body} onChange={(event) => setBody(event.target.value)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
           onKeyDown={(e) => { if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />

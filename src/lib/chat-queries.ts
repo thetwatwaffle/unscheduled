@@ -20,16 +20,32 @@ export const chatRoomsOptions = queryOptions({
   },
 });
 
+export type ChatReplyTarget = { id: string; author_id: string; body: string };
+
+/** Reply targets that are not among the loaded messages and so need their own lookup. */
+export function missingReplyIds(messages: readonly { id: string; reply_to_id: string | null }[]): string[] {
+  const loaded = new Set(messages.map((m) => m.id));
+  return [...new Set(messages.flatMap((m) => (m.reply_to_id && !loaded.has(m.reply_to_id) ? [m.reply_to_id] : [])))];
+}
+
 export function chatMessagesOptions(roomId: string, limit: number) {
   return queryOptions({
     queryKey: chatMessagesKey(roomId, limit),
     queryFn: async () => {
       const { data, error } = await supabase.from("chat_messages")
-        .select("id,room_id,author_id,body,created_at,removed_at,removed_by")
+        .select("id,room_id,author_id,body,created_at,removed_at,removed_by,reply_to_id")
         .eq("room_id", roomId).is("removed_at", null)
         .order("created_at", { ascending: false }).range(0, limit - 1);
       if (error) throw new Error("Messages could not be loaded.");
-      return data.slice().reverse();
+      const targets = new Map<string, ChatReplyTarget>(data.map((m) => [m.id, { id: m.id, author_id: m.author_id, body: m.body }]));
+      const missing = missingReplyIds(data);
+      if (missing.length) {
+        // Replies to messages older than the loaded page; removed ones stay missing and show as unavailable.
+        const older = await supabase.from("chat_messages").select("id,author_id,body").eq("room_id", roomId).is("removed_at", null).in("id", missing);
+        if (older.error) throw new Error("Messages could not be loaded.");
+        for (const m of older.data) targets.set(m.id, m);
+      }
+      return data.slice().reverse().map((m) => ({ ...m, reply: m.reply_to_id ? targets.get(m.reply_to_id) ?? null : null }));
     },
   });
 }

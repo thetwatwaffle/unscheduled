@@ -355,6 +355,7 @@ export type Database = {
           id: string
           removed_at: string | null
           removed_by: string | null
+          reply_to_id: string | null
           room_id: string
         }
         ComputedFields: never
@@ -365,6 +366,7 @@ export type Database = {
           id?: string
           removed_at?: string | null
           removed_by?: string | null
+          reply_to_id?: string | null
           room_id: string
         }
         Update: {
@@ -374,6 +376,7 @@ export type Database = {
           id?: string
           removed_at?: string | null
           removed_by?: string | null
+          reply_to_id?: string | null
           room_id?: string
         }
         Relationships: [

@@ -32,3 +32,30 @@ describe("community chat message rules", () => {
     expect(chatRemovalSchema.safeParse({ messageId: "nope" }).success).toBe(false);
   });
 });
+
+import { chatPlainText } from "@/lib/chat-format";
+import { missingReplyIds } from "@/lib/chat-queries";
+
+describe("chat replies", () => {
+  const TARGET = "0b1c2d3e-4f50-4a61-9b72-8c93a4b5c6d7";
+
+  it("accepts a reply to a real message id and refuses a made-up one", () => {
+    expect(chatMessageSchema.safeParse({ roomId: ROOM, body: "hi", replyToId: TARGET }).success).toBe(true);
+    expect(chatMessageSchema.safeParse({ roomId: ROOM, body: "hi", replyToId: "nope" }).success).toBe(false);
+  });
+
+  it("shows the replied-to wording on one line without formatting marks", () => {
+    expect(chatPlainText("**Looks** like !blue!you!! live\n> next to me")).toBe("Looks like you live next to me");
+    expect(chatPlainText("a".repeat(200))).toBe(`${"a".repeat(140)}…`);
+  });
+
+  it("looks up only reply targets outside the loaded messages, once each", () => {
+    const rows = [
+      { id: "a", reply_to_id: null },
+      { id: "b", reply_to_id: "a" },
+      { id: "c", reply_to_id: "old" },
+      { id: "d", reply_to_id: "old" },
+    ];
+    expect(missingReplyIds(rows)).toEqual(["old"]);
+  });
+});

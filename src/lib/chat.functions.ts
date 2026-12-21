@@ -6,7 +6,7 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(chatMessageSchema)
   .handler(async ({ context, data }) => {
-    const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body });
+    const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body, reply_to_id: data.replyToId ?? null });
     if (error) return { success: false, message: error.code === "P0001" ? error.message : "Your message could not be sent." };
     return { success: true, message: "" };
   });
