@@ -17,17 +17,17 @@ function inline(nodes: ChatInline[]): ReactNode {
 }
 
 const blockClass: Record<ChatBlock["t"], string> = {
-  p: "min-h-[1.375rem]",
-  h1: "text-2xl leading-8 font-bold",
-  h2: "text-xl leading-7 font-bold",
-  h3: "text-lg leading-6 font-semibold",
+  p: "min-h-[1.375em]",
+  h1: "text-[1.5em] leading-[1.33] font-bold",
+  h2: "text-[1.25em] leading-[1.4] font-bold",
+  h3: "text-[1.125em] leading-[1.33] font-semibold",
   quote1: "chat-quote",
   quote2: "chat-quote chat-quote-2",
 };
 
 /** A chat message with TRS formatting applied. The stored message is plain text. */
 export function ChatBody({ body }: { body: string }) {
-  return <div className="text-base leading-[1.375rem] break-words whitespace-pre-wrap">
+  return <div className="text-[1em] leading-[1.375] break-words whitespace-pre-wrap">
     {parseChatBody(body).map((block, index) => <div key={index} className={blockClass[block.t]}>{inline(block.c)}</div>)}
   </div>;
 }

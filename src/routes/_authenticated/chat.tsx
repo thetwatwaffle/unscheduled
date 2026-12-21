@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountFrame } from "@/components/account-frame";
 import { ChatBody } from "@/components/chat-body";
+import { ChatHelp } from "@/components/chat-help";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,7 @@ import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, useChatRoomRealtime, type ChatCategory, type ChatChannel } from "@/lib/chat-queries";
 import { removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
+import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
 
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({ meta: [
@@ -223,6 +225,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [prefs, setPrefs] = useChatPrefs();
   const bottom = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
@@ -260,11 +263,12 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
         <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
         {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
       </div>
+      <ChatHelp prefs={prefs} onChange={setPrefs} />
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-4">
       {messages.length >= limit ? <div className="px-4 pb-3"><Button variant="outline" size="sm" onClick={() => setLimit((l) => l + CHAT_PAGE_SIZE)}>Load older</Button></div> : null}
       {!messages.length ? <div className="px-4 py-6"><p className="font-display text-xl font-semibold">Welcome to #{room.name}</p><p className="text-sm text-muted-foreground">No messages yet. Say hello.</p></div> : null}
-      <ul>
+      <ul style={{ fontSize: `${chatFontSize(prefs.fontStep)}px` }}>
         {messages.map((message, i) => {
           const prev = messages[i - 1];
           const grouped = !!prev && prev.author_id === message.author_id && new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
@@ -275,7 +279,7 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
               {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
-                <span className="text-base font-semibold break-words">{author?.display_name ?? "Member"}</span>
+                <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}</span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
               <ChatBody body={message.body} />
@@ -289,8 +293,8 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
     <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
       <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={1} maxLength={MAX_CHAT_BODY}
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void send(); } }}
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
+          onKeyDown={(e) => { if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
         <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label="Send"><Send aria-hidden /></Button>
