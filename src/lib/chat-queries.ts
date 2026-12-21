@@ -33,7 +33,7 @@ export function chatMessagesOptions(roomId: string, limit: number) {
     queryKey: chatMessagesKey(roomId, limit),
     queryFn: async () => {
       const { data, error } = await supabase.from("chat_messages")
-        .select("id,room_id,author_id,body,created_at,removed_at,removed_by,reply_to_id")
+        .select("id,room_id,author_id,body,created_at,edited_at,removed_at,removed_by,reply_to_id")
         .eq("room_id", roomId).is("removed_at", null)
         .order("created_at", { ascending: false }).range(0, limit - 1);
       if (error) throw new Error("Messages could not be loaded.");

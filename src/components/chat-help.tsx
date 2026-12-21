@@ -55,6 +55,8 @@ export function ChatHelp({ prefs, onChange }: { prefs: ChatPrefs; onChange: (cha
         <div className="border-t border-border pt-3">
           <h2 className="mb-1 text-sm font-semibold">Replying</h2>
           <p className="mb-3 text-xs text-muted-foreground">Press and hold a message (right-click on a computer), then choose Reply.</p>
+          <h2 className="mb-1 text-sm font-semibold">Editing</h2>
+          <p className="mb-3 text-xs text-muted-foreground">Tap the pencil beside a message you sent, or press and hold it and choose Edit. Edited messages are marked (edited).</p>
           <h2 className="mb-2 text-sm font-semibold">Formatting</h2>
           <ul className="grid gap-2">
             {CHAT_FORMAT_EXAMPLES.map((example) => <li key={example.code} className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">

@@ -352,6 +352,7 @@ export type Database = {
           author_id: string
           body: string
           created_at: string
+          edited_at: string | null
           id: string
           removed_at: string | null
           removed_by: string | null
@@ -363,6 +364,7 @@ export type Database = {
           author_id: string
           body: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           removed_at?: string | null
           removed_by?: string | null
@@ -373,6 +375,7 @@ export type Database = {
           author_id?: string
           body?: string
           created_at?: string
+          edited_at?: string | null
           id?: string
           removed_at?: string | null
           removed_by?: string | null

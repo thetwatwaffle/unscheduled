@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { chatMessageSchema, chatRemovalSchema } from "./chat-schema";
+import { chatEditSchema, chatMessageSchema, chatRemovalSchema } from "./chat-schema";
 
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -8,6 +8,19 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body, reply_to_id: data.replyToId ?? null });
     if (error) return { success: false, message: error.code === "P0001" ? error.message : "Your message could not be sent." };
+    return { success: true, message: "" };
+  });
+
+/** Authors only: the author filter here is repeated by a database trigger, so staff cannot rewrite others' words. */
+export const editChatMessage = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(chatEditSchema)
+  .handler(async ({ context, data }) => {
+    const { data: rows, error } = await context.supabase.from("chat_messages")
+      .update({ body: data.body })
+      .eq("id", data.messageId).eq("author_id", context.userId).is("removed_at", null).select("id");
+    if (error) return { success: false, message: "Your message could not be edited." };
+    if (!rows?.length) return { success: false, message: "You can only edit your own messages." };
     return { success: true, message: "" };
   });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chatMessageSchema, chatRemovalSchema, MAX_CHAT_BODY } from "@/lib/chat-schema";
+import { chatEditSchema, chatMessageSchema, chatRemovalSchema, MAX_CHAT_BODY } from "@/lib/chat-schema";
 
 const ROOM = "6f1a2b3c-4d5e-4f60-8a71-8293a4b5c6d7";
 
@@ -57,5 +57,27 @@ describe("chat replies", () => {
       { id: "d", reply_to_id: "old" },
     ];
     expect(missingReplyIds(rows)).toEqual(["old"]);
+  });
+});
+
+import { readFileSync } from "node:fs";
+
+describe("chat message editing", () => {
+  const MESSAGE = "0b1c2d3e-4f50-4a61-9b72-8c93a4b5c6d7";
+
+  it("accepts an edit of a real message and applies the same length limits as sending", () => {
+    expect(chatEditSchema.safeParse({ messageId: MESSAGE, body: "fixed typo" }).success).toBe(true);
+    expect(chatEditSchema.safeParse({ messageId: "nope", body: "fixed typo" }).success).toBe(false);
+    expect(chatEditSchema.safeParse({ messageId: MESSAGE, body: "   " }).success).toBe(false);
+    expect(chatEditSchema.safeParse({ messageId: MESSAGE, body: "a".repeat(2001) }).success).toBe(false);
+  });
+
+  it("only lets the author change the wording, enforced in the database", () => {
+    const sql = readFileSync("drizzle/migrations/0113_chat_message_edits.sql", "utf8");
+    expect(sql).toContain("auth.uid() IS DISTINCT FROM OLD.author_id");
+    expect(sql).toContain("Only the author can edit a message");
+    expect(sql).toContain("A removed message cannot be edited");
+    const fn = readFileSync("src/lib/chat.functions.ts", "utf8");
+    expect(fn).toMatch(/update\(\{ body: data\.body \}\)\s*\.eq\("id", data\.messageId\)\.eq\("author_id", context\.userId\)/);
   });
 });

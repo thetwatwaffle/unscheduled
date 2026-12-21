@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
-import { removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
+import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
 
@@ -229,9 +229,10 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
   const [error, setError] = useState("");
   const [prefs, setPrefs] = useChatPrefs();
   const [replyTo, setReplyTo] = useState<ChatReplyTarget | null>(null);
+  const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
   const input = useRef<HTMLTextAreaElement | null>(null);
 
-  useEffect(() => { setReplyTo(null); }, [room.id]);
+  useEffect(() => { setReplyTo(null); setEditing(null); }, [room.id]);
   const bottom = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
@@ -243,12 +244,30 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
     if (!trimmed || busy) return;
     setBusy(true); setError("");
     try {
-      const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
-      if (!result.success) { setError(result.message || "Your message could not be sent."); return; }
-      setBody(""); setReplyTo(null);
+      if (editing) {
+        const result = await editChatMessage({ data: { messageId: editing.id, body: trimmed } });
+        if (!result.success) { setError(result.message || "Your message could not be edited."); return; }
+        setBody(editing.draft); setEditing(null);
+      } else {
+        const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
+        if (!result.success) { setError(result.message || "Your message could not be sent."); return; }
+        setBody(""); setReplyTo(null);
+      }
       await queryClient.invalidateQueries({ queryKey: ["chat-messages", room.id] });
-    } catch { setError("Your message could not be sent."); }
+    } catch { setError(editing ? "Your message could not be edited." : "Your message could not be sent."); }
     finally { setBusy(false); }
+  }
+
+  /** Puts one of the member's own messages into the box; what they were typing comes back afterwards. */
+  function startEdit(message: { id: string; body: string }) {
+    setEditing((current) => ({ id: message.id, draft: current ? current.draft : body }));
+    setReplyTo(null); setError(""); setBody(message.body);
+    setTimeout(() => input.current?.focus(), 0);
+  }
+
+  function cancelEdit() {
+    if (!editing) return;
+    setBody(editing.draft); setEditing(null); setError("");
   }
 
   async function remove(messageId: string) {
@@ -280,11 +299,12 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
           const grouped = !message.reply_to_id && !!prev && prev.author_id === message.author_id && new Date(message.created_at).getTime() - new Date(prev.created_at).getTime() < 5 * 60_000;
           const author = byId.get(message.author_id);
           const removable = canModerate || message.author_id === myId;
+          const mine = message.author_id === myId;
           const time = new Date(message.created_at);
           const replyAuthor = message.reply ? byId.get(message.reply.author_id) : undefined;
           return <ContextMenu key={message.id}>
             <ContextMenuTrigger asChild>
-          <li id={`chat-msg-${message.id}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"}`}>
+          <li id={`chat-msg-${message.id}`} className={`group grid grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-x-3 px-3 hover:bg-accent/30 md:px-4 ${grouped ? "" : "mt-[1.0625rem]"} ${editing?.id === message.id ? "bg-accent/40" : ""}`}>
             {message.reply_to_id ? <div className="col-span-3 mb-0.5 grid grid-cols-[2.5rem_minmax(0,1fr)] gap-x-3 text-[0.8125em] leading-[1.4] text-muted-foreground">
               <span className="relative" aria-hidden><span className="absolute top-1/2 right-0 -bottom-1 left-1/2 rounded-tl-md border-t-2 border-l-2 border-muted-foreground/40" /></span>
               {message.reply ? <button type="button" className="flex min-w-0 items-center gap-1.5 text-left hover:text-foreground" onClick={() => document.getElementById(`chat-msg-${message.reply_to_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>
@@ -300,12 +320,17 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
               <ChatBody body={message.body} />
+              {message.edited_at ? <span className="text-[0.6875em] text-muted-foreground" title={`Edited ${chatTime(new Date(message.edited_at))}`}>(edited)</span> : null}
             </div>
-            {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 self-start text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => remove(message.id)} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : <span />}
+            <span className="flex self-start">
+              {mine ? <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => startEdit(message)} aria-label="Edit message"><Pencil className="h-3.5 w-3.5" aria-hidden /></Button> : null}
+              {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => { if (editing?.id === message.id) cancelEdit(); void remove(message.id); }} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : null}
+            </span>
           </li>
             </ContextMenuTrigger>
             <ContextMenuContent>
-              <ContextMenuItem onSelect={() => { setReplyTo({ id: message.id, author_id: message.author_id, body: message.body }); setTimeout(() => input.current?.focus(), 0); }}><Reply aria-hidden /> Reply</ContextMenuItem>
+              <ContextMenuItem onSelect={() => { cancelEdit(); setReplyTo({ id: message.id, author_id: message.author_id, body: message.body }); setTimeout(() => input.current?.focus(), 0); }}><Reply aria-hidden /> Reply</ContextMenuItem>
+              {mine ? <ContextMenuItem onSelect={() => startEdit(message)}><Pencil aria-hidden /> Edit</ContextMenuItem> : null}
             </ContextMenuContent>
           </ContextMenu>;
         })}
@@ -314,16 +339,20 @@ function RoomView({ room, parent, profiles, canModerate, onBack }: { room: ChatC
     </div>
     <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
+      {editing ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
+        <p className="truncate text-muted-foreground">Editing your message</p>
+        <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel edit" onClick={cancelEdit}><X className="size-4" aria-hidden /></Button>
+      </div> : null}
       {replyTo ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
         <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(replyTo.body, 80)}</p>
         <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><X className="size-4" aria-hidden /></Button>
       </div> : null}
       <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
         <textarea ref={input} value={body} onChange={(event) => setBody(event.target.value)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
-          onKeyDown={(e) => { if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
+          onKeyDown={(e) => { if (e.key === "Escape" && editing) { e.preventDefault(); cancelEdit(); return; } if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
-        <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label="Send"><Send aria-hidden /></Button>
+        <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label={editing ? "Save edit" : "Send"}>{editing ? <Check aria-hidden /> : <Send aria-hidden />}</Button>
       </div>
       {body.length > MAX_CHAT_BODY - 200 ? <p className="mt-1 font-mono text-xs text-muted-foreground">{body.length}/{MAX_CHAT_BODY}</p> : null}
     </div>
