@@ -81,13 +81,13 @@ function ChatPage() {
             const key = category?.id ?? "none";
             const isCollapsed = collapsed[key];
             return <div key={key} className="mb-5">
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center">
-                <button type="button" className="flex min-h-9 min-w-0 items-center gap-1.5 px-2 py-1 text-left text-[15px] font-semibold text-muted-foreground hover:text-foreground md:text-sm"
+              <div className="relative">
+                <button type="button" className="flex min-h-9 w-full min-w-0 items-center justify-center gap-1.5 px-14 py-1 text-center text-[15px] font-bold text-muted-foreground hover:text-foreground md:text-sm"
                   aria-expanded={!isCollapsed} onClick={() => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}>
-                  <span className="truncate">{category?.name ?? "Uncategorized"}</span>
+                  <span className="truncate underline underline-offset-4">{category?.name ?? "Uncategorized"}</span>
                   {isCollapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                 </button>
-                {isAdmin ? <div className="flex">
+                {isAdmin ? <div className="absolute top-1/2 right-0 flex -translate-y-1/2">
                   {category ? <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" aria-label={`Edit category ${category.name}`} onClick={() => setEditor({ kind: "edit-category", category })}><Pencil className="h-3 w-3" aria-hidden /></Button> : null}
                   <Button variant="ghost" size="icon" className="h-6 w-6 text-muted-foreground" aria-label={`New channel in ${category?.name ?? "Uncategorized"}`} onClick={() => setEditor({ kind: "new-channel", categoryId: category?.id ?? null })}><Plus className="h-3.5 w-3.5" aria-hidden /></Button>
                 </div> : null}
