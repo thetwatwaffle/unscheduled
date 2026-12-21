@@ -7,8 +7,8 @@ import { ChatBody } from "@/components/chat-body";
 import { CHAT_COLORS } from "@/lib/chat-format";
 import { CHAT_FONT_SIZES, chatFontSize, type ChatPrefs } from "@/lib/chat-prefs";
 
-export const CHAT_FORMAT_EXAMPLES: readonly { label: string; code: string }[] = [
-  { label: "Color", code: "!blue!text!!" },
+export const CHAT_FORMAT_EXAMPLES: readonly { label: string; code: string; starred?: true }[] = [
+  { label: "Color", code: "!blue!text!!", starred: true },
   { label: "Rainbow", code: "?rainbow?text??" },
   { label: "Bold", code: "**bold**" },
   { label: "Italic", code: "*italic*" },
@@ -55,12 +55,13 @@ export function ChatHelp({ prefs, onChange }: { prefs: ChatPrefs; onChange: (cha
         <div className="border-t border-border pt-3">
           <h2 className="mb-2 text-sm font-semibold">Formatting</h2>
           <ul className="grid gap-2">
-            {CHAT_FORMAT_EXAMPLES.map((example) => <li key={example.code} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
+            {CHAT_FORMAT_EXAMPLES.map((example) => <li key={example.code} className="relative grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-3">
+              {example.starred ? <span className="absolute top-1/2 -left-4 -translate-y-1/2 text-lg leading-none font-bold text-destructive" aria-hidden>*</span> : null}
               <code className="rounded bg-muted px-2 py-1 font-mono text-xs break-all" aria-label={example.label}>{example.code}</code>
               <ChatBody body={example.code} />
             </li>)}
           </ul>
-          <p className="mt-3 text-xs text-muted-foreground">Colors: {CHAT_COLORS.join(", ")}.</p>
+          <p className="relative mt-3 text-xs text-muted-foreground"><span className="absolute top-0 -left-4 text-lg leading-none font-bold text-destructive" aria-hidden>*</span><span className="sr-only">Colors for the first command. </span>Colors: {CHAT_COLORS.join(", ")}.</p>
         </div>
       </DialogContent>
     </Dialog>
