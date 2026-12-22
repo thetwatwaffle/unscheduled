@@ -3594,6 +3594,7 @@ export type Database = {
         Args: { _target_is_admin: boolean }
         Returns: boolean
       }
+      can_review_product: { Args: { _product_id: string }; Returns: boolean }
       cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       cancel_market_order: {
         Args: { _order_id: string; _reason: string }

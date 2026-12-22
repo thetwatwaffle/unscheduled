@@ -911,6 +911,20 @@
       "when": 1797980843056,
       "tag": "0129_optional_store_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1797981990762,
+      "tag": "0130_reviews_buyers_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1797982128580,
+      "tag": "0131_reviews_after_delivery",
+      "breakpoints": true
     }
   ]
 }

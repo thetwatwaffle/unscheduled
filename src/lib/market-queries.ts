@@ -122,6 +122,17 @@ export const reviewsOptions = (productId: string) => queryOptions({
   },
 });
 
+/** Whether the signed-in member has a delivered or disputed order for this product; the database enforces the same rule on posting. */
+export const canReviewOptions = (productId: string) => queryOptions({
+  staleTime: 0,
+  queryKey: ["market", "can-review", productId],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("can_review_product", { _product_id: productId });
+    if (error) throw new Error("Reviews could not be loaded.");
+    return data === true;
+  },
+});
+
 export const cartOptions = queryOptions({
   staleTime: 0, refetchInterval: 30_000,
   queryKey: ["market", "cart"],

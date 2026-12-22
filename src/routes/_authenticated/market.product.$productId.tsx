@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAccountSession } from "@/components/account-session";
 import { myAccountOptions } from "@/lib/account-queries";
 import { formatUsd } from "@/lib/market-math";
-import { productOptions, reviewsOptions } from "@/lib/market-queries";
+import { canReviewOptions, productOptions, reviewsOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/market/product/$productId")({
   head: () => ({ meta: [
@@ -23,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/market/product/$productId"
     const [product] = await Promise.all([
       context.queryClient.ensureQueryData(productOptions(params.productId)),
       context.queryClient.ensureQueryData(reviewsOptions(params.productId)),
+      context.queryClient.ensureQueryData(canReviewOptions(params.productId)),
       context.queryClient.ensureQueryData(myAccountOptions),
     ]);
     if (!product) throw notFound();
@@ -85,6 +86,7 @@ function ProductPage() {
 function Reviews({ productId }: { productId: string }) {
   const { data: reviews } = useSuspenseQuery(reviewsOptions(productId));
   const { data: account } = useSuspenseQuery(myAccountOptions);
+  const { data: canReview } = useSuspenseQuery(canReviewOptions(productId));
   const user = useAccountSession();
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(0);
@@ -113,14 +115,14 @@ function Reviews({ productId }: { productId: string }) {
   return <section className="mt-16 border-t border-border pt-10">
     <h2 className="font-display text-2xl">Reviews <span className="text-muted-foreground">/ {reviews.length}</span></h2>
     {reviews.length > 0 && <p className="mt-2 text-sm text-muted-foreground"><Stars value={Math.round(average)} /> {average.toFixed(1)} average</p>}
-    <form onSubmit={submit} className="mt-6 max-w-xl space-y-4 rounded-lg border border-border p-5">
+    {!canReview ? <p className="mt-6 max-w-xl rounded-lg border border-border p-5 text-sm text-muted-foreground">Only members who have bought this product can review it. You can leave a review once your order is marked delivered, or after you open a dispute on it.</p> : <form onSubmit={submit} className="mt-6 max-w-xl space-y-4 rounded-lg border border-border p-5">
       <fieldset><legend className="text-sm">Your rating</legend>
         <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`Rate ${n} star${n > 1 ? "s" : ""}`} aria-pressed={rating === n} onClick={() => setRating(n)} className={`text-3xl leading-none ${n <= rating ? "text-primary" : "text-muted-foreground"}`}>★</button>)}</div>
       </fieldset>
       <div><label htmlFor="comment" className="text-sm">Comment</label><Textarea id="comment" name="comment" maxLength={2000} rows={4} className="mt-2" /></div>
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy}>{busy ? "Posting…" : "Post review"}</Button>
-    </form>
+    </form>}
     <ul className="mt-8 divide-y divide-border">
       {reviews.map((r) => <li key={r.id} className="py-5">
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}</p>
