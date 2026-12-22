@@ -3048,34 +3048,55 @@ export type Database = {
       vendor_events: {
         Row: {
           draw_at: string | null
+          eligibility: string | null
           enabled: boolean
+          how_to_enter: string | null
           kind: string
+          name: string | null
+          other_details: string | null
+          prizes: string[]
           round: number
+          starts_at: string | null
           ticket_amount_cents: number | null
           ticket_rule: string
           updated_at: string
           vendor_id: string
+          winner_notice: string | null
         }
         ComputedFields: never
         Insert: {
           draw_at?: string | null
+          eligibility?: string | null
           enabled?: boolean
+          how_to_enter?: string | null
           kind?: string
+          name?: string | null
+          other_details?: string | null
+          prizes?: string[]
           round?: number
+          starts_at?: string | null
           ticket_amount_cents?: number | null
           ticket_rule?: string
           updated_at?: string
           vendor_id: string
+          winner_notice?: string | null
         }
         Update: {
           draw_at?: string | null
+          eligibility?: string | null
           enabled?: boolean
+          how_to_enter?: string | null
           kind?: string
+          name?: string | null
+          other_details?: string | null
+          prizes?: string[]
           round?: number
+          starts_at?: string | null
           ticket_amount_cents?: number | null
           ticket_rule?: string
           updated_at?: string
           vendor_id?: string
+          winner_notice?: string | null
         }
         Relationships: [
           {

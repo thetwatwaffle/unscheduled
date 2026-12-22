@@ -883,6 +883,13 @@
       "when": 1797942331336,
       "tag": "0125_outfit_sheets_owner_only",
       "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1797947542337,
+      "tag": "0126_vendor_event_details",
+      "breakpoints": true
     }
   ]
 }

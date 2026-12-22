@@ -46,7 +46,7 @@ function VendorPage() {
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/vendor-orders"><ClipboardList /> Orders</Link></Button><Button asChild variant="outline"><Link to="/vendor-premium"><Sparkles /> Premium features</Link></Button><Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div></div>
       <Suspense fallback={<p className="mt-8" role="status">Loading store draft…</p>}><StoreForm store={store} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading policy draft…</p>}><StorePoliciesForm vendorId={store.id} /></Suspense>
-      <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} /></Suspense>
+      <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.user_id} /></Suspense>
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>

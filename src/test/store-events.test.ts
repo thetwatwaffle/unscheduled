@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { eventSettingsProblem, raffleCountdown, ticketsForOrder } from "@/lib/store-events";
+import { cleanEventDetails, emptyEventDetails, eventPhase, eventSettingsProblem, raffleCountdown, ticketsForOrder } from "@/lib/store-events";
 
 const now = new Date("2026-12-22T12:00:00Z");
-const base = { enabled: true, kind: "raffle", drawAt: "2026-12-30T00:00:00Z", ticketRule: "order", ticketAmountCents: null } as const;
+const base = { enabled: true, kind: "raffle", drawAt: "2026-12-30T00:00:00Z", ticketRule: "order", ticketAmountCents: null, ...emptyEventDetails } as const;
 
 describe("vendor store events", () => {
   it("counts down to the raffle and stops once it is due", () => {
@@ -37,5 +37,26 @@ describe("vendor store events", () => {
     expect(eventSettingsProblem({ ...base, ticketRule: "amount", ticketAmountCents: 2500 }, now)).toBe("");
     const sql = readFileSync("drizzle/migrations/0121_raffle_tickets_per_amount.sql", "utf8");
     expect(sql).toContain("LEAST(1000, COALESCE(NEW.items_cents, 0) / _event.ticket_amount_cents)");
+  });
+
+  it("keeps the event details a vendor writes within the limits customers see", () => {
+    expect(eventSettingsProblem({ ...base, name: "Winter raffle", howToEnter: "Place an order.", prizes: ["Prize 1", "Prize 2", "Prize 3"], otherDetails: "Good luck." }, now)).toBe("");
+    expect(eventSettingsProblem({ ...base, name: "x".repeat(81) }, now)).not.toBe("");
+    expect(eventSettingsProblem({ ...base, prizes: Array.from({ length: 11 }, (_, i) => `Prize ${i + 1}`) }, now)).not.toBe("");
+    expect(eventSettingsProblem({ ...base, prizes: ["x".repeat(201)] }, now)).not.toBe("");
+    expect(cleanEventDetails({ ...emptyEventDetails, name: "  Winter raffle ", prizes: [" Gift card ", "", "  "] })).toMatchObject({ name: "Winter raffle", prizes: ["Gift card"] });
+  });
+
+  it("requires the start date to come before the end date and gives tickets only between them", () => {
+    expect(eventSettingsProblem({ ...base, startsAt: "2026-12-30T00:00:00Z" }, now)).not.toBe("");
+    expect(eventSettingsProblem({ ...base, startsAt: "2026-12-31T00:00:00Z" }, now)).not.toBe("");
+    expect(eventSettingsProblem({ ...base, startsAt: "2026-12-25T00:00:00Z" }, now)).toBe("");
+    expect(eventPhase({ startsAt: "2026-12-25T00:00:00Z", drawAt: "2026-12-30T00:00:00Z" }, now)).toBe("upcoming");
+    expect(eventPhase({ startsAt: "2026-12-20T00:00:00Z", drawAt: "2026-12-30T00:00:00Z" }, now)).toBe("running");
+    expect(eventPhase({ startsAt: null, drawAt: "2026-12-30T00:00:00Z" }, now)).toBe("running");
+    expect(eventPhase({ startsAt: "2026-12-01T00:00:00Z", drawAt: "2026-12-21T00:00:00Z" }, now)).toBe("ended");
+    const sql = readFileSync("drizzle/migrations/0126_vendor_event_details.sql", "utf8");
+    expect(sql).toContain("AND (e.starts_at IS NULL OR e.starts_at <= now())");
+    expect(sql).toContain("NEW.starts_at >= NEW.draw_at");
   });
 });
