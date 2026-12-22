@@ -81,7 +81,7 @@ Fixed constraints:
 
 ### B8. Android / F-Droid — PARTIAL (owner-operated)
 - PWA manifest and icons in repo; mobile UI verified at 384×681.
-- APK built externally by owner (package `com.trs_marketplace.app`, 1.0.0.4/10004). F-Droid repo publication, signing-key backup and device testing: BLOCKED (owner).
+- APK built externally by owner (package `com.trs_marketplace.app`; F-Droid list live with 1.00.4/10004; 1.0.09/10009 checked, same signing key, link handed to owner 22 Dec 2026). F-Droid repo publication, signing-key backup and device testing: BLOCKED (owner).
 
 ### B9. Notifications, domain, email
 - Managed email from `notify.trshub.info`: domain verified, test send accepted; inbox delivery UNVERIFIED.
