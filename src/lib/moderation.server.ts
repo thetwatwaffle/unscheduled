@@ -22,41 +22,51 @@ export async function siteLockdownActive() {
   if (error) throw new Error("Site access check unavailable.");
   return Boolean(data?.locked);
 }
-/** touch=true records the session (and may raise alerts); request middleware only reads. */
-export async function sessionStatus(request: Request, touch = false) {
-  const ipBanned = await ipIsBanned(request);
+/**
+ * touch=true records the session (and may raise alerts); request middleware only reads.
+ * Lookups that do not depend on each other run side by side, because this runs before every signed-in
+ * request; the decisions made from them are unchanged. knownIpBanned skips a lookup the caller already did.
+ */
+export async function sessionStatus(request: Request, touch = false, knownIpBanned?: boolean) {
   const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
+  const ipLookup = knownIpBanned === undefined ? ipIsBanned(request) : Promise.resolve(knownIpBanned);
+  if (!token) return { ipBanned: await ipLookup, mutedUntil: null as string | null, accountBlocked: false, reason: null as AccessReason, viewAs: false };
+  const [ipBanned, { data: claims, error: claimError }] = await Promise.all([ipLookup, supabaseAdmin.auth.getClaims(token)]);
   const none = { ipBanned, mutedUntil: null as string | null, accountBlocked: false, reason: null as AccessReason, viewAs: false };
-  if (!token) return none;
-  const { data: claims, error: claimError } = await supabaseAdmin.auth.getClaims(token);
   const userId = claims?.claims.sub;
   if (claimError || !userId) return { ...none, accountBlocked: true, reason: "revoked" as AccessReason };
-  const restriction = await accountRestriction(userId);
-  const { data: profile, error: profileError } = await supabaseAdmin.from("profiles").select("id").eq("id", userId).maybeSingle();
-  if (profileError) throw new Error("Account access check unavailable.");
-  const issued = Number(claims?.claims.iat ?? 0) * 1000;
-  const stale = Boolean(restriction?.invalid_before && issued <= Date.parse(restriction.invalid_before));
-  const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
-  const lockdown = !isLockdownExempt(userId) && await siteLockdownActive();
   const sessionId = typeof claims?.claims["session_id"] === "string" ? claims.claims["session_id"] as string : null;
   // Every sign-in except the Admin account must have passed the login location check. Assistant
   // (OAuth client) tokens are judged by their own gate and never reach member tables.
   const oauthClient = typeof claims?.claims["client_id"] === "string" && claims.claims["client_id"] !== "";
+  const exempt = isLockdownExempt(userId);
+  const needsPass = !exempt && !oauthClient;
+  const [restriction, profileResult, lockdownActive, passResult, viewResult] = await Promise.all([
+    accountRestriction(userId),
+    supabaseAdmin.from("profiles").select("id").eq("id", userId).maybeSingle(),
+    exempt ? false : siteLockdownActive(),
+    needsPass && sessionId ? supabaseAdmin.from("location_check_passes").select("session_id").eq("session_id", sessionId).eq("user_id", userId).maybeSingle() : null,
+    sessionId ? supabaseAdmin.from("member_view_as_sessions").select("session_id").eq("session_id", sessionId).maybeSingle() : null,
+  ]);
+  if (profileResult.error) throw new Error("Account access check unavailable.");
+  const profile = profileResult.data;
+  const issued = Number(claims?.claims.iat ?? 0) * 1000;
+  const stale = Boolean(restriction?.invalid_before && issued <= Date.parse(restriction.invalid_before));
+  const mutedUntil = isMuted(restriction?.muted_until, Date.now()) ? restriction?.muted_until ?? null : null;
+  const lockdown = !exempt && lockdownActive;
   let noPass = false;
-  if (!isLockdownExempt(userId) && !oauthClient) {
-    if (!sessionId) noPass = true;
+  if (needsPass) {
+    if (!passResult) noPass = true;
     else {
-      const { data: pass, error: passError } = await supabaseAdmin.from("location_check_passes").select("session_id").eq("session_id", sessionId).eq("user_id", userId).maybeSingle();
-      if (passError) throw new Error("Session check unavailable.");
-      noPass = !pass;
+      if (passResult.error) throw new Error("Session check unavailable.");
+      noPass = !passResult.data;
     }
   }
   // A view-as session (pre-launch Admin tool) is valid only while its record is open and the switch is on.
   let viewAs = false; let viewAsBlocked = false;
-  if (sessionId) {
-    const { data: row, error: viewError } = await supabaseAdmin.from("member_view_as_sessions").select("session_id").eq("session_id", sessionId).maybeSingle();
-    if (viewError) throw new Error("Session check unavailable.");
-    if (row) {
+  if (viewResult) {
+    if (viewResult.error) throw new Error("Session check unavailable.");
+    if (viewResult.data && sessionId) {
       viewAs = true;
       const { data: valid, error: validError } = await supabaseAdmin.rpc("view_as_session_valid", { _session_id: sessionId });
       if (validError) throw new Error("Session check unavailable.");

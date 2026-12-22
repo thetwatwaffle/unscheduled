@@ -76,18 +76,19 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   await requireMemberDeviceAccess(context.supabase);
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const { data: auth, error: authError } = await context.supabase.auth.getUser();
-  if (authError || !auth.user) throw new Error("Please sign in again.");
-  const { data: profile, error } = await context.supabase.from("profiles").select("display_name,username,discord_username,username_change_count").eq("id", context.userId).single();
-  if (error || !profile) throw new Error("Your account could not be loaded.");
-  const [{ data: isAdmin }, { data: canEditContent }, { data: canReviewSecurity }, { data: isOwner }, invitePermission] = await Promise.all([
+  // These lookups do not depend on each other, so they run together once the session check has passed.
+  const [{ data: auth, error: authError }, { data: profile, error }, { data: isAdmin }, { data: canEditContent }, { data: canReviewSecurity }, { data: isOwner }, invitePermission, { data: roles, error: roleError }] = await Promise.all([
+    context.supabase.auth.getUser(),
+    context.supabase.from("profiles").select("display_name,username,discord_username,username_change_count").eq("id", context.userId).single(),
     context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" }),
     context.supabase.rpc("can_manage_site_content"),
     context.supabase.rpc("can_review_login_security"),
     context.supabase.rpc("is_site_owner"),
     context.supabase.rpc("has_account_invite_permission"),
+    context.supabase.from("user_roles").select("role").eq("user_id", context.userId),
   ]);
-  const { data: roles, error: roleError } = await context.supabase.from("user_roles").select("role").eq("user_id", context.userId);
+  if (authError || !auth.user) throw new Error("Please sign in again.");
+  if (error || !profile) throw new Error("Your account could not be loaded.");
   if (roleError || invitePermission.error) throw new Error("Account access unavailable.");
   const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
   return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), canReviewSecurity: Boolean(canReviewSecurity), isOwner: Boolean(isOwner), canGenerateInvites: Boolean(invitePermission.data), level, canModerate: level !== "member" };

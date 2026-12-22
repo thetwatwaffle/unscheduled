@@ -1,19 +1,22 @@
 import type { ReactNode } from "react";
-import { Link, useLocation } from "@tanstack/react-router";
+import { Link, useLocation, useRouterState } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { LockKeyhole, RefreshCw } from "lucide-react";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberAccessOptions } from "@/lib/member-access-queries";
-import { hasFeatureAccess, memberFeatureForPath, memberFeatures, membershipTier, type MembershipTierId } from "@/lib/membership-tiers";
+import { hasFeatureAccess, memberFeatureForPath, memberFeatures, membershipTier, type MemberFeature, type MembershipTierId } from "@/lib/membership-tiers";
 import { Button } from "./ui/button";
 
 export function MemberAccessGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const feature = memberFeatureForPath(pathname);
+  // While moving between pages the address changes before the page on screen does, so both the page
+  // being left and the page being opened are checked: a restricted page never shows for a moment on the way out.
+  const shownPath = useRouterState({ select: (state) => state.resolvedLocation?.pathname });
+  const features = [...new Set([memberFeatureForPath(pathname), shownPath ? memberFeatureForPath(shownPath) : null])].filter((item): item is MemberFeature => item !== null);
   const account = useQuery(myAccountOptions);
-  const access = useQuery({ ...memberAccessOptions, enabled: Boolean(feature) });
+  const access = useQuery({ ...memberAccessOptions, enabled: features.length > 0 });
   const client = useQueryClient();
-  if (!feature) return children;
+  if (features.length === 0) return children;
   // Operational access comes from the security role, not a paid tier lookup.
   if (account.data && account.data.level !== "member") return children;
   if (account.isPending || access.isPending) return <main className="mx-auto max-w-3xl px-5 py-20 text-sm text-muted-foreground">Checking membership access…</main>;
@@ -22,9 +25,10 @@ export function MemberAccessGate({ children }: { children: ReactNode }) {
     <p className="mt-3 text-sm text-muted-foreground">Your account and saved data are unchanged. Try the check again.</p>
     <Button variant="outline" className="mt-6" onClick={() => { void client.invalidateQueries({ queryKey: ["my-account"] }); void client.invalidateQueries({ queryKey: ["member-access"] }); }}><RefreshCw />Try again</Button>
   </main>;
+  const level = account.data.level; const granted = access.data;
+  const feature = features.find((item) => !hasFeatureAccess(level, granted.tier, granted.minimums[item] ?? "disciple", granted.overrides[item]));
+  if (!feature) return children;
   const minimum = access.data.minimums[feature] ?? "disciple";
-  const override = access.data.overrides[feature];
-  if (hasFeatureAccess(account.data.level, access.data.tier, minimum, override)) return children;
   const label = memberFeatures.find((item) => item.id === feature)?.label ?? "This area";
   return <main className="mx-auto max-w-3xl px-5 py-16 md:py-24">
     <LockKeyhole className="h-9 w-9 text-primary" aria-hidden />

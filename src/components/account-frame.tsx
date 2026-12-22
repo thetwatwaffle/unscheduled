@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, LogOut, MessageCircle, MessageSquare, ShoppingCart, Store, User, Users, Vault } from "lucide-react";
@@ -10,9 +10,23 @@ import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
 import { showVendorApplicationLink } from "@/lib/vault-tools";
 import { memberAccessOptions } from "@/lib/member-access-queries";
-import { hasFeatureAccess, type MemberFeature } from "@/lib/membership-tiers";
+import { hasFeatureAccess, memberFeatures, type MemberFeature } from "@/lib/membership-tiers";
+import { useAccountSession } from "@/components/account-session";
 import { MemberAccessGate } from "@/components/member-access-gate";
 import emblem from "@/assets/trs-emblem.png.asset.json";
+
+// Which menu links this member had last time, kept on the device only to draw the menu at its final
+// size while access is being re-checked. It never grants anything: pages and the server still check.
+const MENU_GUESS_KEY = "trs-menu-guess";
+type MenuGuess = { userId: string; open: Partial<Record<MemberFeature, boolean>> };
+function readMenuGuess(): MenuGuess | null {
+  try {
+    const parsed: unknown = JSON.parse(localStorage.getItem(MENU_GUESS_KEY) ?? "null");
+    if (!parsed || typeof parsed !== "object") return null;
+    const guess = parsed as Partial<MenuGuess>;
+    return typeof guess.userId === "string" && guess.open && typeof guess.open === "object" ? { userId: guess.userId, open: guess.open } : null;
+  } catch { return null; }
+}
 
 export function AccountFrame({ children, signedIn = false }: { children: ReactNode; signedIn?: boolean }) {
   const queryClient = useQueryClient();
@@ -20,14 +34,23 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
   const store = useQuery({ ...myStoreOptions, enabled: signedIn });
   const access = useQuery({ ...memberAccessOptions, enabled: signedIn });
   const navigate = useNavigate();
+  const userId = useAccountSession()?.id;
+  const [menuGuess] = useState(readMenuGuess);
   const canAccess = (feature: MemberFeature) => {
-    if (!account.data || !access.data) return true;
+    if (!account.data || !access.data) return menuGuess && menuGuess.userId === userId ? menuGuess.open[feature] ?? true : true;
     return hasFeatureAccess(account.data.level, access.data.tier, access.data.minimums[feature] ?? "disciple", access.data.overrides[feature]);
   };
+  const accountData = account.data; const accessData = access.data;
+  useEffect(() => {
+    if (!accountData || !accessData) return;
+    const open = Object.fromEntries(memberFeatures.map(({ id }) => [id, hasFeatureAccess(accountData.level, accessData.tier, accessData.minimums[id] ?? "disciple", accessData.overrides[id])]));
+    try { localStorage.setItem(MENU_GUESS_KEY, JSON.stringify({ userId: accountData.id, open })); } catch { /* The menu still works without the saved guess. */ }
+  }, [accountData, accessData]);
   const { pathname } = useLocation();
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
+    try { localStorage.removeItem(MENU_GUESS_KEY); } catch { /* nothing saved */ }
     await supabase.auth.signOut();
     await navigate({ to: "/auth", replace: true });
   }
@@ -56,7 +79,8 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
       </nav> :
         <Button asChild variant="ghost" size="icon"><Link to="/" aria-label="Back to home"><ArrowLeft /></Link></Button>}
     </header>
-    {signedIn ? <MemberAccessGate>{children}</MemberAccessGate> : children}
+    {/* Members: the page area always fills the screen, so the footer never sits in view while a page is still loading and then jumps away. */}
+    {signedIn ? <div className="min-h-dvh"><MemberAccessGate>{children}</MemberAccessGate></div> : children}
     {signedIn && <MemberMobileNavigation onSignOut={signOut} canAccess={canAccess} showAccountSettings={account.data?.level !== "member"} showVendorApplication={Boolean(account.data && store.isSuccess && account.data.level === "member" && showVendorApplicationLink(account.data.level, Boolean(store.data)))} />}
     <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
       {signedIn ? <Link to="/support">Contact Us</Link> : <Link to="/contact">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
