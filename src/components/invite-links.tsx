@@ -52,7 +52,9 @@ export function InviteLinks() {
       </select>
       <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">While that vendor's "Invited members see this shop only" switch is on in Member accounts, this member sees only that vendor's shop, products and chat room.</span>
     </label>}
-    <Button type="button" className="mt-5" disabled={busy || atLimit} onClick={() => void generate()}><Link2 /> {busy ? "Generating…" : "Generate invite link"}</Button>
+    {/* The button waits for the options above it to load, so it appears in its final place instead of being pushed down. */}
+    {data || isError ? <Button type="button" className="mt-5" disabled={busy || atLimit} onClick={() => void generate()}><Link2 /> {busy ? "Generating…" : "Generate invite link"}</Button>
+      : <p role="status" className="mt-5 text-sm text-muted-foreground">Loading invite links…</p>}
     {data?.canMultiUse && <div className="mt-6 max-w-lg rounded-md border border-border p-4">
       <h3 className="text-sm font-medium">24-hour link for many people</h3>
       <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Anyone with this link can create an account for {INVITE_TTL_HOURS} hours, with no limit on how many. Shut it down below at any time if it gets shared where it shouldn't.{data.vendorChoices.length > 0 ? " The vendor chosen above applies to everyone who joins with it." : ""}</p>
