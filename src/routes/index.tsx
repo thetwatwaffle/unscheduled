@@ -105,7 +105,7 @@ function Index() {
 
       <main>
         <section className="mx-auto max-w-6xl px-5 pb-8 pt-3 text-center md:px-6 md:pb-16 md:pt-6">
-          <img src={emblem.url} alt="TRS — The Reference Standard, silver lettering with a purple laboratory emblem" className="mx-auto h-24 w-full object-contain md:h-72" fetchPriority="high" />
+          <img src={emblem.url} alt="TRS — The Reference Standard, silver lettering with a purple laboratory emblem" width={1536} height={1024} className="mx-auto h-24 w-full object-contain md:h-72" fetchPriority="high" />
           <p className="mt-3 font-mono text-[10px] uppercase text-muted-foreground md:text-xs">
             Curating the finest, <span className="text-primary">The Reference Standard</span>
           </p>
@@ -134,6 +134,16 @@ function Index() {
           </div>
         </section>
 
+        {!user && (
+          // Empty room for the members-only block below, shown only while a saved sign-in is being
+          // checked (see MEMBER_HINT_SCRIPT), so the page does not jump when the block arrives.
+          <div aria-hidden className="member-slot mx-auto max-w-6xl px-5 pb-12 md:px-6 md:pb-20">
+            <div className="h-4" />
+            <div className="mt-3 h-8 md:h-10" />
+            <div className="mt-5 aspect-[1672/941] rounded-sm border border-border bg-secondary" />
+            <div className="mt-5 h-19 min-[580px]:h-10" />
+          </div>
+        )}
         {user && (
           <section aria-labelledby="vault-heading" className="mx-auto max-w-6xl px-5 pb-12 md:px-6 md:pb-20">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-primary">Members only</p>
@@ -147,8 +157,9 @@ function Index() {
               <img
                 src={vaultBanner.url}
                 alt="The Reference Vault — the most exclusive corner of the clear net"
-                className="w-full"
-                loading="lazy"
+                width={1672}
+                height={941}
+                className="h-auto w-full"
               />
             </Link>
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4">

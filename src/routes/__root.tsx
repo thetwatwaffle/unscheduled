@@ -132,10 +132,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+// Runs before the first paint: a returning member's saved sign-in marks the page so the home page can
+// hold the room its members-only block needs, instead of pushing everything down a moment later.
+// It is only a layout hint; the real sign-in check below corrects it and nothing is shown because of it.
+const MEMBER_HINT_SCRIPT = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||"")){document.documentElement.setAttribute("data-member","");break}}}catch(e){}`;
+
+function markMemberHint(signedIn: boolean) {
+  document.documentElement.toggleAttribute("data-member", signedIn);
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: MEMBER_HINT_SCRIPT }} />
         <HeadContent />
       </head>
       <body>
@@ -158,11 +168,12 @@ function RootComponent() {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); setUser(session?.user ?? null); return; }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       setUser(session?.user ?? null);
+      markMemberHint(Boolean(session?.user));
       if (event === "SIGNED_OUT") setRecovery(false);
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });
-    void supabase.auth.getUser().then(({ data }) => { if (active) setUser(data.user); });
+    void supabase.auth.getUser().then(({ data }) => { if (active) { setUser(data.user); markMemberHint(Boolean(data.user)); } });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [queryClient, router]);
 

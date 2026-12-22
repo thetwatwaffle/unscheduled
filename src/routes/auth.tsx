@@ -38,6 +38,10 @@ function LoginPage() {
   // Held only in memory between the password check and the location check, then cleared.
   const pending = useRef<{ username: string; password: string } | null>(null);
   const busy = phase !== "idle";
+  // Once a login here succeeds the page is about to change, so keep the form in place instead of
+  // swapping to the signed-in layout for a moment: that swap made the whole page jump.
+  const [entered, setEntered] = useState(false);
+  const showMember = Boolean(user) && !entered;
   useEffect(() => {
     const message = sessionStorage.getItem("trs-access-message");
     if (message) { setError(message); sessionStorage.removeItem("trs-access-message"); }
@@ -47,13 +51,14 @@ function LoginPage() {
     try {
       const result = await login({ data: location ? { username, password, location } : { username, password } });
       if (!result.success) { setError(result.message); return; }
+      setEntered(true);
       const { data: auth, error: sessionError } = await supabase.auth.setSession({ access_token: result.accessToken, refresh_token: result.refreshToken });
-      if (sessionError || !auth.user) { setError(SIGN_IN_ERROR_MESSAGE); return; }
+      if (sessionError || !auth.user) { setEntered(false); setError(SIGN_IN_ERROR_MESSAGE); return; }
       rememberPasswordLogin(auth.user.id);
       // An outside-connection approval sends members here first; return them to it after sign-in.
       const back = oauthReturnPath(next);
       if (back !== "/") await navigate({ href: back }); else await navigate({ to: "/vault" });
-    } catch { setError(SIGN_IN_ERROR_MESSAGE); }
+    } catch { setEntered(false); setError(SIGN_IN_ERROR_MESSAGE); }
     finally { pending.current = null; setPhase("idle"); }
   }
   async function locateAndLogin() {
@@ -83,11 +88,11 @@ function LoginPage() {
       await locateAndLogin();
     } catch { pending.current = null; setError(SIGN_IN_ERROR_MESSAGE); setPhase("idle"); }
   }
-  return <AccountFrame signedIn={Boolean(user)}>
+  return <AccountFrame signedIn={showMember}>
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
-      {user ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
+      {showMember ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
         <div data-testid="login-box" className="mt-8 rounded-lg border border-neon-pink px-4 pb-3 pt-5 shadow-[0_0_10px_-4px_var(--neon-pink)] sm:px-5">
         <form onSubmit={submit} autoComplete="off" className="space-y-5">
           <div><label htmlFor="username" className="text-sm">Display name or email</label>

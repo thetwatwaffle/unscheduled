@@ -648,3 +648,7 @@ a.chat-mention:hover { background: color-mix(in oklab, var(--primary) 38%, trans
   border-left: 9px double #9bd255;
   margin-left: 0.6rem;
 }
+
+/* Room held on the home page for a returning member's block; see MEMBER_HINT_SCRIPT in __root.tsx. */
+.member-slot { display: none; }
+html[data-member] .member-slot { display: block; }
