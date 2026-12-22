@@ -134,7 +134,7 @@ function UnlockScreen({ onUnlock }: { onUnlock: () => Promise<void> }) {
     <form onSubmit={submit} className="w-full max-w-xs text-center">
       <Lock className="mx-auto h-10 w-10 text-primary" />
       <h1 className="mt-4 font-display text-2xl">Enter your code</h1>
-      <Input aria-label="Unlock code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" type="password" autoComplete="off" autoFocus className="mt-6 h-14 text-center text-2xl tracking-[0.5em]" />
+      <Input aria-required aria-label="Unlock code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 8))} inputMode="numeric" type="password" autoComplete="off" autoFocus className="mt-6 h-14 text-center text-2xl tracking-[0.5em]" />
       {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
       <Button type="submit" disabled={busy || code.length < 4} className="mt-5 h-12 w-full">Unlock</Button>
       <PasskeyUnlock onUnlock={onUnlock} disabled={busy} />
@@ -187,9 +187,9 @@ export function DeviceSafetySettings() {
     <p className="mt-2 text-sm text-muted-foreground">Use the same emergency PIN on the unlock screen, or with your username in the login password box on another device. It looks like a wrong code, but locks your account until an admin unlocks it.</p>
     <details className="mt-3 text-xs text-muted-foreground"><summary className="cursor-pointer">When your device locks</summary><p className="mt-2">The portal asks for your code when you reopen your browser, or after 20 minutes away or idle. Switching to another app for less than that keeps you unlocked and your page as you left it. Five wrong codes on the device unlock screen also lock your account; wrong login guesses do not. Sign-ins end after {SESSION_MAX_HOURS} hours.</p></details>
     <form onSubmit={save} className="mt-4 grid gap-3 sm:grid-cols-3">
-      {hasPin && <label className="text-sm">Current unlock code<Input name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
-      <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>
-      <label className="text-sm">Emergency PIN<Input aria-label="Emergency PIN" name="panic" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">6–8 digits · Locks from either screen</span></label>
+      {hasPin && <label className="text-sm">Current unlock code<Input aria-required name="current" type="password" inputMode="numeric" autoComplete="off" className="mt-1" /></label>}
+      <label className="text-sm">{hasPin ? "New unlock code" : "Unlock code"}<Input aria-required aria-label={hasPin ? "New unlock code" : "Unlock code"} name="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">4–8 digits · Opens this device</span></label>
+      <label className="text-sm">Emergency PIN<Input aria-required aria-label="Emergency PIN" name="panic" type="password" inputMode="numeric" autoComplete="off" maxLength={8} className="mt-1" /><span className="mt-1 block text-xs text-muted-foreground">6–8 digits · Locks from either screen</span></label>
       <div className="flex flex-wrap gap-2 sm:col-span-3">
         <Button type="submit" value="save" disabled={busy || hasPin === undefined}><KeyRound />Save codes</Button>
         {hasPin && <Button type="submit" value="remove" variant="outline" disabled={busy}>Remove unlock code</Button>}

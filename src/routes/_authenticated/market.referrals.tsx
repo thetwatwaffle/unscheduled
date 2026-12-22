@@ -71,12 +71,12 @@ function ReferralsPage() {
 
       {stores.length === 0 ? <p className="mt-8 rounded-lg border border-border p-5 text-sm text-muted-foreground">No store is accepting referrals right now.</p> :
         <form onSubmit={submit} aria-label="Refer someone" className="mt-8 space-y-5 rounded-lg border border-border p-5">
-          <div><p className="mb-2 text-sm">Store</p><MarketSelect label="Choose a store" value={vendorId} onChange={setVendorId} options={stores.map((s) => ({ value: s.vendorId, label: s.name }))} /></div>
+          <div><p className="mb-2 text-sm">Store</p><MarketSelect required label="Choose a store" value={vendorId} onChange={setVendorId} options={stores.map((s) => ({ value: s.vendorId, label: s.name }))} /></div>
           {chosen ? <div className="rounded-md border border-primary/60 p-4"><p className="font-mono text-xs uppercase text-primary">What referrals earn at {chosen.name}</p>
             <p className="mt-2 whitespace-pre-line break-words text-sm">{chosen.rewards || "The vendor has not posted what referrals earn yet."}</p></div> : null}
-          <div><p className="mb-2 text-sm">Where is this person?</p><MarketSelect label="Choose an app" value={platform} onChange={setPlatform} options={referralPlatforms.map((p) => ({ value: p.id, label: p.label }))} /></div>
+          <div><p className="mb-2 text-sm">Where is this person?</p><MarketSelect required label="Choose an app" value={platform} onChange={setPlatform} options={referralPlatforms.map((p) => ({ value: p.id, label: p.label }))} /></div>
           <div><label htmlFor="referral-handle" className="text-sm">Their username</label>
-            <Input id="referral-handle" type="text" value={handle} onChange={(e) => setHandle(e.target.value)} maxLength={MAX_REFERRAL_HANDLE} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={platform === "email" ? "name@example.com" : "@username"} className="mt-2" />
+            <Input id="referral-handle" aria-required type="text" value={handle} onChange={(e) => setHandle(e.target.value)} maxLength={MAX_REFERRAL_HANDLE} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={platform === "email" ? "name@example.com" : "@username"} className="mt-2" />
             <p className="mt-1 text-xs text-muted-foreground">Only you and the vendor can see this. Please make sure the person is happy to be contacted.</p></div>
           {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
           {msg && <p role="status" className="text-sm text-primary">{msg}</p>}

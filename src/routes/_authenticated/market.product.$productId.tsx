@@ -68,7 +68,7 @@ function ProductPage() {
           {product.description && <p className="mt-4 whitespace-pre-line text-muted-foreground">{product.description}</p>}
           {product.options.length ? <>
             <label htmlFor="option" className="mt-8 block text-sm">Size / option</label>
-            <select id="option" value={optionId} onChange={(e) => setOptionId(e.target.value)} className="mt-2 h-12 w-full rounded-md border border-border bg-background px-3">
+            <select id="option" aria-required value={optionId} onChange={(e) => setOptionId(e.target.value)} className="mt-2 h-12 w-full rounded-md border border-border bg-background px-3">
               {product.options.map((o) => <option key={o.id} value={o.id}>{o.label} — {formatUsd(o.price_cents)}</option>)}
             </select>
           </> : <p className="mt-8 text-sm text-muted-foreground">No sizes are available for this listing yet.</p>}

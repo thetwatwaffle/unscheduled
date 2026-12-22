@@ -35,7 +35,7 @@ export function CancelOrderControl(props: Props) {
     {!open ? <Button variant="destructive" className="mt-4 min-h-11" onClick={() => setOpen(true)}><XCircle /> Cancel order</Button> :
       <div className="mt-4 space-y-3">
         <label className="block text-sm" htmlFor="cancel-reason">Reason for cancelling</label>
-        <Textarea id="cancel-reason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Textarea id="cancel-reason" aria-required maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
         {cancel.error && <p className="text-sm text-destructive">{cancel.error.message}</p>}
         <div className="flex flex-wrap gap-2">
           <Button variant="destructive" className="min-h-11" disabled={cancel.isPending || reason.trim().length < 3} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Confirm cancellation"}</Button>

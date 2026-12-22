@@ -33,7 +33,7 @@ export function DiscordLinkForm({ userId, profile }: { userId: string; profile: 
     <h2 className="font-display text-xl">Staff: link Discord</h2>
     <p className="mt-2 text-sm text-muted-foreground">Only link after confirming this member owns the Discord account, for example by a message from them in the server.</p>
     <form className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); if (valid) save.mutate(false); }}>
-      <div><label htmlFor="discordId" className="text-sm">Discord user ID</label><Input id="discordId" inputMode="numeric" value={id} onChange={(e) => setId(e.target.value)} className="mt-2" autoComplete="off" /></div>
+      <div><label htmlFor="discordId" className="text-sm">Discord user ID</label><Input id="discordId" aria-required inputMode="numeric" value={id} onChange={(e) => setId(e.target.value)} className="mt-2" autoComplete="off" /></div>
       <div><label htmlFor="discordName" className="text-sm">Discord username</label><Input id="discordName" value={name} maxLength={32} onChange={(e) => setName(e.target.value)} className="mt-2" autoComplete="off" /></div>
       <div className="flex flex-wrap gap-3 sm:col-span-2">
         <Button type="submit" disabled={!valid || save.isPending}>Link &amp; verify</Button>

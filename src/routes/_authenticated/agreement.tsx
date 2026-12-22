@@ -75,7 +75,7 @@ function AgreementPage() {
                   I agree
                 </label>
                 <span className="text-xs text-muted-foreground">or</span>
-                <input type="text" maxLength={5} autoComplete="off" placeholder="Initials" value={typed}
+                <input type="text" aria-required maxLength={5} autoComplete="off" placeholder="Initials" value={typed}
                   aria-label={`Type the first 5 characters of your username for rule ${i + 1}`}
                   onChange={(e) => setAcks((p) => ({ ...p, [rule.id]: { method: "initials", initials: e.target.value } }))}
                   className={`w-24 border bg-background px-2 py-1 font-mono text-sm ${wrong ? "border-neon-pink" : "border-border"}`} />

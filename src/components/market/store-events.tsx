@@ -134,18 +134,18 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
       <label htmlFor="events-on" className="text-sm">Show the Events section on my store<span className="block text-xs text-muted-foreground">Off hides it from customers completely.</span></label>
       <Switch id="events-on" checked={enabled} onCheckedChange={setEnabled} />
     </div>
-    <div className="max-w-xs"><p className="mb-2 text-sm">Event type</p><MarketSelect label="Event type" value={kind} onChange={(value) => { const next = eventKinds.find((k) => k === value); if (next) setKind(next); }} options={eventKinds.map((value) => ({ value, label: eventKindLabels[value] }))} /></div>
+    <div className="max-w-xs"><p className="mb-2 text-sm">Event type</p><MarketSelect required label="Event type" value={kind} onChange={(value) => { const next = eventKinds.find((k) => k === value); if (next) setKind(next); }} options={eventKinds.map((value) => ({ value, label: eventKindLabels[value] }))} /></div>
     <div><label htmlFor="event-name" className="text-sm">{raffle ? "Raffle name" : "Giveaway name"}<Count text={name} limit={eventTextLimits.name} /></label>
       <Input id="event-name" type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder={raffle ? "Winter raffle" : "Holiday giveaway"} className="mt-2 max-w-md" /></div>
     <div className="grid gap-5 sm:grid-cols-2">
       <div><label htmlFor="event-start" className="text-sm">Start date and time</label><Input id="event-start" type="datetime-local" value={startLocal} onChange={(e) => setStartLocal(e.target.value)} className="mt-2 max-w-xs" />
         <p className="mt-1 text-xs text-muted-foreground">Leave empty to start as soon as Events is switched on.</p></div>
-      <div><label htmlFor="raffle-date" className="text-sm">End date and time</label><Input id="raffle-date" type="datetime-local" value={drawLocal} onChange={(e) => setDrawLocal(e.target.value)} className="mt-2 max-w-xs" />
+      <div><label htmlFor="raffle-date" className="text-sm">End date and time</label><Input id="raffle-date" aria-required={raffle || undefined} type="datetime-local" value={drawLocal} onChange={(e) => setDrawLocal(e.target.value)} className="mt-2 max-w-xs" />
         <p className="mt-1 text-xs text-muted-foreground">{raffle ? "When the raffle is held. Required for a raffle." : "Optional. Customers see a countdown when it is set."}</p></div>
     </div>
     {raffle ? <>
-      <div className="max-w-xs"><p className="mb-2 text-sm">How tickets are earned</p><MarketSelect label="How tickets are earned" value={rule} onChange={(value) => { const next = ticketRules.find((r) => r === value); if (next) setRule(next); }} options={ticketRules.map((value) => ({ value, label: ticketRuleLabels[value] }))} /></div>
-      {rule === "amount" ? <div><label htmlFor="ticket-amount" className="text-sm">Amount that earns one ticket (USD)</label><Input id="ticket-amount" inputMode="decimal" placeholder="25.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2 max-w-40" />
+      <div className="max-w-xs"><p className="mb-2 text-sm">How tickets are earned</p><MarketSelect required label="How tickets are earned" value={rule} onChange={(value) => { const next = ticketRules.find((r) => r === value); if (next) setRule(next); }} options={ticketRules.map((value) => ({ value, label: ticketRuleLabels[value] }))} /></div>
+      {rule === "amount" ? <div><label htmlFor="ticket-amount" className="text-sm">Amount that earns one ticket (USD)</label><Input id="ticket-amount" aria-required inputMode="decimal" placeholder="25.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2 max-w-40" />
         <p className="mt-1 text-xs text-muted-foreground">Counts the items in an order, not shipping. An order below this amount earns no ticket.</p></div> : null}
       <p className="text-xs text-muted-foreground">Orders placed while Events is on, from the start date until the end date, earn tickets with random numbers. Cancelled orders lose their tickets. Customers are shown this rule automatically.</p>
       {saved ? <p className="text-sm">Tickets given out so far: <span className="font-semibold tabular-nums">{saved.ticketCount}</span></p> : null}
@@ -155,7 +155,7 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
     <fieldset><legend className="text-sm">{raffle ? "Raffle prizes" : "Giveaway prizes"}</legend>
       <ul className="mt-2 space-y-2">{prizes.map((prize, i) => <li key={i} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
         <label htmlFor={`event-prize-${i}`} className="w-16 font-mono text-xs uppercase text-muted-foreground">Prize {i + 1}</label>
-        <Input id={`event-prize-${i}`} type="text" value={prize} maxLength={eventTextLimits.prize} onChange={(e) => setPrizes((list) => list.map((p, n) => (n === i ? e.target.value : p)))} />
+        <Input id={`event-prize-${i}`} aria-required type="text" value={prize} maxLength={eventTextLimits.prize} onChange={(e) => setPrizes((list) => list.map((p, n) => (n === i ? e.target.value : p)))} />
         <Button type="button" variant="ghost" size="icon" aria-label={`Remove prize ${i + 1}`} onClick={() => setPrizes((list) => padPrizes(list.filter((_, n) => n !== i)))}><X /></Button>
       </li>)}</ul>
       {prizes.length < MAX_PRIZES ? <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => setPrizes((list) => [...list, ""])}><Plus /> Add a prize</Button> : null}

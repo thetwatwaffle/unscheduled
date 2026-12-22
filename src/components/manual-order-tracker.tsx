@@ -63,7 +63,7 @@ export function ManualOrderTracker({ order, isBuyer = false, isVendor = false, i
         settle: "Close this dispute. No funds are held or moved; add a note on how it was settled for the buyer and vendor to see.",
         accept: "", ship: "",
       }[asking]}</p>
-      {asking !== "delivered" && <Textarea aria-label={asking === "reject" ? "Reason (optional)" : asking === "dispute" ? "What went wrong" : "How it was settled"} maxLength={asking === "reject" ? 400 : 1000} value={note} onChange={(event) => setNote(event.target.value)} />}
+      {asking !== "delivered" && <Textarea aria-required={minNote > 0 || undefined} aria-label={asking === "reject" ? "Reason (optional)" : asking === "dispute" ? "What went wrong" : "How it was settled"} maxLength={asking === "reject" ? 400 : 1000} value={note} onChange={(event) => setNote(event.target.value)} />}
       <div className="flex flex-wrap gap-2">
         <Button variant={asking === "reject" ? "destructive" : "default"} className="min-h-11" disabled={step.isPending || note.trim().length < minNote} onClick={() => step.mutate(asking)}>{step.isPending ? "Saving…" : { delivered: "Yes, it was delivered", dispute: "Open dispute", reject: "Reject order", settle: "Settle dispute", accept: "Accept", ship: "Shipped" }[asking]}</Button>
         <Button variant="outline" className="min-h-11" disabled={step.isPending} onClick={() => setAsking(null)}>Go back</Button>
