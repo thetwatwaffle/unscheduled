@@ -64,7 +64,7 @@ function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: s
       <h2 className="flex items-center gap-2 font-display text-2xl"><HeartPulse className="h-5 w-5 text-primary" /> Harm reduction guide</h2>
       <p className="mt-2 text-sm text-muted-foreground">Required for every store. A few short answers so customers know how to stay safer with what you sell.</p>
       <p className="mt-2 font-mono text-xs uppercase text-primary">Status: {harmStatusLabels[data.status]}</p>
-      {data.status === "exemption_denied" && data.reviewNote && <p className="mt-2 rounded-md border border-destructive/50 p-3 text-sm">Admin note: {data.reviewNote}</p>}
+      {data.status === "exemption_denied" && data.reviewNote && <p className="mt-2 rounded-md border border-neon-pink/50 p-3 text-sm">Admin note: {data.reviewNote}</p>}
       <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={noHarm} onChange={(e) => setNoHarm(e.target.checked)} /> Harm reduction doesn't apply to my products</label>
       {noHarm ? <div className="mt-3"><label htmlFor="exemption-note" className="text-sm">Briefly, why not? (optional)</label>
         <Textarea id="exemption-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. I only sell lab glassware" className="mt-2" />

@@ -14,7 +14,7 @@ export function OutfitPackCheckout({ characterId, onComplete }: { characterId: s
     return result.clientSecret;
   }, [start, characterId]);
   const options = useMemo(() => ({ fetchClientSecret, ...(onComplete ? { onComplete } : {}) }), [fetchClientSecret, onComplete]);
-  if (error) return <p role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-4 text-sm text-destructive">Payment could not start: {error}</p>;
+  if (error) return <p role="alert" className="rounded-md border border-neon-pink/50 bg-destructive/10 p-4 text-sm text-destructive">Payment could not start: {error}</p>;
   return <div id="checkout" className="min-h-64 rounded-md bg-white p-2">
     <EmbeddedCheckoutProvider stripe={getStripe()} options={options}>
       <EmbeddedCheckout />

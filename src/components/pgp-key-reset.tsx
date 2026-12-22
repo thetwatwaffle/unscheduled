@@ -19,7 +19,7 @@ export function PgpKeyReset({ userId, name, isSelf }: { userId: string; name: st
     await client.invalidateQueries({ queryKey: pgpPublicOptions.queryKey });
   }
   return <div className="w-full">
-    {!confirming ? <Button variant="outline" size="sm" onClick={() => setConfirming(true)}><KeyRound />Reset chat keys</Button> : <div role="alertdialog" aria-label="Confirm chat key reset" className="rounded-md border border-destructive/60 p-3 text-sm">
+    {!confirming ? <Button variant="outline" size="sm" onClick={() => setConfirming(true)}><KeyRound />Reset chat keys</Button> : <div role="alertdialog" aria-label="Confirm chat key reset" className="rounded-md border border-neon-pink/60 p-3 text-sm">
       <p className="text-destructive">Reset {name}'s chat keys? Their PGP conversations are permanently deleted for both sides, and they must create a new passphrase. This is logged.</p>
       <div className="mt-3 flex gap-2"><Button variant="destructive" size="sm" disabled={busy} onClick={() => void reset()}>{busy ? "Resetting…" : "Yes, reset keys"}</Button><Button variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button></div>
     </div>}

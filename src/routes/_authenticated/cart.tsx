@@ -54,7 +54,7 @@ function CartPage() {
       </div>
       {currency !== "USD" && rates && <p className="mt-3 text-xs text-muted-foreground">Approximate, at 1 {currency} = {formatPrice(Math.round(rates[currency] * 100), "USD", null)}. Confirm the exact amount with the vendor.</p>}
       {isError || (rateData && !rates) ? <p className="mt-3 text-xs text-muted-foreground">Coin prices are unavailable right now, so totals show in USD.</p> : null}
-      <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-destructive/40 bg-destructive/5 p-5">
+      <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-neon-pink/40 bg-destructive/5 p-5">
         <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Escrow & payment protection</h2>
         <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">
           <li><strong>Only website-XMR purchases can qualify for escrow protection, where an admin can hold and award the funds.</strong> Every other payment method—including cryptocurrency sent directly to a vendor—is outside escrow.</li>
@@ -153,8 +153,6 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
     try { assertManualPaymentAcknowledged(acknowledged); }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Acknowledge the manual-payment terms."); return; }
     if (!method) { setError("Choose a payment method."); return; }
-    if (rule.required && reference.length < rule.minLength) { setError(`Enter the ${rule.label}.`); return; }
-    if (!name) { setError("Enter the name for the shipping label."); return; }
     if (address.length < 5) { setError("Enter the full shipping address."); return; }
     setBusy(true);
     const { data: orderId, error: rpcError } = await supabase.rpc("place_market_order_checked", { _request_id: requestId, _vendor_id: store.vendorId, _expected_total_cents: store.totalCents, _payment_method: method, _payment_reference: reference, _recipient_name: name, _shipping_address: address, _acknowledge_no_escrow: acknowledged });
@@ -169,16 +167,16 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
   return <form onSubmit={submit} aria-label={`Send manual payment order to ${store.vendorName}`} className="mt-5 space-y-4 border-t border-border pt-5">
     <h3 className="font-display text-xl">Manual payment & shipping info</h3>
     <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-primary" />Only {store.vendorName} can see this. Your name and address are permanently erased from the website {ORDER_PERSONAL_INFO_DAYS} days after you send it; the rest of the order is kept as a record.</p>
-    <div><label htmlFor={`method-${store.vendorId}`} className="text-sm">Payment method used</label>
+    <div><label htmlFor={`method-${store.vendorId}`} className="text-sm">Payment method used <span aria-hidden className="text-primary">*</span></label>
       <select id={`method-${store.vendorId}`} value={method} onChange={(e) => setMethod(e.target.value)} required className="mt-2 h-10 w-full rounded-md border border-border bg-background px-2 text-sm sm:max-w-xs">
         {methods.map((m) => <option key={m}>{m}</option>)}</select></div>
     <div><label htmlFor={`ref-${store.vendorId}`} className="text-sm">{rule.label}</label>
-      <Input id={`ref-${store.vendorId}`} name="reference" required={rule.required} maxLength={200} className="mt-2 font-mono text-xs" /></div>
-    <div><label htmlFor={`name-${store.vendorId}`} className="text-sm">Name for shipping label</label>
-      <Input id={`name-${store.vendorId}`} name="recipient" required maxLength={120} autoComplete="off" className="mt-2" /></div>
-    <div><label htmlFor={`addr-${store.vendorId}`} className="text-sm">Shipping address</label>
-      <Textarea id={`addr-${store.vendorId}`} name="address" required maxLength={600} rows={3} autoComplete="off" className="mt-2" /></div>
-    <label htmlFor={`acknowledge-${store.vendorId}`} className="flex items-start gap-3 rounded-md border border-destructive/40 p-4 text-sm leading-6">
+      <Input id={`ref-${store.vendorId}`} name="reference" maxLength={200} className="mt-2 font-mono text-xs" /></div>
+    <div><label htmlFor={`name-${store.vendorId}`} className="text-sm">Name for shipping label (optional)</label>
+      <Input id={`name-${store.vendorId}`} name="recipient" maxLength={120} autoComplete="off" className="mt-2" /></div>
+    <div><label htmlFor={`addr-${store.vendorId}`} className="text-sm">Shipping address <span aria-hidden className="text-primary">*</span></label>
+      <Textarea id={`addr-${store.vendorId}`} name="address" required minLength={5} maxLength={600} rows={3} autoComplete="off" placeholder={"Twat Waffler\n6969 Waffles St.\nTwat, WF, 06969"} className="mt-2" /></div>
+    <label htmlFor={`acknowledge-${store.vendorId}`} className="flex items-start gap-3 rounded-md border border-neon-pink/40 p-4 text-sm leading-6">
       <input id={`acknowledge-${store.vendorId}`} name="acknowledgeNoEscrow" type="checkbox" value="yes" required className="mt-1.5 size-4 shrink-0 accent-primary" />
       <span>I understand this manual-payment order has no escrow. An admin can help settle a dispute but cannot hold, return or refund any money, and the vendor and I accept sole responsibility for the payment and for complying with applicable federal and state laws.</span>
     </label>

@@ -48,8 +48,9 @@ export const cryptoPaymentMethods = ["BTC", "LTC", "XMR", "ETH"] as const;
 
 /** What payment proof an order needs. Crypto needs a TXID; Cash App needs its transaction number; others are optional. Mirrors place_market_order. */
 export function paymentReferenceRule(method: string): { label: string; required: boolean; minLength: number } {
-  if ((cryptoPaymentMethods as readonly string[]).includes(method)) return { label: "Transaction ID (TXID)", required: true, minLength: 8 };
-  if (method === "Cash App") return { label: "Cash App transaction #", required: true, minLength: 4 };
+  // Owner rule (22 Dec 2026): only the payment method and shipping address are required on a manual order.
+  if ((cryptoPaymentMethods as readonly string[]).includes(method)) return { label: "Transaction ID (TXID) (optional)", required: false, minLength: 0 };
+  if (method === "Cash App") return { label: "Cash App transaction # (optional)", required: false, minLength: 0 };
   return { label: "Payment reference (optional)", required: false, minLength: 0 };
 }
 

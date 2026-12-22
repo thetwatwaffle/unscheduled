@@ -81,7 +81,7 @@ function PanicLocks({ locks }: { locks: { id: string; name: string; ip: string; 
     await client.invalidateQueries({ queryKey: ["admin", "inbox"] });
     setBusy(null);
   }
-  return <section className="mt-8 rounded-lg border border-destructive/60 p-5">
+  return <section className="mt-8 rounded-lg border border-neon-pink/60 p-5">
     <h2 className="flex items-center gap-3 font-display text-2xl text-destructive"><LockKeyhole className="shrink-0" />Emergency locks <span className="text-muted-foreground">/ {locks.length}</span></h2>
     <p className="mt-2 text-sm leading-6 text-muted-foreground">An emergency PIN, device protection, or member self-lock restricted this account across all devices. It stays locked until reviewed. Contact the member through a trusted channel before unlocking.</p>
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}

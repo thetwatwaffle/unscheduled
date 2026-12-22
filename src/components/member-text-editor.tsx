@@ -353,7 +353,7 @@ export function MemberTextManager() {
         setEditing((value) => !value); setError("");
       }}><PencilLine />{editing ? "Close editor" : "Edit website"}</Button>
       {editing ? <p className="max-w-72 rounded-md border border-border bg-card px-3 py-2 text-right text-xs text-muted-foreground shadow-lg">{mode === "text" ? "Click any static wording. Links and controls will not activate while editing." : "Click the exact spot for a future picture, text box, icon or other addition."}</p> : null}
-      {error ? <p role="alert" className="max-w-72 rounded-md border border-destructive bg-card px-3 py-2 text-right text-xs text-destructive shadow-lg">{error}</p> : null}
+      {error ? <p role="alert" className="max-w-72 rounded-md border border-neon-pink bg-card px-3 py-2 text-right text-xs text-destructive shadow-lg">{error}</p> : null}
     </div> : null}
     {selection ? <MemberTextEditDialog selection={selection} onClose={() => setSelection(null)} onStage={stageText} /> : null}
     {markSelection ? <PageMarkDialog key={markSelection.key} mark={markSelection} onClose={() => setMarkSelection(null)} onStage={stageMark} /> : null}

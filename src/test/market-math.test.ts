@@ -23,11 +23,8 @@ describe("cart grouping", () => {
 });
 
 describe("payment proof", () => {
-  it("requires a TXID for crypto", () => {
-    for (const m of ["BTC", "LTC", "XMR", "ETH"]) expect(paymentReferenceRule(m)).toMatchObject({ required: true, label: "Transaction ID (TXID)" });
-  });
-  it("requires the Cash App transaction number", () => {
-    expect(paymentReferenceRule("Cash App")).toMatchObject({ required: true, label: "Cash App transaction #" });
+  it("never requires a payment reference: only the method and shipping address are mandatory", () => {
+    for (const m of ["BTC", "LTC", "XMR", "ETH", "Cash App", "Zelle"]) expect(paymentReferenceRule(m)).toMatchObject({ required: false, minLength: 0 });
   });
   it("leaves other methods optional", () => {
     expect(paymentReferenceRule("Zelle").required).toBe(false);
