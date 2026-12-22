@@ -22,7 +22,9 @@ export function StoreReviews({ vendorId, reviewCount, averageRating }: { vendorI
       {data.reviews.map((review) => <li key={review.id} className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 py-5">
         {review.product.id ? <Link to="/market/product/$productId" params={{ productId: review.product.id }} aria-label={`View ${review.product.name}`} className="block h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
           {review.product.imageUrl && <img src={review.product.imageUrl} alt="" width={56} height={56} loading="lazy" className="h-full w-full object-cover" />}
-        </Link> : <div className="h-14 w-14 shrink-0 rounded-md bg-muted" aria-hidden />}
+        </Link> : <div className="h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
+          {review.product.imageUrl && <img src={review.product.imageUrl} alt="" width={56} height={56} loading="lazy" className="h-full w-full object-cover" />}
+        </div>}
         <div className="min-w-0">
           {review.product.id
             ? <Link to="/market/product/$productId" params={{ productId: review.product.id }} className="block truncate font-mono text-xs uppercase text-primary hover:underline">{review.product.name}</Link>

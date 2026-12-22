@@ -946,6 +946,13 @@
       "when": 1797983279910,
       "tag": "0134_reviews_belong_to_store",
       "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1797983561371,
+      "tag": "0135_review_keeps_product_picture",
+      "breakpoints": true
     }
   ]
 }

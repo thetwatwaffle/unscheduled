@@ -2745,6 +2745,7 @@ export type Database = {
           id: string
           listing_id: string | null
           product_id: string
+          product_image: string | null
           product_name: string | null
           rating: number
           user_id: string
@@ -2760,6 +2761,7 @@ export type Database = {
           id?: string
           listing_id?: string | null
           product_id: string
+          product_image?: string | null
           product_name?: string | null
           rating: number
           user_id: string
@@ -2774,6 +2776,7 @@ export type Database = {
           id?: string
           listing_id?: string | null
           product_id?: string
+          product_image?: string | null
           product_name?: string | null
           rating?: number
           user_id?: string

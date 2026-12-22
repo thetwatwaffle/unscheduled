@@ -112,14 +112,15 @@ export const storeReviewsOptions = (vendorId: string, limit: number) => queryOpt
   queryKey: ["market", "store-reviews", vendorId, limit],
   queryFn: async () => {
     const { data, error } = await supabase.from("product_reviews")
-      .select("id,author_name,rating,comment,created_at,edit_count,product_name,products(id,name,image_url)")
+      .select("id,author_name,rating,comment,created_at,edit_count,product_name,product_image,products(id,name,image_url)")
       .eq("vendor_id", vendorId).order("created_at", { ascending: false }).order("id").range(0, limit);
     if (error) throw new Error("Reviews could not be loaded.");
     const rows = data.slice(0, limit);
-    const urls = await signImages(rows.map((row) => row.products?.image_url));
-    return { hasMore: data.length > limit, reviews: rows.map(({ products, product_name, ...review }) => ({ ...review, product: products
+    // A deleted listing hands its picture to its reviews, so the review still has one to show.
+    const urls = await signImages(rows.map((row) => row.products?.image_url ?? row.product_image));
+    return { hasMore: data.length > limit, reviews: rows.map(({ products, product_name, product_image, ...review }) => ({ ...review, product: products
       ? { id: products.id, name: products.name, imageUrl: products.image_url ? urls.get(products.image_url) ?? null : null }
-      : { id: null, name: product_name ?? "Removed listing", imageUrl: null } })) };
+      : { id: null, name: product_name ?? "Removed listing", imageUrl: product_image ? urls.get(product_image) ?? null : null } })) };
   },
 });
 
