@@ -57,8 +57,8 @@ function CartPage() {
       <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-destructive/40 bg-destructive/5 p-5">
         <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Escrow & payment protection</h2>
         <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">
-          <li><strong>Only website-XMR purchases can qualify for escrow protection and admin dispute review.</strong> Every other payment method—including cryptocurrency sent directly to a vendor—is outside escrow.</li>
-          <li>For manual-payment orders, market staff cannot and will not help with disputes. The buyer and vendor must resolve any issue entirely through their own means. TRS makes no guarantee or claim that it can help and will refuse dispute assistance. Proceed with caution; use the website-XMR escrow system if you want the opportunity to dispute a transaction.</li>
+          <li><strong>Only website-XMR purchases can qualify for escrow protection, where an admin can hold and award the funds.</strong> Every other payment method—including cryptocurrency sent directly to a vendor—is outside escrow.</li>
+          <li>For manual-payment orders, you can open a dispute and an admin can help you and the vendor settle it, but TRS never holds your payment and cannot withhold, return or refund any money. TRS makes no guarantee about the outcome; any resolution depends on the buyer and vendor agreeing. Proceed with caution; use the website-XMR escrow system if you want your funds protected during a dispute.</li>
           <li>TRS solely provides a platform for two individuals to buy and sell items, whether candy, tools, or anything else, and does not limit or restrict item categories. TRS is not responsible or liable for negative transactions or what a buyer and vendor do with their own money or relationship. Buyers and vendors must comply with all applicable federal and state laws.</li>
         </ul>
       </section>
@@ -180,7 +180,7 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
       <Textarea id={`addr-${store.vendorId}`} name="address" required maxLength={600} rows={3} autoComplete="off" className="mt-2" /></div>
     <label htmlFor={`acknowledge-${store.vendorId}`} className="flex items-start gap-3 rounded-md border border-destructive/40 p-4 text-sm leading-6">
       <input id={`acknowledge-${store.vendorId}`} name="acknowledgeNoEscrow" type="checkbox" value="yes" required className="mt-1.5 size-4 shrink-0 accent-primary" />
-      <span>I understand this manual-payment order has no escrow or staff dispute support. TRS will refuse dispute assistance, and the vendor and I accept sole responsibility for resolving any issue and complying with applicable federal and state laws.</span>
+      <span>I understand this manual-payment order has no escrow. An admin can help settle a dispute but cannot hold, return or refund any money, and the vendor and I accept sole responsibility for the payment and for complying with applicable federal and state laws.</span>
     </label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send order"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>

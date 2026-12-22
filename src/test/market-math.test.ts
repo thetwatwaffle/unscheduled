@@ -35,7 +35,7 @@ describe("payment proof", () => {
 });
 
 describe("manual-payment acknowledgement", () => {
-  it("blocks an order until the buyer acknowledges there is no escrow or staff dispute support", () => {
+  it("blocks an order until the buyer acknowledges there is no escrow and no admin power over the money", () => {
     expect(() => assertManualPaymentAcknowledged(false)).toThrow();
     expect(() => assertManualPaymentAcknowledged(true)).not.toThrow();
   });
