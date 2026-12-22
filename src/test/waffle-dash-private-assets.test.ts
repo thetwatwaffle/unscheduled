@@ -24,9 +24,10 @@ it("keeps game pictures and sound out of the files that ship to everyone", () =>
   }
 });
 
-it("names every outfit sheet and cover as a private file", () => {
+it("keeps outfit sheets out of the shared file list and names every cover as a private file", () => {
+  // Outfit sheets are never in the list every member fetches: only a pack's owner asks for them.
   const known = new Set<string>(WAFFLE_DASH_FILES);
-  for (const file of Object.values(OUTFIT_ATLASES)) expect(known.has(file)).toBe(true);
+  for (const file of Object.values(OUTFIT_ATLASES)) expect(known.has(file)).toBe(false);
   expect(COVER_FILES).toHaveLength(gameCatalog.length);
   for (const game of gameCatalog) expect(game.cover).not.toHaveProperty("url");
 });

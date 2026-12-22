@@ -138,6 +138,26 @@ export function shoe(ctx: CanvasRenderingContext2D, x: number, y: number, s: num
 }
 
 /** The same figure for every character: glow, shadow, running legs, pumping arms and the hit pose. */
+/** The golden glow and circling stars of an invincible runner, in figure units around the runner's anchor. */
+export function invincibleAura(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
+  if (o.glow <= 0) return;
+  const pulse = 0.75 + 0.25 * Math.sin(o.time * 14);
+  const g = ctx.createRadialGradient(0, 4, 18, 0, 4, 78);
+  g.addColorStop(0, `rgba(255,236,120,${0.95 * o.glow})`);
+  g.addColorStop(0.55, `rgba(255,170,40,${0.55 * o.glow * pulse})`);
+  g.addColorStop(1, "rgba(255,150,30,0)");
+  ctx.fillStyle = g;
+  circle(ctx, 0, 4, 78);
+  ctx.fill();
+  ctx.fillStyle = `rgba(255,255,255,${0.9 * o.glow})`;
+  for (let i = 0; i < 6; i++) {
+    const a = o.time * 3 + (i * TAU) / 6;
+    const r = 54 + 6 * Math.sin(o.time * 9 + i);
+    star(ctx, Math.cos(a) * r, 4 + Math.sin(a) * r, 6, 4);
+    ctx.fill();
+  }
+}
+
 export function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
   ctx.save();
   ctx.translate(o.x, o.y);
@@ -151,23 +171,7 @@ export function figure(ctx: CanvasRenderingContext2D, o: WaffleOpts, L: Look) {
   const breathe = Math.sin(o.time * 2.6) * (1 - going);
   const hop = Math.abs(sL) * 4.5 * stride + breathe * 0.9;
 
-  if (o.glow > 0) {
-    const pulse = 0.75 + 0.25 * Math.sin(o.time * 14);
-    const g = ctx.createRadialGradient(0, 4, 18, 0, 4, 78);
-    g.addColorStop(0, `rgba(255,236,120,${0.95 * o.glow})`);
-    g.addColorStop(0.55, `rgba(255,170,40,${0.55 * o.glow * pulse})`);
-    g.addColorStop(1, "rgba(255,150,30,0)");
-    ctx.fillStyle = g;
-    circle(ctx, 0, 4, 78);
-    ctx.fill();
-    ctx.fillStyle = `rgba(255,255,255,${0.9 * o.glow})`;
-    for (let i = 0; i < 6; i++) {
-      const a = o.time * 3 + (i * TAU) / 6;
-      const r = 54 + 6 * Math.sin(o.time * 9 + i);
-      star(ctx, Math.cos(a) * r, 4 + Math.sin(a) * r, 6, 4);
-      ctx.fill();
-    }
-  }
+  invincibleAura(ctx, o);
 
   const sh = 1 - hop * 0.04;
   ctx.fillStyle = "rgba(70,35,10,0.17)";
@@ -1799,7 +1803,7 @@ const painter =
   (ctx, o) =>
     figure(ctx, o, look);
 
-/** The looks behind the painters, so paid outfits can dress the same figure (`outfit-painters.ts`). */
+/** The looks behind the painters; the outfit sheet renderer in scripts/waffle-dash-outfits dresses these same figures. */
 export const CHARACTER_LOOKS: Record<string, Look> = {
   kryptic: kryptic,
   "rasta-scientist": rasta,

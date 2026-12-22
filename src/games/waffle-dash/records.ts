@@ -1,6 +1,6 @@
 // Account record rules. Pure: the database call lives in src/lib/waffle-dash-records.ts.
-// The race runs in the member's browser, but the site times it too: a save needs a race start the
-// database noted itself, and it refuses times faster than the track allows or than really passed.
+// The race runs in the member's browser, but the site checks it: a save needs a race start the database
+// noted itself and the recorded race (replay.ts), which the site plays back to work out the time on its own.
 
 import { BOOST_MULT, BOOST_SECONDS, createGame, NO_EVENT_TIME } from "./engine";
 import { DEFAULT_TRACK_ID } from "./tracks";
@@ -31,6 +31,8 @@ export type SaveState =
   | { status: "failed"; timeMs: number };
 
 export type SaveReply = { status: "saved" | "kept"; bestMs: number } | { status: "view-as" } | { status: "rejected" };
+/** A save answer, with the member's confirmed race count when the site counted this race. */
+export interface RunReply { save: SaveReply; racesFinished: number | null }
 
 /** The site's own note that a race began; a run is saved only against one. */
 export type StartReply = { status: "started"; raceId: string } | { status: "view-as" };
@@ -68,24 +70,10 @@ export interface AccountRecord {
   save: SaveState;
   /** Call when the signed-in member's own race begins, so the site can time it. */
   begin: () => void;
-  /** Call only for the signed-in member's own finished run. */
-  submit: (timeMs: number) => void;
+  /** Call only for the signed-in member's own finished run, with the race as it was recorded. */
+  submit: (timeMs: number, log?: string | null) => void;
   retryLoad: () => void;
   retrySave: () => void;
-}
-
-/** "not-counted": the site saw no race start old enough to have been run, so nothing moved. */
-export type RaceReply = { status: "counted"; racesFinished: number } | { status: "view-as" } | { status: "not-counted" };
-
-/** Only a count the database confirmed moves a member towards an unlock. */
-export function parseRaceReply(value: unknown): RaceReply | null {
-  if (typeof value !== "object" || value === null) return null;
-  const reply = value as Record<string, unknown>;
-  if (reply["status"] === "view_as") return { status: "view-as" };
-  if (reply["status"] === "not_counted") return { status: "not-counted" };
-  const count = reply["races_finished"];
-  if (reply["status"] === "counted" && typeof count === "number" && Number.isInteger(count) && count >= 1) return { status: "counted", racesFinished: count };
-  return null;
 }
 
 /** What the screens need to know about the member's finished races and the secret character. */
@@ -93,8 +81,8 @@ export interface RaceProgress {
   /** Null until the member's count has loaded. */
   racesFinished: number | null;
   secretUnlocked: boolean;
-  /** Call only for the signed-in member's own finished run. */
-  countRace: () => void;
+  /** Call with the count the site confirmed after checking the member's own finished race. */
+  noteCount: (racesFinished: number) => void;
   /** True from the race that unlocks the secret character until the pop-up is closed. */
   celebrate: boolean;
   dismissCelebration: () => void;

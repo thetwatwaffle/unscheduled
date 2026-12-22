@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 
 import { sfx } from "@/games/waffle-dash/audio";
+import { RunLog } from "@/games/waffle-dash/replay";
 import { ActionBuffer, brakeInput, joystickVector, steerInput, type JoyVector } from "@/games/waffle-dash/controls";
 import {
   boostLeft,
@@ -31,7 +32,8 @@ interface Props {
   onToggleSound: () => void;
   /** Called each time a fresh race is set up (first run and every restart), before its countdown. */
   onRaceStart?: (() => void) | undefined;
-  onFinish: (timeMs: number) => void;
+  /** `log` is the race as recorded step by step (see replay.ts), for the site to play back. */
+  onFinish: (timeMs: number, log: string | null) => void;
   onQuit: () => void;
 }
 
@@ -164,6 +166,8 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
     const ctx = canvas?.getContext("2d", { alpha: false });
     if (!canvas || !ctx) return;
     const game: GameState = createGame({ trackId });
+    // Every live step's buttons are written down so the site can replay the race and time it itself.
+    const log = new RunLog();
     // The countdown that follows gives the site time to note the start before the race clock runs.
     onRaceStartRef.current?.();
     const renderer = new Renderer(ctx, characterId, trackId);
@@ -297,7 +301,8 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
           fx.shake = 0.6;
           const ms = game.finishMs ?? 0;
           setFinishMs(ms);
-          finishTimer = window.setTimeout(() => onFinishRef.current(ms), 1700);
+          const recorded = log.encode();
+          finishTimer = window.setTimeout(() => onFinishRef.current(ms, recorded), 1700);
           break;
         }
       }
@@ -323,12 +328,10 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
             boostBuf.current.clear();
             baconBuf.current.clear();
           }
-          step(game, {
-            x: steerInput(i.left, i.right, i.jx),
-            brake: brakeInput(i.down, i.jy),
-            boost: live && boostBuf.current.take(),
-            bacon: live && baconBuf.current.take(),
-          });
+          const x = steerInput(i.left, i.right, i.jx);
+          const brake = brakeInput(i.down, i.jy);
+          // A live step runs on the recorded (rounded) buttons, so the replay sees exactly what was played.
+          step(game, live ? log.record(x, brake, boostBuf.current.take(), baconBuf.current.take()) : { x, brake, boost: false, bacon: false });
           acc -= STEP;
           if (game.events.length > 0) {
             for (const ev of game.events) handle(ev);

@@ -1,7 +1,7 @@
 // Paid outfits for the owner's characters: each outfit dresses the character's own Look on the shared figure,
 // so an outfit animates exactly like the plain runner and never changes size, stride or timing.
-import { CHARACTER_LOOKS, INK, TAU, circle, ell, figure, fur, paint, poly, rr, star, tube, type Look, type Pose } from "./painters";
-import type { RunnerPainter } from "./render";
+import { CHARACTER_LOOKS, INK, TAU, circle, ell, figure, fur, paint, poly, rr, star, tube, type Look, type Pose } from "../../src/games/waffle-dash/painters";
+import type { RunnerPainter } from "../../src/games/waffle-dash/render";
 
 type Ctx = CanvasRenderingContext2D;
 

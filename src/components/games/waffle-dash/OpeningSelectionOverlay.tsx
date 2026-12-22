@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { sfx } from "@/games/waffle-dash/audio";
 import { getCharacter, visibleCharacters } from "@/games/waffle-dash/characters";
 import { getTrackDef, TRACKS } from "@/games/waffle-dash/tracks";
+import { OutfitPreview } from "./OutfitPreview";
 import { OUTFIT_PACK_PRICE_LABEL, OUTFIT_SLOTS, WEARABLE_CHARACTERS, isPackCharacterId, lookId, packOnSale } from "@/games/waffle-dash/outfits";
 import { cn } from "@/lib/utils";
 import { ArcadeButton, CharacterAvatar, ItemIcon, SoundButton, useDialogFocus } from "./ui";
@@ -66,7 +67,8 @@ export function OpeningSelectionOverlay({
   const [paid, setPaid] = useState(false);
   const ownsChoice = Boolean(outfits?.owned?.has(character.id));
   const wearable = WEARABLE_CHARACTERS.has(character.id);
-  const previewLook = wearable && outfitChoice ? lookId(character.id, outfitChoice) : character.id;
+  // Only an owned outfit is drawn on the runner; an outfit being tried on is shown as a still picture instead.
+  const previewLook = wearable && outfitChoice && ownsChoice ? lookId(character.id, outfitChoice) : character.id;
   const pickCharacter = (id: string) => {
     setCharacterChoice(id);
     setOutfitChoice(id === getCharacter(selectedCharacterId).id ? outfits?.selectedOutfitId ?? null : null);
@@ -195,7 +197,9 @@ export function OpeningSelectionOverlay({
             <div className="mx-auto mt-4 grid max-w-4xl items-start gap-4 md:grid-cols-[minmax(12rem,0.8fr)_minmax(0,1.6fr)]">
               <section className="wd-well flex flex-col items-center gap-2 rounded-3xl border-4 border-foreground bg-accent/25 p-3 text-center" aria-label="Outfit preview">
                 <div className="bg-gingham flex w-full items-center justify-center rounded-2xl border-2 border-foreground">
-                  <CharacterAvatar characterId={previewLook} size={208} className="max-h-40 max-w-40 md:max-h-52 md:max-w-52" />
+                  {wearable && outfitChoice && !ownsChoice
+                    ? <OutfitPreview characterId={character.id} outfitId={outfitChoice} size={208} className="max-h-40 max-w-40 md:max-h-52 md:max-w-52" />
+                    : <CharacterAvatar characterId={previewLook} size={208} className="max-h-40 max-w-40 md:max-h-52 md:max-w-52" />}
                 </div>
                 <h3 className="font-display text-xl leading-tight break-words uppercase">{character.name}</h3>
                 <p className="text-sm text-muted-foreground" role="status">

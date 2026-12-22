@@ -41,7 +41,7 @@ export const PACK_CHARACTERS: readonly Character[] = CHARACTERS.filter((c) => !W
 const PACK_IDS = new Set(PACK_CHARACTERS.map((c) => c.id));
 export const isPackCharacterId = (id: unknown): id is string => typeof id === "string" && PACK_IDS.has(id);
 
-/** Characters whose five outfits are drawn in the game: Classic Waffle's and Crusader's sheets (`OUTFIT_ATLASES`) and the rest of the roster's dressed looks (`outfit-painters.ts`). A new character joins only once its outfits are drawn. */
+/** Characters whose five outfit sheets exist in members-only storage (`OUTFIT_ATLASES`). A new character joins only once its sheets and try-on picture are uploaded. */
 export const WEARABLE_CHARACTERS: ReadonlySet<string> = new Set([
   DEFAULT_CHARACTER_ID, "kryptic", "rasta-scientist", "waffle-professor", "funky-skunky", "tentacle-wizard", "masked-operative",
   "grey-alien", "dj-speaker", "straw-hat", "thinklikeh20", "syrup", "joe-b", "nymphmare", "crusader",

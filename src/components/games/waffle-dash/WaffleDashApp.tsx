@@ -217,13 +217,13 @@ export function WaffleDashApp({
         onToggleSound={toggleSound}
         // Only the signed-in member's own race is timed by the site; guests stay local.
         onRaceStart={current.id === memberId ? record?.begin : undefined}
-        onFinish={(timeMs) => {
+        onFinish={(timeMs, log) => {
           if (runVerdict(recordRun(party, current.id, timeMs), current.id, timeMs).leads) sfx.best();
           setParty((p) => recordRun(p, current.id, timeMs));
           // Only the signed-in member's own finished run goes to their account; guests stay local.
           if (current.id === memberId) {
-            record?.submit(timeMs);
-            progress?.countRace();
+            // The recorded race goes along: the site replays it, saves its own time and counts the race.
+            record?.submit(timeMs, log);
           }
           setView({ kind: "result", timeMs });
         }}

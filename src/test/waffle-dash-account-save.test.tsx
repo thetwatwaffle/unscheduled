@@ -6,20 +6,20 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { WaffleDashApp } from "@/components/games/waffle-dash/WaffleDashApp";
 import { useAccountRecord } from "@/components/games/waffle-dash/useAccountRecord";
-import { minPossibleMs, parseSaveReply, parseStartReply, type AccountRecord, type SaveReply, type StartReply } from "@/games/waffle-dash/records";
+import { minPossibleMs, parseSaveReply, parseStartReply, type AccountRecord, type RunReply, type StartReply } from "@/games/waffle-dash/records";
 import { TRACKS } from "@/games/waffle-dash/tracks";
 
-const submitRun = vi.fn<(timeMs: number, characterId?: string, trackId?: string, raceId?: string) => Promise<SaveReply | null>>();
+const submitRun = vi.fn<(characterId?: string, trackId?: string, raceId?: string, log?: string) => Promise<RunReply | null>>();
 const startRace = vi.fn<(trackId?: string) => Promise<StartReply | null>>();
 const loadBest = vi.fn<() => Promise<number | null>>();
 
 vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, unlock: vi.fn(), click: vi.fn(), pause: vi.fn(), best: vi.fn(), podium: vi.fn() } }));
 vi.mock("@/components/games/waffle-dash/GameScreen", () => ({
-  GameScreen: ({ onRaceStart, onFinish, onQuit }: { onRaceStart?: () => void; onFinish: (ms: number) => void; onQuit: () => void }) => {
+  GameScreen: ({ onRaceStart, onFinish, onQuit }: { onRaceStart?: () => void; onFinish: (ms: number, log: string | null) => void; onQuit: () => void }) => {
     useEffect(() => onRaceStart?.(), []); // eslint-disable-line react-hooks/exhaustive-deps
     return (
     <div>
-      <button type="button" onClick={() => onFinish(45000)}>finish run</button>
+      <button type="button" onClick={() => onFinish(45000, "log")}>finish run</button>
       <button type="button" onClick={onQuit}>quit run</button>
     </div>
     );
@@ -27,7 +27,7 @@ vi.mock("@/components/games/waffle-dash/GameScreen", () => ({
 }));
 vi.mock("@/lib/waffle-dash-records", () => ({
   waffleDashRecordOptions: (memberId: string, characterId = "classic-waffle", trackId = "breakfast-table") => ({ queryKey: ["waffle-dash-record", memberId, trackId, characterId], queryFn: () => loadBest(), retry: false }),
-  submitWaffleDashRun: (timeMs: number, characterId?: string, trackId?: string, raceId?: string) => submitRun(timeMs, characterId, trackId, raceId),
+  submitWaffleDashRun: (characterId?: string, trackId?: string, raceId?: string, log?: string) => submitRun(characterId, trackId, raceId, log),
   startWaffleDashRace: (trackId?: string) => startRace(trackId),
 }));
 
@@ -56,7 +56,7 @@ describe("which runs reach the member's account", () => {
     fireEvent.click(await screen.findByRole("button", { name: "I'm Member — Go!" }));
     expect(r.begin).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "finish run" }));
-    expect(r.submit).toHaveBeenCalledExactlyOnceWith(45000);
+    expect(r.submit).toHaveBeenCalledExactlyOnceWith(45000, "log");
 
     fireEvent.click(screen.getByRole("button", { name: "Next: Guest" }));
     expect(screen.queryByTestId("account-best")).toBeNull();
@@ -92,18 +92,18 @@ describe("saving to the account", () => {
     await waitFor(() => expect(result.current.load).toBe("ready"));
 
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
+    act(() => result.current.submit(45000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "failed", timeMs: 45000 }));
     expect(result.current.bestMs).toBeNull();
 
     // a slower run must not replace the unsaved faster one, which keeps its own race
     act(() => result.current.begin());
-    act(() => result.current.submit(47000));
+    act(() => result.current.submit(47000, "log"));
     await waitFor(() => expect(submitRun).toHaveBeenCalledTimes(2));
-    expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle", "breakfast-table", "race-1");
+    expect(submitRun).toHaveBeenLastCalledWith("classic-waffle", "breakfast-table", "race-1", "log");
     await waitFor(() => expect(result.current.save).toEqual({ status: "failed", timeMs: 45000 }));
 
-    submitRun.mockResolvedValue({ status: "saved", bestMs: 45000 });
+    submitRun.mockResolvedValue({ save: { status: "saved", bestMs: 45000 }, racesFinished: 1 });
     act(() => result.current.retrySave());
     await waitFor(() => expect(result.current.save).toEqual({ status: "saved", bestMs: 45000 }));
     expect(result.current.bestMs).toBe(45000);
@@ -111,26 +111,26 @@ describe("saving to the account", () => {
 
   it("saves under the character the member raced as, and only a playable one", async () => {
     loadBest.mockResolvedValue(null);
-    submitRun.mockResolvedValue({ status: "saved", bestMs: 45000 });
+    submitRun.mockResolvedValue({ save: { status: "saved", bestMs: 45000 }, racesFinished: 1 });
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const { result, rerender } = renderHook(({ c }: { c: string }) => useAccountRecord("member-1", c), { wrapper, initialProps: { c: "classic-waffle" } });
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
-    await waitFor(() => expect(submitRun).toHaveBeenLastCalledWith(45000, "classic-waffle", "breakfast-table", "race-1"));
+    act(() => result.current.submit(45000, "log"));
+    await waitFor(() => expect(submitRun).toHaveBeenLastCalledWith("classic-waffle", "breakfast-table", "race-1", "log"));
     rerender({ c: "reindeer" });
     act(() => result.current.begin());
-    act(() => result.current.submit(40000));
+    act(() => result.current.submit(40000, "log"));
     expect(submitRun).toHaveBeenCalledTimes(1);
   });
 
   it("keeps the stored best when the database says the run was not faster", async () => {
     loadBest.mockResolvedValue(43210);
-    submitRun.mockResolvedValue({ status: "kept", bestMs: 43210 });
+    submitRun.mockResolvedValue({ save: { status: "kept", bestMs: 43210 }, racesFinished: 1 });
     const { result } = setup();
     await waitFor(() => expect(result.current.bestMs).toBe(43210));
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
+    act(() => result.current.submit(45000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "kept", bestMs: 43210 }));
     expect(result.current.bestMs).toBe(43210);
   });
@@ -139,8 +139,8 @@ describe("saving to the account", () => {
     loadBest.mockRejectedValue(new Error("offline"));
     const { result } = setup();
     await waitFor(() => expect(result.current.load).toBe("error"));
-    act(() => result.current.submit(0));
-    act(() => result.current.submit(999999));
+    act(() => result.current.submit(0, "log"));
+    act(() => result.current.submit(999999, "log"));
     expect(submitRun).not.toHaveBeenCalled();
     expect(result.current.save).toEqual({ status: "idle" });
   });
@@ -149,22 +149,50 @@ describe("saving to the account", () => {
     loadBest.mockResolvedValue(null);
     const { result } = setup();
     await waitFor(() => expect(result.current.load).toBe("ready"));
+    act(() => result.current.submit(45000, "log"));
+    await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }));
+    expect(submitRun).not.toHaveBeenCalled();
+  });
+
+  it("never sends a run that was not recorded, because the site has nothing to replay", async () => {
+    loadBest.mockResolvedValue(null);
+    const { result } = setup();
+    await waitFor(() => expect(result.current.load).toBe("ready"));
+    act(() => result.current.begin());
     act(() => result.current.submit(45000));
     await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }));
     expect(submitRun).not.toHaveBeenCalled();
   });
 
+  it("passes on the race count only when the site confirmed the race", async () => {
+    loadBest.mockResolvedValue(null);
+    const counted = vi.fn();
+    const client = new QueryClient();
+    const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+    const { result } = renderHook(() => useAccountRecord("member-1", "classic-waffle", "breakfast-table", counted), { wrapper });
+    await waitFor(() => expect(result.current.load).toBe("ready"));
+    submitRun.mockResolvedValueOnce({ save: { status: "rejected" }, racesFinished: null });
+    act(() => result.current.begin());
+    act(() => result.current.submit(45000, "log"));
+    await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }));
+    expect(counted).not.toHaveBeenCalled();
+    submitRun.mockResolvedValueOnce({ save: { status: "saved", bestMs: 45000 }, racesFinished: 5 });
+    act(() => result.current.begin());
+    act(() => result.current.submit(45000, "log"));
+    await waitFor(() => expect(counted).toHaveBeenCalledExactlyOnceWith(5));
+  });
+
   it("uses each race start for one run only", async () => {
     loadBest.mockResolvedValue(null);
-    submitRun.mockResolvedValue({ status: "saved", bestMs: 45000 });
+    submitRun.mockResolvedValue({ save: { status: "saved", bestMs: 45000 }, racesFinished: 1 });
     const { result } = setup();
     await waitFor(() => expect(result.current.load).toBe("ready"));
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
+    act(() => result.current.submit(45000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "saved", bestMs: 45000 }));
-    act(() => result.current.submit(40000));
+    act(() => result.current.submit(40000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }));
-    expect(submitRun).toHaveBeenCalledExactlyOnceWith(45000, "classic-waffle", "breakfast-table", "race-1");
+    expect(submitRun).toHaveBeenCalledExactlyOnceWith("classic-waffle", "breakfast-table", "race-1", "log");
   });
 
   it("does not save when the site could not note the start, even after a second try", async () => {
@@ -174,7 +202,7 @@ describe("saving to the account", () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.load).toBe("ready"));
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
+    act(() => result.current.submit(45000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }), { timeout: 4000 });
     expect(startRace).toHaveBeenCalledTimes(2);
     expect(submitRun).not.toHaveBeenCalled();
@@ -182,11 +210,11 @@ describe("saving to the account", () => {
 
   it("shows a run the site refused as not saved, without offering a retry", async () => {
     loadBest.mockResolvedValue(41000);
-    submitRun.mockResolvedValue({ status: "rejected" });
+    submitRun.mockResolvedValue({ save: { status: "rejected" }, racesFinished: 1 });
     const { result } = setup();
     await waitFor(() => expect(result.current.bestMs).toBe(41000));
     act(() => result.current.begin());
-    act(() => result.current.submit(35000));
+    act(() => result.current.submit(35000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "rejected" }));
     expect(result.current.bestMs).toBe(41000);
     act(() => result.current.retrySave());
@@ -200,7 +228,7 @@ describe("saving to the account", () => {
     const { result } = setup();
     await waitFor(() => expect(result.current.load).toBe("ready"));
     act(() => result.current.begin());
-    act(() => result.current.submit(45000));
+    act(() => result.current.submit(45000, "log"));
     await waitFor(() => expect(result.current.save).toEqual({ status: "view-as" }));
     expect(submitRun).not.toHaveBeenCalled();
   });

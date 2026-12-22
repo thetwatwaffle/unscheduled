@@ -16,14 +16,16 @@ export async function loadPrivateGameFiles(folder: string, files: readonly strin
   const { data: auth } = await supabase.auth.getSession();
   const userId = auth.session?.user.id;
   if (!userId) throw new Error("Sign in to play.");
-  const hit = cached.get(folder);
+  // One entry per folder and file list, so a member who has just bought a pack is not handed the old list's answer.
+  const key = `${folder}\n${files.join("\n")}`;
+  const hit = cached.get(key);
   if (hit && hit.userId === userId && Date.now() - hit.at < REUSE_MS) return hit.urls;
   const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(files.map((f) => folder + f), VALID_SECONDS);
   if (error || !data) throw new Error("Game files are unavailable.");
   const urls = new Map<string, string>();
   for (const row of data) if (row.path && row.signedUrl && !row.error) urls.set(row.path.slice(folder.length), row.signedUrl);
   if (urls.size === 0) throw new Error("Game files are unavailable.");
-  cached.set(folder, { at: Date.now(), userId, urls });
+  cached.set(key, { at: Date.now(), userId, urls });
   return urls;
 }
 

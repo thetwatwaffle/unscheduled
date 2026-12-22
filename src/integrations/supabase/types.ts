@@ -3334,6 +3334,7 @@ export type Database = {
           submitted_time_ms: number | null
           track_id: string
           user_id: string
+          verified_time_ms: number | null
         }
         ComputedFields: never
         Insert: {
@@ -3343,6 +3344,7 @@ export type Database = {
           submitted_time_ms?: number | null
           track_id: string
           user_id: string
+          verified_time_ms?: number | null
         }
         Update: {
           counted_at?: string | null
@@ -3351,6 +3353,7 @@ export type Database = {
           submitted_time_ms?: number | null
           track_id?: string
           user_id?: string
+          verified_time_ms?: number | null
         }
         Relationships: [
           {
@@ -3429,6 +3432,15 @@ export type Database = {
       assert_market_cart_total: {
         Args: { _buyer: string; _expected: number; _vendor: string }
         Returns: undefined
+      }
+      attest_waffle_dash_run: {
+        Args: {
+          _race_id: string
+          _time_ms: number
+          _track_id: string
+          _user_id: string
+        }
+        Returns: Json
       }
       begin_passkey_unlock: {
         Args: {

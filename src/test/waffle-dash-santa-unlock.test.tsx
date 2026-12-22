@@ -5,23 +5,21 @@ import type { ReactNode } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { WaffleDashApp } from "@/components/games/waffle-dash/WaffleDashApp";
 import { useRaceProgress } from "@/components/games/waffle-dash/useRaceProgress";
-import { parseRaceReply, type RaceProgress, type RaceReply } from "@/games/waffle-dash/records";
+import type { AccountRecord, RaceProgress } from "@/games/waffle-dash/records";
 
-const submitRace = vi.fn<() => Promise<RaceReply | null>>();
 const loadCount = vi.fn<() => Promise<number>>();
 
 vi.mock("@/games/waffle-dash/audio", () => ({ sfx: { enabled: true, unlock: vi.fn(), click: vi.fn(), pause: vi.fn(), best: vi.fn(), podium: vi.fn() } }));
 vi.mock("@/components/games/waffle-dash/GameScreen", () => ({
-  GameScreen: ({ onFinish, onQuit }: { onFinish: (ms: number) => void; onQuit: () => void }) => (
+  GameScreen: ({ onFinish, onQuit }: { onFinish: (ms: number, log: string | null) => void; onQuit: () => void }) => (
     <div>
-      <button type="button" onClick={() => onFinish(45000)}>finish run</button>
+      <button type="button" onClick={() => onFinish(45000, "log")}>finish run</button>
       <button type="button" onClick={onQuit}>quit run</button>
     </div>
   ),
 }));
 vi.mock("@/lib/waffle-dash-records", () => ({
   waffleDashProgressOptions: (memberId: string) => ({ queryKey: ["waffle-dash-progress", memberId], queryFn: () => loadCount(), retry: false }),
-  submitWaffleDashRace: () => submitRace(),
 }));
 
 beforeAll(() => {
@@ -30,31 +28,39 @@ beforeAll(() => {
 beforeEach(() => {
   window.localStorage.clear();
   window.localStorage.setItem("waffle-dash:seen-how-to", "1");
-  submitRace.mockReset();
   loadCount.mockReset();
 });
 afterEach(cleanup);
 
-const progress = (over: Partial<RaceProgress> = {}): RaceProgress => ({ racesFinished: 0, secretUnlocked: false, countRace: vi.fn(), celebrate: false, dismissCelebration: vi.fn(), ...over });
+const progress = (over: Partial<RaceProgress> = {}): RaceProgress => ({ racesFinished: 0, secretUnlocked: false, noteCount: vi.fn(), celebrate: false, dismissCelebration: vi.fn(), ...over });
+
+const record = (): AccountRecord => ({ load: "ready", bestMs: null, save: { status: "idle" }, begin: vi.fn(), submit: vi.fn(), retryLoad: vi.fn(), retrySave: vi.fn() });
 
 describe("which races count towards Santa TwatWaffler", () => {
-  it("counts the member's own finished run, never a guest's or a run they quit", async () => {
-    const p = progress();
-    render(<WaffleDashApp memberId="member-1" memberName="Member" progress={p} />);
+  it("hands only the member's own finished run, with its recording, to the site; never a guest's or a run they quit", async () => {
+    const r = record();
+    render(<WaffleDashApp memberId="member-1" memberName="Member" record={r} progress={progress()} />);
     await screen.findByRole("button", { name: "Start race" });
     fireEvent.change(screen.getByLabelText("Additional player name"), { target: { value: "Guest" } });
     fireEvent.click(screen.getByRole("button", { name: /^Add$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Start race" }));
     fireEvent.click(await screen.findByRole("button", { name: "I'm Member — Go!" }));
     fireEvent.click(screen.getByRole("button", { name: "quit run" }));
-    expect(p.countRace).not.toHaveBeenCalled();
+    expect(r.submit).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole("button", { name: "I'm Member — Go!" }));
     fireEvent.click(screen.getByRole("button", { name: "finish run" }));
-    expect(p.countRace).toHaveBeenCalledOnce();
+    expect(r.submit).toHaveBeenCalledExactlyOnceWith(45000, "log");
     fireEvent.click(screen.getByRole("button", { name: "Next: Guest" }));
     fireEvent.click(screen.getByRole("button", { name: "I'm Guest — Go!" }));
     fireEvent.click(screen.getByRole("button", { name: "finish run" }));
-    expect(p.countRace).toHaveBeenCalledOnce();
+    expect(r.submit).toHaveBeenCalledOnce();
+  });
+
+  it("gives the browser no way to count a race by itself", () => {
+    const hook = readFileSync("src/components/games/waffle-dash/useRaceProgress.ts", "utf8");
+    const lib = readFileSync("src/lib/waffle-dash-records.ts", "utf8");
+    expect(hook).not.toMatch(/rpc|submitWaffleDashRace/);
+    expect(lib).not.toContain("record_waffle_dash_race");
   });
 });
 
@@ -93,58 +99,31 @@ describe("counting races on the account", () => {
     loadCount.mockResolvedValue(3);
     const { result } = setup();
     await waitFor(() => expect(result.current.racesFinished).toBe(3));
-    submitRace.mockResolvedValueOnce({ status: "counted", racesFinished: 4 });
-    act(() => result.current.countRace());
+    act(() => result.current.noteCount(4));
     await waitFor(() => expect(result.current.racesFinished).toBe(4));
     expect(result.current.celebrate).toBe(false);
     expect(result.current.secretUnlocked).toBe(false);
-    submitRace.mockResolvedValueOnce({ status: "counted", racesFinished: 5 });
-    act(() => result.current.countRace());
+    act(() => result.current.noteCount(5));
     await waitFor(() => expect(result.current.celebrate).toBe(true));
     expect(result.current.secretUnlocked).toBe(true);
     act(() => result.current.dismissCelebration());
-    submitRace.mockResolvedValueOnce({ status: "counted", racesFinished: 6 });
-    act(() => result.current.countRace());
+    act(() => result.current.noteCount(6));
     await waitFor(() => expect(result.current.racesFinished).toBe(6));
     expect(result.current.celebrate).toBe(false);
   });
 
-  it("keeps an unconfirmed race and retries it with the next one", async () => {
-    loadCount.mockResolvedValue(3);
-    const { result } = setup();
-    await waitFor(() => expect(result.current.racesFinished).toBe(3));
-    submitRace.mockResolvedValueOnce(null);
-    act(() => result.current.countRace());
-    await waitFor(() => expect(submitRace).toHaveBeenCalledOnce());
-    expect(result.current.racesFinished).toBe(3);
-    submitRace.mockResolvedValueOnce({ status: "counted", racesFinished: 4 }).mockResolvedValueOnce({ status: "counted", racesFinished: 5 });
-    act(() => result.current.countRace());
-    await waitFor(() => expect(result.current.celebrate).toBe(true));
-    expect(submitRace).toHaveBeenCalledTimes(3);
-  });
-
-  it("counts nothing while viewing as a member", async () => {
+  it("ignores a count that is not a whole confirmed number", async () => {
     loadCount.mockResolvedValue(4);
     const { result } = setup();
     await waitFor(() => expect(result.current.racesFinished).toBe(4));
-    submitRace.mockResolvedValue({ status: "view-as" });
-    act(() => result.current.countRace());
-    await waitFor(() => expect(submitRace).toHaveBeenCalledOnce());
+    act(() => result.current.noteCount(0));
+    act(() => result.current.noteCount(4.5));
     expect(result.current.racesFinished).toBe(4);
     expect(result.current.celebrate).toBe(false);
   });
 });
 
 describe("database replies and rules", () => {
-  it("accepts only a confirmed count", () => {
-    expect(parseRaceReply({ status: "counted", races_finished: 5 })).toEqual({ status: "counted", racesFinished: 5 });
-    expect(parseRaceReply({ status: "view_as" })).toEqual({ status: "view-as" });
-    // A race the site did not time is refused, and never read as counted.
-    expect(parseRaceReply({ status: "not_counted", races_finished: 4 })).toEqual({ status: "not-counted" });
-    expect(parseRaceReply({ status: "counted" })).toBeNull();
-    expect(parseRaceReply(null)).toBeNull();
-  });
-
   it("keeps Santa TwatWaffler's times locked in the database until 5 races", () => {
     const sql = readFileSync("drizzle/migrations/0089_waffle_dash_santa_unlock.sql", "utf8");
     expect(sql).toMatch(/_character_id = 'santa-waffle' AND COALESCE\(.*races_finished.*, 0\) < 5/s);

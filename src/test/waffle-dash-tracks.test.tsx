@@ -8,14 +8,14 @@ import { Lobby } from "@/components/games/waffle-dash/screens";
 import { useAccountRecord } from "@/components/games/waffle-dash/useAccountRecord";
 import { createGame, NO_EVENT_TIME, step, STEP, type Input } from "@/games/waffle-dash/engine";
 import { backToLobby, emptyParty, parseParty, setTrack, startParty, trackIdOf, withMemberPlayer } from "@/games/waffle-dash/party";
-import type { SaveReply } from "@/games/waffle-dash/records";
+import type { RunReply } from "@/games/waffle-dash/records";
 import { getTrack, HALF_W, newTrackPoint, sampleTrack } from "@/games/waffle-dash/track";
 import { DEFAULT_TRACK_ID, getTrackDef, INTERNET_TRACK_ID, TRACKS } from "@/games/waffle-dash/tracks";
 
-const submitRun = vi.fn<(timeMs: number, characterId?: string, trackId?: string, raceId?: string) => Promise<SaveReply | null>>();
+const submitRun = vi.fn<(characterId?: string, trackId?: string, raceId?: string, log?: string) => Promise<RunReply | null>>();
 vi.mock("@/lib/waffle-dash-records", () => ({
   waffleDashRecordOptions: (memberId: string, characterId = "classic-waffle", trackId = "breakfast-table") => ({ queryKey: ["waffle-dash-record", memberId, trackId, characterId], queryFn: () => Promise.resolve(null), retry: false }),
-  submitWaffleDashRun: (timeMs: number, characterId?: string, trackId?: string, raceId?: string) => submitRun(timeMs, characterId, trackId, raceId),
+  submitWaffleDashRun: (characterId?: string, trackId?: string, raceId?: string, log?: string) => submitRun(characterId, trackId, raceId, log),
   startWaffleDashRace: (trackId?: string) => Promise.resolve({ status: "started", raceId: `race-on-${trackId ?? ""}` }),
 }));
 
@@ -116,14 +116,14 @@ describe("choosing a track", () => {
   });
 
   it("saves an internet run under the internet track, never the breakfast table", async () => {
-    submitRun.mockResolvedValue({ status: "saved", bestMs: 44000 });
+    submitRun.mockResolvedValue({ save: { status: "saved", bestMs: 44000 }, racesFinished: 1 });
     const client = new QueryClient();
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
     const { result } = renderHook(() => useAccountRecord("member-1", "classic-waffle", INTERNET_TRACK_ID), { wrapper });
     await waitFor(() => expect(result.current.load).toBe("ready"));
     result.current.begin();
-    result.current.submit(44000);
-    await waitFor(() => expect(submitRun).toHaveBeenCalledWith(44000, "classic-waffle", INTERNET_TRACK_ID, `race-on-${INTERNET_TRACK_ID}`));
+    result.current.submit(44000, "log");
+    await waitFor(() => expect(submitRun).toHaveBeenCalledWith("classic-waffle", INTERNET_TRACK_ID, `race-on-${INTERNET_TRACK_ID}`, "log"));
     expect(submitRun).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(client.getQueryData(["waffle-dash-record", "member-1", INTERNET_TRACK_ID, "classic-waffle"])).toBe(44000));
     expect(client.getQueryData(["waffle-dash-record", "member-1", DEFAULT_TRACK_ID, "classic-waffle"])).not.toBe(44000);

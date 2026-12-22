@@ -1,10 +1,13 @@
-import { onWaffleAssetUrls, waffleAssetUrl, waffleAssetsUnavailable, type WaffleDashFile } from "./assetUrls";
-import { OUTFIT_ATLASES } from "./outfit-atlases";
+import { onWaffleAssetUrls, waffleAssetUrl, waffleAssetsUnavailable } from "./assetUrls";
+import { OUTFIT_ATLASES, STRIP_OUTFIT_CHARACTERS } from "./outfit-atlases";
+import { DRESS_SHEET } from "./outfit-sheet-layout";
+import { parseLookId } from "./outfits";
+import { invincibleAura } from "./painters";
 import type { WaffleOpts } from "./render";
 
 const CELL = 256;
 
-interface Sheet { image?: HTMLImageElement; loaded: boolean; failed: boolean; readonly file: WaffleDashFile; readonly cells: number }
+interface Sheet { image?: HTMLImageElement; loaded: boolean; failed: boolean; readonly file: string; readonly cells: number; /** A roster outfit grid (outfit-sheet-layout.ts) rather than a pose strip. */ readonly grid?: boolean }
 const base: Sheet = { loaded: false, failed: false, file: "waffle-scientist-atlas.png", cells: 6 };
 const crusader: Sheet = { loaded: false, failed: false, file: "crusader_strip_7f.png", cells: 7 };
 const outfits = new Map<string, Sheet>();
@@ -114,6 +117,39 @@ function drawFrame(ctx: CanvasRenderingContext2D, image: HTMLImageElement, o: Wa
   drawSixFrame(ctx, image, o);
 }
 
+const TAU = Math.PI * 2;
+
+/** Which cell of a roster outfit grid shows this moment: eight steps of the stride, the boost face, or a mood pose. */
+export function dressedSheetFrame(o: WaffleOpts): number {
+  const S = DRESS_SHEET;
+  if (o.mood === "ouch") return S.ouch;
+  if (o.mood === "dizzy") return S.dizzy;
+  if (o.mood === "sticky") return S.sticky + (Math.sin(o.run) < 0 ? 1 : 0);
+  if (o.stride <= 0.1) return S.stand;
+  const phase = (((o.run % TAU) + TAU) % TAU) / TAU;
+  return (o.mood === "boost" ? S.boost : S.run) + Math.min(S.runFrames - 1, Math.floor(phase * S.runFrames));
+}
+
+function drawDressedFrame(ctx: CanvasRenderingContext2D, image: HTMLImageElement, o: WaffleOpts) {
+  const S = DRESS_SHEET;
+  const frame = dressedSheetFrame(o);
+  const u = o.size / 30;
+  ctx.save();
+  ctx.translate(o.x, o.y);
+  ctx.save();
+  ctx.scale(u, u);
+  invincibleAura(ctx, o);
+  ctx.restore();
+  ctx.rotate(o.tilt + o.spin);
+  ctx.scale(o.sx, o.sy);
+  // The stride's bounce is in the pictures; a standing runner still breathes a little.
+  const breathe = frame === S.stand ? -Math.sin(o.time * 2.6) * 0.9 * u : 0;
+  const w = (S.cw / S.scale) * u;
+  const h = (S.ch / S.scale) * u;
+  ctx.drawImage(image, (frame % S.cols) * S.cw, Math.floor(frame / S.cols) * S.ch, S.cw, S.ch, -w / 2, -S.anchorY * u + breathe, w, h);
+  ctx.restore();
+}
+
 /** Browser canvas only; retained vector artwork is the network-error fallback. */
 export function drawWaffleSprite(ctx: CanvasRenderingContext2D, o: WaffleOpts) {
   if (typeof window === "undefined" || base.failed || waffleAssetsUnavailable()) return false;
@@ -136,10 +172,11 @@ export function drawOutfitSprite(ctx: CanvasRenderingContext2D, look: string, o:
   const source = OUTFIT_ATLASES[look];
   if (typeof window === "undefined" || !source) return false;
   let sheet = outfits.get(look);
-  if (!sheet) { sheet = { loaded: false, failed: false, file: source, cells: 6 }; outfits.set(look, sheet); }
+  if (!sheet) { sheet = { loaded: false, failed: false, file: source, cells: 6, grid: !STRIP_OUTFIT_CHARACTERS.has(parseLookId(look).characterId) }; outfits.set(look, sheet); }
   if (sheet.failed) return false;
   load(sheet);
   if (!sheet.loaded || !sheet.image) return false;
-  drawFrame(ctx, sheet.image, o, sheet.cells);
+  if (sheet.grid) drawDressedFrame(ctx, sheet.image, o);
+  else drawFrame(ctx, sheet.image, o, sheet.cells);
   return true;
 }

@@ -4,21 +4,15 @@
  * Game code names a file and resolves it here. DOM-free on purpose.
  */
 
-/** Every Waffle Dash file in private storage. Add a file here when you upload one. */
+/**
+ * Every Waffle Dash file each member may fetch. Add a file here when you upload one. Outfit sheets are not
+ * listed: only a pack's owner can fetch them (see outfit-atlases.ts), and the shop's try-on pictures are
+ * listed there too.
+ */
 export const WAFFLE_DASH_FILES = [
   "waffle-scientist-atlas.png",
   "crusader_strip_7f.png",
   "kryptic-sprite-test.png",
-  "classic-waffle-outfit-xmas.png",
-  "classic-waffle-outfit-halloween.png",
-  "classic-waffle-outfit-july-4th.png",
-  "classic-waffle-outfit-custom-1.png",
-  "classic-waffle-outfit-custom-2.png",
-  "crusader-outfit-xmas.png",
-  "crusader-outfit-halloween.png",
-  "crusader-outfit-july-4th.png",
-  "crusader-outfit-custom-1.png",
-  "crusader-outfit-custom-2.png",
   "the-twat-waffler.mp3",
   "nymphmare.mp3",
   "professor-provolone.mp3",
@@ -66,7 +60,7 @@ export function waffleAssetsUnavailable(): boolean {
 }
 
 /** The private address of a file, or "" while the member has none for it. */
-export function waffleAssetUrl(file: WaffleDashFile): string {
+export function waffleAssetUrl(file: string): string {
   return addresses.get(file) ?? "";
 }
 
