@@ -44,3 +44,10 @@ export function browseCategoryPair(category: string, subcategory: string, taxono
   if (!sub) return { category: cat, subcategory: "" };
   return cat && sub.category_id !== cat ? { category: cat, subcategory: "" } : { category: sub.category_id, subcategory: sub.id };
 }
+
+/** One rating for the whole store: every review on every listing counts once, so a listing with more reviews weighs more. */
+export function storeRating(products: { product_reviews: { rating: number }[] }[]) {
+  const ratings = products.flatMap((product) => product.product_reviews.map((review) => review.rating));
+  const total = ratings.reduce((sum, rating) => sum + rating, 0);
+  return { review_count: ratings.length, average_rating: ratings.length ? total / ratings.length : 0 };
+}

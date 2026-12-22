@@ -9,7 +9,9 @@ import { AccountFrame } from "@/components/account-frame";
 import { useState } from "react";
 import { ProductGrid } from "@/components/market/product-grid";
 import { MarketSelect } from "@/components/market/market-select";
-import { sortProducts, sortChoices, sortLabels, type ProductSort } from "@/lib/market-search";
+import { sortProducts, sortChoices, sortLabels, storeRating, type ProductSort } from "@/lib/market-search";
+import { StoreReviews } from "@/components/market/store-reviews";
+import { Stars } from "@/components/market/market-card";
 import { storeOptions } from "@/lib/market-queries";
 import { StorePoliciesView } from "@/components/market/store-policies-form";
 import { storePoliciesOptions } from "@/lib/store-policies";
@@ -38,12 +40,14 @@ function StorePage() {
   const { data: chatRoom } = useQuery(vendorChatRoomOptions(vendorId));
   const { data: myStore } = useQuery(myStoreOptions);
   if (!store) return null;
+  const rating = storeRating(store.products);
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-6xl px-5 py-10">
       <Link to="/market" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All vendors</Link>
       <header className="mt-6 flex flex-col items-center gap-6 text-center sm:flex-row sm:text-left">
         <div className="h-28 w-28 shrink-0 overflow-hidden rounded-full bg-muted">{store.imageUrl && <img src={store.imageUrl} alt="" className="h-full w-full object-cover" />}</div>
         <div className="min-w-0"><h1 className="break-words font-display text-4xl font-semibold">{store.name}</h1>
+          <p className="mt-2 text-sm text-muted-foreground">{rating.review_count ? <><Stars value={Math.round(rating.average_rating)} /> {rating.average_rating.toFixed(1)} store rating · {rating.review_count} review{rating.review_count === 1 ? "" : "s"}</> : "No reviews yet"}</p>
           {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}
           {chatRoom ? <Link to="/chat" search={{ room: chatRoom.id }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><MessageSquare className="h-4 w-4" aria-hidden />Vendor chat room</Link> : null}</div>
       </header>
@@ -65,6 +69,7 @@ function StorePage() {
         <div className="flex flex-wrap items-center justify-between gap-4"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2><div className="w-full sm:w-60"><MarketSelect label="Sort listings" value={sort} onChange={(value) => { if (sortChoices.some((s) => s === value)) setSort(value as ProductSort); }} options={sortChoices.map((value) => ({ value, label: sortLabels[value] }))} /></div></div>
         {store.products.length === 0 ? <p className="mt-6 text-muted-foreground">No listings yet.</p> : <ProductGrid products={sortProducts(store.products, sort)} />}
       </section>
+      <StoreReviews vendorId={vendorId} reviewCount={rating.review_count} averageRating={rating.average_rating} />
     </main>
   </AccountFrame>;
 }

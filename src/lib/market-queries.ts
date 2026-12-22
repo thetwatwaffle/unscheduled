@@ -101,6 +101,21 @@ export const storeOptions = (vendorId: string) => queryOptions({
   },
 });
 
+/** Reviews left on any of a store's listings, newest first, each with the listing it was written for. */
+export const storeReviewsOptions = (vendorId: string, limit: number) => queryOptions({
+  staleTime: 60_000,
+  queryKey: ["market", "store-reviews", vendorId, limit],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("product_reviews")
+      .select("id,author_name,rating,comment,created_at,edit_count,products!inner(id,name,image_url,vendor_id)")
+      .eq("products.vendor_id", vendorId).order("created_at", { ascending: false }).order("id").range(0, limit);
+    if (error) throw new Error("Reviews could not be loaded.");
+    const rows = data.slice(0, limit);
+    const urls = await signImages(rows.map((row) => row.products.image_url));
+    return { hasMore: data.length > limit, reviews: rows.map(({ products, ...review }) => ({ ...review, product: { id: products.id, name: products.name, imageUrl: products.image_url ? urls.get(products.image_url) ?? null : null } })) };
+  },
+});
+
 export const productOptions = (productId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "product", productId],
