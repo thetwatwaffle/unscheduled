@@ -46,8 +46,9 @@ describe("invite link rules", () => {
     expect(inviteStatus({ used_at: null, revoked_at: null, expires_at }, created + 23 * 3_600_000)).toBe("open");
     expect(inviteStatus({ used_at: null, revoked_at: "2026-12-22T02:00:00Z", expires_at }, created + 3 * 3_600_000)).toBe("cancelled");
     expect(inviteStatus({ used_at: null, revoked_at: null, expires_at }, created + 24 * 3_600_000)).toBe("expired");
-    expect(canCreateMultiUseInvite(true)).toBe(true);
-    expect(canCreateMultiUseInvite(false)).toBe(false);
+    expect(canCreateMultiUseInvite(inviteAllowance(true, "admin"))).toBe(true);
+    expect(canCreateMultiUseInvite(inviteAllowance(false, "member", false, true))).toBe(true);
+    expect(canCreateMultiUseInvite(inviteAllowance(false, "member"))).toBe(false);
   });
   it("makes unguessable, well-formed tokens and stores only a fingerprint", async () => {
     const a = newInviteToken(); const b = newInviteToken();

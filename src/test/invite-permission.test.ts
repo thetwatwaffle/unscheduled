@@ -40,9 +40,20 @@ describe("individual invitation authorization", () => {
     await expect(pick({ context, data: { vendorId: "0f0e6f1a-4b2b-4a57-9d0e-2f3a0a3c1b11" } })).rejects.toThrow("Only owners can choose a vendor for an invite link.");
     expect(adminRpc).not.toHaveBeenCalled();
   });
-  it("refuses a non-owner making a 24-hour link for many people", async () => {
+  it("lets the approved member make a 24-hour link for many people, but never for a chosen vendor", async () => {
+    const many = create as unknown as (input: { context: typeof context; data: { multiUse: boolean; vendorId?: string } }) => Promise<{ success: boolean }>;
+    expect((await many({ context, data: { multiUse: true } })).success).toBe(true);
+    expect(adminRpc).toHaveBeenCalledWith("create_multi_use_account_invite", {
+      _actor: userId, _ttl_hours: 24, _vendor_id: null, _token_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+    });
+    adminRpc.mockClear();
+    await expect(many({ context, data: { multiUse: true, vendorId: "0f0e6f1a-4b2b-4a57-9d0e-2f3a0a3c1b11" } })).rejects.toThrow("Only owners can choose a vendor for an invite link.");
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
+  it("refuses a 24-hour link from an account that may not generate invites", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "member_session_active", error: null }));
     const many = create as unknown as (input: { context: typeof context; data: { multiUse: boolean } }) => Promise<unknown>;
-    await expect(many({ context, data: { multiUse: true } })).rejects.toThrow("Only owners can create a 24-hour link for many people.");
+    await expect(many({ context, data: { multiUse: true } })).rejects.toThrow("Invite links are not available for this account.");
     expect(adminRpc).not.toHaveBeenCalled();
   });
   it("lets an owner make a 24-hour link for many people, tied to the chosen vendor", async () => {

@@ -53,7 +53,7 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
     createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: nameOf(row.used_by), status: inviteStatus(row, now),
     multiUse: row.multi_use, joined: joins.filter((j) => j.invite_id === row.id).map((j) => nameOf(j.user_id) ?? "Removed account"),
   }));
-  return { canMultiUse: canCreateMultiUseInvite(isOwner), vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && !i.multiUse && i.status === "open").length, invites };
+  return { canMultiUse: canCreateMultiUseInvite(allowance), vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && !i.multiUse && i.status === "open").length, invites };
 });
 
 export const createInviteLink = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createInviteSchema).handler(async ({ context, data }) => {
@@ -67,8 +67,8 @@ export const createInviteLink = createServerFn({ method: "POST" }).middleware([r
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const token = newInviteToken();
   if (data?.multiUse) {
-    // A link many people can join with for 24 hours; it has no cap, so it is never open to non-owners.
-    if (!canCreateMultiUseInvite(isOwner)) throw new Error("Only owners can create a 24-hour link for many people.");
+    // A link many people can join with for 24 hours; open to everyone who may generate invite links.
+    if (!canCreateMultiUseInvite(allowance)) throw new Error("Invite links are not available for this account.");
     const { error: multiError } = await supabaseAdmin.rpc("create_multi_use_account_invite", {
       _actor: context.userId, _token_hash: await hashInviteToken(token), _ttl_hours: INVITE_TTL_HOURS, _vendor_id: (vendorId ?? null) as unknown as string,
     });

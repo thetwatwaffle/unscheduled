@@ -55,7 +55,7 @@ export function InviteLinks() {
     <Button type="button" className="mt-5" disabled={busy || atLimit} onClick={() => void generate()}><Link2 /> {busy ? "Generating…" : "Generate invite link"}</Button>
     {data?.canMultiUse && <div className="mt-6 max-w-lg rounded-md border border-border p-4">
       <h3 className="text-sm font-medium">24-hour link for many people</h3>
-      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Anyone with this link can create an account for {INVITE_TTL_HOURS} hours, with no limit on how many. Shut it down below at any time if it gets shared where it shouldn't. The vendor chosen above applies to everyone who joins with it.</p>
+      <p className="mt-2 text-xs leading-relaxed text-muted-foreground">Anyone with this link can create an account for {INVITE_TTL_HOURS} hours, with no limit on how many. Shut it down below at any time if it gets shared where it shouldn't.{data.vendorChoices.length > 0 ? " The vendor chosen above applies to everyone who joins with it." : ""}</p>
       <Button type="button" variant="outline" className="mt-3" disabled={busy} onClick={() => void generate(true)}><Users /> {busy ? "Generating…" : "Generate 24-hour link"}</Button>
     </div>}
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
