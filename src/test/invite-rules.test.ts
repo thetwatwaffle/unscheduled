@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVITE_TTL_HOURS, STAFF_INVITES_ENABLED, STAFF_OPEN_INVITE_LIMIT, canCreateAnotherInvite, hashInviteToken, inviteAllowance, inviteStatus, inviteTokenSchema, newInviteToken } from "@/lib/invite-rules";
+import { INVITE_TTL_HOURS, STAFF_INVITES_ENABLED, STAFF_OPEN_INVITE_LIMIT, canCreateAnotherInvite, canCreateMultiUseInvite, hashInviteToken, inviteAllowance, inviteStatus, inviteTokenSchema, newInviteToken } from "@/lib/invite-rules";
 
 describe("invite link rules", () => {
   it("lets owners create unlimited links", () => {
@@ -38,6 +38,16 @@ describe("invite link rules", () => {
     const expires_at = "2026-12-10T00:00:00Z"; const now = Date.parse("2026-12-09T01:00:00Z");
     expect(inviteStatus({ used_at: "2026-12-09T00:30:00Z", revoked_at: null, expires_at }, now)).toBe("used");
     expect(inviteStatus({ used_at: null, revoked_at: "2026-12-09T00:30:00Z", expires_at }, now)).toBe("cancelled");
+  });
+  it("keeps a 24-hour multi-use link open after people join, until it is shut down or 24 hours pass", () => {
+    const created = Date.parse("2026-12-22T00:00:00Z");
+    const expires_at = new Date(created + INVITE_TTL_HOURS * 3_600_000).toISOString();
+    // Joins never set used_at on a multi-use link.
+    expect(inviteStatus({ used_at: null, revoked_at: null, expires_at }, created + 23 * 3_600_000)).toBe("open");
+    expect(inviteStatus({ used_at: null, revoked_at: "2026-12-22T02:00:00Z", expires_at }, created + 3 * 3_600_000)).toBe("cancelled");
+    expect(inviteStatus({ used_at: null, revoked_at: null, expires_at }, created + 24 * 3_600_000)).toBe("expired");
+    expect(canCreateMultiUseInvite(true)).toBe(true);
+    expect(canCreateMultiUseInvite(false)).toBe(false);
   });
   it("makes unguessable, well-formed tokens and stores only a fingerprint", async () => {
     const a = newInviteToken(); const b = newInviteToken();

@@ -13,7 +13,7 @@ import { warmUpLoginLocation } from "@/lib/login-location-warmup";
 export const Route = createFileRoute("/invite")({
   head: () => ({ meta: [
     { title: "Create Your Account — The Reference Standard" },
-    { name: "description", content: "Create a TRS member account with a one-time invite link." },
+    { name: "description", content: "Create a TRS member account with an invite link." },
     { property: "og:title", content: "TRS Member Invite" },
     { property: "og:description", content: "Create a member account for The Reference Standard." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
@@ -28,6 +28,7 @@ function InvitePage() {
   const check = useServerFn(checkInvite);
   const redeem = useServerFn(redeemInvite);
   const [token, setToken] = useState("");
+  const [multiUse, setMultiUse] = useState(false);
   const [state, setState] = useState<"checking" | "invalid" | "form" | "done">("checking");
   const [notice, setNotice] = useState(invalidLink);
   const [username, setUsername] = useState("");
@@ -41,7 +42,7 @@ function InvitePage() {
     let live = true;
     check({ data: { token: parsed.data } }).then((result) => {
       if (!live) return;
-      if (result.valid) { setToken(parsed.data); setState("form"); } else { setNotice(result.message || invalidLink); setState("invalid"); }
+      if (result.valid) { setToken(parsed.data); setMultiUse(result.multiUse); setState("form"); } else { setNotice(result.message || invalidLink); setState("invalid"); }
     }).catch(() => { if (live) { setNotice("The link could not be checked. Reload the page to try again."); setState("invalid"); } });
     return () => { live = false; };
   }, [check]);
@@ -71,11 +72,11 @@ function InvitePage() {
       {state === "checking" && <p role="status" className="mt-8 text-sm text-muted-foreground">Checking your invite link…</p>}
       {state === "invalid" && <p role="alert" className="mt-8 text-sm leading-relaxed text-destructive">{notice}</p>}
       {state === "done" && <div className="mt-8 space-y-5">
-        <p role="status" className="text-sm leading-relaxed">Your login name is <span className="break-words font-mono text-primary">{username}</span>. This invite link has now been used and no longer works.</p>
+        <p role="status" className="text-sm leading-relaxed">Your login name is <span className="break-words font-mono text-primary">{username}</span>.{multiUse ? "" : " This invite link has now been used and no longer works."}</p>
         <Button asChild className="h-12 w-full"><Link to="/auth" onClick={warmUpLoginLocation}><LogIn /> Log in</Link></Button>
       </div>}
       {state === "form" && <form onSubmit={submit} autoComplete="off" className="mt-8 space-y-5">
-        <p className="text-sm leading-relaxed text-muted-foreground">This link creates one account and then stops working. Choose the name other members will see; you will also log in with it.</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{multiUse ? "" : "This link creates one account and then stops working. "}Choose the name other members will see; you will also log in with it.</p>
         <div><label htmlFor="displayName" className="text-sm">Display name</label>
           <Input id="displayName" name="displayName" autoComplete="off" spellCheck={false} required maxLength={80} className="mt-2 h-12" /></div>
         <div><label htmlFor="invitePassword" className="text-sm">Password <span className="text-muted-foreground">(at least 12 characters)</span></label>

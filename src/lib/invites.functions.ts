@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeUsername, resolveSecurityLevel } from "./account-schema";
 import { normalizedVisitorIp } from "./moderation-schema";
-import { INVITE_TTL_HOURS, checkInviteSchema, createInviteSchema, hashInviteToken, inviteAllowance, inviteStatus, newInviteToken, redeemInviteSchema } from "./invite-rules";
+import { INVITE_TTL_HOURS, canCreateMultiUseInvite, checkInviteSchema, createInviteSchema, hashInviteToken, inviteAllowance, inviteStatus, newInviteToken, redeemInviteSchema } from "./invite-rules";
 
 const invalidLink = "This invite link is no longer valid. Ask for a new one.";
 
@@ -28,12 +28,17 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
   const { isOwner, allowance } = await inviteActor(context.supabase, context.userId);
   if (!allowance.allowed) throw new Error("Invite links are not available for this account.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at,vendor_id").order("created_at", { ascending: false }).limit(50);
+  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at,vendor_id,multi_use").order("created_at", { ascending: false }).limit(50);
   // Owners review every link; other staff only ever see their own.
   if (!isOwner) query = query.eq("created_by", context.userId);
   const { data: rows, error } = await query;
   if (error) throw new Error("Invite links could not be loaded.");
-  const ids = [...new Set(rows.flatMap((row) => (row.used_by ? [row.created_by, row.used_by] : [row.created_by])))];
+  // Accounts that joined through a 24-hour multi-use link.
+  const multiIds = rows.filter((row) => row.multi_use).map((row) => row.id);
+  const { data: joins, error: joinError } = multiIds.length
+    ? await supabaseAdmin.from("account_invite_uses").select("invite_id,user_id").in("invite_id", multiIds).order("used_at", { ascending: false }).limit(1000) : { data: [], error: null };
+  if (joinError) throw new Error("Invite links could not be loaded.");
+  const ids = [...new Set([...rows.flatMap((row) => (row.used_by ? [row.created_by, row.used_by] : [row.created_by])), ...joins.map((j) => j.user_id)])];
   const { data: people, error: peopleError } = ids.length ? await supabaseAdmin.from("profiles").select("id,display_name").in("id", ids) : { data: [], error: null };
   if (peopleError) throw new Error("Invite links could not be loaded.");
   const nameOf = (id: string | null) => (id ? people.find((p) => p.id === id)?.display_name ?? "Removed account" : null);
@@ -46,8 +51,9 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
     vendor: row.vendor_id ? vendors.find((v) => v.id === row.vendor_id)?.name ?? null : null,
     id: row.id, createdBy: nameOf(row.created_by) ?? "Removed account", mine: row.created_by === context.userId,
     createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: nameOf(row.used_by), status: inviteStatus(row, now),
+    multiUse: row.multi_use, joined: joins.filter((j) => j.invite_id === row.id).map((j) => nameOf(j.user_id) ?? "Removed account"),
   }));
-  return { vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && i.status === "open").length, invites };
+  return { canMultiUse: canCreateMultiUseInvite(isOwner), vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && !i.multiUse && i.status === "open").length, invites };
 });
 
 export const createInviteLink = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createInviteSchema).handler(async ({ context, data }) => {
@@ -60,6 +66,15 @@ export const createInviteLink = createServerFn({ method: "POST" }).middleware([r
   if (vendorId && !isOwner) throw new Error("Only owners can choose a vendor for an invite link.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const token = newInviteToken();
+  if (data?.multiUse) {
+    // A link many people can join with for 24 hours; it has no cap, so it is never open to non-owners.
+    if (!canCreateMultiUseInvite(isOwner)) throw new Error("Only owners can create a 24-hour link for many people.");
+    const { error: multiError } = await supabaseAdmin.rpc("create_multi_use_account_invite", {
+      _actor: context.userId, _token_hash: await hashInviteToken(token), _ttl_hours: INVITE_TTL_HOURS, _vendor_id: (vendorId ?? null) as unknown as string,
+    });
+    if (multiError) return { success: false as const, message: "The link could not be created. Please try again." };
+    return { success: true as const, token };
+  }
   // The database counts unused links and inserts in one step, so the cap holds across tabs.
   const { data: inviteId, error } = await supabaseAdmin.rpc("create_account_invite", {
     _actor: context.userId, _token_hash: await hashInviteToken(token),
@@ -101,10 +116,13 @@ async function publicInviteGate() {
 // Intentionally public: the visitor has no account yet. Says only whether the link still works.
 export const checkInvite = createServerFn({ method: "POST" }).inputValidator(checkInviteSchema).handler(async ({ data }) => {
   const { supabaseAdmin, allowed } = await publicInviteGate();
-  if (!allowed) return { valid: false, message: "Too many attempts. Please try again in 10 minutes." };
+  if (!allowed) return { valid: false, multiUse: false, message: "Too many attempts. Please try again in 10 minutes." };
   const { data: open, error } = await supabaseAdmin.rpc("account_invite_open", { _token_hash: await hashInviteToken(data.token) });
   if (error) throw new Error("Account service unavailable.");
-  return { valid: Boolean(open), message: open ? "" : invalidLink };
+  if (!open) return { valid: false, multiUse: false, message: invalidLink };
+  const { data: multi, error: multiError } = await supabaseAdmin.rpc("open_multi_use_invite", { _token_hash: await hashInviteToken(data.token) });
+  if (multiError) throw new Error("Account service unavailable.");
+  return { valid: true, multiUse: Boolean(multi?.length), message: "" };
 });
 
 // Intentionally public: the one-time link is the credential. It is reserved before the account is
@@ -114,13 +132,19 @@ export const redeemInvite = createServerFn({ method: "POST" }).inputValidator(re
   if (!allowed) return { success: false as const, message: "Too many attempts. Please try again in 10 minutes." };
   const { siteLockdownActive } = await import("./moderation.server");
   if (await siteLockdownActive()) return { success: false as const, message: "Logins are temporarily paused." };
+  const tokenHash = await hashInviteToken(data.token);
+  // A 24-hour multi-use link is never reserved: many visitors may be creating accounts at once.
+  const { data: multi, error: multiError } = await supabaseAdmin.rpc("open_multi_use_invite", { _token_hash: tokenHash });
+  if (multiError) throw new Error("Account service unavailable.");
+  const shared = multi?.[0];
   const claimId = crypto.randomUUID();
-  const { data: claimed, error: claimError } = await supabaseAdmin.rpc("claim_account_invite", { _token_hash: await hashInviteToken(data.token), _claim_id: claimId });
+  const { data: claimed, error: claimError } = !shared ? await supabaseAdmin.rpc("claim_account_invite", { _token_hash: tokenHash, _claim_id: claimId })
+    : { data: null, error: null };
   if (claimError) throw new Error("Account service unavailable.");
-  const invite = claimed?.[0];
+  const invite = shared ?? claimed?.[0];
   if (!invite) return { success: false as const, message: invalidLink };
   // A failed attempt (name taken, weak password) hands the link back so the visitor can try again.
-  const release = async () => { await supabaseAdmin.from("account_invites").update({ claim_id: null, claimed_at: null }).eq("id", invite.id).eq("claim_id", claimId).is("used_at", null); };
+  const release = async () => { if (shared) return; await supabaseAdmin.from("account_invites").update({ claim_id: null, claimed_at: null }).eq("id", invite.id).eq("claim_id", claimId).is("used_at", null); };
   const username = normalizeUsername(data.displayName);
   const { data: existing, error: lookupError } = await supabaseAdmin.from("profiles").select("id").eq("username", username).maybeSingle();
   if (lookupError || existing) {
@@ -141,6 +165,15 @@ export const redeemInvite = createServerFn({ method: "POST" }).inputValidator(re
     await supabaseAdmin.auth.admin.deleteUser(userId);
     await release();
     return { success: false as const, message: "That display name could not be saved. Choose another." };
+  }
+  if (shared) {
+    // The database records the join only while the link still works, so a shut-down link leaves no account behind.
+    const { data: joined, error: joinError } = await supabaseAdmin.rpc("record_account_invite_join", { _invite_id: shared.id, _user_id: userId });
+    if (joinError || !joined) {
+      await supabaseAdmin.auth.admin.deleteUser(userId);
+      return { success: false as const, message: invalidLink };
+    }
+    return { success: true as const, username };
   }
   const { data: used, error: useError } = await supabaseAdmin.from("account_invites").update({ used_at: new Date().toISOString(), used_by: userId })
     .eq("id", invite.id).eq("claim_id", claimId).is("used_at", null).is("revoked_at", null).select("id");

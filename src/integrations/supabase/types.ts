@@ -35,6 +35,33 @@ export type Database = {
           },
         ]
       }
+      account_invite_uses: {
+        Row: {
+          invite_id: string
+          used_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          invite_id: string
+          used_at?: string
+          user_id: string
+        }
+        Update: {
+          invite_id?: string
+          used_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_invite_uses_invite_id_fkey"
+            columns: ["invite_id"]
+            isOneToOne: false
+            referencedRelation: "account_invites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_invites: {
         Row: {
           claim_id: string | null
@@ -43,6 +70,7 @@ export type Database = {
           created_by: string
           expires_at: string
           id: string
+          multi_use: boolean
           revoked_at: string | null
           revoked_by: string | null
           token_hash: string
@@ -58,6 +86,7 @@ export type Database = {
           created_by: string
           expires_at: string
           id?: string
+          multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
           token_hash: string
@@ -72,6 +101,7 @@ export type Database = {
           created_by?: string
           expires_at?: string
           id?: string
+          multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
           token_hash?: string
@@ -3519,6 +3549,15 @@ export type Database = {
         }
         Returns: string
       }
+      create_multi_use_account_invite: {
+        Args: {
+          _actor: string
+          _token_hash: string
+          _ttl_hours: number
+          _vendor_id: string
+        }
+        Returns: string
+      }
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3697,6 +3736,13 @@ export type Database = {
         Args: { _order_id: string; _reason: string }
         Returns: undefined
       }
+      open_multi_use_invite: {
+        Args: { _token_hash: string }
+        Returns: {
+          created_by: string
+          id: string
+        }[]
+      }
       open_test_xmr_dispute: {
         Args: { _order_id: string; _reason: string }
         Returns: undefined
@@ -3848,6 +3894,10 @@ export type Database = {
           _user_id: string
           _wallet_address: string
         }
+        Returns: boolean
+      }
+      record_account_invite_join: {
+        Args: { _invite_id: string; _user_id: string }
         Returns: boolean
       }
       record_location_check_pass: {

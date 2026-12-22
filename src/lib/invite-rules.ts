@@ -31,7 +31,9 @@ export function inviteStatus(invite: { used_at: string | null; revoked_at: strin
 export const inviteTokenSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 export const checkInviteSchema = z.object({ token: inviteTokenSchema });
 /** Owners may pick the vendor a new member is tied to; left empty, the link follows the creator's own shop. */
-export const createInviteSchema = z.object({ vendorId: z.string().uuid().optional() }).optional();
+export const createInviteSchema = z.object({ vendorId: z.string().uuid().optional(), multiUse: z.boolean().optional() }).optional();
+/** Owner decision: only owners may make a 24-hour link that many people can join with. */
+export function canCreateMultiUseInvite(isOwner: boolean) { return isOwner; }
 export const redeemInviteSchema = z.object({
   token: inviteTokenSchema,
   displayName: z.string().trim().min(1, "Enter a display name.").max(80, "Use no more than 80 characters.")

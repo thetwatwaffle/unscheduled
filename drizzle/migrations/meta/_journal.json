@@ -855,6 +855,13 @@
       "when": 1797938906918,
       "tag": "0121_raffle_tickets_per_amount",
       "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1797939824724,
+      "tag": "0122_multi_use_invite_links",
+      "breakpoints": true
     }
   ]
 }
