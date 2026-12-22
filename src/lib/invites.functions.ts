@@ -5,7 +5,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { normalizeUsername, resolveSecurityLevel } from "./account-schema";
 import { normalizedVisitorIp } from "./moderation-schema";
-import { INVITE_TTL_HOURS, checkInviteSchema, hashInviteToken, inviteAllowance, inviteStatus, newInviteToken, redeemInviteSchema } from "./invite-rules";
+import { INVITE_TTL_HOURS, checkInviteSchema, createInviteSchema, hashInviteToken, inviteAllowance, inviteStatus, newInviteToken, redeemInviteSchema } from "./invite-rules";
 
 const invalidLink = "This invite link is no longer valid. Ask for a new one.";
 
@@ -28,7 +28,7 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
   const { isOwner, allowance } = await inviteActor(context.supabase, context.userId);
   if (!allowance.allowed) throw new Error("Invite links are not available for this account.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at").order("created_at", { ascending: false }).limit(50);
+  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at,vendor_id").order("created_at", { ascending: false }).limit(50);
   // Owners review every link; other staff only ever see their own.
   if (!isOwner) query = query.eq("created_by", context.userId);
   const { data: rows, error } = await query;
@@ -37,27 +37,43 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
   const { data: people, error: peopleError } = ids.length ? await supabaseAdmin.from("profiles").select("id,display_name").in("id", ids) : { data: [], error: null };
   if (peopleError) throw new Error("Invite links could not be loaded.");
   const nameOf = (id: string | null) => (id ? people.find((p) => p.id === id)?.display_name ?? "Removed account" : null);
+  // Owners choose which vendor a new member belongs to; everyone else's links follow their own shop.
+  const { data: vendors, error: vendorError } = isOwner || rows.some((row) => row.vendor_id)
+    ? await supabaseAdmin.from("vendors").select("id,name").order("name") : { data: [], error: null };
+  if (vendorError) throw new Error("Invite links could not be loaded.");
   const now = Date.now();
   const invites = rows.map((row) => ({
+    vendor: row.vendor_id ? vendors.find((v) => v.id === row.vendor_id)?.name ?? null : null,
     id: row.id, createdBy: nameOf(row.created_by) ?? "Removed account", mine: row.created_by === context.userId,
     createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: nameOf(row.used_by), status: inviteStatus(row, now),
   }));
-  return { maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && i.status === "open").length, invites };
+  return { vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && i.status === "open").length, invites };
 });
 
-export const createInviteLink = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+export const createInviteLink = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createInviteSchema).handler(async ({ context, data }) => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const { allowance } = await inviteActor(context.supabase, context.userId);
+  const { isOwner, allowance } = await inviteActor(context.supabase, context.userId);
   if (!allowance.allowed) throw new Error("Invite links are not available for this account.");
+  // Only owners may tie a new member to a vendor other than their own shop.
+  const vendorId = data?.vendorId;
+  if (vendorId && !isOwner) throw new Error("Only owners can choose a vendor for an invite link.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const token = newInviteToken();
   // The database counts unused links and inserts in one step, so the cap holds across tabs.
-  const { error } = await supabaseAdmin.rpc("create_account_invite", {
+  const { data: inviteId, error } = await supabaseAdmin.rpc("create_account_invite", {
     _actor: context.userId, _token_hash: await hashInviteToken(token),
     _max_open: allowance.maxOpen as unknown as number, _ttl_hours: INVITE_TTL_HOURS,
   });
   if (error) return { success: false as const, message: error.message === "invite limit reached" ? `You already have ${allowance.maxOpen} unused links. Cancel one or wait for it to be used or expire.` : "The link could not be created. Please try again." };
+  if (vendorId) {
+    const { data: tied, error: tieError } = await supabaseAdmin.from("account_invites").update({ vendor_id: vendorId }).eq("id", inviteId).select("id");
+    if (tieError || !tied.length) {
+      // Never hand out a link that silently lost its vendor.
+      await supabaseAdmin.from("account_invites").update({ revoked_at: new Date().toISOString(), revoked_by: context.userId }).eq("id", inviteId);
+      return { success: false as const, message: "That vendor could not be attached to the link. Please try again." };
+    }
+  }
   return { success: true as const, token };
 });
 

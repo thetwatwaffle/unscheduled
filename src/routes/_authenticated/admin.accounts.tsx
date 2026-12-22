@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { vendorsOptions } from "@/lib/market-queries";
+import { vendorCustomerLocksOptions, vendorsOptions } from "@/lib/market-queries";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil, Link2 } from "lucide-react";
@@ -124,6 +124,7 @@ function LevelPicker({ userId, name, level, disabled }: { userId: string; name: 
 function VendorToggle({ userId, name }: { userId: string; name: string }) {
   const queryClient = useQueryClient();
   const { data: vendors } = useQuery(vendorsOptions);
+  const { data: locks } = useQuery(vendorCustomerLocksOptions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const vendor = vendors?.find((v) => v.user_id === userId);
@@ -135,10 +136,25 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
     await queryClient.invalidateQueries({ queryKey: ["market"] });
     setBusy(false);
   }
+  // Keeps the members this vendor invited inside this vendor's shop and chat room (enforced in the database).
+  async function toggleLock(on: boolean) {
+    if (!vendor) return;
+    setBusy(true); setError("");
+    const { data: auth } = await supabase.auth.getUser();
+    const { error: e } = on
+      ? await supabase.from("vendor_customer_locks").insert({ vendor_id: vendor.id, enabled_by: auth.user?.id ?? null })
+      : await supabase.from("vendor_customer_locks").delete().eq("vendor_id", vendor.id);
+    if (e) setError("Could not change the invited-customers setting.");
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
+    setBusy(false);
+  }
   return <div>
     <label className="flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm">
       <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
     </label>
+    {vendor && <label className="mt-2 flex min-h-10 items-center gap-2 rounded-md border border-border px-3 py-2 text-sm" title="Members who joined with this vendor's invite link see only this vendor's shop, products and chat room.">
+      <input type="checkbox" checked={Boolean(locks?.includes(vendor.id))} disabled={busy || !locks} onChange={(e) => toggleLock(e.target.checked)} aria-label={`Keep ${name}'s invited members to this shop only`} /> Invited members see this shop only
+    </label>}
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }

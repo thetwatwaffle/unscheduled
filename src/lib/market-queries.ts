@@ -57,6 +57,16 @@ export const vendorsOptions = queryOptions({
   },
 });
 
+/** Admin only: vendors whose invited customers are kept to that vendor's shop and chat room. */
+export const vendorCustomerLocksOptions = queryOptions({
+  queryKey: ["market", "vendor-customer-locks"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("vendor_customer_locks").select("vendor_id");
+    if (error) throw new Error("Vendor settings could not be loaded.");
+    return data.map((row) => row.vendor_id);
+  },
+});
+
 export const featuredVendorsOptions = queryOptions({
   staleTime: 60 * 1000,
   queryKey: ["market", "featured"],

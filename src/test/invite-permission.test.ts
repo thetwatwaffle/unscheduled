@@ -35,6 +35,11 @@ describe("individual invitation authorization", () => {
       _actor: userId, _max_open: 3, _ttl_hours: 24, _token_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
+  it("refuses a non-owner choosing a vendor for the new member", async () => {
+    const pick = create as unknown as (input: { context: typeof context; data: { vendorId: string } }) => Promise<unknown>;
+    await expect(pick({ context, data: { vendorId: "0f0e6f1a-4b2b-4a57-9d0e-2f3a0a3c1b11" } })).rejects.toThrow("Only owners can choose a vendor for an invite link.");
+    expect(adminRpc).not.toHaveBeenCalled();
+  });
   it("refuses a member without individual approval before any privileged write", async () => {
     memberRpc.mockImplementation(async (name: string) => ({ data: name === "member_session_active", error: null }));
     await expect(create({ context })).rejects.toThrow("Invite links are not available for this account.");

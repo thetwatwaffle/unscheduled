@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS account_invites_vendor_id_idx ON public.account_invites (vendor_id) WHERE vendor_id IS NOT NULL;

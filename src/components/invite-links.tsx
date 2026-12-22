@@ -18,11 +18,12 @@ export function InviteLinks() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [link, setLink] = useState("");
+  const [vendorId, setVendorId] = useState("");
   const atLimit = data ? data.maxOpen !== null && data.openCount >= data.maxOpen : false;
   async function generate() {
     setBusy(true); setError(""); setLink("");
     try {
-      const result = await create();
+      const result = await create({ data: vendorId ? { vendorId } : {} });
       if (!result.success) { setError(result.message); return; }
       // The token sits after "#", which browsers never send to the server or record as a visited page.
       setLink(`${window.location.origin}/invite#${result.token}`);
@@ -41,6 +42,14 @@ export function InviteLinks() {
   return <section className="mt-12 border-t border-border pt-8">
     <h2 className="font-display text-2xl">Invite links</h2>
     <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">Each link creates one account, then stops working. Unused links expire after {INVITE_TTL_HOURS} hours.{data && data.maxOpen !== null ? ` You can have ${data.maxOpen} unused links at a time.` : ""}</p>
+    {data && data.vendorChoices.length > 0 && <label className="mt-5 block max-w-lg text-sm">
+      <span className="font-medium">Vendor for this new member (optional)</span>
+      <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
+        <option value="">No vendor chosen</option>
+        {data.vendorChoices.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+      </select>
+      <span className="mt-2 block text-xs leading-relaxed text-muted-foreground">While that vendor's "Invited members see this shop only" switch is on in Member accounts, this member sees only that vendor's shop, products and chat room.</span>
+    </label>}
     <Button type="button" className="mt-5" disabled={busy || atLimit} onClick={() => void generate()}><Link2 /> {busy ? "Generating…" : "Generate invite link"}</Button>
     {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
     {isError && <p role="alert" className="mt-3 text-sm text-destructive">Invite links could not be loaded.</p>}
@@ -53,7 +62,7 @@ export function InviteLinks() {
       {data.invites.map((invite) => <li key={invite.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm">
         <div className="min-w-0">
           <p><span className={invite.status === "open" ? "text-primary" : "text-muted-foreground"}>{statusLabel[invite.status]}</span>{invite.status === "used" && invite.usedBy ? <> by <span className="break-words font-medium">{invite.usedBy}</span></> : null}</p>
-          <p className="mt-1 break-words text-xs text-muted-foreground">Created {new Date(invite.createdAt).toLocaleString()} by {invite.createdBy}{invite.status === "open" ? ` · expires ${new Date(invite.expiresAt).toLocaleString()}` : ""}</p>
+          <p className="mt-1 break-words text-xs text-muted-foreground">Created {new Date(invite.createdAt).toLocaleString()} by {invite.createdBy}{invite.vendor ? ` · vendor: ${invite.vendor}` : ""}{invite.status === "open" ? ` · expires ${new Date(invite.expiresAt).toLocaleString()}` : ""}</p>
         </div>
         {invite.status === "open" && <Button type="button" variant="ghost" size="sm" className="shrink-0" onClick={() => void remove(invite.id)}><X /> Cancel</Button>}
       </li>)}

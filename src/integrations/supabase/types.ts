@@ -48,6 +48,7 @@ export type Database = {
           token_hash: string
           used_at: string | null
           used_by: string | null
+          vendor_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -62,6 +63,7 @@ export type Database = {
           token_hash: string
           used_at?: string | null
           used_by?: string | null
+          vendor_id?: string | null
         }
         Update: {
           claim_id?: string | null
@@ -75,8 +77,17 @@ export type Database = {
           token_hash?: string
           used_at?: string | null
           used_by?: string | null
+          vendor_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "account_invites_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       account_ip_bans: {
         Row: {
@@ -2974,6 +2985,33 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_customer_locks: {
+        Row: {
+          enabled_at: string
+          enabled_by: string | null
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled_at?: string
+          enabled_by?: string | null
+          vendor_id: string
+        }
+        Update: {
+          enabled_at?: string
+          enabled_by?: string | null
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_customer_locks_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_store_policies: {
         Row: {
           exemption_note: string
@@ -3535,6 +3573,10 @@ export type Database = {
       member_device_access: {
         Args: Record<PropertyKey, never>
         Returns: boolean
+      }
+      member_exclusive_vendor: {
+        Args: Record<PropertyKey, never>
+        Returns: string
       }
       member_feedback_status: {
         Args: Record<PropertyKey, never>

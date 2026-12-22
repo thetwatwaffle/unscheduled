@@ -820,6 +820,27 @@
       "when": 1797888261415,
       "tag": "0116_email_notifications_and_setup_reminder",
       "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1797937912479,
+      "tag": "0117_vendor_customer_locks",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1797937976981,
+      "tag": "0118_invite_vendor_choice",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1797938017217,
+      "tag": "0119_invite_vendor_index",
+      "breakpoints": true
     }
   ]
 }
