@@ -9,7 +9,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { useState } from "react";
 import { ProductGrid } from "@/components/market/product-grid";
 import { MarketSelect } from "@/components/market/market-select";
-import { sortProducts, sortChoices, sortLabels, storeRating, type ProductSort } from "@/lib/market-search";
+import { sortProducts, sortChoices, sortLabels, type ProductSort } from "@/lib/market-search";
 import { StoreReviews } from "@/components/market/store-reviews";
 import { Stars } from "@/components/market/market-card";
 import { storeOptions } from "@/lib/market-queries";
@@ -40,7 +40,7 @@ function StorePage() {
   const { data: chatRoom } = useQuery(vendorChatRoomOptions(vendorId));
   const { data: myStore } = useQuery(myStoreOptions);
   if (!store) return null;
-  const rating = storeRating(store.products);
+  const rating = store.rating;
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-6xl px-5 py-10">
       <Link to="/market" className="inline-flex items-center gap-2 font-mono text-xs uppercase text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> All vendors</Link>

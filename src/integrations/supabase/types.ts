@@ -2743,9 +2743,12 @@ export type Database = {
           edit_count: number
           edited_at: string | null
           id: string
+          listing_id: string | null
           product_id: string
+          product_name: string | null
           rating: number
           user_id: string
+          vendor_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -2755,9 +2758,12 @@ export type Database = {
           edit_count?: number
           edited_at?: string | null
           id?: string
+          listing_id?: string | null
           product_id: string
+          product_name?: string | null
           rating: number
           user_id: string
+          vendor_id?: string | null
         }
         Update: {
           author_name?: string
@@ -2766,16 +2772,26 @@ export type Database = {
           edit_count?: number
           edited_at?: string | null
           id?: string
+          listing_id?: string | null
           product_id?: string
+          product_name?: string | null
           rating?: number
           user_id?: string
+          vendor_id?: string | null
         }
         Relationships: [
           {
-            foreignKeyName: "product_reviews_product_id_fkey"
-            columns: ["product_id"]
+            foreignKeyName: "product_reviews_listing_id_fkey"
+            columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_reviews_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
         ]
@@ -4202,6 +4218,13 @@ export type Database = {
       }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
+      store_rating: {
+        Args: { _vendor_id: string }
+        Returns: {
+          average_rating: number
+          review_count: number
+        }[]
+      }
       submit_mainnet_xmr_shipment: {
         Args: {
           _evidence_path: string

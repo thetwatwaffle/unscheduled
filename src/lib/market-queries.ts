@@ -91,28 +91,35 @@ export const storeOptions = (vendorId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle();
-    if (error) throw new Error("This store could not be loaded.");
+    const [{ data, error }, { data: ratingRows, error: ratingError }] = await Promise.all([
+      supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle(),
+      // Counts every review the store has received, including those for listings it has since deleted.
+      supabase.rpc("store_rating", { _vendor_id: vendorId }),
+    ]);
+    if (error || ratingError) throw new Error("This store could not be loaded.");
     if (!data) return null;
+    const rating = { review_count: Number(ratingRows[0]?.review_count ?? 0), average_rating: Number(ratingRows[0]?.average_rating ?? 0) };
     const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
     const urls = await signImages([data.avatar_url, ...products.map((p) => p.image_url)]);
-    return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    return { ...data, rating, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: products.map((p) => ({ ...p, ...productSummary(p), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
 
-/** Reviews left on any of a store's listings, newest first, each with the listing it was written for. */
+/** Every review a store has received, newest first. A review outlives its listing: once the listing is deleted only the saved product name remains. */
 export const storeReviewsOptions = (vendorId: string, limit: number) => queryOptions({
   staleTime: 60_000,
   queryKey: ["market", "store-reviews", vendorId, limit],
   queryFn: async () => {
     const { data, error } = await supabase.from("product_reviews")
-      .select("id,author_name,rating,comment,created_at,edit_count,products!inner(id,name,image_url,vendor_id)")
-      .eq("products.vendor_id", vendorId).order("created_at", { ascending: false }).order("id").range(0, limit);
+      .select("id,author_name,rating,comment,created_at,edit_count,product_name,products(id,name,image_url)")
+      .eq("vendor_id", vendorId).order("created_at", { ascending: false }).order("id").range(0, limit);
     if (error) throw new Error("Reviews could not be loaded.");
     const rows = data.slice(0, limit);
-    const urls = await signImages(rows.map((row) => row.products.image_url));
-    return { hasMore: data.length > limit, reviews: rows.map(({ products, ...review }) => ({ ...review, product: { id: products.id, name: products.name, imageUrl: products.image_url ? urls.get(products.image_url) ?? null : null } })) };
+    const urls = await signImages(rows.map((row) => row.products?.image_url));
+    return { hasMore: data.length > limit, reviews: rows.map(({ products, product_name, ...review }) => ({ ...review, product: products
+      ? { id: products.id, name: products.name, imageUrl: products.image_url ? urls.get(products.image_url) ?? null : null }
+      : { id: null, name: product_name ?? "Removed listing", imageUrl: null } })) };
   },
 });
 
