@@ -3,9 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const harmReductionFields = [
   { key: "products", label: "Which of your products does this guide cover?", placeholder: "e.g. All listings, or just the ones in Category X" },
-  { key: "safe_use", label: "How can customers use these products more safely?", placeholder: "Start low, go slow, measuring, testing, setting…", required: true },
+  { key: "safe_use", label: "How can customers use these products more safely?", placeholder: "Start low, go slow, measuring, testing, setting…" },
   { key: "risks", label: "Known risks, interactions or who should avoid them", placeholder: "Combinations to avoid, health conditions, warning signs…" },
-  { key: "emergency", label: "What should someone do if something goes wrong?", placeholder: "Call emergency services, stop use, stay with someone…", required: true },
+  { key: "emergency", label: "What should someone do if something goes wrong?", placeholder: "Call emergency services, stop use, stay with someone…" },
 ] as const;
 
 export const termsFields = [
@@ -26,10 +26,10 @@ export const harmStatusLabels: Record<HarmStatus, string> = {
   exemption_denied: "Sent back by the Admin Team — please fill in the guide",
 };
 
-/** Mirrors save_vendor_store_policies: a guide is published only with safe use and emergency answers. */
+/** Mirrors save_vendor_store_policies: the guide is optional, so any saved answer publishes it. */
 export function harmStatusAfterSave(harm: PolicyText, requestExemption: boolean, previous: HarmStatus | null): HarmStatus {
   if (requestExemption) return previous === "exempt" || previous === "exemption_pending" ? previous : "exemption_pending";
-  return harm["safe_use"]?.trim() && harm["emergency"]?.trim() ? "completed" : "missing";
+  return Object.values(harm).some((answer) => answer.trim()) ? "completed" : "missing";
 }
 
 function toText(value: unknown): PolicyText {
