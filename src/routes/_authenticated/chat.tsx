@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Trash2, UserRound, X } from "lucide-react";
+import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Store, Trash2, UserRound, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -323,15 +324,20 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
     finally { setBusy(false); }
   }
 
+  /** A vendor channel and its threads link back to that vendor's shop. */
+  const shopId = room.vendor_id ?? parent?.vendor_id ?? null;
   return <section className="flex min-h-0 flex-1 flex-col bg-chat-surface">
-    <header className="flex min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4">
-      <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
-      <ChannelMark locked={locked} className="h-5 w-5 text-muted-foreground" />
-      <div className="min-w-0">
-        <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
-        {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
+    <header className={cn("min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4", shopId ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "flex")}>
+      <div className="flex min-w-0 items-center gap-1.5">
+        <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
+        <ChannelMark locked={locked} className="h-5 w-5 shrink-0 text-muted-foreground" />
+        <div className="min-w-0">
+          <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
+          {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
+        </div>
       </div>
-      <ChatHelp prefs={prefs} onChange={setPrefs} />
+      {shopId ? <Link to="/market/$vendorId" params={{ vendorId: shopId }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><Store className="h-4 w-4" aria-hidden />Store</Link> : null}
+      <div className={shopId ? "flex justify-end" : "contents"}><ChatHelp prefs={prefs} onChange={setPrefs} /></div>
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-4">
       {messages.length >= limit ? <div className="px-4 pb-3"><Button variant="outline" size="sm" onClick={() => setLimit((l) => l + CHAT_PAGE_SIZE)}>Load older</Button></div> : null}
