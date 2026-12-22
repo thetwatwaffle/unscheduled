@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, ShoppingCart, Trash2 } from "lucide-react";
+import { ArrowLeft, Pencil, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AccountFrame } from "@/components/account-frame";
 import { Stars } from "@/components/market/market-card";
@@ -92,6 +92,10 @@ function Reviews({ productId }: { productId: string }) {
   const [rating, setRating] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<{ id: string; rating: number; comment: string } | null>(null);
+  const [editError, setEditError] = useState("");
+  // Only admins and moderators may remove a review; the database enforces it.
+  const canRemove = account.isAdmin || account.level === "moderator";
   const average = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -105,6 +109,17 @@ function Reviews({ productId }: { productId: string }) {
     setBusy(false);
     if (insertError) { setError("Your review could not be posted. Please try again."); return; }
     form.reset(); setRating(0);
+    await queryClient.invalidateQueries({ queryKey: ["market"] });
+  }
+  async function saveEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setEditError("");
+    if (!editing) return;
+    setBusy(true);
+    // The database allows one edit per review and refuses a second.
+    const { data, error: updateError } = await supabase.from("product_reviews").update({ rating: editing.rating, comment: editing.comment.trim().slice(0, 2000) }).eq("id", editing.id).select("id");
+    setBusy(false);
+    if (updateError || !data.length) { setEditError("Your change could not be saved. A review can only be edited once."); return; }
+    setEditing(null);
     await queryClient.invalidateQueries({ queryKey: ["market"] });
   }
   async function remove(id: string) {
@@ -126,9 +141,18 @@ function Reviews({ productId }: { productId: string }) {
     <ul className="mt-8 divide-y divide-border">
       {reviews.map((r) => <li key={r.id} className="py-5">
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}</p>
-          <div className="flex items-center gap-2"><time className="font-mono text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</time>
-            {r.user_id === user?.id && <Button variant="ghost" size="icon" aria-label="Delete my review" onClick={() => remove(r.id)}><Trash2 /></Button>}</div></div>
-        {r.comment && <p className="mt-2 whitespace-pre-line text-muted-foreground">{r.comment}</p>}
+          <div className="flex items-center gap-2"><time className="font-mono text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}{r.edit_count > 0 && " · edited"}</time>
+            {r.user_id === user?.id && r.edit_count === 0 && editing?.id !== r.id && <Button variant="ghost" size="icon" aria-label="Edit my review" onClick={() => { setEditError(""); setEditing({ id: r.id, rating: r.rating, comment: r.comment ?? "" }); }}><Pencil /></Button>}
+            {canRemove && <Button variant="ghost" size="icon" aria-label="Remove this review" onClick={() => remove(r.id)}><Trash2 /></Button>}</div></div>
+        {editing?.id === r.id ? <form onSubmit={saveEdit} className="mt-3 max-w-xl space-y-4 rounded-lg border border-border p-5">
+          <p className="text-sm text-muted-foreground">You can edit a review once. After you save, it can't be changed again.</p>
+          <fieldset><legend className="text-sm">Your rating</legend>
+            <div className="mt-2 flex gap-1">{[1, 2, 3, 4, 5].map((n) => <button key={n} type="button" aria-label={`Change to ${n} star${n > 1 ? "s" : ""}`} aria-pressed={editing.rating === n} onClick={() => setEditing({ ...editing, rating: n })} className={`text-3xl leading-none ${n <= editing.rating ? "text-primary" : "text-muted-foreground"}`}>★</button>)}</div>
+          </fieldset>
+          <div><label htmlFor={`edit-comment-${r.id}`} className="text-sm">Comment</label><Textarea id={`edit-comment-${r.id}`} value={editing.comment} onChange={(e) => setEditing({ ...editing, comment: e.target.value })} maxLength={2000} rows={4} className="mt-2" /></div>
+          {editError && <p role="alert" className="text-sm text-destructive">{editError}</p>}
+          <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save my one edit"}</Button><Button type="button" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button></div>
+        </form> : r.comment && <p className="mt-2 whitespace-pre-line text-muted-foreground">{r.comment}</p>}
       </li>)}
     </ul>
   </section>;

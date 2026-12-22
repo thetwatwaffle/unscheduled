@@ -116,7 +116,7 @@ export const productOptions = (productId: string) => queryOptions({
 export const reviewsOptions = (productId: string) => queryOptions({
   queryKey: ["market", "reviews", productId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("product_reviews").select("id,user_id,author_name,rating,comment,created_at").eq("product_id", productId).order("created_at", { ascending: false });
+    const { data, error } = await supabase.from("product_reviews").select("id,user_id,author_name,rating,comment,created_at,edit_count").eq("product_id", productId).order("created_at", { ascending: false });
     if (error) throw new Error("Reviews could not be loaded.");
     return data;
   },

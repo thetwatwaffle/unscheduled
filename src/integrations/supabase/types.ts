@@ -2740,6 +2740,8 @@ export type Database = {
           author_name: string
           comment: string
           created_at: string
+          edit_count: number
+          edited_at: string | null
           id: string
           product_id: string
           rating: number
@@ -2750,6 +2752,8 @@ export type Database = {
           author_name: string
           comment?: string
           created_at?: string
+          edit_count?: number
+          edited_at?: string | null
           id?: string
           product_id: string
           rating: number
@@ -2759,6 +2763,8 @@ export type Database = {
           author_name?: string
           comment?: string
           created_at?: string
+          edit_count?: number
+          edited_at?: string | null
           id?: string
           product_id?: string
           rating?: number
