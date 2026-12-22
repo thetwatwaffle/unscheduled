@@ -15,6 +15,7 @@ vi.mock("@/components/member-profiles", () => ({MemberAvatar:() => null}));
 vi.mock("@/components/device-safety", () => ({DeviceSafetySettings:() => null}));
 vi.mock("@/components/pgp-settings", () => ({PgpSettings:() => null}));
 vi.mock("@/components/push-notification-settings", () => ({PushNotificationSettings:() => null}));
+vi.mock("@/components/market/store-referrals", () => ({StoreReferralsForm:() => null, StoreReferralsView:() => null}));
 vi.mock("@/components/market/store-events", () => ({StoreEventsForm:() => null, StoreEventsView:() => null}));
 vi.mock("@tanstack/react-query", async importOriginal => {
   const actual = await importOriginal<typeof import("@tanstack/react-query")>();

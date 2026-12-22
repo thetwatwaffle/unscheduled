@@ -1,4 +1,4 @@
-import { ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, Settings, ShoppingBag, Store, User, type LucideIcon } from "lucide-react";
+import { ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, Settings, ShoppingBag, Store, User, UserPlus, type LucideIcon } from "lucide-react";
 
 const cards = {
   Marketplace: { icon: ShoppingBag, detail: "Browse verified vendors" },
@@ -6,6 +6,7 @@ const cards = {
   "Your Profile": { icon: User, detail: "Manage your profile" },
   "Group Chat": { icon: MessageSquare, detail: "Member-only discussions" },
   "PGP Chat": { icon: MessageCircle, detail: "Encrypted communication" },
+  Referrals: { icon: UserPlus, detail: "Refer someone to a vendor" },
   Membership: { icon: Crown, detail: "Your access & tiers" },
   "Contact Us": { icon: Contact, detail: "Get in touch with the team" },
   "Account settings": { icon: Settings, detail: "Privacy, security & preferences" },

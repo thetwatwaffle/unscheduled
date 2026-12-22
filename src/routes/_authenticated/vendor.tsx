@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { StoreEventsForm } from "@/components/market/store-events";
+import { StoreReferralsForm } from "@/components/market/store-referrals";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { Suspense, useState, type FormEvent, type FocusEvent } from "react";
 import { z } from "zod";
@@ -47,6 +48,7 @@ function VendorPage() {
       <Suspense fallback={<p className="mt-8" role="status">Loading store draft…</p>}><StoreForm store={store} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading policy draft…</p>}><StorePoliciesForm vendorId={store.id} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.user_id} /></Suspense>
+      <Suspense fallback={<p className="mt-8" role="status">Loading referrals…</p>}><StoreReferralsForm vendorId={store.id} userId={store.user_id} /></Suspense>
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>

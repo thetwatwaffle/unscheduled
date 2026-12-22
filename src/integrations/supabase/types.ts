@@ -3154,6 +3154,85 @@ export type Database = {
           },
         ]
       }
+      vendor_referral_programs: {
+        Row: {
+          enabled: boolean
+          rewards: string | null
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          rewards?: string | null
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          enabled?: boolean
+          rewards?: string | null
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_referral_programs_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_referrals: {
+        Row: {
+          created_at: string
+          handle: string
+          id: string
+          platform: string
+          referrer_id: string
+          referrer_name: string
+          status: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          handle: string
+          id?: string
+          platform: string
+          referrer_id: string
+          referrer_name?: string
+          status?: string
+          vendor_id: string
+        }
+        Update: {
+          created_at?: string
+          handle?: string
+          id?: string
+          platform?: string
+          referrer_id?: string
+          referrer_name?: string
+          status?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_referrals_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_store_policies: {
         Row: {
           exemption_note: string

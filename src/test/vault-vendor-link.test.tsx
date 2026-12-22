@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-query", () => ({
 }));
 vi.mock("@/lib/account-queries", () => ({ myAccountOptions: { queryKey: ["test-account"] } }));
 vi.mock("@/lib/market-queries", () => ({ myStoreOptions: { queryKey: ["test-store"] } }));
+vi.mock("@/lib/referrals", () => ({ referralStoresOptions: { queryKey: ["test-referral-stores"] }, showReferralButton: () => false }));
 vi.mock("@/lib/view-as", () => ({ viewAsStatusOptions: { queryKey: ["test-view-as"] } }));
 vi.mock("@/components/account-frame", () => ({ AccountFrame: ({ children }: { children: ReactNode }) => <>{children}</> }));
 

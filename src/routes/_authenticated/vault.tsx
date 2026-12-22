@@ -5,6 +5,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { VaultCardContent } from "@/components/vault-card-content";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
+import { referralStoresOptions, showReferralButton } from "@/lib/referrals";
 import { viewAsStatusOptions } from "@/lib/view-as";
 import { inviteAllowance } from "@/lib/invite-rules";
 import {
@@ -32,6 +33,7 @@ export const Route = createFileRoute("/_authenticated/vault")({
     await Promise.all([
       context.queryClient.ensureQueryData(myAccountOptions),
       context.queryClient.ensureQueryData(myStoreOptions),
+      context.queryClient.ensureQueryData(referralStoresOptions),
     ]);
   },
   errorComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">The Vault could not be loaded. Please refresh.</p></AccountFrame>,
@@ -98,6 +100,7 @@ function ToolSection({ section, canEditContent, canReviewSecurity, canInvite }: 
 function VaultPage() {
   const { data: account } = useSuspenseQuery(myAccountOptions);
   const { data: store } = useSuspenseQuery(myStoreOptions);
+  const { data: referralStores } = useSuspenseQuery(referralStoresOptions);
   const sections = vaultSectionsFor(account.level);
   const viewAs = useQuery({ ...viewAsStatusOptions, enabled: account.isAdmin });
   return <AccountFrame signedIn>
@@ -121,6 +124,10 @@ function VaultPage() {
         <span aria-hidden className="text-border">¦</span>
         <Link to="/pgp-messages" className={quickLinkClass}><VaultCardContent title="PGP Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
+        {showReferralButton(referralStores, store?.id ?? null) && <>
+          <Link to="/market/referrals" className={quickLinkClass}><VaultCardContent title="Referrals" /></Link>
+          <span aria-hidden className="text-border">¦</span>
+        </>}
         <Link to="/membership" className={quickLinkClass}><VaultCardContent title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/support" className={quickLinkClass}><VaultCardContent title="Contact Us" /></Link>

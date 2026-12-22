@@ -69,6 +69,7 @@ import { Route as AuthenticatedGamesTopScoresRouteImport } from './routes/_authe
 import { Route as AuthenticatedGamesWaffleDashRouteImport } from './routes/_authenticated/games.waffle-dash'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
+import { Route as AuthenticatedMarketReferralsRouteImport } from './routes/_authenticated/market.referrals'
 import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authenticated/members.index'
 import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members.$userId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders_.$orderId'
@@ -411,6 +412,12 @@ const AuthenticatedMarketVendorIdRoute =
     path: '/market/$vendorId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMarketReferralsRoute =
+  AuthenticatedMarketReferralsRouteImport.update({
+    id: '/market/referrals',
+    path: '/market/referrals',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMembersIndexRoute =
   AuthenticatedMembersIndexRouteImport.update({
     id: '/members/',
@@ -539,6 +546,7 @@ export interface FileRoutesByFullPath {
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -612,6 +620,7 @@ export interface FileRoutesByTo {
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -687,6 +696,7 @@ export interface FileRoutesById {
   '/_authenticated/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/_authenticated/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
+  '/_authenticated/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
   '/_authenticated/orders_/$orderId': typeof AuthenticatedOrdersOrderIdRoute
   '/api/public/site-access': typeof ApiPublicSiteAccessRoute
@@ -762,6 +772,7 @@ export interface FileRouteTypes {
     | '/games/top-scores'
     | '/games/waffle-dash'
     | '/market/$vendorId'
+    | '/market/referrals'
     | '/members/$userId'
     | '/orders/$orderId'
     | '/api/public/site-access'
@@ -835,6 +846,7 @@ export interface FileRouteTypes {
     | '/games/top-scores'
     | '/games/waffle-dash'
     | '/market/$vendorId'
+    | '/market/referrals'
     | '/members/$userId'
     | '/orders/$orderId'
     | '/api/public/site-access'
@@ -909,6 +921,7 @@ export interface FileRouteTypes {
     | '/_authenticated/games/top-scores'
     | '/_authenticated/games/waffle-dash'
     | '/_authenticated/market/$vendorId'
+    | '/_authenticated/market/referrals'
     | '/_authenticated/members/$userId'
     | '/_authenticated/orders_/$orderId'
     | '/api/public/site-access'
@@ -1374,6 +1387,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMarketVendorIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/market/referrals': {
+      id: '/_authenticated/market/referrals'
+      path: '/market/referrals'
+      fullPath: '/market/referrals'
+      preLoaderRoute: typeof AuthenticatedMarketReferralsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/members/': {
       id: '/_authenticated/members/'
       path: '/members'
@@ -1504,6 +1524,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGamesTopScoresRoute: typeof AuthenticatedGamesTopScoresRoute
   AuthenticatedGamesWaffleDashRoute: typeof AuthenticatedGamesWaffleDashRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
+  AuthenticatedMarketReferralsRoute: typeof AuthenticatedMarketReferralsRoute
   AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
   AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
   AuthenticatedGamesIndexRoute: typeof AuthenticatedGamesIndexRoute
@@ -1560,6 +1581,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGamesTopScoresRoute: AuthenticatedGamesTopScoresRoute,
   AuthenticatedGamesWaffleDashRoute: AuthenticatedGamesWaffleDashRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
+  AuthenticatedMarketReferralsRoute: AuthenticatedMarketReferralsRoute,
   AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,
   AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
   AuthenticatedGamesIndexRoute: AuthenticatedGamesIndexRoute,
