@@ -1174,6 +1174,7 @@ export type Database = {
           personal_info_erased_at: string | null
           recipient_name: string | null
           request_id: string
+          shipped_at: string | null
           shipping_address: string | null
           shipping_cents: number
           shipping_deadline: string | null
@@ -1218,6 +1219,7 @@ export type Database = {
           personal_info_erased_at?: string | null
           recipient_name?: string | null
           request_id: string
+          shipped_at?: string | null
           shipping_address?: string | null
           shipping_cents: number
           shipping_deadline?: string | null
@@ -1261,6 +1263,7 @@ export type Database = {
           personal_info_erased_at?: string | null
           recipient_name?: string | null
           request_id?: string
+          shipped_at?: string | null
           shipping_address?: string | null
           shipping_cents?: number
           shipping_deadline?: string | null
@@ -3409,6 +3412,10 @@ export type Database = {
       }
       account_invite_open: { Args: { _token_hash: string }; Returns: boolean }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
+      advance_manual_order: {
+        Args: { _action: string; _note?: string; _order_id: string }
+        Returns: string
+      }
       allow_account_login: { Args: { _bucket_key: string }; Returns: boolean }
       allow_chat_session: { Args: { _bucket_key: string }; Returns: boolean }
       allow_monero_mainnet_request: {

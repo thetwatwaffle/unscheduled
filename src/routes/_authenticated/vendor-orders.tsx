@@ -23,7 +23,8 @@ export const Route = createFileRoute("/_authenticated/vendor-orders")({
 const sections = [
   { title: "Funding confirmations", statuses: ["funding"] },
   { title: "Pending — accept or reject", statuses: ["pending"] },
-  { title: "Accepted — submit shipping evidence", statuses: ["accepted"] },
+  { title: "Accepted orders", statuses: ["accepted"] },
+  { title: "Shipped", statuses: ["shipped"] },
   { title: "Escrow", statuses: ["escrow"] },
   { title: "Admin dispute review", statuses: ["disputed"] },
   { title: "Refunds / payouts processing", statuses: ["refunding", "finalizing"] },
@@ -39,8 +40,8 @@ function VendorOrdersPage() {
 
 function OrdersList({ vendorId }: { vendorId: string }) {
   const { data: orders } = useSuspenseQuery(vendorWorkflowOrdersOptions(vendorId));
-  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
-  const manualOrders = orders.filter((order) => order.workflow === "manual");
+  const websiteOrders = orders.filter((order) => order.status !== "manual");
+  const manualOrders = orders.filter((order) => order.status === "manual");
   return <main className="mx-auto max-w-5xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">TRS Markets · Vendor</p>
     <div className="mt-2 flex flex-wrap items-end justify-between gap-3"><h1 className="font-display text-4xl font-semibold">Store orders</h1><Link to="/vendor" className="inline-flex min-h-11 items-center text-sm text-primary">My store</Link></div>

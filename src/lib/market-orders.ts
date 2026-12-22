@@ -15,6 +15,7 @@ export const orderStatusLabels: Record<string, string> = {
   funding: "Funding confirmations",
   pending: "Pending",
   accepted: "Accepted",
+  shipped: "Shipped",
   escrow: "Escrow",
   disputed: "Admin dispute review",
   finalizing: "Payout processing",
@@ -78,4 +79,30 @@ export function orderDeadline(order: {
   if (order.status === "accepted" && order.shipping_deadline) return { label: "Shipping evidence due", at: order.shipping_deadline };
   if (order.status === "escrow" && order.finalize_at) return { label: "Auto-finalizes", at: order.finalize_at };
   return null;
+}
+
+/** Direct-payment (non-escrow) orders: no money is held, so these steps only record where the order is. */
+export type ManualOrderAction = "accept" | "reject" | "ship" | "delivered" | "dispute" | "settle";
+
+/** Mirrors advance_manual_order in the database, which is what actually enforces these. */
+export function manualOrderActions({ status, isBuyer, isVendor, isAdmin }: { status: string; isBuyer: boolean; isVendor: boolean; isAdmin: boolean }): ManualOrderAction[] {
+  const actions: ManualOrderAction[] = [];
+  if (isVendor && status === "pending") actions.push("accept", "reject");
+  if (isVendor && status === "accepted") actions.push("ship");
+  if (isBuyer && (status === "shipped" || status === "disputed")) actions.push("delivered");
+  if (isBuyer && status === "shipped") actions.push("dispute");
+  if (isAdmin && !isBuyer && !isVendor && status === "disputed") actions.push("settle");
+  return actions;
+}
+
+export type ManualOrderStep = { key: "placed" | "accepted" | "shipped" | "delivered" | "dispute"; label: string; done: boolean; kind: "light" | "box" };
+
+export function manualOrderSteps(order: { status: string; accepted_at: string | null; shipped_at: string | null; disputed_at: string | null; dispute_resolved_by: string | null }): ManualOrderStep[] {
+  return [
+    { key: "placed", label: "Order placed", done: true, kind: "light" },
+    { key: "accepted", label: "Order accepted", done: Boolean(order.accepted_at), kind: "light" },
+    { key: "shipped", label: "Shipped", done: Boolean(order.shipped_at), kind: "light" },
+    { key: "delivered", label: "Delivered", done: order.status === "completed" && Boolean(order.shipped_at) && !order.dispute_resolved_by, kind: "box" },
+    { key: "dispute", label: "Dispute", done: Boolean(order.disputed_at), kind: "box" },
+  ];
 }

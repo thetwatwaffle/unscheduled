@@ -25,7 +25,8 @@ export const Route = createFileRoute("/_authenticated/admin/orders")({
 const groups = [
   { title: "Disputes awaiting a decision", statuses: ["disputed"] },
   { title: "Escrow", statuses: ["escrow"] },
-  { title: "Accepted / awaiting shipping review", statuses: ["accepted"] },
+  { title: "Shipped (direct payment)", statuses: ["shipped"] },
+  { title: "Accepted / awaiting shipping", statuses: ["accepted"] },
   { title: "Pending vendor acceptance", statuses: ["pending"] },
   { title: "Funding / refunds / payouts processing", statuses: ["funding", "refunding", "finalizing"] },
   { title: "Completed", statuses: ["completed"] },
@@ -34,12 +35,12 @@ const groups = [
 
 function AdminOrdersPage() {
   const { data: orders } = useSuspenseQuery(adminOrdersOptions);
-  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
+  const websiteOrders = orders.filter((order) => order.status !== "manual");
   return <AccountFrame signedIn><main className="mx-auto max-w-6xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">Administration · Market oversight</p>
     <h1 className="mt-3 font-display text-4xl font-semibold">All ongoing orders</h1>
-    <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">Follow every website-XMR order from submission through completion. Only admins decide disputes; moderators can review shipping evidence from their own queue.</p>
-    {!websiteOrders.length && <p className="mt-10 text-muted-foreground">No website-XMR orders yet.</p>}
+    <p className="mt-4 max-w-3xl text-sm leading-6 text-muted-foreground">Follow every order from submission through completion. Only admins decide disputes; on direct-payment orders no funds are held, so a dispute there is settled by talking it through. Moderators can review shipping evidence from their own queue.</p>
+    {!websiteOrders.length && <p className="mt-10 text-muted-foreground">No orders yet.</p>}
     {groups.map((group) => {
       const matching = websiteOrders.filter((order) => (group.statuses as readonly string[]).includes(order.status));
       if (!matching.length) return null;

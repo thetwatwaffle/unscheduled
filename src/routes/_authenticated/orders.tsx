@@ -22,24 +22,25 @@ export const Route = createFileRoute("/_authenticated/orders")({
 
 const sections = [
   { status: "funding", title: "Funding confirmations", detail: "Real-XMR funding needs ten confirmations before vendor acceptance." },
-  { status: "pending", title: "Pending orders", detail: "Waiting for the vendor to accept. Expired orders start an on-chain buyer refund." },
-  { status: "accepted", title: "Accepted orders", detail: "The vendor is preparing shipping evidence." },
+  { status: "pending", title: "Pending orders", detail: "Waiting for the vendor to accept or reject." },
+  { status: "accepted", title: "Accepted orders", detail: "The vendor accepted the order and is preparing it." },
+  { status: "shipped", title: "Shipped orders", detail: "The vendor marked these as shipped. Mark an order delivered when it arrives, or open a dispute." },
   { status: "escrow", title: "Escrow orders", detail: "Shipping was verified. Finalize when your package arrives." },
-  { status: "disputed", title: "Admin dispute review", detail: "Automatic finalization is paused while an admin decides." },
+  { status: "disputed", title: "Admin dispute review", detail: "An admin is looking into these orders." },
   { status: "refunding", title: "Refunds processing", detail: "Real-XMR buyer refunds are confirming on-chain." },
   { status: "finalizing", title: "Payouts processing", detail: "Vendor payouts and unused buyer reserves are confirming on-chain." },
   { status: "completed", title: "Completed orders", detail: "Finalized orders and resolved disputes." },
-  { status: "closed", title: "Cancelled / rejected", detail: "These website-XMR orders were fully refunded." },
+  { status: "closed", title: "Cancelled / rejected", detail: "Closed orders. Website-XMR orders here were fully refunded." },
 ] as const;
 
 function BuyerOrdersPage() {
   const { data: orders } = useSuspenseQuery(buyerOrdersOptions);
-  const websiteOrders = orders.filter((order) => order.workflow !== "manual");
-  const manualOrders = orders.filter((order) => order.workflow === "manual");
+  const websiteOrders = orders.filter((order) => order.status !== "manual");
+  const manualOrders = orders.filter((order) => order.status === "manual");
   return <AccountFrame signedIn><main className="mx-auto max-w-5xl px-5 py-12">
     <p className="font-mono text-xs uppercase text-primary">TRS Markets · Buyer</p>
     <h1 className="mt-3 font-display text-4xl font-semibold">My orders</h1>
-    <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-primary" />Each order is clearly labeled test XMR or real mainnet XMR. Real-XMR orders show on-chain transfer status, actual network fees, and unused reserve returns.</p>
+    <p className="mt-4 flex items-start gap-2 text-sm leading-6 text-muted-foreground"><ShieldCheck aria-hidden className="mt-1 size-4 shrink-0 text-primary" />Follow each order step by step as the vendor moves it along. Each order is clearly labeled test XMR or real mainnet XMR. Real-XMR orders show on-chain transfer status, actual network fees, and unused reserve returns.</p>
     {!orders.length && <div className="mt-10 border-y border-border py-8"><p className="text-muted-foreground">You have no orders yet.</p><Link to="/market" className="mt-4 inline-flex min-h-11 items-center text-primary">Browse TRS Markets</Link></div>}
     {sections.map((section) => {
       const matching = websiteOrders.filter((order) => section.status === "closed" ? ["cancelled", "rejected"].includes(order.status) : order.status === section.status);

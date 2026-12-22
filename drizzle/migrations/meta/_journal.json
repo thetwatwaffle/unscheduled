@@ -862,6 +862,13 @@
       "when": 1797939824724,
       "tag": "0122_multi_use_invite_links",
       "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1797940814635,
+      "tag": "0123_manual_order_stages",
+      "breakpoints": true
     }
   ]
 }

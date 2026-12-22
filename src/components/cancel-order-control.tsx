@@ -9,7 +9,7 @@ type Props = { orderId: string; workflow: string; status: string; isBuyer: boole
 
 export function canCancelOrder({ workflow, status, isBuyer, isStaff }: Omit<Props, "orderId">) {
   if (!isBuyer && !isStaff) return false;
-  if (workflow === "manual") return status === "manual";
+  if (workflow === "manual") return ["manual", "pending", "accepted"].includes(status) || (isStaff && ["shipped", "disputed"].includes(status));
   if (status === "pending" || status === "accepted") return true;
   return workflow === "test_xmr" && isStaff && (status === "escrow" || status === "disputed");
 }
