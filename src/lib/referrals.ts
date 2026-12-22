@@ -18,7 +18,7 @@ export const MAX_REFERRAL_HANDLE = 100;
 export const MAX_REFERRAL_REWARDS = 2000;
 export const referralStatuses = ["pending", "counted", "declined"] as const;
 export type ReferralStatus = (typeof referralStatuses)[number];
-export const referralStatusLabels: Record<ReferralStatus, string> = { pending: "Waiting for the vendor", counted: "Counted", declined: "Not counted" };
+export const referralStatusLabels: Record<ReferralStatus, string> = { pending: "Waiting for the vendor", counted: "Verified", declined: "Not verified" };
 const toStatus = (value: string): ReferralStatus => (value === "counted" || value === "declined" ? value : "pending");
 
 /** What a member must fix before a referral can be sent; empty when it is fine. */
@@ -105,6 +105,13 @@ export async function sendReferral(userId: string, vendorId: string, platform: R
 export async function setReferralStatus(id: string, status: ReferralStatus) {
   const { data, error } = await supabase.from("vendor_referrals").update({ status }).eq("id", id).select("id");
   if (error || !data.length) throw new Error("That referral could not be updated.");
+}
+
+/** Verified referrals the member has earned at each store, most first. */
+export function verifiedByStore(referrals: Referral[]): { vendorId: string; verified: number }[] {
+  const totals = new Map<string, number>();
+  for (const r of referrals) if (r.status === "counted") totals.set(r.vendorId, (totals.get(r.vendorId) ?? 0) + 1);
+  return [...totals].map(([vendorId, verified]) => ({ vendorId, verified })).sort((a, b) => b.verified - a.verified);
 }
 
 /** Counted referrals per member name, most first — what a vendor checks against their rewards. */

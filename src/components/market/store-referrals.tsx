@@ -36,8 +36,8 @@ function ReceivedRow({ referral, vendorId }: { referral: Referral; vendorId: str
       <span className={`shrink-0 font-mono text-[10px] uppercase ${referral.status === "counted" ? "text-primary" : "text-muted-foreground"}`}>{referral.status === "pending" ? "New" : referralStatusLabels[referral.status]}</span>
     </div>
     <div className="mt-3 flex flex-wrap gap-2">
-      {referral.status !== "counted" ? <Button type="button" size="sm" disabled={change.isPending} onClick={() => change.mutate("counted")}>Count it</Button> : null}
-      {referral.status !== "declined" ? <Button type="button" size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate("declined")}>Don't count</Button> : null}
+      {referral.status !== "counted" ? <Button type="button" size="sm" disabled={change.isPending} onClick={() => change.mutate("counted")}>Verify Referral</Button> : null}
+      {referral.status !== "declined" ? <Button type="button" size="sm" variant="outline" disabled={change.isPending} onClick={() => change.mutate("declined")}>Not verified</Button> : null}
     </div>
     {change.isError ? <p role="alert" className="mt-2 text-sm text-destructive">{change.error.message}</p> : null}
   </li>;
@@ -90,9 +90,9 @@ export function StoreReferralsForm({ vendorId, userId }: { vendorId: string; use
       <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save referrals"}</Button>
     </form>
     <h3 className="mt-8 font-mono text-xs uppercase text-primary">Referrals received / {received.length}</h3>
-    {totals.length ? <ul className="mt-3 flex flex-wrap gap-2">{totals.map((t) => <li key={t.name} className="rounded-full border border-primary px-3 py-1 text-sm">{t.name || "A member"}: <span className="font-semibold tabular-nums">{t.counted}</span> counted</li>)}</ul> : null}
+    {totals.length ? <ul className="mt-3 flex flex-wrap gap-2">{totals.map((t) => <li key={t.name} className="rounded-full border border-primary px-3 py-1 text-sm">{t.name || "A member"}: <span className="font-semibold tabular-nums">{t.counted}</span> verified</li>)}</ul> : null}
     {received.length ? <ul className="mt-4 space-y-3">{received.map((r) => <ReceivedRow key={r.id} referral={r} vendorId={vendorId} />)}</ul>
       : <p className="mt-3 text-sm text-muted-foreground">No referrals yet. They appear here when a member refers someone to your store.</p>}
-    <p className="mt-3 text-xs text-muted-foreground">Count a referral once the person has become your customer. Members see whether each of their referrals was counted.</p>
+    <p className="mt-3 text-xs text-muted-foreground">After you have invited the person and they have joined, tap Verify Referral. It is then added to the account of the member who referred them, and they can see it.</p>
   </section>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countedByReferrer, referableStores, referralProblem, showReferralButton, type Referral } from "@/lib/referrals";
+import { verifiedByStore, countedByReferrer, referableStores, referralProblem, showReferralButton, type Referral } from "@/lib/referrals";
 
 const store = (vendorId: string) => ({ vendorId, name: vendorId, rewards: "" });
 const referral = (referrerName: string, status: Referral["status"]): Referral => ({ id: referrerName + status + Math.random(), vendorId: "v", platform: "signal", handle: "@x", status, createdAt: "2026-12-22T00:00:00Z", referrerName });
@@ -24,6 +24,9 @@ describe("store referrals", () => {
   it("needs a full address for email referrals", () => {
     expect(referralProblem("v", "email", "sam")).toMatch(/email/);
     expect(referralProblem("v", "email", "sam@example.com")).toBe("");
+  });
+  it("adds only verified referrals to the member's account", () => {
+    expect(verifiedByStore([referral("Ann", "counted"), referral("Ann", "pending"), referral("Ann", "declined")])).toEqual([{ vendorId: "v", verified: 1 }]);
   });
   it("totals only counted referrals per member", () => {
     expect(countedByReferrer([referral("Ann", "counted"), referral("Ann", "counted"), referral("Ann", "pending"), referral("Bo", "declined"), referral("Cy", "counted")]))

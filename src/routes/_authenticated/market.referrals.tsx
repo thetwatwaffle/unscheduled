@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { MarketSelect } from "@/components/market/market-select";
 import { myAccountOptions } from "@/lib/account-queries";
 import { myStoreOptions } from "@/lib/market-queries";
-import { MAX_REFERRAL_HANDLE, myReferralsOptions, referableStores, referralPlatformLabel, referralPlatforms, referralProblem, referralStatusLabels, referralStoresOptions, sendReferral, toReferralPlatform } from "@/lib/referrals";
+import { MAX_REFERRAL_HANDLE, myReferralsOptions, referableStores, referralPlatformLabel, referralPlatforms, referralProblem, referralStatusLabels, referralStoresOptions, sendReferral, toReferralPlatform, verifiedByStore } from "@/lib/referrals";
 
 export const Route = createFileRoute("/_authenticated/market/referrals")({
   head: () => ({ meta: [
@@ -58,7 +58,7 @@ function ReferralsPage() {
       await sendReferral(account.id, vendorId, app, handle);
       await queryClient.invalidateQueries({ queryKey: myReferralsOptions(account.id).queryKey });
       setHandle("");
-      setMsg(`Referral sent to ${chosen?.name ?? "the store"}. The vendor will count it once the person becomes their customer.`);
+      setMsg(`Referral sent to ${chosen?.name ?? "the store"}. It is added to your account once the vendor invites them, they join and the vendor verifies it.`);
     } catch (error) { setErr(error instanceof Error ? error.message : "Your referral could not be sent."); }
     finally { setBusy(false); }
   }
@@ -85,6 +85,7 @@ function ReferralsPage() {
 
       <section className="mt-10">
         <h2 className="font-mono text-xs uppercase text-primary">Your referrals / {mine.length}</h2>
+        {verifiedByStore(mine).length ? <ul aria-label="Verified referrals" className="mt-3 flex flex-wrap gap-2">{verifiedByStore(mine).map((t) => <li key={t.vendorId} className="rounded-full border border-primary px-3 py-1 text-sm">{storeName(t.vendorId)}: <span className="font-semibold tabular-nums">{t.verified}</span> verified</li>)}</ul> : null}
         {mine.length ? <ul className="mt-3 space-y-3">{mine.map((r) => <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 rounded-md border border-border p-3">
           <div className="min-w-0"><p className="break-all font-mono text-sm">{r.handle}</p>
             <p className="mt-1 text-xs text-muted-foreground">{referralPlatformLabel(r.platform)} · {storeName(r.vendorId)} · {new Date(r.createdAt).toLocaleDateString([], { dateStyle: "medium" })}</p></div>
