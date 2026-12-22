@@ -88,7 +88,7 @@ function LoginPage() {
       await locateAndLogin();
     } catch { pending.current = null; setError(SIGN_IN_ERROR_MESSAGE); setPhase("idle"); }
   }
-  return <AccountFrame signedIn={showMember}>
+  return <div className="session-swap"><AccountFrame signedIn={showMember}>
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
@@ -112,5 +112,5 @@ function LoginPage() {
         <p className="mt-8 border-t border-border pt-6 text-sm leading-relaxed text-muted-foreground">Accounts are created by the admin team. <Link to="/contact" className="text-primary">Contact us</Link> if you need access.</p>
       </>}
     </main>
-  </AccountFrame>;
+  </AccountFrame></div>;
 }

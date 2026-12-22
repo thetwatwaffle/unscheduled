@@ -137,9 +137,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 // It is only a layout hint; the real sign-in check below corrects it and nothing is shown because of it.
 const MEMBER_HINT_SCRIPT = `try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)||"")){document.documentElement.setAttribute("data-member","");break}}}catch(e){}`;
 
-function markMemberHint(signedIn: boolean) {
-  document.documentElement.toggleAttribute("data-member", signedIn);
-}
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
@@ -161,6 +158,15 @@ function RootComponent() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [recovery, setRecovery] = useState(false);
+  // True once the saved sign-in has really been checked; until then the hint above stands in for it.
+  const [checked, setChecked] = useState(false);
+  useEffect(() => {
+    if (!checked) return;
+    // After the page has redrawn for the real answer, replace the hint with it and reveal held pages.
+    const root = document.documentElement;
+    root.toggleAttribute("data-member", Boolean(user));
+    root.setAttribute("data-member-checked", "");
+  }, [checked, user]);
   useEffect(() => {
     let active = true;
     if (new URLSearchParams(window.location.hash.slice(1)).get("type") === "recovery") setRecovery(true);
@@ -168,12 +174,12 @@ function RootComponent() {
       if (event === "PASSWORD_RECOVERY") { setRecovery(true); setUser(session?.user ?? null); return; }
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       setUser(session?.user ?? null);
-      markMemberHint(Boolean(session?.user));
+      setChecked(true);
       if (event === "SIGNED_OUT") setRecovery(false);
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });
-    void supabase.auth.getUser().then(({ data }) => { if (active) { setUser(data.user); markMemberHint(Boolean(data.user)); } });
+    void supabase.auth.getUser().then(({ data }) => { if (active) { setUser(data.user); setChecked(true); } }).catch(() => { if (active) setChecked(true); });
     return () => { active = false; listener.subscription.unsubscribe(); };
   }, [queryClient, router]);
 

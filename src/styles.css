@@ -652,3 +652,6 @@ a.chat-mention:hover { background: color-mix(in oklab, var(--primary) 38%, trans
 /* Room held on the home page for a returning member's block; see MEMBER_HINT_SCRIPT in __root.tsx. */
 .member-slot { display: none; }
 html[data-member] .member-slot { display: block; }
+/* Pages that look different signed in (login, invite) stay blank for the moment a saved sign-in is
+   being checked, then appear in their final layout instead of visibly rearranging. */
+html[data-member]:not([data-member-checked]) .session-swap { visibility: hidden; }

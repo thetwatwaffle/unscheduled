@@ -65,10 +65,12 @@ function InvitePage() {
     } catch { setError("Account creation failed. Please try again."); }
     finally { setBusy(false); }
   }
-  return <AccountFrame signedIn={Boolean(user)}>
+  return <div className="session-swap"><AccountFrame signedIn={Boolean(user)}>
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member invite</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">{state === "done" ? "Account created." : "Create your account."}</h1>
+      {/* Same room in every state, sized to the form, so the page below does not move when the link check finishes. */}
+      <div className="min-h-[28.5rem]">
       {state === "checking" && <p role="status" className="mt-8 text-sm text-muted-foreground">Checking your invite link…</p>}
       {state === "invalid" && <p role="alert" className="mt-8 text-sm leading-relaxed text-destructive">{notice}</p>}
       {state === "done" && <div className="mt-8 space-y-5">
@@ -88,6 +90,7 @@ function InvitePage() {
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         <Button type="submit" disabled={busy} className="h-12 w-full"><UserPlus /> {busy ? "Creating…" : "Create account"}</Button>
       </form>}
+      </div>
     </main>
-  </AccountFrame>;
+  </AccountFrame></div>;
 }
