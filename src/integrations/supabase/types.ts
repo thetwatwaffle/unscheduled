@@ -3018,6 +3018,8 @@ export type Database = {
           enabled: boolean
           kind: string
           round: number
+          ticket_amount_cents: number | null
+          ticket_rule: string
           updated_at: string
           vendor_id: string
         }
@@ -3027,6 +3029,8 @@ export type Database = {
           enabled?: boolean
           kind?: string
           round?: number
+          ticket_amount_cents?: number | null
+          ticket_rule?: string
           updated_at?: string
           vendor_id: string
         }
@@ -3035,6 +3039,8 @@ export type Database = {
           enabled?: boolean
           kind?: string
           round?: number
+          ticket_amount_cents?: number | null
+          ticket_rule?: string
           updated_at?: string
           vendor_id?: string
         }
@@ -3081,7 +3087,7 @@ export type Database = {
           {
             foreignKeyName: "vendor_raffle_tickets_order_id_fkey"
             columns: ["order_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "market_orders"
             referencedColumns: ["id"]
           },
