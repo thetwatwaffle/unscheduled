@@ -3012,6 +3012,88 @@ export type Database = {
           },
         ]
       }
+      vendor_events: {
+        Row: {
+          draw_at: string | null
+          enabled: boolean
+          kind: string
+          round: number
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          draw_at?: string | null
+          enabled?: boolean
+          kind?: string
+          round?: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          draw_at?: string | null
+          enabled?: boolean
+          kind?: string
+          round?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_events_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_raffle_tickets: {
+        Row: {
+          buyer_id: string
+          created_at: string
+          id: string
+          order_id: string
+          round: number
+          ticket_number: number
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_id: string
+          created_at?: string
+          id?: string
+          order_id: string
+          round: number
+          ticket_number: number
+          vendor_id: string
+        }
+        Update: {
+          buyer_id?: string
+          created_at?: string
+          id?: string
+          order_id?: string
+          round?: number
+          ticket_number?: number
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_raffle_tickets_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: true
+            referencedRelation: "market_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_raffle_tickets_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_store_policies: {
         Row: {
           exemption_note: string
@@ -3969,6 +4051,10 @@ export type Database = {
       try_emergency_pin_lock: {
         Args: { _ip: unknown; _pin: string; _user_id: string }
         Returns: undefined
+      }
+      vendor_raffle_ticket_count: {
+        Args: { _vendor_id: string }
+        Returns: number
       }
       verify_privacy_pin: { Args: { _pin: string }; Returns: string }
       view_as_audit: {

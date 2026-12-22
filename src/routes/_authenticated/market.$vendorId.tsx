@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { StoreEventsView } from "@/components/market/store-events";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { ArrowLeft, MessageSquare } from "lucide-react";
 import { vendorChatRoomOptions } from "@/lib/chat-queries";
@@ -43,6 +44,7 @@ function StorePage() {
           {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}
           {chatRoom ? <Link to="/chat" search={{ room: chatRoom.id }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><MessageSquare className="h-4 w-4" aria-hidden />Vendor chat room</Link> : null}</div>
       </header>
+      <StoreEventsView vendorId={vendorId} />
       <div className="mt-10 grid gap-6 md:grid-cols-2">
         <section className="rounded-lg border border-border p-5">
           <h2 className="font-mono text-xs uppercase text-primary">Accepted payment methods</h2>

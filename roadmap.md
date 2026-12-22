@@ -174,3 +174,4 @@
 - [ ] Outfits: must be sold through Apple/Google in-app purchase; waits on the owner's developer accounts.
 - [ ] Game accounts and shared top scores (owner chose "no sign-in to start").
 - [ ] Check on a real phone (only the browser-based phone view was tested), then store listing and publishing.
+- [ ] Vendor Events (0120): Events switch, raffle/giveaway choice, tickets on order placement, count and countdown are built. Open: owner's answer on tickets per purchase; drawing a winning ticket and giveaway mechanics (owner will specify later); a real order check that a ticket appears; needs publishing.

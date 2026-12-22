@@ -841,6 +841,13 @@
       "when": 1797938017217,
       "tag": "0119_invite_vendor_index",
       "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1797938769903,
+      "tag": "0120_vendor_events_and_raffle_tickets",
+      "breakpoints": true
     }
   ]
 }
