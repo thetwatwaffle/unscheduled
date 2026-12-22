@@ -1,8 +1,40 @@
 import { z } from "zod";
 
-export const CURRENT_WEBSITE_VERSION = "1.0.0.7";
+export const CURRENT_WEBSITE_VERSION = "1.0.0.8";
 
 const preparedUpdateNotes: Record<string, string> = {
+  "1.0.0.8": `**Chat got a big upgrade**
+• New look: full-screen rooms on phones, bigger text and a cleaner room list.
+• Formatting: colors, rainbow, bold, italic, underline, headers, links and greentext. Tap ? in any room for the list.
+• Reply to messages, edit your own and @mention members. Being tagged sends you an alert.
+• Enter no longer sends by default. Change that and the text size under ?.
+• Vendor shops can link straight to their own chat room.
+
+**Private messages**
+• Now PGP-encrypted with your own passphrase-protected key. The old private chat is retired.
+
+**TRS Markets**
+• View All Products: browse every listing, sort eight ways and filter by category.
+• Cart prices are locked for 12 hours.
+• Profile, account and shop text now autosaves.
+
+**Games**
+• New members-only Games area with Waffle Dash and Project Unscheduled.
+• Waffle Dash: full roster, two tracks, voices and top scores. Best times save to your TRS account.
+• Optional outfit packs: $9.99 per character, five outfits each.
+
+**Your account**
+• No PIN right after login. Your unlock code is only asked for after 20 minutes away or idle.
+• Your panic code is now one emergency PIN of 6–8 digits. Update it on your Account page.
+• Optional passkey unlock.
+• Add your email at login so Forgot password works.
+• Notifications by browser, or by email if you prefer.
+• A setup reminder until your unlock code, passkey, notifications and PGP key are done.
+• New members aren't asked for feedback in their first week.
+• Vault: a Welcome back greeting and a short description on each button.
+• Member pages load faster.
+
+Real XMR is still NOT live.`,
   "1.0.0.7": `**New safety net for your account**
 • Unlock code: set a 4–8 digit PIN that hides the member portal when the app is reopened, left idle for 5 minutes, or in the background for 1 minute.
 • Panic code: a separate PIN that instantly locks your account if you're ever forced to unlock it.

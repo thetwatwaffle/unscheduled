@@ -35,7 +35,9 @@ describe("Discord administration", () => {
   });
   it("prepares notes only for a version that has prepared notes", () => {
     expect(getPreparedUpdateNotes("1.0.0.6").length).toBeGreaterThan(0);
-    expect(getPreparedUpdateNotes("1.0.0.8")).toBe("");
+    expect(getPreparedUpdateNotes("1.0.0.8").length).toBeGreaterThan(0);
+    expect(discordUpdateSchema.safeParse({ version: "1.0.0.8", notes: getPreparedUpdateNotes("1.0.0.8"), requestId: crypto.randomUUID() }).success).toBe(true);
+    expect(getPreparedUpdateNotes("1.0.0.9")).toBe("");
   });
   it("adds the version title and enforces the update-note length limit", () => {
     const notes = "A".repeat(1800);
