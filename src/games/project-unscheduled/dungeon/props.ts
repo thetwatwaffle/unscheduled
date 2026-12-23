@@ -77,7 +77,10 @@ export class PropSystem {
     if (atlas && this.scene.textures.exists(atlas.textureKey) && this.scene.textures.get(atlas.textureKey).has(spawn.name)) {
       const sprite = this.scene.add.sprite(left, bottom, atlas.textureKey, spawn.name);
       sprite.setDisplaySize(def.size[0], def.size[1]);
-      if (spawn.layer === "ground") sprite.setPosition(left + 8, bottom - 18).setDisplaySize(def.size[0] * 0.7, def.size[1] * 0.7);
+      if (spawn.layer === "ground") {
+        // Centre tabletop clutter on the host surface instead of hanging off its left edge.
+        sprite.setOrigin(0.5, 1).setPosition(left + TILE / 2, bottom - 22).setDisplaySize(def.size[0] * 0.72, def.size[1] * 0.72);
+      }
       return sprite;
     }
     if (spawn.name === COVER_PILLAR || !this.scene.textures.exists(this.theme.atlasKey) || !this.scene.textures.get(this.theme.atlasKey).has(spawn.name)) {

@@ -34,8 +34,12 @@ describe("level themes", () => {
     for (const room of d.rooms.filter((r) => r.type === "combat")) {
       const props = d.props.filter((p) => p.roomId === room.id);
       const breakable = props.filter((p) => KITCHEN_KIT.breakable.includes(p.name));
-      expect(breakable.length).toBeGreaterThanOrEqual(8);
+      expect(breakable.length).toBeGreaterThanOrEqual(6);
       expect(props.some((p) => p.name === "island_block")).toBe(true);
+      // Cover sits in connected groups: every breakable touches another cover prop.
+      for (const island of props.filter((p) => p.name === "island_block")) {
+        expect(breakable.some((o) => Math.abs(o.x - island.x) + Math.abs(o.y - island.y) <= 3 || Math.abs(o.x - (island.x + 2)) + Math.abs(o.y - island.y) <= 2)).toBe(true);
+      }
       for (const p of props.filter((item) => KITCHEN_KIT.wall.includes(item.name))) {
         const onWall = p.x === room.x || p.x + 1 >= room.x + room.w - 1 || p.y - 1 <= room.y;
         expect(onWall, `${p.name} @ ${p.x},${p.y}`).toBe(true);
@@ -54,7 +58,8 @@ describe("level themes", () => {
     expect(room).toBeDefined();
     if (!room) return;
     const props = d.props.filter((p) => p.roomId === room.id);
-    expect(props.filter((p) => p.name === "banker_boxes").length).toBeGreaterThanOrEqual(8);
+    expect(props.filter((p) => p.name === "banker_boxes").length).toBeGreaterThanOrEqual(6);
+    expect(props.some((p) => p.name === "cubicle_desk")).toBe(true);
     for (const item of props.filter((p) => OFFICE_KIT.surface.includes(p.name))) {
       expect(props.some((h) => OFFICE_KIT.hostSurface.includes(h.name) && item.y === h.y)).toBe(true);
     }

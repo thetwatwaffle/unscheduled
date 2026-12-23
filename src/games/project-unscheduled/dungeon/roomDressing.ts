@@ -77,7 +77,7 @@ export class RoomDressing {
     const canvas = this.scene.textures.createCanvas(key, w, h);
     if (!canvas) return null;
     const image = this.scene.textures.get(atlas.textureKey).getSourceImage() as CanvasImageSource;
-    drawAtlasDungeon(canvas.context, image, atlas, this.dungeon, this.seed, this.closed);
+    drawAtlasDungeon(canvas.context, image, atlas, this.dungeon, this.seed, this.closed, this.theme);
     canvas.refresh();
     this.bake.setVisible(false);
     if (this.atlasImage) {

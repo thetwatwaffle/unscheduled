@@ -1,6 +1,6 @@
 /**
  * Semantic room dressing for a biome kit: wall appliances, corner accents,
- * mid-room tactical cover, surface-only clutter, and a shop counter.
+ * connected tactical cover formations, surface-only clutter, and a shop counter.
  * Phaser-free.
  */
 import { biomePropDef, type BiomeKit } from "../biomeAtlas";
@@ -19,7 +19,6 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   const blocked = new Set<string>();
   const key = (x: number, y: number) => `${x},${y}`;
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)] as T;
-  const int = (min: number, max: number) => min + Math.floor(rng() * (max - min + 1));
 
   const put = (room: Room, name: string, x: number, y: number, layer: PropSpawn["layer"] = "object"): boolean => {
     const s = scatterOf(name);
@@ -43,79 +42,92 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   const inLane = (room: Room, x: number, y: number) =>
     (x >= room.cx - LANE && x <= room.cx + LANE - 1) || (y >= room.cy - LANE && y <= room.cy + LANE - 1);
 
+  const clearOfDoor = (room: Room, x: number, y: number) =>
+    !(Math.abs(x - room.cx) <= 2 && (y <= room.y + 1 || y >= room.y + room.h - 2))
+    && !(Math.abs(y - room.cy) <= 2 && (x <= room.x + 1 || x >= room.x + room.w - 2));
+
   for (const room of rooms) {
-    // Wall appliances sit flush on the north and side walls, clear of the gates.
     for (const name of kit.wall) {
       const spots: [number, number][] = [];
       for (let x = room.x + 1; x <= room.x + room.w - 3; x++) if (!inLane(room, x, room.y)) spots.push([x, room.y + scatterOf(name).h - 1]);
-      for (let y = room.y + 2; y <= room.y + room.h - 2; y++) {
-        if (!inLane(room, room.x, y)) spots.push([room.x, y]);
-        if (!inLane(room, room.x + room.w - 1, y)) spots.push([room.x + room.w - scatterOf(name).w, y]);
-      }
-      for (let tries = 0; tries < 8 && spots.length > 0; tries++) {
+      for (let tries = 0; tries < 6 && spots.length > 0; tries++) {
         const i = Math.floor(rng() * spots.length);
         const spot = spots.splice(i, 1)[0];
         if (spot && put(room, name, spot[0], spot[1])) break;
       }
     }
 
-    // Corner accents.
     const corners: [number, number][] = [
-      [room.x + 1, room.y + scatterOf(kit.corner[0] ?? "crate").h],
-      [room.x + room.w - 2, room.y + 1],
+      [room.x + 1, room.y + 2],
+      [room.x + room.w - 2, room.y + 2],
       [room.x + 1, room.y + room.h - 1],
       [room.x + room.w - 2, room.y + room.h - 1],
     ];
     for (const [x, y] of corners) {
-      if (kit.corner.length === 0 || inLane(room, x, y)) continue;
+      if (kit.corner.length === 0 || inLane(room, x, y) || !clearOfDoor(room, x, y)) continue;
       put(room, pick(kit.corner), x, y);
     }
 
     if (room.type === "combat") {
-      // Four-quadrant tactical islands, staggered so they never form one centre blob.
       const hosts: PropSpawn[] = [];
-      const anchors: [number, number][] = [
-        [room.x + 3, room.cy - 3],
-        [room.cx + 3, room.y + 4],
-        [room.x + 3, room.cy + 4],
-        [room.cx + 3, room.cy + 4],
-      ];
-      for (const [ax, ay] of anchors) {
-        const solid = pick(kit.solidCover);
+      const solid = kit.solidCover[0] ?? kit.solidCover[1];
+      const crate = kit.breakable[0];
+      const box = kit.breakable[1] ?? kit.breakable[0];
+      if (!solid || !crate) continue;
+      const pattern = room.id % 3;
+
+      const bar = (x: number, y: number, flank: string) => {
         const s = scatterOf(solid);
-        const x = Math.max(room.x + 2, Math.min(ax, room.x + room.w - s.w - 1));
-        const y = Math.max(room.y + s.h, Math.min(ay, room.y + room.h - 2));
-        if (inLane(room, x, y)) continue;
-        if (put(room, solid, x, y)) {
-          const placed = props[props.length - 1];
-          if (placed) hosts.push(placed);
-          if (kit.chair && rng() < 0.8) put(room, kit.chair, x + s.w, y, "object");
-          // Breakable cover flanks the solid island.
-          for (const [dx, dy] of [[-1, 0], [s.w, 0], [0, 1], [1, -s.h]] as const) {
-            if (kit.breakable.length === 0) break;
-            put(room, pick(kit.breakable), x + dx, y + dy);
-          }
+        if (inLane(room, x + 1, y) || !clearOfDoor(room, x, y)) return;
+        if (!put(room, solid, x, y)) return;
+        const placed = props[props.length - 1];
+        if (placed) hosts.push(placed);
+        put(room, flank, x - 1, y);
+        put(room, flank, x + s.w, y);
+      };
+
+      if (pattern === 0) {
+        // Four symmetrical cover bars framing the centre lane.
+        bar(room.x + 3, room.cy - 3, crate);
+        bar(room.cx + 3, room.cy - 3, box ?? crate);
+        bar(room.x + 3, room.cy + 4, box ?? crate);
+        bar(room.cx + 3, room.cy + 4, crate);
+      } else if (pattern === 1) {
+        // Two opposite L-walls.
+        bar(room.x + 3, room.cy - 3, crate);
+        put(room, crate, room.x + 3, room.cy - 2);
+        put(room, box ?? crate, room.x + 3, room.cy - 1);
+        bar(room.cx + 3, room.cy + 4, crate);
+        put(room, crate, room.cx + 3 + scatterOf(solid).w - 1, room.cy + 5);
+        put(room, box ?? crate, room.cx + 3 + scatterOf(solid).w - 1, room.cy + 6);
+      } else {
+        // Tight central cluster, offset from the exact middle so the lane stays open.
+        const ox = room.cx - 4, oy = room.cy + 3;
+        put(room, solid, ox, oy);
+        const placed = props[props.length - 1];
+        if (placed?.name === solid) hosts.push(placed);
+        put(room, solid, ox + 4, oy);
+        const second = props[props.length - 1];
+        if (second?.name === solid) hosts.push(second);
+        for (const [dx, dy] of [[-1, 0], [3, 0], [7, 0], [0, 1], [2, 1], [5, 1], [-1, -2], [7, -2]] as const) {
+          put(room, (dx + dy) % 2 === 0 ? crate : (box ?? crate), ox + dx, oy + dy);
         }
       }
 
-      // Fill the destructible quota so every combat room has 8-14 smashable props.
-      if (room.type === "combat") {
-        const quota = int(8, 14);
-        let have = props.filter((p) => p.roomId === room.id && kit.breakable.includes(p.name)).length;
-        for (let tries = 0; have < quota && tries < 80; tries++) {
-          const x = int(room.x + 2, room.x + room.w - 3);
-          const y = int(room.y + 2, room.y + room.h - 2);
-          if (inLane(room, x, y)) continue;
-          if (put(room, pick(kit.breakable), x, y)) have++;
-        }
+      // A few extra connected breakables so the room still drops energy and health.
+      let have = props.filter((p) => p.roomId === room.id && kit.breakable.includes(p.name)).length;
+      for (const host of [...hosts]) {
+        if (have >= 8) break;
+        if (put(room, crate, host.x, host.y + 1)) have++;
+        if (have < 8 && put(room, box ?? crate, host.x + 1, host.y + 1)) have++;
       }
 
-      // Tabletop clutter only on islands, desks or the shop counter.
       for (const host of hosts) {
         if (!kit.hostSurface.includes(host.name) || kit.surface.length === 0) continue;
-        const item = pick(kit.surface);
-        props.push({ name: item, x: host.x, y: host.y, layer: "ground", roomId: room.id });
-        if (rng() < 0.55) props.push({ name: pick(kit.surface), x: host.x + 1, y: host.y, layer: "ground", roomId: room.id });
+        props.push({ name: pick(kit.surface), x: host.x + 1, y: host.y, layer: "ground", roomId: room.id });
+      }
+      if (kit.chair) {
+        for (const host of hosts) put(room, kit.chair, host.x + scatterOf(host.name).w, host.y);
       }
     }
 
@@ -123,7 +135,6 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
       put(room, kit.shopCounter, room.cx - 1, room.y + 1);
       const counter = props.find((p) => p.roomId === room.id && p.name === kit.shopCounter);
       if (counter && kit.surface.length > 0) {
-        props.push({ name: pick(kit.surface), x: counter.x, y: counter.y, layer: "ground", roomId: room.id });
         props.push({ name: pick(kit.surface), x: counter.x + 1, y: counter.y, layer: "ground", roomId: room.id });
       }
       kit.pedestals.forEach((name, i) => {
@@ -132,13 +143,11 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
     }
   }
 
-  // Drop any surface item that did not land on a host footprint.
   const hosts = props.filter((p) => kit.hostSurface.includes(p.name));
   for (let i = props.length - 1; i >= 0; i--) {
     const p = props[i];
     if (!p || !kit.surface.includes(p.name)) continue;
-    const onHost = hosts.some((h) => h.roomId === p.roomId && p.x >= h.x && p.x < h.x + (biomePropDef(h.name)?.footprint[0] ?? 1) && p.y === h.y);
+    const onHost = hosts.some((h) => h.roomId === p.roomId && p.y === h.y && p.x >= h.x && p.x < h.x + (biomePropDef(h.name)?.footprint[0] ?? 1));
     if (!onHost) props.splice(i, 1);
   }
-
 }
