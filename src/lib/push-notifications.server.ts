@@ -1,5 +1,8 @@
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/firebase_messaging";
 
+/** The phone app opens this address when a notification is tapped; browsers use the path alone. */
+const APP_ORIGIN = "https://trshub.info";
+
 export type PushMessage = { title: string; body: string; path: string };
 export type PushOutcome = "sent" | "stale" | "failed";
 
@@ -11,7 +14,7 @@ export async function sendPush(token: string, message: PushMessage): Promise<Pus
   const response = await fetch(`${GATEWAY_URL}/v1/projects/_/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${lovableKey}`, "X-Connection-Api-Key": connectionKey, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { token, notification: { title: message.title, body: message.body }, data: { path: message.path } } }),
+    body: JSON.stringify({ message: { token, notification: { title: message.title, body: message.body }, data: { path: message.path, deepLink: `${APP_ORIGIN}${message.path}` } } }),
   });
   if (response.ok) return "sent";
   const body = await response.text();

@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { enableNativePush, inNativeApp, nativePushFlag, nativePushToken } from "./native-app-push";
 
 export const PUSH_WORKER_PATH = "/firebase-messaging-sw.js";
 export const pushTokenSchema = z.object({ token: z.string().min(20).max(4096) });
 
-export type PushStatus = "registered" | "not-configured" | "unsupported" | "open-in-new-tab" | "denied" | "failed";
+export type PushStatus = "registered" | "not-configured" | "unsupported" | "open-in-new-tab" | "denied" | "denied-app" | "app-not-ready" | "failed";
 export type PushResult = { status: "registered"; token: string } | { status: Exclude<PushStatus, "registered"> };
 
 export const PUSH_STATUS_MESSAGE: Record<PushStatus, string> = {
@@ -12,6 +13,8 @@ export const PUSH_STATUS_MESSAGE: Record<PushStatus, string> = {
   unsupported: "This browser cannot receive notifications. On iPhone, add TRS to your Home Screen first, then try again from there.",
   "open-in-new-tab": "Open the website in its own tab to turn on notifications.",
   denied: "Notifications are blocked for this website. Allow them in your browser's site settings, then try again.",
+  "denied-app": "Notifications are blocked for the TRS app. Allow them in your phone's settings under Apps, then try again.",
+  "app-not-ready": "This version of the app cannot receive notifications yet. Install the latest version, then try again.",
   failed: "Notifications could not be changed. Please try again.",
 };
 
@@ -43,6 +46,7 @@ async function messagingFor(config: NonNullable<ReturnType<typeof firebaseWebCon
 
 /** True when this browser already holds a notification subscription for the site. Loads no Firebase code. */
 export async function pushEnabledOnThisDevice() {
+  if (inNativeApp()) return nativePushFlag();
   if (typeof window === "undefined" || !("Notification" in window) || !("serviceWorker" in navigator)) return false;
   if (Notification.permission !== "granted") return false;
   try {
@@ -53,6 +57,11 @@ export async function pushEnabledOnThisDevice() {
 
 /** Call from a click handler: browsers ignore permission requests without a user gesture. */
 export async function enablePush(): Promise<PushResult> {
+  if (inNativeApp()) {
+    const result = await enableNativePush();
+    nativePushFlag(result.status === "registered");
+    return result;
+  }
   const config = browserConfig();
   if (!config) return { status: "not-configured" };
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) return { status: "unsupported" };
@@ -71,6 +80,10 @@ export async function enablePush(): Promise<PushResult> {
 
 /** Removes this browser's subscription and returns the token the server should forget, if any. */
 export async function disablePush(): Promise<string | null> {
+  if (inNativeApp()) {
+    nativePushFlag(false);
+    return nativePushToken();
+  }
   const config = browserConfig();
   const registration = await navigator.serviceWorker.getRegistration(PUSH_WORKER_PATH);
   let token: string | null = null;
