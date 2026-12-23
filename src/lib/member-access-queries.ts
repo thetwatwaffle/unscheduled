@@ -11,7 +11,7 @@ export type MemberAccessData = {
 export const memberAccessOptions = queryOptions({
   queryKey: ["member-access"],
   staleTime: 30_000,
-  refetchInterval: 10_000,
+  refetchInterval: 60_000,
   refetchOnWindowFocus: "always",
   queryFn: async (): Promise<MemberAccessData> => {
     const { data: auth, error: authError } = await supabase.auth.getUser();

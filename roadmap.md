@@ -178,3 +178,4 @@
 - [ ] Game accounts and shared top scores (owner chose "no sign-in to start").
 - [ ] Check on a real phone (only the browser-based phone view was tested), then store listing and publishing.
 - [ ] Vendor Events (0120): Events switch, raffle/giveaway choice, tickets on order placement, count and countdown are built. Vendor picks one ticket per order or per dollar amount (0121). Open: drawing a winning ticket and giveaway mechanics (owner will specify later); a real order check that a ticket appears; needs publishing.
+- [ ] Database cost pass (23 Dec 2026): visiting-address writes limited to once per five minutes; tier re-check slowed from 10 s to 60 s (owner approved); background-job run records older than 7 days deleted (owner approved). Needs publishing for the first two. Open for owner: replacing the every-minute notification job.
