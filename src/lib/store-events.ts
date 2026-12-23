@@ -38,7 +38,7 @@ export function ticketsForOrder(rule: TicketRule, amountCents: number | null, it
   if (rule !== "amount" || amountCents === null || amountCents < MIN_TICKET_AMOUNT_CENTS) return 1;
   return Math.min(MAX_TICKETS_PER_ORDER, Math.floor(Math.max(0, itemsCents) / amountCents));
 }
-export type StoreEventView = StoreEvent & { ticketCount: number; myTickets: number[] };
+export type StoreEventView = StoreEvent & { ticketCount: number; myTickets: number[]; cancelledAt: string | null };
 
 const toKind = (value: string | null | undefined): EventKind => (value === "giveaway" ? "giveaway" : "raffle");
 
@@ -79,12 +79,12 @@ export const storeEventOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store-event", vendorId],
   staleTime: 30_000,
   queryFn: async (): Promise<StoreEventView | null> => {
-    const { data, error } = await supabase.from("vendor_events").select("enabled,kind,draw_at,ticket_rule,ticket_amount_cents,name,starts_at,how_to_enter,prizes,eligibility,winner_notice,other_details").eq("vendor_id", vendorId).maybeSingle();
+    const { data, error } = await supabase.from("vendor_events").select("enabled,kind,draw_at,ticket_rule,ticket_amount_cents,name,starts_at,how_to_enter,prizes,eligibility,winner_notice,other_details,cancelled_at").eq("vendor_id", vendorId).maybeSingle();
     if (error) throw new Error("Events could not be loaded.");
     if (!data) return null;
     const kind = toKind(data.kind);
     let ticketCount = 0; let myTickets: number[] = [];
-    if (kind === "raffle") {
+    if (kind === "raffle" && data.enabled) {
       const [count, mine] = await Promise.all([
         supabase.rpc("vendor_raffle_ticket_count", { _vendor_id: vendorId }),
         supabase.from("vendor_raffle_tickets").select("ticket_number").eq("vendor_id", vendorId).order("created_at"),
@@ -92,7 +92,7 @@ export const storeEventOptions = (vendorId: string) => queryOptions({
       ticketCount = count.data ?? 0;
       myTickets = (mine.data ?? []).map((row) => row.ticket_number);
     }
-    return { enabled: data.enabled, kind, drawAt: data.draw_at, ticketRule: data.ticket_rule === "amount" ? "amount" : "order", ticketAmountCents: data.ticket_amount_cents, name: data.name ?? "", startsAt: data.starts_at, howToEnter: data.how_to_enter ?? "", prizes: data.prizes, eligibility: data.eligibility ?? "", winnerNotice: data.winner_notice ?? "", otherDetails: data.other_details ?? "", ticketCount, myTickets };
+    return { enabled: data.enabled, kind, drawAt: data.draw_at, ticketRule: data.ticket_rule === "amount" ? "amount" : "order", ticketAmountCents: data.ticket_amount_cents, name: data.name ?? "", startsAt: data.starts_at, howToEnter: data.how_to_enter ?? "", prizes: data.prizes, eligibility: data.eligibility ?? "", winnerNotice: data.winner_notice ?? "", otherDetails: data.other_details ?? "", ticketCount, myTickets, cancelledAt: data.cancelled_at };
   },
 });
 
@@ -100,4 +100,10 @@ export async function saveStoreEvent(vendorId: string, settings: StoreEvent) {
   const d = cleanEventDetails(settings);
   const { error } = await supabase.from("vendor_events").upsert({ vendor_id: vendorId, enabled: settings.enabled, kind: settings.kind, draw_at: settings.drawAt, ticket_rule: settings.ticketRule, ticket_amount_cents: settings.ticketRule === "amount" ? settings.ticketAmountCents : null, name: d.name || null, starts_at: d.startsAt, how_to_enter: d.howToEnter || null, prizes: d.prizes, eligibility: d.eligibility || null, winner_notice: d.winnerNotice || null, other_details: d.otherDetails || null }, { onConflict: "vendor_id" });
   if (error) throw new Error("Your event settings could not be saved.");
+}
+
+/** Ends the vendor's running event: it leaves the store at once and its tickets are removed. */
+export async function cancelStoreEvent(vendorId: string) {
+  const { error } = await supabase.rpc("cancel_vendor_event", { _vendor_id: vendorId });
+  if (error) throw new Error("The event could not be cancelled. Please try again.");
 }

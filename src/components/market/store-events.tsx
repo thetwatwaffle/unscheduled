@@ -2,6 +2,7 @@ import { useEffect, useState, type FocusEvent, type FormEvent, type ReactNode } 
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { CalendarClock, Gift, Plus, Ticket, X } from "lucide-react";
 import { z } from "zod";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -10,7 +11,7 @@ import { AutosaveStatus } from "@/components/autosave-status";
 import { MarketSelect } from "@/components/market/market-select";
 import { useFieldAutosave } from "@/hooks/use-field-autosave";
 import { clearFormDraft, formDraftOptions, writeFormDraft } from "@/lib/form-drafts";
-import { MAX_PRIZES, eventKindLabels, eventKinds, eventPhase, eventSettingsProblem, eventTextLimits, raffleCountdown, saveStoreEvent, storeEventOptions, ticketRuleLabels, ticketRules, toLocalInput, type EventKind, type StoreEventView, type TicketRule } from "@/lib/store-events";
+import { MAX_PRIZES, cancelStoreEvent, eventKindLabels, eventKinds, eventPhase, eventSettingsProblem, eventTextLimits, raffleCountdown, saveStoreEvent, storeEventOptions, ticketRuleLabels, ticketRules, toLocalInput, type EventKind, type StoreEventView, type TicketRule } from "@/lib/store-events";
 import { formatUsd, parseCents } from "@/lib/market-math";
 
 const showDate = (iso: string) => new Date(iso).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
@@ -100,7 +101,19 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
   const [winnerNotice, setWinnerNotice] = useState(draft?.winnerNotice ?? saved?.winnerNotice ?? "");
   const [otherDetails, setOtherDetails] = useState(draft?.otherDetails ?? saved?.otherDetails ?? "");
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const raffle = kind === "raffle";
+
+  async function cancelEvent() {
+    setBusy(true); setMsg(""); setErr("");
+    try {
+      await cancelStoreEvent(vendorId);
+      setEnabled(false);
+      await queryClient.invalidateQueries({ queryKey: ["market", "store-event", vendorId] });
+      setMsg("Event cancelled. It no longer shows on your store.");
+    } catch (error) { setErr(error instanceof Error ? error.message : "The event could not be cancelled. Please try again."); }
+    finally { setBusy(false); setConfirming(false); }
+  }
 
   const autosave = useFieldAutosave(async (key, value) => { await writeFormDraft(userId, formKey, key, value, queryClient); }, "Event draft saved. Use Save events to show changes to customers.");
   function autosaveDetails(event: FocusEvent<HTMLFormElement>) {
@@ -171,6 +184,15 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
     <AutosaveStatus status={autosave.status} error={autosave.error} />
     {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
     {msg && <p role="status" className="text-sm text-primary">{msg}</p>}
-    <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save events"}</Button>
+    {saved && !saved.enabled && saved.cancelledAt ? <p className="text-sm text-muted-foreground">You cancelled your last event on {showDate(saved.cancelledAt)}. Switch Events on and save to start a new one.</p> : null}
+    <div className="flex flex-wrap gap-2">
+      <Button type="submit" disabled={busy}>{busy && !confirming ? "Saving…" : "Save events"}</Button>
+      {saved?.enabled ? <Button type="button" variant="destructive" disabled={busy} onClick={() => setConfirming(true)}>Cancel event</Button> : null}
+    </div>
+    <AlertDialog open={confirming} onOpenChange={(open) => { if (!open && !busy) setConfirming(false); }}><AlertDialogContent>
+      <AlertDialogHeader><AlertDialogTitle className="break-words">Cancel {saved?.name || (saved?.kind === "giveaway" ? "this giveaway" : "this raffle")}?</AlertDialogTitle>
+        <AlertDialogDescription>The event ends now and disappears from your store straight away.{saved?.kind === "raffle" ? ` All ${saved.ticketCount} tickets given out for it are removed and cannot be brought back.` : ""} Your event wording is kept so you can start a new event later.</AlertDialogDescription></AlertDialogHeader>
+      <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep event</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void cancelEvent(); }}>{busy ? "Cancelling…" : "Cancel event"}</AlertDialogAction></AlertDialogFooter>
+    </AlertDialogContent></AlertDialog>
   </form>;
 }

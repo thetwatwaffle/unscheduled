@@ -4,6 +4,7 @@ import { MemberTextManager } from "@/components/member-text-editor";
 import { WeeklyFeedback } from "@/components/weekly-feedback";
 import { EmailPrompt } from "@/components/email-prompt";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
+import { AppNotificationsDefault } from "@/components/app-notifications-default";
 import { deviceUnlockOptions, openDeviceForNavigation } from "@/lib/device-unlock";
 import { PrivacyLock } from "@/components/device-safety";
 import { ViewAsBanner } from "@/components/view-as-banner";
@@ -40,5 +41,5 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><AppNotificationsDefault userId={user?.id ?? null} /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
 }

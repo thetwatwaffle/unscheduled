@@ -3072,6 +3072,7 @@ export type Database = {
       }
       vendor_events: {
         Row: {
+          cancelled_at: string | null
           draw_at: string | null
           eligibility: string | null
           enabled: boolean
@@ -3090,6 +3091,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cancelled_at?: string | null
           draw_at?: string | null
           eligibility?: string | null
           enabled?: boolean
@@ -3107,6 +3109,7 @@ export type Database = {
           winner_notice?: string | null
         }
         Update: {
+          cancelled_at?: string | null
           draw_at?: string | null
           eligibility?: string | null
           enabled?: boolean
@@ -3625,6 +3628,7 @@ export type Database = {
         Args: { _order_id: string; _reason: string }
         Returns: string
       }
+      cancel_vendor_event: { Args: { _vendor_id: string }; Returns: undefined }
       cart_locked_unit_price: {
         Args: { _at: string; _current: number; _locked: number; _until: string }
         Returns: number

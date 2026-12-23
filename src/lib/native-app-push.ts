@@ -12,6 +12,7 @@ export type NativeAction = "registerNotification" | "getFCMToken";
 export type NativePushResult = { status: "registered"; token: string } | { status: "denied-app" | "app-not-ready" };
 
 export const NATIVE_PUSH_FLAG = "trs-app-notifications";
+export const NATIVE_PUSH_OFF = "trs-app-notifications-off";
 const REPLY_WAIT_MS = 12_000;
 const waiting = new Map<NativeAction, (reply: Reply) => void>();
 const ours = new WeakSet<Hook>();
@@ -96,5 +97,14 @@ export function nativePushFlag(next?: boolean) {
     if (next === true) window.localStorage.setItem(NATIVE_PUSH_FLAG, "1");
     else if (next === false) window.localStorage.removeItem(NATIVE_PUSH_FLAG);
     return window.localStorage.getItem(NATIVE_PUSH_FLAG) === "1";
+  } catch { return false; }
+}
+
+/** Remembers that the member turned alerts off on this phone, so signing in never switches them back on. */
+export function nativePushOptOut(next?: boolean) {
+  try {
+    if (next === true) window.localStorage.setItem(NATIVE_PUSH_OFF, "1");
+    else if (next === false) window.localStorage.removeItem(NATIVE_PUSH_OFF);
+    return window.localStorage.getItem(NATIVE_PUSH_OFF) === "1";
   } catch { return false; }
 }

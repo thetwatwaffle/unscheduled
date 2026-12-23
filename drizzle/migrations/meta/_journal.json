@@ -960,6 +960,20 @@
       "when": 1797984593337,
       "tag": "0136_mute_message_needs_password",
       "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1797997974058,
+      "tag": "0137_cancel_vendor_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1797998062333,
+      "tag": "0138_cancelled_events_hidden_at_once",
+      "breakpoints": true
     }
   ]
 }

@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { isRealEmail } from "@/lib/account-schema";
 import { setupStatusOptions } from "@/lib/setup-status";
-import { disablePush, enablePush, pushEnabledOnThisDevice, PUSH_STATUS_MESSAGE } from "@/lib/push-notifications";
+import { disablePush, enablePush, pushEnabledOnThisDevice, PUSH_CHANGED_EVENT, PUSH_STATUS_MESSAGE } from "@/lib/push-notifications";
 import { registerPushDevice, removePushDevice, sendTestPush } from "@/lib/push-notifications.functions";
 
 export function PushNotificationSettings() {
@@ -21,7 +21,12 @@ export function PushNotificationSettings() {
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
 
-  useEffect(() => { void pushEnabledOnThisDevice().then(setEnabled); }, []);
+  useEffect(() => {
+    const read = () => { void pushEnabledOnThisDevice().then(setEnabled); };
+    read();
+    window.addEventListener(PUSH_CHANGED_EVENT, read);
+    return () => window.removeEventListener(PUSH_CHANGED_EVENT, read);
+  }, []);
 
   async function run(action: () => Promise<void>) {
     setBusy(true); setStatus(""); setError("");
@@ -47,7 +52,7 @@ export function PushNotificationSettings() {
 
   return <section id="notifications" className="mt-10 scroll-mt-24 border-t border-border pt-8">
     <h2 className="flex items-center gap-3 font-display text-2xl"><Bell className="text-primary" /> Notifications</h2>
-    <p className="mt-3 text-sm leading-6 text-muted-foreground">Get an alert on this device when something needs your attention. Alerts never include message, order or member details. Turning this on registers this device with Google's notification service; you can turn it off here at any time.</p>
+    <p className="mt-3 text-sm leading-6 text-muted-foreground">Get an alert on this device when something needs your attention. Alerts never include message, order or member details. Turning this on registers this device with Google's notification service; you can turn it off here at any time. In the TRS phone app, alerts are switched on for you when you log in, and stay off once you turn them off here.</p>
     <div className="mt-5 flex flex-wrap gap-2">
       {enabled
         ? <><Button type="button" variant="outline" disabled={busy} onClick={turnOff}>Turn off notifications</Button><Button type="button" disabled={busy} onClick={test}>Send a test notification</Button></>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { enableNativePush, inNativeApp, nativePushFlag, nativePushToken } from "./native-app-push";
+import { enableNativePush, inNativeApp, nativePushFlag, nativePushOptOut, nativePushToken, type NativeHost } from "./native-app-push";
 
 export const PUSH_WORKER_PATH = "/firebase-messaging-sw.js";
 export const pushTokenSchema = z.object({ token: z.string().min(20).max(4096) });
@@ -60,6 +60,7 @@ export async function enablePush(): Promise<PushResult> {
   if (inNativeApp()) {
     const result = await enableNativePush();
     nativePushFlag(result.status === "registered");
+    if (result.status === "registered") nativePushOptOut(false);
     return result;
   }
   const config = browserConfig();
@@ -82,6 +83,7 @@ export async function enablePush(): Promise<PushResult> {
 export async function disablePush(): Promise<string | null> {
   if (inNativeApp()) {
     nativePushFlag(false);
+    nativePushOptOut(true);
     return nativePushToken();
   }
   const config = browserConfig();
@@ -99,6 +101,28 @@ export async function disablePush(): Promise<string | null> {
   const subscription = await registration?.pushManager.getSubscription();
   await subscription?.unsubscribe();
   return token || null;
+}
+
+export const PUSH_CHANGED_EVENT = "trs-push-changed";
+const tried = new Set<string>();
+
+/**
+ * In the TRS phone app alerts are on by default: after sign-in the phone is asked once per app visit
+ * and its address saved, unless the member turned alerts off on this phone or the phone refuses.
+ * Browsers are left alone, because they only allow the question from a tap.
+ */
+export async function autoEnableAppPush(userId: string, save: (token: string) => Promise<boolean>, host?: NativeHost, waitMs?: number): Promise<"on" | "skipped" | "blocked" | "unavailable"> {
+  if (!userId || !inNativeApp(host) || nativePushOptOut() || tried.has(userId)) return "skipped";
+  tried.add(userId);
+  const result = await enableNativePush(host, waitMs);
+  if (result.status === "denied-app") { nativePushFlag(false); nativePushOptOut(true); return "blocked"; }
+  if (result.status !== "registered") return "unavailable";
+  let saved = false;
+  try { saved = await save(result.token); } catch { saved = false; }
+  if (!saved) { tried.delete(userId); return "unavailable"; }
+  nativePushFlag(true);
+  window.dispatchEvent(new Event(PUSH_CHANGED_EVENT));
+  return "on";
 }
 
 export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention";

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enableNativePush, inNativeApp, nativePushToken, type NativeHost } from "@/lib/native-app-push";
+import { enableNativePush, inNativeApp, NATIVE_PUSH_FLAG, nativePushOptOut, nativePushToken, type NativeHost } from "@/lib/native-app-push";
 
 const TOKEN = "phone-address-0123456789abcdef";
 
@@ -41,5 +41,44 @@ describe("notifications inside the phone app", () => {
     if (host.WebToNativeInterface) host.WebToNativeInterface.androidCBHook = (raw) => { seen.push(raw); };
     expect(await nativePushToken(host, 200)).toBe(TOKEN);
     expect(seen).toHaveLength(1);
+  });
+});
+
+describe("notifications on by default in the phone app", () => {
+  const allowed = { register: { type: "registerNotification", permissionStatus: "ALLOWED", firebaseToken: TOKEN } };
+  const fresh = async () => { window.localStorage.clear(); return (await import("@/lib/push-notifications")).autoEnableAppPush; };
+
+  it("saves the phone after sign-in without a tap, once per app visit", async () => {
+    const auto = await fresh();
+    const saved: string[] = [];
+    const save = async (token: string) => { saved.push(token); return true; };
+    expect(await auto("member-a", save, androidApp(allowed), 200)).toBe("on");
+    expect(saved).toEqual([TOKEN]);
+    expect(window.localStorage.getItem(NATIVE_PUSH_FLAG)).toBe("1");
+    expect(await auto("member-a", save, androidApp(allowed), 200)).toBe("skipped");
+    expect(saved).toHaveLength(1);
+  });
+  it("leaves browsers alone", async () => {
+    const auto = await fresh();
+    expect(await auto("member-b", async () => true, {}, 20)).toBe("skipped");
+  });
+  it("stays off for a member who turned alerts off on this phone", async () => {
+    const auto = await fresh();
+    nativePushOptOut(true);
+    let asked = false;
+    expect(await auto("member-c", async () => { asked = true; return true; }, androidApp(allowed), 200)).toBe("skipped");
+    expect(asked).toBe(false);
+  });
+  it("does not ask again after the phone refuses", async () => {
+    const auto = await fresh();
+    const refused = androidApp({ register: { type: "registerNotification", permissionStatus: "NOT_ALLOWED" } });
+    expect(await auto("member-d", async () => true, refused, 200)).toBe("blocked");
+    expect(nativePushOptOut()).toBe(true);
+  });
+  it("tries again later when the phone could not be saved", async () => {
+    const auto = await fresh();
+    expect(await auto("member-e", async () => false, androidApp(allowed), 200)).toBe("unavailable");
+    expect(window.localStorage.getItem(NATIVE_PUSH_FLAG)).toBeNull();
+    expect(await auto("member-e", async () => true, androidApp(allowed), 200)).toBe("on");
   });
 });

@@ -59,4 +59,15 @@ describe("vendor store events", () => {
     expect(sql).toContain("AND (e.starts_at IS NULL OR e.starts_at <= now())");
     expect(sql).toContain("NEW.starts_at >= NEW.draw_at");
   });
+  it("lets only the vendor cancel a running event, removes its tickets and hides it from customers at once", () => {
+    const sql = readFileSync("drizzle/migrations/0137_cancel_vendor_event.sql", "utf8");
+    expect(sql).toContain("OR NOT public.owns_vendor(_vendor_id)");
+    expect(sql).toContain("public.current_session_is_view_as()");
+    expect(sql).toContain("SET enabled = false, cancelled_at = now(), round = round + 1");
+    expect(sql).toContain("DELETE FROM public.vendor_raffle_tickets WHERE vendor_id = _vendor_id");
+    expect(sql).toContain("IF NEW.enabled THEN NEW.cancelled_at := NULL; END IF;");
+    const later = readFileSync("drizzle/migrations/0138_cancelled_events_hidden_at_once.sql", "utf8");
+    expect(later).toContain("USING (enabled OR public.owns_vendor(vendor_id))");
+    expect(later).not.toContain("cancelled_at");
+  });
 });
