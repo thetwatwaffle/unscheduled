@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { chatEmojisOptions, type ChatEmoji } from "@/lib/chat-emoji-queries";
-import { EMOJI_NAME, emojiNameFromFile, MAX_CHAT_EMOJIS, prepareEmojiFile } from "@/lib/chat-uploads";
+import { EMOJI_NAME, emojiNameFromFile, MAX_CHAT_EMOJIS, prepareEmojiFile, tidyEmojiName } from "@/lib/chat-uploads";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
 
 export const Route = createFileRoute("/_authenticated/chat-emojis")({
@@ -78,12 +78,13 @@ function ChatEmojisPage() {
         let problem = "";
         let path = "";
         try {
-          if (!EMOJI_NAME.test(item.name)) throw new Error("Names need 2 to 32 letters, numbers or underscores.");
+          const name = tidyEmojiName(item.name);
+          if (!EMOJI_NAME.test(name)) throw new Error("Names need 2 to 32 letters, numbers or underscores.");
           const ready = await prepareEmojiFile(item.file);
           path = `${myId}/${crypto.randomUUID()}.${ready.extension}`;
           const { error: failed } = await supabase.storage.from("chat-emojis").upload(path, ready.blob, { cacheControl: "31536000", contentType: ready.type });
           if (failed) { path = ""; throw new Error("The picture could not be uploaded."); }
-          const { error } = await supabase.from("chat_emojis").insert({ name: item.name, path, created_by: myId });
+          const { error } = await supabase.from("chat_emojis").insert({ name, path, created_by: myId });
           if (error) throw new Error(error.code === "P0001" ? error.message : error.code === "23505" ? "An emoji with that name already exists" : "The emoji could not be saved.");
           saved++;
           URL.revokeObjectURL(item.preview);
@@ -164,7 +165,8 @@ function ChatEmojisPage() {
           {chosen.map((item) => <li key={item.id}>
             <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_auto] items-center gap-3">
               <img src={item.preview} alt="" className="size-10 object-contain" />
-              <Input value={item.name} maxLength={32} aria-label={`Name for ${item.file.name}`} disabled={busy}
+              <Input value={item.name} maxLength={32} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                onBlur={() => setChosen((current) => current.map((other) => (other.id === item.id ? { ...other, name: tidyEmojiName(other.name) } : other)))} aria-label={`Name for ${item.file.name}`} disabled={busy}
                 onChange={(event) => setChosen((current) => current.map((other) => (other.id === item.id ? { ...other, name: event.target.value, problem: "" } : other)))} />
               <Button variant="ghost" size="icon" className="size-9" aria-label={`Leave out ${item.file.name}`} disabled={busy} onClick={() => discard(item.id)}><X aria-hidden /></Button>
             </div>

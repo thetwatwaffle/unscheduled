@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { chatMessageSchema } from "@/lib/chat-schema";
 import { parseChatBody, chatPlainText } from "@/lib/chat-format";
 import { memberFeatureForPath } from "@/lib/membership-tiers";
-import { chatImageLayout, chatImageProblem, emojiNameFromFile, emojiPlan, EMOJI_NAME, MAX_CHAT_EMOJIS, takeChatImages } from "@/lib/chat-uploads";
+import { chatImageLayout, chatImageProblem, emojiNameFromFile, emojiPlan, tidyEmojiName, EMOJI_NAME, MAX_CHAT_EMOJIS, takeChatImages } from "@/lib/chat-uploads";
 
 const ROOM = "11111111-1111-4111-8111-111111111111";
 const ME = "22222222-2222-4222-8222-222222222222";
@@ -59,6 +59,10 @@ describe("custom emojis", () => {
   it("suggests a valid name from the file name", () => {
     expect(emojiNameFromFile("Pumpkin Pie (1).png")).toBe("Pumpkin_Pie_1");
     expect(emojiNameFromFile("!.gif")).toBe("emoji");
+    // A phone keyboard adds a space after the word; that must not refuse the name.
+    expect(EMOJI_NAME.test(tidyEmojiName("Spooky "))).toBe(true);
+    expect(tidyEmojiName(" Party hat ")).toBe("Party_hat");
+    expect(EMOJI_NAME.test(tidyEmojiName("no!"))).toBe(false);
     expect(EMOJI_NAME.test(emojiNameFromFile(`${"x".repeat(60)}.png`))).toBe(true);
   });
   it("reads :name: as an emoji and leaves ordinary colons readable", () => {

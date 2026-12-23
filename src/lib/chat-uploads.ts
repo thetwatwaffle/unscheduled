@@ -57,6 +57,11 @@ export function emojiNameFromFile(fileName: string): string {
   return name.length >= 2 ? name : "emoji";
 }
 
+/** What a typed name becomes: phone keyboards leave a space after a word, and spaces between words turn into underscores. */
+export function tidyEmojiName(typed: string): string {
+  return typed.trim().replace(/\s+/g, "_");
+}
+
 /**
  * A file already at an allowed size goes up as it is. Other still pictures are redrawn at 128×128;
  * a GIF cannot be redrawn without losing its animation, so it must already fit.
