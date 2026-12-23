@@ -4,6 +4,7 @@
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
 import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp } from "../dungeon/atlasDraw";
+import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
 import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
@@ -59,7 +60,37 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   }
 }
 
-async function roomCanvas(theme: LevelTheme, kind: "combat" | "shop"): Promise<HTMLCanvasElement> {
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss";
+
+function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
+  const pad = 2;
+  const width = w + pad * 2, height = h + pad * 2;
+  const cells = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => (x >= pad && y >= pad && x < pad + w && y < pad + h ? Cell.Floor : Cell.Wall)));
+  const room: Room = { id: 0, type: doors === "south" && h === 16 ? "boss" : "combat", gx: 0, gy: 0, x: pad, y: pad, w, h, cx: pad + Math.floor(w / 2), cy: pad + Math.floor(h / 2), links: [] };
+  const doorCells: Dungeon["doors"] = [];
+  const add = (x: number, y: number, orient: "h" | "v") => {
+    doorCells.push({ roomId: 0, x, y, orient });
+    const row = cells[y];
+    if (row) row[x] = Cell.Floor;
+  };
+  if (doors === "east" || doors === "both") {
+    add(room.x + room.w, room.cy - 1, "v");
+    add(room.x + room.w, room.cy, "v");
+  }
+  if (doors === "both") {
+    add(room.x - 1, room.cy - 1, "v");
+    add(room.x - 1, room.cy, "v");
+  }
+  if (doors === "south") {
+    add(room.cx - 1, room.y + room.h, "h");
+    add(room.cx, room.y + room.h, "h");
+  }
+  const dungeon: Dungeon = { width, height, cells, rooms: [room], doors: doorCells, props: [], start: room, exit: room };
+  dressBiomeRooms(dungeon, kit, () => 0.5);
+  return { dungeon, room };
+}
+
+async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElement> {
   const atlas = theme.atlas ? BIOME_ATLASES[theme.atlas] : undefined;
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
@@ -88,10 +119,26 @@ async function roomCanvas(theme: LevelTheme, kind: "combat" | "shop"): Promise<H
     drawAtlasDungeon(ctx, image, atlas, dungeon, 4, new Set(dungeon.doors.map((d) => `${d.x},${d.y}`)), theme);
     drawProps(ctx, image, atlas, dungeon, room, true);
     ctx.restore();
+  } else if (kind === "pocket" || kind === "hallway" || kind === "boss") {
+    const kit = theme.atlas === "office" ? OFFICE_KIT : KITCHEN_KIT;
+    const built = kind === "pocket" ? shapedRoom(10, 10, "east", kit)
+      : kind === "hallway" ? shapedRoom(12, 10, "both", kit)
+      : shapedRoom(14, 16, "south", kit);
+    const { dungeon, room } = built;
+    const pad = 1;
+    canvas.width = (room.w + pad * 2) * TILE;
+    canvas.height = (room.h + pad * 2) * TILE;
+    ctx.fillStyle = "#05070c";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.save();
+    ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE);
+    drawAtlasDungeon(ctx, image, atlas, dungeon, 4, new Set(dungeon.doors.map((d) => `${d.x},${d.y}`)), theme);
+    drawProps(ctx, image, atlas, dungeon, room, false);
+    ctx.restore();
   } else {
     const seed = theme.atlas === "office" ? 5 : 3;
     const dungeon = generateDungeon(seed, [5, 6], layoutFor(theme));
-    const room = dungeon.rooms.find((r) => r.type === "combat") ?? dungeon.start;
+    const room = dungeon.rooms.find((r) => r.type === "combat" && r.w === 14 && r.h === 12) ?? dungeon.rooms.find((r) => r.type === "combat") ?? dungeon.start;
     // Authored combat rooms show all four gates so the door lanes can be checked.
     for (const [x, y, orient] of [
       [room.cx - 1, room.y - 1, "h"], [room.cx, room.y - 1, "h"],
@@ -132,8 +179,11 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
   root.style.flexDirection = "column";
   root.style.gap = "16px";
   root.style.padding = "16px";
-  const shots: [LevelTheme, "combat" | "shop", string][] = [
+  const shots: [LevelTheme, Shot, string][] = [
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],
+    [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],
+    [LEVEL_THEMES.breakfastKitchen, "hallway", "room-10x12-hallway"],
+    [LEVEL_THEMES.breakfastKitchen, "boss", "room-16x14-boss"],
     [LEVEL_THEMES.modernOffice, "combat", "combat-office"],
     [LEVEL_THEMES.breakfastKitchen, "shop", "shop-kitchen"],
   ];

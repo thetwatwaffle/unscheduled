@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { KITCHEN_KIT, OFFICE_KIT } from "@/games/project-unscheduled/biomeAtlas";
+import { generateBossRoom } from "@/games/project-unscheduled/dungeon/bossRoom";
 import { generateDungeon } from "@/games/project-unscheduled/dungeon/generator";
 import { hostSurfaceFor } from "@/games/project-unscheduled/dungeon/tabletop";
 import { themeLayout } from "@/games/project-unscheduled/dungeon/themeLayout";
@@ -32,9 +33,7 @@ describe("level themes", () => {
     const layout = themeLayout(THEMES.city, tileset("city"));
     expect(layout.kit).toEqual(KITCHEN_KIT);
     const d = generateDungeon(21, [7, 8], layout);
-    for (const room of d.rooms.filter((r) => r.type === "combat")) {
-      expect(room.w).toBe(14);
-      expect(room.h).toBe(12);
+    for (const room of d.rooms.filter((r) => r.type === "combat" && r.w === 14 && r.h === 12)) {
       const props = d.props.filter((p) => p.roomId === room.id);
       const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === room.x + lx && p.y === room.y + ly);
       expect(at("counter_block", 5, 0) && at("counter_block", 8, 1) && at("counter_block", 5, 11) && at("counter_block", 8, 10)).toBe(true);
@@ -63,9 +62,7 @@ describe("level themes", () => {
     const d = generateDungeon(11, [7, 8], layout);
     const rooms = d.rooms.filter((r) => r.type === "combat");
     expect(rooms.length).toBeGreaterThan(0);
-    for (const room of rooms) {
-      expect(room.w).toBe(14);
-      expect(room.h).toBe(12);
+    for (const room of rooms.filter((r) => r.w === 14 && r.h === 12)) {
       const props = d.props.filter((p) => p.roomId === room.id);
       const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === room.x + lx && p.y === room.y + ly);
       expect(at("cubicle_block", 5, 0) && at("cubicle_block", 8, 1) && at("cubicle_block", 5, 5) && at("cubicle_block", 8, 11)).toBe(true);
@@ -82,5 +79,37 @@ describe("level themes", () => {
         expect(host?.name === "cubicle_desk" || host?.name === "cubicle_block").toBe(true);
       }
     }
+  });
+
+  it("biome floors mix pocket, hallway and hub rooms, and the boss arena is a 14x16 one-door room", () => {
+    const layout = themeLayout(THEMES.city, tileset("city"));
+    const sizes = new Set<string>();
+    let eastPocket = false;
+    let hallway = false;
+    for (const seed of [3, 5, 11, 21, 42, 99]) {
+      const d = generateDungeon(seed, [7, 8], layout);
+      for (const room of d.rooms) {
+        sizes.add(`${room.w}x${room.h}`);
+        const doors = d.doors.filter((door) => door.roomId === room.id);
+        const sides = new Set(doors.map((door) => door.x === room.x + room.w ? "e" : door.x === room.x - 1 ? "w" : door.y === room.y - 1 ? "n" : "s"));
+        if (room.w === 10 && room.h === 10) {
+          expect(sides.size).toBe(1);
+          expect(d.props.some((p) => p.roomId === room.id && (p.name === "counter_block" || p.name === "island_block"))).toBe(true);
+          if (sides.has("e") && sides.size === 1) eastPocket = true;
+        }
+        if (room.w === 12 && room.h === 10) {
+          expect(sides.has("e") && sides.has("w")).toBe(true);
+          hallway = true;
+        }
+        for (const door of doors) expect(d.cells[door.y]?.[door.x]).toBeDefined();
+      }
+    }
+    expect(sizes.has("14x12")).toBe(true);
+    expect(sizes.has("10x10")).toBe(true);
+    expect(eastPocket || hallway).toBe(true);
+    const boss = generateBossRoom(layout);
+    expect(boss.exit).toMatchObject({ type: "boss", w: 14, h: 16 });
+    expect(new Set(boss.doors.filter((door) => door.roomId === boss.exit.id).map((door) => door.y)).size).toBe(1);
+    expect(boss.props.some((p) => p.roomId === boss.exit.id && p.name === "island_block")).toBe(true);
   });
 });

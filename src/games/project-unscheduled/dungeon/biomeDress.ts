@@ -70,6 +70,128 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
   }
 }
 
+type KitNames = { pillar: string; island: string; crate: string; cereal: string; barrel: string; kitchen: boolean };
+
+function kitNames(kit: BiomeKit): KitNames {
+  const kitchen = kit.atlas === "kitchen";
+  return {
+    kitchen,
+    pillar: kitchen ? "counter_block" : "cubicle_block",
+    island: kitchen ? "island_block" : "cubicle_desk",
+    crate: kitchen ? "crate" : "banker_boxes",
+    cereal: kitchen ? "cereal_boxes" : "banker_boxes",
+    barrel: kitchen ? "syrup_barrel" : "banker_boxes",
+  };
+}
+
+function doorSide(dungeon: Dungeon, room: Room): "east" | "west" | "north" | "south" {
+  const doors = dungeon.doors.filter((d) => d.roomId === room.id);
+  if (doors.some((d) => d.x === room.x + room.w)) return "east";
+  if (doors.some((d) => d.x === room.x - 1)) return "west";
+  if (doors.some((d) => d.y === room.y + room.h)) return "south";
+  if (doors.some((d) => d.y === room.y - 1)) return "north";
+  return "east";
+}
+
+/** Place authored pieces. Island hosts are 2 tiles wide, so tops sit on both cells. */
+function placeAuthored(
+  room: Room,
+  names: KitNames,
+  put: Put,
+  props: PropSpawn[],
+  pieces: { name: string; lx: number; ly: number }[],
+): void {
+  const tops: [string, number, number][] = [];
+  const food = names.kitchen
+    ? ["pancakes", "mug_blue", "syrup_jug", "toaster", "eggs_bacon", "mug_checkered", "utensils"]
+    : ["laptop_1", "mug_white", "sticky_notes", "stapler_2", "laptop_2", "mug_dark", "papers"];
+  let n = 0;
+  for (const piece of pieces) {
+    put(room, piece.name, room.x + piece.lx, room.y + piece.ly, "object", false);
+    const wide = piece.name === names.island;
+    const cells = wide ? [piece.lx, piece.lx + 1] : [piece.lx];
+    for (const lx of cells) {
+      const item = food[n % food.length] as string;
+      n++;
+      tops.push([item, lx, piece.ly]);
+    }
+  }
+  for (const [name, lx, ly] of tops) {
+    props.push({ name, x: room.x + lx, y: room.y + ly, layer: "ground", roomId: room.id });
+  }
+}
+
+/** 10×10 single-door pocket. Layout is authored for an east door, then mirrored to the real door. */
+function dressCompact(dungeon: Dungeon, room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
+  const names = kitNames(kit);
+  const side = doorSide(dungeon, room);
+  const east: { name: string; lx: number; ly: number }[] = [
+    { name: names.pillar, lx: 7, ly: 3 }, { name: names.pillar, lx: 7, ly: 6 },
+    { name: names.island, lx: 0, ly: 2 }, { name: names.island, lx: 0, ly: 7 },
+    { name: names.crate, lx: 1, ly: 1 }, { name: names.crate, lx: 2, ly: 1 },
+    { name: names.cereal, lx: 1, ly: 8 }, { name: names.cereal, lx: 2, ly: 8 },
+    { name: names.barrel, lx: 4, ly: 2 }, { name: names.barrel, lx: 5, ly: 2 },
+    { name: names.barrel, lx: 4, ly: 7 }, { name: names.barrel, lx: 5, ly: 7 },
+    { name: names.crate, lx: 3, ly: 3 }, { name: names.crate, lx: 3, ly: 6 },
+  ];
+  const south: { name: string; lx: number; ly: number }[] = [
+    { name: names.pillar, lx: 3, ly: 7 }, { name: names.pillar, lx: 6, ly: 7 },
+    { name: names.island, lx: 1, ly: 0 }, { name: names.island, lx: 7, ly: 0 },
+    { name: names.crate, lx: 1, ly: 1 }, { name: names.crate, lx: 1, ly: 2 },
+    { name: names.cereal, lx: 8, ly: 1 }, { name: names.cereal, lx: 8, ly: 2 },
+    { name: names.barrel, lx: 2, ly: 4 }, { name: names.barrel, lx: 2, ly: 5 },
+    { name: names.barrel, lx: 7, ly: 4 }, { name: names.barrel, lx: 7, ly: 5 },
+    { name: names.crate, lx: 3, ly: 3 }, { name: names.crate, lx: 6, ly: 3 },
+  ];
+  const span = (name: string) => (name === names.island ? 2 : 1);
+  const pieces = side === "east" ? east
+    : side === "west" ? east.map((piece) => ({ ...piece, lx: room.w - span(piece.name) - piece.lx }))
+    : side === "south" ? south
+    : south.map((piece) => ({ ...piece, ly: room.h - 1 - piece.ly }));
+  placeAuthored(room, names, put, props, pieces);
+}
+
+/** Hallway: flanking islands on the long walls, staggered cover off the travel lane. */
+function dressHallway(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
+  const names = kitNames(kit);
+  const horizontal = room.w === 12 && room.h === 10;
+  const pieces: { name: string; lx: number; ly: number }[] = horizontal
+    ? [
+      { name: names.island, lx: 2, ly: 0 }, { name: names.island, lx: 5, ly: 0 }, { name: names.island, lx: 8, ly: 0 },
+      { name: names.island, lx: 2, ly: 9 }, { name: names.island, lx: 5, ly: 9 }, { name: names.island, lx: 8, ly: 9 },
+      { name: names.pillar, lx: 3, ly: 2 }, { name: names.pillar, lx: 8, ly: 7 },
+      { name: names.crate, lx: 4, ly: 2 }, { name: names.barrel, lx: 7, ly: 2 },
+      { name: names.crate, lx: 4, ly: 7 }, { name: names.barrel, lx: 7, ly: 7 },
+    ]
+    : [
+      { name: names.island, lx: 0, ly: 2 }, { name: names.island, lx: 0, ly: 5 }, { name: names.island, lx: 0, ly: 8 },
+      { name: names.island, lx: 8, ly: 2 }, { name: names.island, lx: 8, ly: 5 }, { name: names.island, lx: 8, ly: 8 },
+      { name: names.pillar, lx: 2, ly: 3 }, { name: names.pillar, lx: 7, ly: 8 },
+      { name: names.crate, lx: 2, ly: 6 }, { name: names.barrel, lx: 7, ly: 4 },
+      { name: names.crate, lx: 2, ly: 9 }, { name: names.barrel, lx: 7, ly: 9 },
+    ];
+  placeAuthored(room, names, put, props, pieces);
+}
+
+/** 14×16 boss arena: outer-ring cover, corner supplies, open middle for Dr. Schedule. */
+function dressBossArena(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
+  const names = kitNames(kit);
+  const pieces: { name: string; lx: number; ly: number }[] = [
+    { name: names.pillar, lx: 2, ly: 0 }, { name: names.pillar, lx: 3, ly: 0 },
+    { name: names.pillar, lx: 10, ly: 0 }, { name: names.pillar, lx: 11, ly: 0 },
+    { name: names.island, lx: 0, ly: 2 }, { name: names.island, lx: 0, ly: 6 },
+    { name: names.island, lx: 0, ly: 10 }, { name: names.island, lx: 0, ly: 13 },
+    { name: names.island, lx: 12, ly: 2 }, { name: names.island, lx: 12, ly: 6 },
+    { name: names.island, lx: 12, ly: 10 }, { name: names.island, lx: 12, ly: 13 },
+    { name: names.pillar, lx: 2, ly: 15 }, { name: names.pillar, lx: 11, ly: 15 },
+    { name: names.crate, lx: 2, ly: 2 }, { name: names.crate, lx: 3, ly: 2 },
+    { name: names.cereal, lx: 10, ly: 2 }, { name: names.cereal, lx: 11, ly: 2 },
+    { name: names.barrel, lx: 3, ly: 7 }, { name: names.barrel, lx: 3, ly: 8 },
+    { name: names.barrel, lx: 10, ly: 7 }, { name: names.barrel, lx: 10, ly: 8 },
+  ];
+  placeAuthored(room, names, put, props, pieces);
+}
+
 export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => number): void {
   const { cells, rooms, props } = dungeon;
   const taken = new Set(props.map((p) => `${p.x},${p.y}`));
@@ -136,7 +258,18 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   };
 
   for (const room of rooms) {
-    if (room.type === "combat" && room.w === 14 && room.h === 12) {
+    const shaped = room.type === "boss"
+      || (room.w === 10 && room.h === 10)
+      || (room.w === 12 && room.h === 10)
+      || (room.w === 10 && room.h === 12)
+      || (room.type === "combat" && room.w === 14 && room.h === 12);
+    if (room.type === "boss") {
+      dressBossArena(room, kit, put, props);
+    } else if (room.w === 10 && room.h === 10) {
+      dressCompact(dungeon, room, kit, put, props);
+    } else if ((room.w === 12 && room.h === 10) || (room.w === 10 && room.h === 12)) {
+      dressHallway(room, kit, put, props);
+    } else if (room.type === "combat" && room.w === 14 && room.h === 12) {
       dressAuthoredCombat(room, kit, put, props);
     } else if (room.type === "combat") {
       // Non-authored rooms keep a simple island pair so older maps still have cover.
@@ -147,7 +280,7 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
       }
     }
 
-    if (room.type !== "combat") {
+    if (room.type !== "combat" && !shaped) {
       for (const name of kit.wall) {
         const spots = wallSpots(room, name);
         for (let tries = 0; tries < 10 && spots.length > 0; tries++) {

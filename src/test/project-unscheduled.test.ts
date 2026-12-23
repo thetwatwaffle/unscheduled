@@ -735,19 +735,19 @@ describe("step 6: boss, skills and touch", () => {
     expect(h.hit(5)).toMatchObject({ dealt: 0, dead: false });
   });
 
-  it("builds the boss map: a safe entry room joined by a gated corridor to a 25x21 arena with cover", () => {
+  it("builds the boss map: a safe entry room joined by a gated corridor to a 14x16 arena with cover", () => {
     const layout = themeLayout(THEMES.office, tileset("office"));
     const d = generateBossRoom(layout);
     expect(d.rooms.map((r) => r.type)).toEqual(["start", "boss"]);
     expect(d.rooms.map((r) => r.id)).toEqual([0, 1]);
-    expect(d.exit).toMatchObject({ type: "boss", w: 25, h: 21 });
+    expect(d.exit).toMatchObject({ type: "boss", w: 14, h: 16 });
     expect(d.doors.filter((x) => x.roomId === d.exit.id)).toHaveLength(2);
     // Every gate cell is floor, and the corridor joins the two rooms.
     for (const door of d.doors) expect(d.cells[door.y]?.[door.x]).toBe(Cell.Floor);
     for (let y = d.exit.cy; y <= d.start.cy; y++) expect(isWalkable(d.cells[y]?.[d.exit.cx])).toBe(true);
-    const desks = d.props.filter((p) => p.layer === "object");
-    expect(desks).toHaveLength(4);
-    for (const p of desks) expect(p.name).toBe("desk");
+    const cover = d.props.filter((p) => p.roomId === d.exit.id && p.layer === "object");
+    expect(cover.length).toBeGreaterThan(4);
+    expect(cover.some((p) => p.name === "cubicle_desk" || p.name === "cubicle_block")).toBe(true);
     const boss = bossMapDef(getLevel(1));
     expect(boss).toMatchObject({ theme: "office", vendorChance: 0, combatRooms: [0, 0] });
     expect(hasNextLevel(1)).toBe(false);

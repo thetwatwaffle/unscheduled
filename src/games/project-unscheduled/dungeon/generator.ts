@@ -92,6 +92,23 @@ export const CORRIDOR = 2;
 /** Half-width of the lanes kept clear through a room's centre, so doors are never blocked. */
 const LANE = 2;
 
+/**
+ * Biome room size from door count. D2's specs are height × width:
+ * 1 door → 10×10 pocket, opposite doors → hallway, otherwise the 14×12 hub.
+ * The start room stays a hub so the opening fight has the full layout.
+ */
+export function kitRoomSize(room: Room, rooms: readonly Room[]): { w: number; h: number } {
+  if (room.type === "start" || room.type === "shop") return { w: 14, h: 12 };
+  if (room.links.length === 1) return { w: 10, h: 10 };
+  if (room.links.length === 2) {
+    const a = rooms[room.links[0] ?? -1];
+    const b = rooms[room.links[1] ?? -1];
+    if (a && b && a.gy === room.gy && b.gy === room.gy) return { w: 12, h: 10 };
+    if (a && b && a.gx === room.gx && b.gx === room.gx) return { w: 10, h: 12 };
+  }
+  return { w: 14, h: 12 };
+}
+
 /** Small seeded generator (mulberry32) so a seed always gives the same map. */
 export function makeRng(seed: number): () => number {
   let s = seed >>> 0;
@@ -171,7 +188,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   const rooms: Room[] = [];
   const at = new Map<string, Room>();
   const addRoom = (gx: number, gy: number): Room => {
-    // Biome combat kits use D2's authored 14×12 interior so the cook-line, wing walls and door lanes line up.
+    // Biome rooms start at the standard hub size and are resized once links and types are known.
     const w = layout.kit ? 14 : int(ROOM_W[0], ROOM_W[1]);
     const h = layout.kit ? 12 : int(ROOM_H[0], ROOM_H[1]);
     const cx = MARGIN + gx * CELL_W + Math.floor(CELL_W / 2);
@@ -205,7 +222,41 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     if (other && rng() < 0.2) link(r, other);
   }
 
-  // 2) Carve rooms, then corridors centre to centre (rooms share cell centres, so they are straight).
+  // 2) Room types first, so biome rooms can take a size that matches their door count.
+  //    First room is the start, the farthest room is the exit (portal), one is the chest room.
+  const start = rooms[0] as Room;
+  start.type = "start";
+  const dist = new Map<number, number>([[start.id, 0]]);
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const r = queue[i] as Room;
+    for (const id of r.links) {
+      const o = rooms[id];
+      if (o && !dist.has(id)) { dist.set(id, (dist.get(r.id) ?? 0) + 1); queue.push(o); }
+    }
+  }
+  const exit = rooms.reduce((best, r) => ((dist.get(r.id) ?? 0) > (dist.get(best.id) ?? 0) ? r : best), start);
+  if (exit !== start) exit.type = "exit";
+  const spare = rooms.filter((r) => r.type === "combat");
+  for (const type of ["chest"] as const) {
+    // Always leave at least one combat room.
+    if (spare.length <= 1) break;
+    const i = Math.floor(rng() * spare.length);
+    const [room] = spare.splice(i, 1);
+    if (room) room.type = type;
+  }
+
+  if (layout.kit) {
+    for (const room of rooms) {
+      const size = kitRoomSize(room, rooms);
+      room.w = size.w;
+      room.h = size.h;
+      room.x = room.cx - Math.floor(room.w / 2);
+      room.y = room.cy - Math.floor(room.h / 2);
+    }
+  }
+
+  // 3) Carve rooms, then corridors centre to centre (rooms share cell centres, so they are straight).
   //    Each end of a corridor gets a 2-cell gate just outside the room it enters.
   const doors: DoorCell[] = [];
   const planks: Plank[] = [];
@@ -237,29 +288,6 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
         doors.push({ roomId: t.id, x, y: t.y + t.h, orient: "h" }, { roomId: b.id, x, y: b.y - 1, orient: "h" });
       }
     }
-  }
-
-  // 3) Room types: first room is the start, the farthest room is the exit (portal), one is the chest room.
-  const start = rooms[0] as Room;
-  start.type = "start";
-  const dist = new Map<number, number>([[start.id, 0]]);
-  const queue = [start];
-  for (let i = 0; i < queue.length; i++) {
-    const r = queue[i] as Room;
-    for (const id of r.links) {
-      const o = rooms[id];
-      if (o && !dist.has(id)) { dist.set(id, (dist.get(r.id) ?? 0) + 1); queue.push(o); }
-    }
-  }
-  const exit = rooms.reduce((best, r) => ((dist.get(r.id) ?? 0) > (dist.get(best.id) ?? 0) ? r : best), start);
-  if (exit !== start) exit.type = "exit";
-  const spare = rooms.filter((r) => r.type === "combat");
-  for (const type of ["chest"] as const) {
-    // Always leave at least one combat room.
-    if (spare.length <= 1) break;
-    const i = Math.floor(rng() * spare.length);
-    const [room] = spare.splice(i, 1);
-    if (room) room.type = type;
   }
 
   // 4) Dress the rooms. Everything stays inside the corner areas, so the ring
