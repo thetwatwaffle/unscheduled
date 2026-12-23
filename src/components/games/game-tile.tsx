@@ -4,15 +4,16 @@ import type { GameEntry } from "@/games/catalog";
 
 /** One catalog tile, dressed in the game's own palette through its scope class. */
 export function GameTile({ game, first, coverUrl }: { game: GameEntry; first: boolean; coverUrl: string | undefined }) {
+  const frame = game.cover.shape === "box" ? "aspect-[10/11] p-3" : "aspect-[4/3] p-6";
   return <article className={`${game.themeClass} game-tile flex min-w-0 flex-col overflow-hidden rounded-3xl border-[3px] border-foreground bg-card shadow-chunk`}>
     {/* The cover is members-only and arrives after the page; the box keeps its place meanwhile. */}
-    {!coverUrl ? <div aria-hidden className="aspect-[4/3] w-full border-b-[3px] border-foreground bg-secondary" /> : <img
+    {!coverUrl ? <div aria-hidden className={`${frame} w-full border-b-[3px] border-foreground bg-secondary`} /> : <img
       src={coverUrl}
       alt={game.cover.alt}
       width={game.cover.width}
       height={game.cover.height}
       {...(first ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
-      className="aspect-[4/3] w-full border-b-[3px] border-foreground bg-secondary object-contain p-6"
+      className={`${frame} w-full border-b-[3px] border-foreground bg-secondary object-contain`}
     />}
     <div className="flex flex-1 flex-col p-5">
       <h2 className="arcade-title text-4xl uppercase leading-none text-secondary">{game.title}</h2>

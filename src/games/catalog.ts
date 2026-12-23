@@ -1,3 +1,4 @@
+/** `shape` picks the tile's picture frame: "wide" pads a small picture in a 4:3 frame, "box" shows tall box art nearly edge to edge. */
 /** Cover pictures are members-only: `cover.file` names a file under covers/ in private storage, never an open address. */
 export const COVER_FOLDER = "covers/";
 
@@ -14,7 +15,7 @@ export const gameCatalog = [
     description: "Race three laps around the breakfast table or through the internet. Dodge the hazards, grab the power-ups, and post the fastest time.",
     players: "1–12 players · pass and play on one device",
     themeClass: "waffle-dash",
-    cover: { file: "waffle-dash.png", width: 256, height: 256, alt: "The golden waffle scientist wearing a white lab coat and black hoodie" },
+    cover: { file: "waffle-dash-box.webp", width: 720, height: 789, shape: "box", alt: "Waffle Dash game box: the golden waffle scientist sprinting down a syrup race track past pancakes, cereal and a donut" },
   },
   {
     slug: "project-unscheduled",
@@ -24,7 +25,7 @@ export const gameCatalog = [
     description: "Top-down roguelike shooter. Blast through Federal Forces across three maps per level and take down Dr. Schedule to keep the powder legal.",
     players: "1 player · keyboard, mouse or touch",
     themeClass: "project-unscheduled",
-    cover: { file: "project-unscheduled.png", width: 512, height: 512, alt: "PROJECT: UNSCHEDULED cover" },
+    cover: { file: "project-unscheduled.png", width: 512, height: 512, shape: "wide", alt: "PROJECT: UNSCHEDULED cover" },
   },
 ] as const;
 
