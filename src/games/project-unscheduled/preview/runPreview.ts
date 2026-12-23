@@ -6,6 +6,7 @@ import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp } from "../dungeon/atlasDraw";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
+import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
 import { LEVEL_THEMES, type LevelTheme } from "../levelTheme";
 
 function layoutFor(theme: LevelTheme): ThemeLayout {
@@ -32,22 +33,29 @@ function compactShop(): { dungeon: Dungeon; room: Room } {
 }
 
 function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas: (typeof BIOME_ATLASES)["kitchen"], dungeon: Dungeon, room: Room, shop: boolean): void {
-  const props = dungeon.props.filter((p) => p.roomId === room.id).sort((a, b) => a.y - b.y || (a.layer === "ground" ? 1 : -1));
-  for (const p of props) {
+  const kit = atlas.id === "office" ? OFFICE_KIT : KITCHEN_KIT;
+  const props = dungeon.props.filter((p) => p.roomId === room.id);
+  const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_")).sort((a, b) => a.y - b.y || a.x - b.x);
+  for (const p of objects) {
     const def = biomePropDef(p.name);
     let w = def?.size[0] ?? TILE, h = def?.size[1] ?? TILE;
-    if (shop && p.name === "shop_counter") { w = 220; h = 120; }
+    if (shop && p.name === "shop_counter") { w = 220; h = 124; }
     if (shop && p.name.startsWith("pedestal_")) { w = 56; h = 88; }
-    if (p.layer === "ground" && !p.name.startsWith("pedestal_")) {
-      const host = props.find((o) => o.layer === "object" && o.y === p.y && p.x >= o.x && p.x <= o.x + 2);
-      const hostDef = host ? biomePropDef(host.name) : undefined;
-      const hostW = hostDef?.size[0] ?? TILE;
-      const hostLeft = (host?.x ?? p.x) * TILE;
-      w = Math.max(36, w * 0.85); h = Math.max(32, h * 0.85);
-      drawAtlasProp(ctx, image, atlas, p.name, hostLeft + hostW / 2 - w / 2, (host?.y ?? p.y) * TILE + 8, w, h);
-    } else {
-      drawAtlasProp(ctx, image, atlas, p.name, p.x * TILE + (p.name.startsWith("pedestal_") ? 8 : 0), (p.y + 1) * TILE - h, w, h);
-    }
+    const left = p.x * TILE + (p.name.startsWith("pedestal_") ? (TILE - w) / 2 : 0);
+    drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
+    if (p.layer !== "object") continue;
+    const hosted = surfacesOnHost(props, p, kit.surface);
+    hosted.forEach((item, index) => {
+      const itemDef = biomePropDef(item.name);
+      const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
+      const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
+      const pose = tabletopPose(p, index, hosted.length);
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      ctx.beginPath();
+      ctx.ellipse(pose.x, pose.y + 3, iw * 0.38, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih, iw, ih);
+    });
   }
 }
 
@@ -63,12 +71,12 @@ async function roomCanvas(theme: LevelTheme, kind: "combat" | "shop"): Promise<H
     const kit = theme.atlas === "office" ? OFFICE_KIT : KITCHEN_KIT;
     dungeon.props.push(
       { name: kit.shopCounter, x: room.cx - 1, y: room.y + 1, layer: "object", roomId: 0 },
-      { name: kit.surface[0] ?? "mug_blue", x: room.cx, y: room.y + 1, layer: "ground", roomId: 0 },
+      { name: "pancakes", x: room.cx, y: room.y + 1, layer: "ground", roomId: 0 },
       { name: "pedestal_cyan", x: room.cx - 3, y: room.cy + 1, layer: "ground", roomId: 0 },
       { name: "pedestal_gold", x: room.cx, y: room.cy + 1, layer: "ground", roomId: 0 },
       { name: "pedestal_magenta", x: room.cx + 3, y: room.cy + 1, layer: "ground", roomId: 0 },
-      { name: kit.corner[0] ?? "crate", x: room.x + 1, y: room.y + room.h - 1, layer: "object", roomId: 0 },
-      { name: kit.corner[1] ?? kit.corner[0] ?? "crate", x: room.x + room.w - 2, y: room.y + room.h - 1, layer: "object", roomId: 0 },
+      { name: kit.corner.find((n) => n === "syrup_barrel" || n === "potted_plant") ?? kit.corner[0] ?? "crate", x: room.x + 1, y: room.y + room.h - 1, layer: "object", roomId: 0 },
+      { name: kit.corner.find((n) => n === "syrup_barrel" || n === "potted_plant") ?? kit.corner[0] ?? "crate", x: room.x + room.w - 2, y: room.y + room.h - 1, layer: "object", roomId: 0 },
     );
     const pad = 1;
     canvas.width = (room.w + pad * 2) * TILE;

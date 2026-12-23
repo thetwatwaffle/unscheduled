@@ -416,7 +416,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   const dungeon: Dungeon = { width, height, cells, rooms, doors, props, start, exit, patches, planks };
   if (layout.kit) {
     // Biome kits replace random scatter with wall, corner, cover and surface roles.
-    dungeon.props = props.filter((p) => p.layer === "wall" || p.layer === "ground");
+    dungeon.props = props.filter((p) => p.layer === "wall" || p.name === "ceiling_fan_shadow");
     dressBiomeRooms(dungeon, layout.kit, rng);
   }
   return dungeon;

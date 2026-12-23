@@ -2,13 +2,14 @@
 import * as Phaser from "phaser";
 import { BARREL_BLAST, PROP_HP, TILE } from "../config";
 import { reducedMotion } from "../fx";
-import { BIOME_ATLASES } from "../biomeAtlas";
+import { BIOME_ATLASES, kitForAtlas } from "../biomeAtlas";
 import { biomeForTheme, COVER_PILLAR } from "../levelTheme";
 import type { ThemeDef, TilesetProp } from "../themes";
 import { canvasBrush, paintBarrel, paintCrate, paintPillar } from "./paint";
 import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./animatedProps";
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
+import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
   spawn: PropSpawn;
@@ -33,7 +34,7 @@ export class PropSystem {
   /** Called when a breakable prop breaks, with its centre (the scene drops energy there). */
   onBreak: (x: number, y: number, name: string) => void = () => undefined;
 
-  constructor(private readonly scene: Phaser.Scene, dungeon: Dungeon, private readonly theme: ThemeDef, defs: Record<string, TilesetProp>) {
+  constructor(private readonly scene: Phaser.Scene, private readonly dungeon: Dungeon, private readonly theme: ThemeDef, defs: Record<string, TilesetProp>) {
     this.solids = scene.physics.add.staticGroup();
     for (const spawn of dungeon.props) {
       const def = defs[spawn.name];
@@ -50,14 +51,15 @@ export class PropSystem {
     const anim = animated ? def.anim : undefined;
     const breaks = animated ? def.breakAnim : undefined;
     const image = this.spriteFor(spawn, def, left, bottom, anim, breaks);
-    image.setOrigin(0, 1);
+    const tabletop = spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
+    if (!tabletop) image.setOrigin(0, 1);
     if (anim && !reducedMotion()) {
       const key = propAnimId(anim);
       // Copies start on different frames so they never blink in step.
       if (this.scene.anims.exists(key)) image.play({ key, startFrame: Math.floor(Math.random() * (this.scene.anims.get(key)?.frames.length ?? 1)) });
     }
-    // Standing props sort with characters by their bottom edge; flat decor lies on the floor, a ceiling shadow below that.
-    image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
+    // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
+    if (!tabletop) image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
 
     let body: Phaser.GameObjects.Zone | null = null;
     if (spawn.layer === "object" && def.blocksMovement) {
@@ -77,10 +79,6 @@ export class PropSystem {
     if (atlas && this.scene.textures.exists(atlas.textureKey) && this.scene.textures.get(atlas.textureKey).has(spawn.name)) {
       const sprite = this.scene.add.sprite(left, bottom, atlas.textureKey, spawn.name);
       sprite.setDisplaySize(def.size[0], def.size[1]);
-      if (spawn.layer === "ground") {
-        // Centre tabletop clutter on the host surface instead of hanging off its left edge.
-        sprite.setOrigin(0.5, 1).setPosition(left + TILE / 2, bottom - 22).setDisplaySize(def.size[0] * 0.72, def.size[1] * 0.72);
-      }
       return sprite;
     }
     if (spawn.name === COVER_PILLAR || !this.scene.textures.exists(this.theme.atlasKey) || !this.scene.textures.get(this.theme.atlasKey).has(spawn.name)) {
@@ -90,6 +88,21 @@ export class PropSystem {
     if (anim) return this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, `${anim}_00`);
     if (breaks) return this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, breakFrame(breaks, 1, 1));
     return this.scene.add.sprite(left, bottom, this.theme.atlasKey, spawn.name);
+  }
+
+  /** Sit a tabletop item on its host's top plane. Returns false when the item has no host. */
+  private placeTabletop(spawn: PropSpawn, def: TilesetProp, image: Phaser.GameObjects.Sprite): boolean {
+    const host = hostSurfaceFor(this.dungeon.props, spawn);
+    if (!host) return false;
+    const biome = biomeForTheme(this.theme.id);
+    const surfaces = biome.atlas ? kitForAtlas(biome.atlas).surface : [];
+    const siblings = surfacesOnHost(this.dungeon.props, host, surfaces);
+    const index = Math.max(0, siblings.findIndex((p) => p === spawn || (p.name === spawn.name && p.x === spawn.x && p.y === spawn.y)));
+    const pose = tabletopPose(host, index, Math.max(1, siblings.length));
+    const shadow = this.scene.add.ellipse(pose.x, pose.y + 3, Math.max(18, def.size[0] * 0.55), 8, 0x000000, 0.28).setDepth(pose.hostBottom + 0.4);
+    image.setOrigin(0.5, 1).setPosition(pose.x, pose.y).setDisplaySize(def.size[0] * 0.78, def.size[1] * 0.78).setDepth(pose.hostBottom + 0.6);
+    image.setData("tableShadow", shadow);
+    return true;
   }
 
   /** Theme-painted crate, barrel or pillar when the atlas frame is missing or the prop is a synthetic pillar. */
@@ -177,6 +190,16 @@ export class PropSystem {
       this.scene.tweens.add({ targets: image, alpha: 0, scaleX: 1.15, scaleY: 0.7, duration: 140, onComplete: () => image.destroy() });
     }
     this.onBreak(cx, cy, prop.spawn.name);
+    if (isSurfaceHost(prop.spawn.name)) {
+      for (const other of [...this.props]) {
+        if (other.spawn.layer !== "ground" || other.spawn.roomId !== prop.spawn.roomId) continue;
+        if (!footprintContains(prop.spawn, other.spawn.x, other.spawn.y)) continue;
+        const shadow = other.image.getData("tableShadow") as Phaser.GameObjects.Ellipse | undefined;
+        shadow?.destroy();
+        other.image.destroy();
+        this.props.splice(this.props.indexOf(other), 1);
+      }
+    }
     if (prop.spawn.name !== "barrel") return;
 
     const blast = this.scene.add.circle(cx, cy, 10, 0xffa63d, 0.75).setDepth(1e6);

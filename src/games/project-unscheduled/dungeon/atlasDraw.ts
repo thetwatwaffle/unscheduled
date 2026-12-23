@@ -20,53 +20,71 @@ export function drawFrame(
 const wallAt = (d: Dungeon, x: number, y: number): boolean =>
   x < 0 || y < 0 || x >= d.width || y >= d.height || d.cells[y]?.[x] === Cell.Wall;
 
+const floorAt = (d: Dungeon, x: number, y: number): boolean =>
+  x >= 0 && y >= 0 && x < d.width && y < d.height && d.cells[y]?.[x] !== Cell.Wall;
+
 const hex = (n: number): string => `#${n.toString(16).padStart(6, "0")}`;
 
-/**
- * Straight orthogonal 2.5D wall: top cap, vertical face, base trim.
- * Office window tiles are never used as wall blocks.
- */
-function drawStraightWall(
+/** North-facing wall: floor sits directly south, and the cell is not a side wall beside a doorway. */
+function northFace(d: Dungeon, x: number, y: number): boolean {
+  if (!floorAt(d, x, y + 1)) return false;
+  return !(floorAt(d, x - 1, y) || floorAt(d, x + 1, y));
+}
+
+function drawNorthWall(
   ctx: CanvasRenderingContext2D,
-  image: CanvasImageSource,
-  atlas: BiomeAtlasDef,
   theme: LevelTheme | undefined,
   x: number,
   y: number,
-  face: boolean,
 ): void {
   const px = x * TILE, py = y * TILE;
-  const block = atlas.frames["wall_0"];
-  if (face) {
-    // Cap
-    ctx.fillStyle = hex(theme?.wall.top ?? 0xc8cdd6);
-    ctx.fillRect(px, py, TILE, 18);
-    ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-    ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
-    if (block) {
-      // Sample a straight centre strip of the structural block, never a window tile.
-      const sx = block.x + Math.floor(block.w * 0.28);
-      const sw = Math.max(8, Math.floor(block.w * 0.44));
-      ctx.drawImage(image, sx, block.y + Math.floor(block.h * 0.42), sw, Math.floor(block.h * 0.4), px, py + 18, TILE, TILE - 28);
-    } else {
-      ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
-      ctx.fillRect(px, py + 18, TILE, TILE - 28);
-    }
-    ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-    ctx.fillRect(px, py + TILE - 10, TILE, 10);
-  } else {
-    ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
-    ctx.fillRect(px, py, TILE, TILE);
-    if (block) {
-      const sx = block.x + Math.floor(block.w * 0.3);
-      const sw = Math.max(8, Math.floor(block.w * 0.4));
-      ctx.drawImage(image, sx, block.y + 4, sw, Math.floor(block.h * 0.28), px + 1, py + 1, TILE - 2, TILE - 2);
-    }
-    ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-    ctx.fillRect(px + 2, py + 2, TILE - 4, 4);
-    ctx.fillStyle = "rgba(0,0,0,0.28)";
-    ctx.fillRect(px, py + TILE - 5, TILE, 5);
-  }
+  ctx.fillStyle = hex(theme?.wall.top ?? 0xc8cdd6);
+  ctx.fillRect(px, py, TILE, 18);
+  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
+  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+  ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
+  ctx.fillRect(px, py + 18, TILE, TILE - 28);
+  ctx.fillStyle = hex(theme?.wall.faceShade ?? 0x242a38);
+  ctx.fillRect(px, py + 18, 6, TILE - 28);
+  ctx.fillStyle = hex(theme?.wall.mortar ?? 0x2c3344);
+  ctx.fillRect(px + 8, py + 32, TILE - 16, 2);
+  ctx.fillRect(px + 8, py + 44, TILE - 16, 2);
+  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
+  ctx.fillRect(px, py + TILE - 10, TILE, 10);
+}
+
+function drawSideWall(
+  ctx: CanvasRenderingContext2D,
+  theme: LevelTheme | undefined,
+  x: number,
+  y: number,
+  west: boolean,
+): void {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
+  ctx.fillRect(px, py, TILE, TILE);
+  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
+  ctx.fillRect(px + 3, py + 3, TILE - 6, 6);
+  ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
+  if (west) ctx.fillRect(px + TILE - 14, py, 14, TILE);
+  else ctx.fillRect(px, py, 14, TILE);
+  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
+  ctx.fillRect(px, py + TILE - 6, TILE, 6);
+}
+
+function drawSouthWall(
+  ctx: CanvasRenderingContext2D,
+  theme: LevelTheme | undefined,
+  x: number,
+  y: number,
+): void {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
+  ctx.fillRect(px, py, TILE, TILE);
+  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
+  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
+  ctx.fillRect(px, py, TILE, 6);
 }
 
 /** Paint floors, straight 2.5D walls, sconces and gates from a loaded biome atlas. */
@@ -85,16 +103,47 @@ export function drawAtlasDungeon(
     const cell = dungeon.cells[y]?.[x];
     const px = x * TILE, py = y * TILE;
     if (cell === Cell.Wall) {
-      drawStraightWall(ctx, image, atlas, theme, x, y, !wallAt(dungeon, x, y + 1));
+      if (northFace(dungeon, x, y)) drawNorthWall(ctx, theme, x, y);
+      else if (floorAt(dungeon, x + 1, y)) drawSideWall(ctx, theme, x, y, true);
+      else if (floorAt(dungeon, x - 1, y)) drawSideWall(ctx, theme, x, y, false);
+      else drawSouthWall(ctx, theme, x, y);
     } else {
       const floor = frame(`floor_${Math.floor(cellHash(x, y, seed) * 4)}`) ?? frame("floor_0");
       if (floor) drawFrame(ctx, image, floor, px, py, TILE, TILE);
-      if (wallAt(dungeon, x, y - 1)) {
-        ctx.fillStyle = "rgba(0,0,0,0.38)";
-        ctx.fillRect(px, py, TILE, 12);
+    }
+  }
+
+  // Continuous drop shadows: north band stops at doorways; west/east get even inner contact shade.
+  for (const room of dungeon.rooms) {
+    for (let x = room.x; x < room.x + room.w; x++) {
+      if (!wallAt(dungeon, x, room.y - 1)) continue;
+      const px = x * TILE, py = room.y * TILE;
+      const shade = ctx.createLinearGradient(px, py, px, py + 18);
+      shade.addColorStop(0, "rgba(0,0,0,0.42)");
+      shade.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = shade;
+      ctx.fillRect(px, py, TILE, 18);
+    }
+    for (let y = room.y; y < room.y + room.h; y++) {
+      if (wallAt(dungeon, room.x - 1, y)) {
+        const px = room.x * TILE, py = y * TILE;
+        const shade = ctx.createLinearGradient(px, py, px + 12, py);
+        shade.addColorStop(0, "rgba(0,0,0,0.28)");
+        shade.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = shade;
+        ctx.fillRect(px, py, 12, TILE);
+      }
+      if (wallAt(dungeon, room.x + room.w, y)) {
+        const px = (room.x + room.w) * TILE, py = y * TILE;
+        const shade = ctx.createLinearGradient(px, py, px - 12, py);
+        shade.addColorStop(0, "rgba(0,0,0,0.28)");
+        shade.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = shade;
+        ctx.fillRect(px - 12, py, 12, TILE);
       }
     }
   }
+
   const sconce = frame("sconce");
   if (sconce) {
     for (const room of dungeon.rooms) {
@@ -112,11 +161,27 @@ export function drawAtlasDungeon(
       }
     }
   }
+
   const gate = frame("gate");
   if (gate) {
+    const drawn = new Set<string>();
     for (const d of dungeon.doors) {
       if (!closedDoors.has(`${d.x},${d.y}`)) continue;
-      drawFrame(ctx, image, gate, d.x * TILE - 8, d.y * TILE - 16, TILE + 16, TILE + 20);
+      if (d.orient === "v") {
+        const top = dungeon.doors.find((o) => o.roomId === d.roomId && o.x === d.x && o.orient === "v" && o.y === d.y - 1);
+        const y0 = top ? d.y - 1 : d.y;
+        const key = `${d.x},${y0},v`;
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        drawFrame(ctx, image, gate, d.x * TILE - 6, y0 * TILE - 4, TILE + 12, TILE * 2 + 8);
+      } else {
+        const left = dungeon.doors.find((o) => o.roomId === d.roomId && o.y === d.y && o.orient === "h" && o.x === d.x - 1);
+        const x0 = left ? d.x - 1 : d.x;
+        const key = `${x0},${d.y},h`;
+        if (drawn.has(key)) continue;
+        drawn.add(key);
+        drawFrame(ctx, image, gate, x0 * TILE - 6, d.y * TILE - 10, TILE * 2 + 12, TILE + 16);
+      }
     }
   }
 }

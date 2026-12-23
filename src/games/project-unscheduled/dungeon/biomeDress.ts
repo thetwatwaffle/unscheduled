@@ -1,12 +1,11 @@
 /**
  * Semantic room dressing for a biome kit: wall appliances, corner accents,
- * connected tactical cover formations, surface-only clutter, and a shop counter.
+ * four-quadrant tactical cover, surface-only clutter, and a shop counter.
  * Phaser-free.
  */
 import { biomePropDef, type BiomeKit } from "../biomeAtlas";
 import { Cell, roomConnected, type Dungeon, type PropSpawn, type Room, type ScatterProp } from "./generator";
-
-const LANE = 2;
+import { hostSurfaceFor, isSurfaceHost } from "./tabletop";
 
 const scatterOf = (name: string): ScatterProp => {
   const def = biomePropDef(name);
@@ -40,20 +39,134 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   };
 
   const inLane = (room: Room, x: number, y: number) =>
-    (x >= room.cx - LANE && x <= room.cx + LANE - 1) || (y >= room.cy - LANE && y <= room.cy + LANE - 1);
+    (x >= room.cx - 1 && x <= room.cx + 1) || (y >= room.cy - 1 && y <= room.cy + 1);
 
-  const clearOfDoor = (room: Room, x: number, y: number) =>
-    !(Math.abs(x - room.cx) <= 2 && (y <= room.y + 1 || y >= room.y + room.h - 2))
-    && !(Math.abs(y - room.cy) <= 2 && (x <= room.x + 1 || x >= room.x + room.w - 2));
+  const nearDoor = (room: Room, x: number, y: number) =>
+    (Math.abs(x - room.cx) <= 2 && (y <= room.y + 1 || y >= room.y + room.h - 2))
+    || (Math.abs(y - room.cy) <= 2 && (x <= room.x + 1 || x >= room.x + room.w - 2));
+
+  const occupiesLane = (room: Room, name: string, x: number, y: number) => {
+    const s = scatterOf(name);
+    for (let yy = y - s.h + 1; yy <= y; yy++) for (let xx = x; xx < x + s.w; xx++) {
+      if (inLane(room, xx, yy) || nearDoor(room, xx, yy)) return true;
+    }
+    return false;
+  };
+
+  const placeCover = (room: Room, name: string, x: number, y: number): boolean => {
+    if (occupiesLane(room, name, x, y)) return false;
+    return put(room, name, x, y);
+  };
+
+  const wallSpots = (room: Room, name: string): [number, number][] => {
+    const s = scatterOf(name);
+    const spots: [number, number][] = [];
+    for (let x = room.x + 1; x <= room.x + room.w - 1 - s.w; x++) {
+      const y = room.y + s.h - 1;
+      if (!nearDoor(room, x, y) && Math.abs(x + Math.floor(s.w / 2) - room.cx) > 2) spots.push([x, y]);
+    }
+    for (let y = room.y + s.h; y <= room.y + room.h - 2; y++) {
+      if (!nearDoor(room, room.x, y)) spots.push([room.x, y]);
+      const east = room.x + room.w - s.w;
+      if (!nearDoor(room, east, y)) spots.push([east, y]);
+    }
+    for (let x = room.x + 1; x <= room.x + room.w - 1 - s.w; x++) {
+      const y = room.y + room.h - 1;
+      if (!nearDoor(room, x, y) && Math.abs(x - room.cx) > 2) spots.push([x, y]);
+    }
+    return spots;
+  };
 
   for (const room of rooms) {
+    if (room.type === "combat") {
+      const solid = kit.solidCover[0] ?? kit.solidCover[1];
+      const crate = kit.breakable[0];
+      const box = kit.breakable[1] ?? kit.breakable[0];
+      const barrel = kit.breakable[2] ?? crate;
+      if (solid && crate) {
+        const leftX = room.x + 2;
+        const rightX = room.x + room.w - 5;
+        const topY = room.y + 4;
+        const botY = room.y + room.h - 4;
+        const hosts: PropSpawn[] = [];
+
+        const rememberSolid = () => {
+          const placed = props[props.length - 1];
+          if (placed && isSurfaceHost(placed.name)) hosts.push(placed);
+        };
+
+        const flushSouth = (name: string, x: number, hostBottom: number) =>
+          placeCover(room, name, x, hostBottom + scatterOf(name).h);
+
+        const flushCluster = (ox: number, oy: number, names: string[]) => {
+          const row = names.slice(0, 3);
+          row.forEach((name, i) => placeCover(room, name, ox + i, oy));
+          const south = names.slice(3);
+          south.forEach((name, i) => flushSouth(name, ox + i, oy));
+        };
+
+        // North-west: solid island or desk with crates flush on every open edge.
+        if (placeCover(room, solid, leftX, topY)) {
+          rememberSolid();
+          placeCover(room, crate, leftX - 1, topY);
+          placeCover(room, box ?? crate, leftX + 3, topY);
+          flushSouth(crate, leftX, topY);
+          flushSouth(barrel ?? crate, leftX + 1, topY);
+          flushSouth(box ?? crate, leftX - 1, topY);
+        } else {
+          flushCluster(room.x + 2, topY, [crate, box ?? crate, crate, barrel ?? crate, box ?? crate]);
+        }
+
+        // North-east: tight crate or banker-box barricade.
+        flushCluster(rightX, topY, [box ?? crate, crate, box ?? crate, crate, barrel ?? crate]);
+
+        // South-west: L-shaped breakable wall.
+        placeCover(room, crate, room.x + 2, botY);
+        placeCover(room, box ?? crate, room.x + 3, botY);
+        placeCover(room, crate, room.x + 4, botY);
+        flushSouth(barrel ?? crate, room.x + 2, botY);
+        flushSouth(box ?? crate, room.x + 3, botY);
+
+        // South-east: second solid bunker with boxes flush against it.
+        if (placeCover(room, solid, rightX, botY)) {
+          rememberSolid();
+          placeCover(room, crate, rightX - 1, botY);
+          placeCover(room, box ?? crate, rightX + 3, botY);
+          placeCover(room, crate, rightX, botY - scatterOf(solid).h);
+          placeCover(room, barrel ?? crate, rightX + 1, botY - scatterOf(solid).h);
+          placeCover(room, box ?? crate, rightX + 3, botY - scatterOf(box ?? crate).h);
+        } else {
+          flushCluster(rightX, botY, [crate, box ?? crate, crate, barrel ?? crate, box ?? crate]);
+        }
+
+        if (kit.chair) {
+          for (const host of hosts) put(room, kit.chair, host.x + 1, host.y + 1);
+        }
+
+        for (const host of hosts) {
+          if (kit.surface.length === 0) continue;
+          const mid = host.x + Math.floor(scatterOf(host.name).w / 2);
+          props.push({ name: pick(kit.surface), x: mid, y: host.y, layer: "ground", roomId: room.id });
+          if (kit.surface.length > 1 && rng() > 0.35) {
+            props.push({ name: pick(kit.surface), x: host.x, y: host.y, layer: "ground", roomId: room.id });
+          }
+        }
+      }
+    }
+
     for (const name of kit.wall) {
-      const spots: [number, number][] = [];
-      for (let x = room.x + 1; x <= room.x + room.w - 3; x++) if (!inLane(room, x, room.y)) spots.push([x, room.y + scatterOf(name).h - 1]);
-      for (let tries = 0; tries < 6 && spots.length > 0; tries++) {
+      const spots = wallSpots(room, name);
+      for (let tries = 0; tries < 10 && spots.length > 0; tries++) {
         const i = Math.floor(rng() * spots.length);
         const spot = spots.splice(i, 1)[0];
         if (spot && put(room, name, spot[0], spot[1])) break;
+      }
+    }
+    for (const name of kit.wall) {
+      const spots = wallSpots(room, name);
+      for (const spot of spots) {
+        if (rng() > 0.35) continue;
+        if (put(room, name, spot[0], spot[1])) break;
       }
     }
 
@@ -63,72 +176,10 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
       [room.x + 1, room.y + room.h - 1],
       [room.x + room.w - 2, room.y + room.h - 1],
     ];
+    const cornerName = kit.corner.find((name) => name === "potted_plant" || name === "syrup_barrel") ?? kit.corner[0];
     for (const [x, y] of corners) {
-      if (kit.corner.length === 0 || inLane(room, x, y) || !clearOfDoor(room, x, y)) continue;
-      put(room, pick(kit.corner), x, y);
-    }
-
-    if (room.type === "combat") {
-      const hosts: PropSpawn[] = [];
-      const solid = kit.solidCover[0] ?? kit.solidCover[1];
-      const crate = kit.breakable[0];
-      const box = kit.breakable[1] ?? kit.breakable[0];
-      if (!solid || !crate) continue;
-      const pattern = room.id % 3;
-
-      const bar = (x: number, y: number, flank: string) => {
-        const s = scatterOf(solid);
-        if (inLane(room, x + 1, y) || !clearOfDoor(room, x, y)) return;
-        if (!put(room, solid, x, y)) return;
-        const placed = props[props.length - 1];
-        if (placed) hosts.push(placed);
-        put(room, flank, x - 1, y);
-        put(room, flank, x + s.w, y);
-      };
-
-      if (pattern === 0) {
-        // Four symmetrical cover bars framing the centre lane.
-        bar(room.x + 3, room.cy - 3, crate);
-        bar(room.cx + 3, room.cy - 3, box ?? crate);
-        bar(room.x + 3, room.cy + 4, box ?? crate);
-        bar(room.cx + 3, room.cy + 4, crate);
-      } else if (pattern === 1) {
-        // Two opposite L-walls.
-        bar(room.x + 3, room.cy - 3, crate);
-        put(room, crate, room.x + 3, room.cy - 2);
-        put(room, box ?? crate, room.x + 3, room.cy - 1);
-        bar(room.cx + 3, room.cy + 4, crate);
-        put(room, crate, room.cx + 3 + scatterOf(solid).w - 1, room.cy + 5);
-        put(room, box ?? crate, room.cx + 3 + scatterOf(solid).w - 1, room.cy + 6);
-      } else {
-        // Tight central cluster, offset from the exact middle so the lane stays open.
-        const ox = room.cx - 4, oy = room.cy + 3;
-        put(room, solid, ox, oy);
-        const placed = props[props.length - 1];
-        if (placed?.name === solid) hosts.push(placed);
-        put(room, solid, ox + 4, oy);
-        const second = props[props.length - 1];
-        if (second?.name === solid) hosts.push(second);
-        for (const [dx, dy] of [[-1, 0], [3, 0], [7, 0], [0, 1], [2, 1], [5, 1], [-1, -2], [7, -2]] as const) {
-          put(room, (dx + dy) % 2 === 0 ? crate : (box ?? crate), ox + dx, oy + dy);
-        }
-      }
-
-      // A few extra connected breakables so the room still drops energy and health.
-      let have = props.filter((p) => p.roomId === room.id && kit.breakable.includes(p.name)).length;
-      for (const host of [...hosts]) {
-        if (have >= 8) break;
-        if (put(room, crate, host.x, host.y + 1)) have++;
-        if (have < 8 && put(room, box ?? crate, host.x + 1, host.y + 1)) have++;
-      }
-
-      for (const host of hosts) {
-        if (!kit.hostSurface.includes(host.name) || kit.surface.length === 0) continue;
-        props.push({ name: pick(kit.surface), x: host.x + 1, y: host.y, layer: "ground", roomId: room.id });
-      }
-      if (kit.chair) {
-        for (const host of hosts) put(room, kit.chair, host.x + scatterOf(host.name).w, host.y);
-      }
+      if (!cornerName || nearDoor(room, x, y) || inLane(room, x, y)) continue;
+      put(room, cornerName, x, y);
     }
 
     if (room.type === "shop" || room.type === "start") {
@@ -143,11 +194,9 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
     }
   }
 
-  const hosts = props.filter((p) => kit.hostSurface.includes(p.name));
   for (let i = props.length - 1; i >= 0; i--) {
     const p = props[i];
     if (!p || !kit.surface.includes(p.name)) continue;
-    const onHost = hosts.some((h) => h.roomId === p.roomId && p.y === h.y && p.x >= h.x && p.x < h.x + (biomePropDef(h.name)?.footprint[0] ?? 1));
-    if (!onHost) props.splice(i, 1);
+    if (!hostSurfaceFor(props, p)) props.splice(i, 1);
   }
 }
