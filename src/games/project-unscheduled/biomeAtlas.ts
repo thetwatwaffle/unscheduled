@@ -43,22 +43,27 @@ export interface BiomeKit {
 const framesOf = (atlas: { frames: Record<string, AtlasFrame> }): Record<string, AtlasFrame> => atlas.frames;
 
 const kitchenFrames = framesOf(kitchenAtlas);
+const officeFrames = framesOf(officeAtlas);
+const deskFrame = officeFrames["cubicle_desk"];
+if (deskFrame) officeFrames["cubicle_block"] = deskFrame;
 const shopCounterFrame = kitchenFrames["shop_counter"];
 if (shopCounterFrame) kitchenFrames["prep_counter"] = shopCounterFrame;
+const islandFrame = kitchenFrames["island_block"];
+if (islandFrame) kitchenFrames["counter_block"] = islandFrame;
 
 export const BIOME_ATLASES: Record<BiomeAtlasId, BiomeAtlasDef> = {
   kitchen: { id: "kitchen", textureKey: "biome.kitchen", imageUrl: kitchenAtlasUrl, frames: kitchenFrames },
-  office: { id: "office", textureKey: "biome.office", imageUrl: officeAtlasUrl, frames: framesOf(officeAtlas) },
+  office: { id: "office", textureKey: "biome.office", imageUrl: officeAtlasUrl, frames: officeFrames },
 };
 
 export const KITCHEN_KIT: BiomeKit = {
   atlas: "kitchen",
   wall: ["prep_counter", "stove", "espresso"],
   corner: ["crate", "syrup_barrel"],
-  solidCover: ["island_block"],
+  solidCover: ["island_block", "counter_block"],
   breakable: ["crate", "cereal_boxes", "syrup_barrel"],
   surface: ["pancakes", "eggs_bacon", "toaster", "waffle_iron", "mug_blue", "mug_checkered", "milk_carton", "butter", "utensils", "syrup_jug"],
-  hostSurface: ["island_block", "shop_counter"],
+  hostSurface: ["island_block", "counter_block", "shop_counter"],
   shopCounter: "shop_counter",
   pedestals: ["pedestal_cyan", "pedestal_gold", "pedestal_magenta"],
 };
@@ -67,11 +72,11 @@ export const OFFICE_KIT: BiomeKit = {
   atlas: "office",
   wall: ["filing_cabinet", "printer", "water_cooler"],
   corner: ["potted_plant", "banker_boxes"],
-  solidCover: ["cubicle_desk", "filing_cabinet"],
+  solidCover: ["cubicle_desk", "cubicle_block", "filing_cabinet"],
   breakable: ["banker_boxes"],
   surface: ["laptop_1", "laptop_2", "mug_dark", "mug_white", "stapler_1", "stapler_2", "papers", "sticky_notes"],
   chair: "office_chair",
-  hostSurface: ["cubicle_desk", "shop_counter"],
+  hostSurface: ["cubicle_desk", "cubicle_block", "shop_counter"],
   shopCounter: "shop_counter",
   pedestals: ["pedestal_cyan", "pedestal_gold", "pedestal_magenta"],
 };
@@ -99,6 +104,7 @@ const flat = (size: [number, number]): TilesetProp => ({
 /** Collision and draw sizes for every atlas prop the generator can place. */
 export const BIOME_PROP_DEFS: Record<string, TilesetProp> = {
   island_block: solid(2, 1, [128, 92]),
+  counter_block: solid(1, 1, [64, 80]),
   prep_counter: solid(2, 1, [128, 80]),
   stove: solid(2, 1, [128, 84]),
   espresso: solid(1, 1, [64, 80]),
@@ -106,6 +112,7 @@ export const BIOME_PROP_DEFS: Record<string, TilesetProp> = {
   cereal_boxes: solid(1, 1, [64, 80], true),
   syrup_barrel: solid(1, 1, [64, 76], true),
   cubicle_desk: solid(2, 1, [128, 92]),
+  cubicle_block: solid(1, 1, [64, 80]),
   filing_cabinet: solid(1, 1, [60, 80]),
   printer: solid(2, 1, [112, 80]),
   water_cooler: solid(1, 1, [52, 84]),

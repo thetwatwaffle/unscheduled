@@ -12,30 +12,31 @@ const scatterOf = (name: string): ScatterProp => {
   return { name, w: def?.footprint[0] ?? 1, h: def?.footprint[1] ?? 1, weight: 1, solid: def?.blocksMovement !== false };
 };
 
-type Put = (room: Room, name: string, x: number, y: number, layer?: PropSpawn["layer"]) => boolean;
+type Put = (room: Room, name: string, x: number, y: number, layer?: PropSpawn["layer"], enforceConnect?: boolean) => boolean;
 
-/** D2's 14×12 combat grammar: cook-line on the north wall, wing partitions, centre crate pillars. */
+/** D2's updated 14×12 combat grammar: island cook-line, L-counter corners, barrel X-cluster. */
 function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
   const at = (lx: number, ly: number): [number, number] => [room.x + lx, room.y + ly];
   const place = (name: string, lx: number, ly: number, layer: PropSpawn["layer"] = "object") => {
     const [x, y] = at(lx, ly);
-    put(room, name, x, y, layer);
+    put(room, name, x, y, layer, false);
   };
   const kitchen = kit.atlas === "kitchen";
-  const host = kitchen ? "island_block" : "cubicle_desk";
-  const wingBreak = kitchen ? "syrup_barrel" : "banker_boxes";
+  const cornerSolid = kitchen ? "counter_block" : "cubicle_block";
+  const wingBreak = kitchen ? "crate" : "banker_boxes";
   const cornerBreak = kitchen ? "cereal_boxes" : "potted_plant";
-  const pillar = kitchen ? "crate" : "banker_boxes";
+  const cluster = kitchen ? "syrup_barrel" : "banker_boxes";
+  const flank = kitchen ? "cereal_boxes" : "banker_boxes";
 
   if (kitchen) {
-    place("prep_counter", 0, 0);
+    place("island_block", 0, 0);
     place("stove", 2, 0);
-    place("prep_counter", 4, 0);
-    place("prep_counter", 8, 0);
+    place("island_block", 4, 0);
+    place("island_block", 8, 0);
     place("stove", 10, 0);
-    place("prep_counter", 12, 0);
-    place("espresso", 4, 11);
-    place("espresso", 9, 11);
+    place("island_block", 12, 0);
+    place("espresso", 5, 11);
+    place("espresso", 8, 11);
   } else {
     place("filing_cabinet", 0, 0);
     place("printer", 1, 0);
@@ -47,8 +48,8 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
     place("water_cooler", 11, 0);
     place("filing_cabinet", 12, 0);
     place("water_cooler", 13, 0);
-    place("water_cooler", 4, 11);
-    place("filing_cabinet", 9, 11);
+    place("water_cooler", 5, 11);
+    place("filing_cabinet", 8, 11);
   }
 
   place(cornerBreak, 1, 1);
@@ -60,22 +61,35 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
     place(wingBreak, x, 3);
     place(wingBreak, x, 8);
   }
-  place(host, 3, 3);
-  place(host, 3, 8);
-  place(host, 9, 3);
-  place(host, 9, 8);
   for (const x of [11, 12, 13]) {
     place(wingBreak, x, 3);
     place(wingBreak, x, 8);
   }
 
-  for (const [lx, ly] of [[6, 5], [7, 5], [6, 6], [7, 6], [3, 5], [3, 6], [10, 5], [10, 6]] as const) {
-    place(pillar, lx, ly);
+  // L-shaped solid corners from D2's JSON. East lower corner leaves (9,8) clear.
+  for (const [lx, ly] of [[4, 2], [3, 3], [4, 3], [9, 2], [9, 3], [10, 3], [3, 8], [4, 8], [4, 9], [10, 8], [9, 9], [10, 9]] as const) {
+    place(cornerSolid, lx, ly);
+  }
+
+  for (const [lx, ly] of [[6, 5], [7, 5], [6, 6], [7, 6], [5, 4], [8, 4], [5, 7], [8, 7]] as const) {
+    place(cluster, lx, ly);
+  }
+  for (const [lx, ly] of [[3, 5], [3, 6], [10, 5], [10, 6]] as const) {
+    place(flank, lx, ly);
   }
 
   const tops: [string, number, number][] = kitchen
-    ? [["toaster", 3, 3], ["syrup_jug", 9, 3], ["pancakes", 10, 3], ["mug_blue", 3, 8], ["eggs_bacon", 4, 8], ["utensils", 10, 8]]
-    : [["laptop_1", 3, 3], ["stapler_2", 4, 3], ["mug_white", 9, 3], ["sticky_notes", 10, 3], ["laptop_2", 3, 8], ["mug_dark", 4, 8], ["stapler_1", 9, 8], ["papers", 10, 8]];
+    ? [
+      ["utensils", 1, 0], ["eggs_bacon", 4, 0], ["mug_blue", 5, 0],
+      ["mug_checkered", 8, 0], ["eggs_bacon", 9, 0], ["utensils", 12, 0],
+      ["syrup_jug", 9, 3], ["pancakes", 10, 3],
+      ["pancakes", 3, 8], ["syrup_jug", 4, 8],
+    ]
+    : [
+      ["laptop_1", 9, 3], ["stapler_2", 10, 3],
+      ["mug_white", 3, 8], ["sticky_notes", 4, 8],
+      ["laptop_2", 10, 8],
+    ];
   for (const [name, lx, ly] of tops) {
     const [x, y] = at(lx, ly);
     props.push({ name, x, y, layer: "ground", roomId: room.id });
@@ -89,7 +103,7 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   const key = (x: number, y: number) => `${x},${y}`;
   const pick = <T,>(list: readonly T[]): T => list[Math.floor(rng() * list.length)] as T;
 
-  const put = (room: Room, name: string, x: number, y: number, layer: PropSpawn["layer"] = "object"): boolean => {
+  const put = (room: Room, name: string, x: number, y: number, layer: PropSpawn["layer"] = "object", enforceConnect = true): boolean => {
     const s = scatterOf(name);
     const mine: string[] = [];
     for (let yy = y - s.h + 1; yy <= y; yy++) for (let xx = x; xx < x + s.w; xx++) {
@@ -99,7 +113,7 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
     const solid = layer === "object" && s.solid !== false;
     const base = solid ? Array.from({ length: s.w }, (_, i) => key(x + i, y)) : [];
     for (const k of base) blocked.add(k);
-    if (solid && !roomConnected(room, cells, blocked)) {
+    if (solid && enforceConnect && !roomConnected(room, cells, blocked)) {
       for (const k of base) blocked.delete(k);
       return false;
     }
