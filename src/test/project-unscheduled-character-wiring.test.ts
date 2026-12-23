@@ -2,15 +2,13 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GAME_FILES } from "@/games/project-unscheduled/assetFiles";
 import { ASSET_MANIFEST } from "@/games/project-unscheduled/assetManifest";
-import { ANIM_NAMES, animKey, buildAnimSpecs, CHARACTERS, drawnDir4, getCharacter, playKey, previewFrame, TEMP_LOADOUT, type CharacterDef } from "@/games/project-unscheduled/characters";
+import { ANIM_NAMES, buildAnimSpecs, CHARACTERS, drawnDir4, getCharacter, playKey, previewFrame, type CharacterDef } from "@/games/project-unscheduled/characters";
 import { getStatus } from "@/games/project-unscheduled/combat/status";
 import { DIR8 } from "@/games/project-unscheduled/directions";
 import { selectLayout } from "@/games/project-unscheduled/hud/selectLayout";
 import { getSummon } from "@/games/project-unscheduled/summons";
 import { getWeapon } from "@/games/project-unscheduled/weapons";
 
-const TEMPS = CHARACTERS.filter((c) => c.id.startsWith("character_"));
-const NAMED = CHARACTERS.filter((c) => !c.id.startsWith("character_"));
 const source = (file: string) => readFileSync(`src/games/project-unscheduled/${file}`, "utf8");
 
 describe("character sheets load with a fallback", () => {
@@ -36,15 +34,9 @@ describe("animation mapping", () => {
     }
   });
 
-  it("characters with their own art for all 8 facings keep exactly the animations they had", () => {
-    for (const c of NAMED) for (const anim of ANIM_NAMES) for (const dir of DIR8) {
-      expect(playKey(c, anim, dir), `${c.id} ${anim} ${dir}`).toBe(animKey(c.id, anim, dir));
-    }
-  });
-
-  it("a temporary character's walk does not restart when turning between a straight facing and the diagonal drawn with it", () => {
+  it("a walk does not restart when turning between a straight facing and the diagonal drawn with it", () => {
     const SAME_ROW = { S: "S", SE: "S", E: "E", NE: "E", N: "N", NW: "N", W: "W", SW: "W" } as const;
-    for (const c of TEMPS) {
+    for (const c of CHARACTERS) {
       for (const anim of ["idle", "run", "boost"] as const) {
         for (const dir of DIR8) expect(playKey(c, anim, dir), `${c.id} ${anim} ${dir}`).toBe(`${c.id}:${anim}_${SAME_ROW[dir]}`);
         expect(new Set(DIR8.map((dir) => playKey(c, anim, dir))).size).toBe(4);
@@ -52,30 +44,27 @@ describe("animation mapping", () => {
     }
   });
 
-  it("a hit or a knock-out keeps the side a temporary character was drawn facing", () => {
-    for (const c of TEMPS) {
+  it("a hit or a knock-out keeps the side a character was drawn facing", () => {
+    for (const c of CHARACTERS) {
       expect(DIR8.map((dir) => drawnDir4(c, dir))).toEqual(["S", "S", "E", "E", "N", "N", "W", "W"]);
       for (const anim of ["hit", "dizzy", "stuck"] as const) {
         expect(playKey(c, anim, "NE")).toBe(`${c.id}:${anim}_E`);
         expect(playKey(c, anim, "SW")).toBe(`${c.id}:${anim}_W`);
-        // The frame shown is the same row the walk uses for that facing.
         const specs = buildAnimSpecs(c);
         const start = (key: string | null) => specs.find((s) => s.key === key)?.start;
         for (const dir of DIR8) expect(start(playKey(c, anim, dir)), `${c.id} ${anim} ${dir}`).toBe(start(playKey(c, "run", dir)));
       }
     }
-    // Sheets with real diagonal art snap the usual way.
-    expect(DIR8.map((dir) => drawnDir4(getCharacter("labcoat"), dir))).toEqual(["S", "S", "E", "N", "N", "N", "W", "S"]);
   });
 
   it("a missing animation falls back to idle, and a sheet with no idle holds a still frame", () => {
-    const base = getCharacter("character_01");
+    const base = getCharacter("bambi_bacon");
     const without = (drop: (key: string) => boolean): CharacterDef => ({ ...base, blocks: Object.fromEntries(Object.entries(base.blocks ?? {}).filter(([key]) => !drop(key))) });
     const noRun = without((key) => key.startsWith("run_"));
-    expect(playKey(noRun, "run", "E")).toBe("character_01:idle_E");
-    expect(playKey(noRun, "boost", "E")).toBe("character_01:boost_E");
+    expect(playKey(noRun, "run", "E")).toBe("bambi_bacon:idle_E");
+    expect(playKey(noRun, "boost", "E")).toBe("bambi_bacon:boost_E");
     const noHit = without((key) => key.startsWith("hit_"));
-    expect(playKey(noHit, "hit", "NW")).toBe("character_01:idle_N");
+    expect(playKey(noHit, "hit", "NW")).toBe("bambi_bacon:idle_N");
     expect(playKey({ ...base, blocks: {} }, "run", "S")).toBeNull();
     const player = source("entities/Player.ts");
     expect(player).toContain("playKey(this.def, anim, this.dir)");
@@ -109,24 +98,33 @@ describe("weapon and ability wiring", () => {
     }
   });
 
-  it("the ten temporary characters share one clearly marked placeholder loadout; named characters are not marked", () => {
-    expect(TEMPS).toHaveLength(10);
-    for (const c of TEMPS) {
-      expect(c.temporary, c.id).toBe(true);
-      expect(c.stats).toEqual(TEMP_LOADOUT.stats);
-      expect(c.signatureWeapon).toBe(TEMP_LOADOUT.signatureWeapon);
-      expect(c.skill).toMatchObject({ id: "shadow_dash", name: TEMP_LOADOUT.skill.name, cooldownMs: 3000, durationMs: 220 });
-      expect(c.passive).toBeUndefined();
-    }
-    // The placeholder is no stronger than a named character: the same numbers as the first roster entry, with a common gun.
-    expect(TEMP_LOADOUT.stats).toEqual(getCharacter("kryptic").stats);
-    expect(getWeapon(TEMP_LOADOUT.signatureWeapon)).toMatchObject({ rarity: "common", kind: "gun" });
-    for (const c of NAMED) expect(c.temporary, c.id).toBeUndefined();
+  it("Bambi Bacon keeps Lab Girl's assault rifle, Quick Step and black-cat summon", () => {
+    const bambi = getCharacter("bambi_bacon");
+    expect(bambi.signatureWeapon).toBe("assault_rifle");
+    expect(bambi.skill).toMatchObject({ id: "shadow_dash", name: "Quick Step" });
+    expect(bambi.passive).toMatchObject({ kind: "summon", id: "black_cat", summon: "black_cat", everyMs: 6000, firstMs: 3000, hits: 3, mult: 2, sound: "black_cat_swipe" });
+    expect(bambi.stats).toEqual({ maxHp: 6, maxArmor: 4, maxEnergy: 270, speed: 150 });
+    expect(GAME_FILES).toContain("summons/black_cat.png");
+    expect(GAME_FILES).toContain("audio_abilities/abilities/ability_black_cat_swipe.ogg");
+  });
+
+  it("Lab-Coat Waffle, S.Y.R.U.P. and Sunny-Side Shinobi keep the inherited signature kits", () => {
+    expect(getCharacter("labcoat_waffle")).toMatchObject({ signatureWeapon: "waffle_laser", skill: { name: "Waffle Roll" } });
+    expect(getCharacter("syrup")).toMatchObject({ signatureWeapon: "syrup_gun", skill: { name: "Double Pour" } });
+    expect(getCharacter("sunnyside_shinobi")).toMatchObject({ signatureWeapon: "ninja_stars", skill: { name: "Ninja Dash" } });
+  });
+
+  it("Milk Wizard summons a 15-second Milk Monster through the existing summon hook", () => {
+    const milk = getCharacter("milk_wizard");
+    expect(milk.signatureWeapon).toBe("bo_staff");
+    expect(milk.passive).toMatchObject({ kind: "summon", id: "milk_monster", summon: "sea_monster", durationMs: 15000, everyMs: 30000 });
+    expect(game).toContain("...(def.durationMs ? { holdMs: def.durationMs } : {})");
+    expect(source("entities/Summon.ts")).toContain("A timed fighter (the Milk Monster)");
   });
 });
 
 describe("character selection", () => {
-  it("every one of the 21 characters gets a card on a desktop, a phone and a phone on its side", () => {
+  it("every one of the 8 characters gets a card on a desktop, a phone and a phone on its side", () => {
     for (const [w, h] of [[1280, 800], [390, 844], [844, 390], [768, 1024]] as const) {
       const L = selectLayout(w, h, CHARACTERS.length);
       expect(L.perPage * L.pages, `${w}x${h}`).toBeGreaterThanOrEqual(CHARACTERS.length);
@@ -146,6 +144,7 @@ describe("character selection", () => {
     for (const c of CHARACTERS) {
       const frames = c.sheet.frames ?? Math.max(...buildAnimSpecs(c).map((s) => s.end)) + 1;
       expect(previewFrame(c), c.id).toBeLessThan(frames);
+      expect(c.temporary, c.id).toBeUndefined();
     }
   });
 });
