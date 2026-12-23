@@ -7,6 +7,7 @@ import { getCharacter, type CharacterDef } from "../characters";
 import { GameClock } from "../clock";
 import { CheeseWalls } from "../combat/cheeseWall";
 import { DamageSystem } from "../combat/damage";
+import { NeonFx } from "../combat/neonFx";
 import { HazardSystem } from "../combat/hazards";
 import { rollBonus } from "../combat/pickups.rules";
 import { EnemySystem } from "../combat/enemySystem";
@@ -24,7 +25,9 @@ import { generateBossRoom } from "../dungeon/bossRoom";
 import { generateDungeon, type Dungeon } from "../dungeon/generator";
 import { PropSystem } from "../dungeon/props";
 import { themeLayout } from "../dungeon/themeLayout";
+import { RoomDressing } from "../dungeon/roomDressing";
 import { DungeonMap, tilesetData } from "../dungeon/tilemap";
+import { biomeForTheme } from "../levelTheme";
 import { WorldLook } from "./look";
 import { getEnemy } from "../enemies";
 import { Dummy } from "../entities/Dummy";
@@ -68,6 +71,8 @@ export class GameScene extends Phaser.Scene {
   theme!: ThemeDef;
   map!: DungeonMap;
   props!: PropSystem;
+  dressing!: RoomDressing;
+  neon!: NeonFx;
   /** Every living enemy; the player's weapons hit what is in here. */
   enemies!: Phaser.Physics.Arcade.Group;
   damage!: DamageSystem;
@@ -148,6 +153,10 @@ export class GameScene extends Phaser.Scene {
     const layout = themeLayout(this.theme, tileset);
     this.dungeon = onBoss ? generateBossRoom(layout) : generateDungeon(seed, roomRange(mapDef), layout);
     this.map = new DungeonMap(this, this.dungeon, this.theme, seed);
+    const biome = biomeForTheme(this.theme.id);
+    this.dressing = new RoomDressing(this, this.dungeon, biome, seed);
+    this.map.dressing = this.dressing;
+    this.neon = new NeonFx(this, biome);
     this.props = new PropSystem(this, this.dungeon, this.theme, tileset.props);
     if (DEBUG.roomLabels) {
       for (const room of this.dungeon.rooms) this.add.text(room.cx * TILE, (room.y + 1) * TILE, room.type, { fontFamily: FONT, fontSize: "24px", color: "#ffffff" }).setOrigin(0.5, 0).setAlpha(0.5);
@@ -192,7 +201,7 @@ export class GameScene extends Phaser.Scene {
       drop: (x, y, loot) => this.dropLoot(x, y, loot),
       levelId: this.levelId,
       playerHidden: () => this.playerHidden,
-    }, this.clock);
+    }, this.clock, Math.random, this.neon);
     this.enemySystem.onDeath = () => {
       this.run.tally.kills += 1;
       // The kill line: every few kills, and never back to back.
@@ -205,10 +214,10 @@ export class GameScene extends Phaser.Scene {
     this.damage.onImpact = (x, y) => { if (!this.enemySystem.efx.play("hit_spark", x, y, { scale: 0.5 })) this.damage.fx("fx/hit_spark", x, y); };
     this.cheese = new CheeseWalls(this);
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
-    this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods);
+    this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods, this.neon, () => biome.fx.player);
     this.projectiles.onPuddle = (hazard, x, y) => this.hazards.spawn(hazard, x, y, "enemies");
-    const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots);
-    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon);
+    const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots, this.neon);
+    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon, this.neon);
     this.rig.onShot = (weapon, cue) => {
       sfx(this, "shot", weapon.sound);
       if (cue) playCue(this, cue);
@@ -228,8 +237,9 @@ export class GameScene extends Phaser.Scene {
     }, {
       banner: (text, big) => this.game.events.emit(EV.Banner, { text, big } satisfies Banner),
       changed: () => this.publishMap(),
-      roomCleared: () => {
+      roomCleared: (room) => {
         this.run.tally.roomsCleared += 1;
+        this.dressing.stampAftermath(room);
         // A guaranteed burst of energy on every clear.
         for (let i = 0; i < ENERGY_DROPS.roomClear; i++) this.pickups.spawn("energy", this.player.x, this.player.y, 70);
       },
@@ -249,6 +259,7 @@ export class GameScene extends Phaser.Scene {
       giveWeapon: (id) => this.takeWeapon(id),
       dropWeapon: (id, x, y) => this.pickups.spawnWeapon(id, x, y, 20),
       banner: (text) => this.game.events.emit(EV.Banner, { text, big: false } satisfies Banner),
+      theme: biome,
       floatText: (x, y, text, color) => this.damage.floatText(x, y, text, color, 16),
       changed: () => {
         this.publishRun();
@@ -325,6 +336,7 @@ export class GameScene extends Phaser.Scene {
       this.buildId++;
       this.clock.clear();
       this.look.destroy();
+      this.dressing.destroy();
       this.damage.extra.length = 0;
       this.resetShared();
       this.scale.off("resize", this.applyZoom, this);
@@ -507,9 +519,11 @@ export class GameScene extends Phaser.Scene {
       else this.interact();
     }
 
+    this.neon.hideShots();
     this.projectiles.update(delta);
     this.updatePassive(time, delta);
     this.enemySystem.update(time, delta);
+    this.neon.ringsUnder(this.player, this.enemySystem.alive().map((e) => ({ x: e.x, y: e.y })));
     this.damage.update();
     this.pickups.update(time, delta, this.player.x, this.player.y, this.run);
     this.director.update(time, this.player.x, this.player.y);

@@ -48,7 +48,7 @@ const theme = (id: ThemeId, name: string, rest: Omit<ThemeDef, "id" | "name" | "
 });
 
 export const THEMES: Record<ThemeId, ThemeDef> = {
-  city: theme("city", "City", {
+  city: theme("city", "Slate Vault", {
     scatterWeights: { crate: 4, barrel: 3, pallet_stack: 3, trash_bags: 3, traffic_cone: 2, fire_hydrant: 2, plant: 2, desk: 1, dumpster: 2 },
     water: false, waterDecor: [], farmPlants: [], pillars: ["traffic_cone"],
     rareFloorRate: 0.07,
@@ -61,7 +61,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
     ],
     lightPool: { color: 0xb04dff, alpha: 0.07, flicker: true }, mist: 0,
   }),
-  swamp: theme("swamp", "Swamp", {
+  swamp: theme("swamp", "Moss Lab", {
     // "plant" and the kratom_* props are farm crops here, so they are not scattered.
     scatterWeights: { crate: 3, barrel: 3, stump: 3, cattails: 4, powder_sacks: 3, lantern_post: 2, desk: 1, plant: 0, kratom_plant_red: 3, kratom_plant_young: 3 },
     water: true, waterDecor: ["lily_pads"], farmPlants: ["plant", "kratom_plant_red", "kratom_plant_young"], pillars: ["lantern_post"],
@@ -75,7 +75,7 @@ export const THEMES: Record<ThemeId, ThemeDef> = {
     ],
     lightPool: null, mist: 4,
   }),
-  office: theme("office", "Office", {
+  office: theme("office", "Steel Corridor", {
     scatterWeights: { desk: 3, crate: 2, barrel: 2, office_chair: 3, plant: 3, filing_cabinet: 3, water_cooler: 2, copier: 2, evidence_boxes: 3, bookshelf: 2, server_rack_blink: 2 },
     water: false, waterDecor: [], farmPlants: [], pillars: ["plant"],
     rareFloorRate: 0.08,

@@ -1,8 +1,10 @@
 /** Props (crates, desks, plants…): drawing, solid bodies, and breaking the destructible ones. */
 import * as Phaser from "phaser";
 import { BARREL_BLAST, PROP_HP, TILE } from "../config";
-import type { ThemeDef, TilesetProp } from "../themes";
 import { reducedMotion } from "../fx";
+import { biomeForTheme, COVER_PILLAR } from "../levelTheme";
+import type { ThemeDef, TilesetProp } from "../themes";
+import { canvasBrush, paintBarrel, paintCrate, paintPillar } from "./paint";
 import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./animatedProps";
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
@@ -46,9 +48,7 @@ export class PropSystem {
     const animated = this.scene.textures.exists(ANIMATED_ATLAS);
     const anim = animated ? def.anim : undefined;
     const breaks = animated ? def.breakAnim : undefined;
-    const image = anim ? this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, `${anim}_00`)
-      : breaks ? this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, breakFrame(breaks, 1, 1))
-        : this.scene.add.sprite(left, bottom, this.theme.atlasKey, spawn.name);
+    const image = this.spriteFor(spawn, def, left, bottom, anim, breaks);
     image.setOrigin(0, 1);
     if (anim && !reducedMotion()) {
       const key = propAnimId(anim);
@@ -68,6 +68,32 @@ export class PropSystem {
     const prop: Prop = { spawn, def, image, body, hp: def.destructible ? PROP_HP : Infinity, rect: image.getBounds() };
     this.props.push(prop);
     if (spawn.layer === "object" && def.blocksBullets) this.blockers.push(prop);
+  }
+
+  private spriteFor(spawn: PropSpawn, def: TilesetProp, left: number, bottom: number, anim: string | undefined, breaks: string | undefined): Phaser.GameObjects.Sprite {
+    if (spawn.name === COVER_PILLAR || !this.scene.textures.exists(this.theme.atlasKey) || !this.scene.textures.get(this.theme.atlasKey).has(spawn.name)) {
+      const key = this.coverTexture(spawn.name);
+      return this.scene.add.sprite(left, bottom, key);
+    }
+    if (anim) return this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, `${anim}_00`);
+    if (breaks) return this.scene.add.sprite(left, bottom, ANIMATED_ATLAS, breakFrame(breaks, 1, 1));
+    return this.scene.add.sprite(left, bottom, this.theme.atlasKey, spawn.name);
+  }
+
+  /** Theme-painted crate, barrel or pillar when the atlas frame is missing or the prop is a synthetic pillar. */
+  private coverTexture(name: string): string {
+    const biome = biomeForTheme(this.theme.id);
+    const key = `biome.cover.${biome.id}.${name}`;
+    if (this.scene.textures.exists(key)) return key;
+    const canvas = this.scene.textures.createCanvas(key, 64, 88);
+    if (!canvas) return key;
+    const brush = canvasBrush(canvas.context);
+    canvas.context.clearRect(0, 0, 64, 88);
+    if (name === "barrel") paintBarrel(brush, biome, 32, 84);
+    else if (name === COVER_PILLAR) paintPillar(brush, biome, 32, 84);
+    else paintCrate(brush, biome, 32, 84);
+    canvas.refresh();
+    return key;
   }
 
   /** The prop that stops a bullet at this point, if any. */
@@ -91,7 +117,8 @@ export class PropSystem {
     prop.hp -= amount;
     if (prop.hp > 0) {
       if (prop.def.breakAnim && prop.image.texture.key === ANIMATED_ATLAS) prop.image.setFrame(breakFrame(prop.def.breakAnim, prop.hp, PROP_HP));
-      this.scene.tweens.add({ targets: prop.image, alpha: 0.5, duration: 60, yoyo: true });
+      prop.image.setTint(0xffffff);
+      this.scene.tweens.add({ targets: prop.image, alpha: 0.45, duration: 60, yoyo: true, onComplete: () => prop.image.clearTint() });
       return;
     }
     this.break(prop);

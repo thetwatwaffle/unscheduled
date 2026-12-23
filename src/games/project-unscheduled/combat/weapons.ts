@@ -11,6 +11,7 @@ import type { RunState } from "../run";
 import { getWeapon, type WeaponDef } from "../weapons";
 import type { DamageSystem } from "./damage";
 import type { MeleeSystem } from "./melee";
+import type { NeonFx } from "./neonFx";
 import type { ProjectileSystem } from "./projectiles";
 import { blip } from "./sound";
 import { canFire, chargesEnergy, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles, shotMods } from "./rules";
@@ -53,6 +54,7 @@ export class WeaponRig {
     private readonly damage: DamageSystem,
     private readonly clock: Clock,
     startingWeapon: string,
+    private readonly neon: NeonFx | null = null,
   ) {
     this.slots = [getWeapon(startingWeapon) ? startingWeapon : null, null];
     this.sprite = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE);
@@ -196,7 +198,8 @@ export class WeaponRig {
       return;
     }
     const flash = w.fx?.muzzle === undefined ? "fx/muzzle_flash" : w.fx.muzzle;
-    if (flash) this.damage.fx(flash, m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim);
+    if (flash) this.damage.fx(flash, m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim, ITEM_SCALE * 1.6);
+    this.neon?.muzzle(m.x, m.y, this.aim);
     // Sideways offsets: one volley from the muzzle, or two side by side.
     const px = -Math.sin(this.aim), py = Math.cos(this.aim);
     for (const side of doubled ? [-DOUBLE_GAP, DOUBLE_GAP] : [0]) {

@@ -51,6 +51,8 @@ export interface ThemeLayout {
   groundDecor?: string[];
   /** Shadows cast on the floor from above (ceiling fans), with the cells they cover. */
   ceiling?: { name: string; w: number; h: number }[];
+  /** Breakable crates/barrels and solid pillars used for tactical cover clusters. */
+  cover?: ScatterProp[];
 }
 
 export const EMPTY_LAYOUT: ThemeLayout = { scatter: [], wallDecor: [], water: false, waterDecor: [], farmPlants: [] };
@@ -263,7 +265,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
 
   const patches: FloorPatch[] = [];
   const blockedCells = new Set<string>();
-  const cover = layout.scatter.filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
+  const cover = (layout.cover && layout.cover.length > 0 ? layout.cover : layout.scatter).filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
   const single = layout.scatter.filter((s) => s.w === 1 && s.h === 1 && s.weight > 0);
   /**
    * Places a prop if its cells are free floor, and takes it back if it would cut any open cell of the room off
@@ -325,7 +327,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
 
     // Cover clusters: combat rooms get two or three tight groups of solid props to fight around.
     if (room.type === "combat" && cover.length > 0) {
-      for (let n = Math.min(freeQuads.length, int(2, 3)); n > 0; n--) {
+      for (let n = Math.min(freeQuads.length, int(3, 4)); n > 0; n--) {
         const q = takeQuad();
         if (!q) break;
         const shape = pick(CLUSTERS);

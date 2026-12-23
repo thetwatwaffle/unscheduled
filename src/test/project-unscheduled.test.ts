@@ -117,7 +117,7 @@ describe("map", () => {
     expect(d.exit.type).toBe("exit");
 
     // Props that block movement, water and walls must never cut a room or gate off from the start.
-    const defs = tileset("swamp").props;
+    const defs: Record<string, { footprint: [number, number]; blocksMovement: boolean }> = { ...tileset("swamp").props, cover_pillar: { footprint: [1, 1], blocksMovement: true } };
     const blocked = new Set<string>();
     for (const p of d.props) {
       const def = defs[p.name];

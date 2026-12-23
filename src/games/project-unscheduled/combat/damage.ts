@@ -208,12 +208,12 @@ export class DamageSystem {
 
   /** Floating damage number: white, or bigger and yellow for a crit. */
   number(x: number, y: number, amount: number, crit: boolean): void {
-    this.floatText(x + (this.rng() - 0.5) * 24, y, String(amount), crit ? "#fde047" : "#ffffff", crit ? 26 : 20);
+    this.floatText(x + (this.rng() - 0.5) * 24, y, String(amount), crit ? "#fde047" : "#ffffff", crit ? 32 : 24);
   }
 
   floatText(x: number, y: number, text: string, color: string, size = 18): void {
     const t = this.scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#000000", strokeThickness: 4 }).setOrigin(0.5).setDepth(2e6);
-    this.scene.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 550, ease: "Quad.easeOut", onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: y - 48, alpha: 0, scale: 1.12, duration: 620, ease: "Quad.easeOut", onComplete: () => t.destroy() });
   }
 
   /** Plays a one-shot effect from the items atlas (muzzle flash, hit spark...). */

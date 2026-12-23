@@ -1,7 +1,8 @@
 /** Draws a generated map with a theme's tile atlas and makes walls, water and closed gates solid. */
 import * as Phaser from "phaser";
 import { TILE } from "../config";
-import type { ThemeDef, TilesetData } from "../themes";
+import { COVER_PILLAR, COVER_PILLAR_DEF } from "../levelTheme";
+import type { ThemeDef, TilesetData, TilesetProp } from "../themes";
 import { ANIMATED_ATLAS, withAnimatedProps, type AnimatedInfo } from "./animatedProps";
 import { buildTileLayers, type TileIds } from "./autotile";
 import { Cell, type DoorCell, type Dungeon } from "./generator";
@@ -13,7 +14,9 @@ export function tilesetData(scene: Phaser.Scene, theme: ThemeDef): TilesetData {
   const animated = scene.textures.exists(ANIMATED_ATLAS)
     ? (scene.textures.get(ANIMATED_ATLAS).customData as { animationInfo?: Record<string, AnimatedInfo> }).animationInfo
     : undefined;
-  return withAnimatedProps(theme.id, data, animated);
+  const withAnim = withAnimatedProps(theme.id, data, animated);
+  if (withAnim.props[COVER_PILLAR]) return withAnim;
+  return { ...withAnim, props: { ...withAnim.props, [COVER_PILLAR]: COVER_PILLAR_DEF as TilesetProp } };
 }
 
 /** Border copied around every tile of the grid texture, so smooth filtering never pulls in the tile next door (no seams). */
@@ -61,6 +64,9 @@ export class DungeonMap {
   readonly ground: Phaser.Tilemaps.TilemapLayer;
   private readonly ids: TileIds;
   private readonly closed = new Set<string>();
+  private readonly layers: Phaser.Tilemaps.TilemapLayer[] = [];
+  /** Looks-only biome painter; gates animate here when a room locks. */
+  dressing: { setRoomLocked(roomId: number, locked: boolean): void } | null = null;
 
   constructor(scene: Phaser.Scene, private readonly dungeon: Dungeon, theme: ThemeDef, seed: number) {
     const data = tilesetData(scene, theme);
@@ -78,10 +84,13 @@ export class DungeonMap {
       return layer.setDepth(depth);
     };
     this.ground = make(layers.base, -10);
+    this.layers.push(this.ground);
     layers.overlays.forEach((cells, i) => {
-      if (cells.some((row) => row.some((id) => id !== -1))) make(cells, -9 + i * 0.1);
+      if (cells.some((row) => row.some((id) => id !== -1))) this.layers.push(make(cells, -9 + i * 0.1));
     });
     this.ground.setCollision(layers.solid);
+    // The biome painter covers the atlas tiles; collision stays on this layer.
+    for (const layer of this.layers) layer.setVisible(false);
 
     // Water shimmer: swap the two water frames.
     const w0 = this.ids["water_0"], w1 = this.ids["water_1"];
@@ -93,6 +102,7 @@ export class DungeonMap {
   /** Closes or opens every gate of a room. Closed gates block movement. */
   setRoomLocked(roomId: number, locked: boolean): void {
     for (const d of this.dungeon.doors) if (d.roomId === roomId) this.setDoor(d, locked);
+    this.dressing?.setRoomLocked(roomId, locked);
   }
 
   /** True where a bullet stops: walls and closed gates. Water does not stop bullets. (World pixels, at ground level.) */

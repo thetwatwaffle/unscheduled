@@ -7,7 +7,9 @@ import type { Rng } from "../combat/rules";
 import { blip, sfx } from "../combat/sound";
 import { CHARACTER_SCALE, TILE, VENDOR } from "../config";
 import type { Room } from "../dungeon/generator";
+import { canvasBrush, paintShop } from "../dungeon/paint";
 import type { HoverInfo } from "../events";
+import type { LevelTheme } from "../levelTheme";
 import type { MapDef } from "../levels";
 import type { RunState } from "../run";
 import { FONT } from "../scenes/ui";
@@ -17,7 +19,7 @@ import { buy, REFILL_TEXT, rollStock, VENDOR_SPRITE, vendorAnim, VendorSchedule,
 interface Slot { item: StockItem; x: number; y: number; sold: boolean; mat: Phaser.GameObjects.Graphics; parts: Phaser.GameObjects.GameObject[]; tag: Phaser.GameObjects.Text }
 /** His merchandise crate: a keycard opens it for one free weapon. */
 interface Crate { x: number; y: number; sprite: Phaser.GameObjects.Sprite; opened: boolean }
-interface Visit { roomId: number; sprite: Phaser.GameObjects.Sprite; slots: Slot[]; leftMs: number; leaving: boolean; crate: Crate }
+interface Visit { roomId: number; sprite: Phaser.GameObjects.Sprite; slots: Slot[]; leftMs: number; leaving: boolean; crate: Crate; shop: Phaser.GameObjects.Image | null }
 
 export interface VendorDeps {
   levelId: number;
@@ -36,6 +38,8 @@ export interface VendorDeps {
   /** Lays a weapon on the floor (out of his crate). */
   dropWeapon(id: string, x: number, y: number): void;
   banner(text: string): void;
+  /** Visual biome for the shop counter and pedestals. */
+  theme?: LevelTheme;
   floatText(x: number, y: number, text: string, color: string): void;
   /** He arrived, left, sold something, or the item being stood on changed. */
   changed(): void;
@@ -161,12 +165,13 @@ export class VendorSystem {
     // Never a weapon the player is already holding.
     const stock = rollStock(this.rng, this.deps.levelId, VENDOR.items, this.deps.held());
     const slots = stock.map((item, i) => this.layOut(item, x + (i - (stock.length - 1) / 2) * TILE, y + TILE * 0.55));
+    const shop = this.dressShop(spot.roomId);
     // His merchandise crate stands beside him.
     const cx = x + TILE, cy = y - 4;
     const crateFrame = ITEM_FRAMES.vendorCrate.closed;
     const crateSprite = this.scene.add.sprite(cx, cy, itemTex(crateFrame), crateFrame).setOrigin(0.5, 0.97).setScale(0.5).setDepth(cy).setAlpha(0);
     this.scene.tweens.add({ targets: crateSprite, alpha: 1, duration: 300, delay: 120 });
-    this.visit = { roomId: spot.roomId, sprite, slots, leftMs: VENDOR.stayMs, leaving: false, crate: { x: cx, y: cy, sprite: crateSprite, opened: false } };
+    this.visit = { roomId: spot.roomId, sprite, slots, leftMs: VENDOR.stayMs, leaving: false, crate: { x: cx, y: cy, sprite: crateSprite, opened: false }, shop };
     this.deps.banner("Dark Web Vendor has appeared");
     this.deps.changed();
     return true;
@@ -187,7 +192,10 @@ export class VendorSystem {
   /** One item on its mat with a price tag. */
   private layOut(item: StockItem, x: number, y: number): Slot {
     const mat = this.scene.add.graphics({ x, y }).setDepth(-5);
-    mat.fillStyle(0x2e1065, 0.95).fillRoundedRect(-26, -16, 52, 32, 6).lineStyle(2, 0xa78bfa, 1).strokeRoundedRect(-26, -16, 52, 32, 6);
+    const glow = this.deps.theme?.shop.glow ?? 0xa78bfa;
+    const pedestal = this.deps.theme?.shop.pedestal ?? 0x2e1065;
+    mat.fillStyle(pedestal, 0.95).fillRoundedRect(-28, -18, 56, 40, 6).lineStyle(2, glow, 1).strokeRoundedRect(-28, -18, 56, 40, 6);
+    mat.fillStyle(glow, 0.22).fillCircle(0, -4, 22);
     const frame = item.kind === "weapon" ? getWeapon(item.weaponId)?.sprite.icon ?? "icon/coin" : REFILL_ICON[item.kind];
     const icon = this.scene.add.image(x, y - 6, itemTex(frame), frame).setOrigin(0.5).setScale(0.36).setDepth(y);
     this.scene.tweens.add({ targets: icon, y: icon.y - 4, duration: 900, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
@@ -209,12 +217,29 @@ export class VendorSystem {
       onComplete: () => {
         v.sprite.destroy();
         v.crate.sprite.destroy();
+        v.shop?.destroy();
         for (const s of v.slots) for (const part of [s.mat, ...s.parts]) part.destroy();
         this.visit = null;
         this.deps.changed();
       },
     });
     this.deps.changed();
+  }
+
+  /** Counter, shelves and warm lamps behind the vendor, painted from the current biome. */
+  private dressShop(roomId: number): Phaser.GameObjects.Image | null {
+    const theme = this.deps.theme;
+    const room = this.deps.safeRooms().find((r) => r.id === roomId);
+    if (!theme || !room) return null;
+    const key = `biome.shop.${theme.id}.${room.id}`;
+    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    const w = room.w * TILE, h = room.h * TILE;
+    const canvas = this.scene.textures.createCanvas(key, w, h);
+    if (!canvas) return null;
+    const local = { ...room, x: 0, y: 0, cx: room.cx - room.x, cy: room.cy - room.y };
+    paintShop(canvasBrush(canvas.context), theme, local);
+    canvas.refresh();
+    return this.scene.add.image(room.x * TILE, room.y * TILE, key).setOrigin(0).setDepth(-7).setAlpha(0.95);
   }
 
   /** A puff of purple smoke. */

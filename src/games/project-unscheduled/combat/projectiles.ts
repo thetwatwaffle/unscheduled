@@ -6,6 +6,7 @@ import type { Prop, PropSystem } from "../dungeon/props";
 import { baseMods, type RunMods } from "../run";
 import type { ProjectileDef, WeaponDef } from "../weapons";
 import type { DamageSystem, Hittable } from "./damage";
+import type { NeonFx } from "./neonFx";
 import { bounce, type ShotMods } from "./rules";
 import { sweepSteps } from "./sweep";
 
@@ -49,6 +50,8 @@ export class ProjectileSystem {
     private readonly damage: DamageSystem,
     /** The run's buffs (extra bounces, exploding bullets). */
     private readonly mods: () => RunMods = baseMods,
+    private readonly neon: NeonFx | null = null,
+    private readonly shotTint: () => number = () => 0xff4d4d,
   ) {
     this.group = scene.physics.add.group({ classType: Bullet, maxSize: 160, allowGravity: false });
   }
@@ -74,9 +77,9 @@ export class ProjectileSystem {
     this.scene.tweens.killTweensOf(b);
     b.enableBody(true, x, y, true, true);
     b.anims.stop();
-    b.setTexture(itemTex(frame), frame).setScale(ITEM_SCALE * (mods?.orbit ? 1.4 : 1)).setRotation(angle).setAlpha(1);
+    b.setTexture(itemTex(frame), frame).setScale(ITEM_SCALE * (mods?.orbit ? 1.7 : 1.35)).setRotation(angle).setAlpha(1);
     if (mods?.label) b.setTint(0xff6b6b);
-    else b.clearTint();
+    else b.setTint(this.shotTint());
     if (proj.anim) b.play({ key: itemAnim(proj.anim), repeat: -1 });
     // A small round body in the middle of the 64px frame.
     (b.body as Phaser.Physics.Arcade.Body).setCircle(8, 24, 24);
@@ -91,6 +94,8 @@ export class ProjectileSystem {
       const b = child as Bullet;
       if (!b.active || b.stuck) continue;
       b.setDepth(b.y + BULLET_HEIGHT);
+      this.neon?.shotHalo(b.x, b.y, this.shotTint(), 34);
+      this.neon?.trail(b.x, b.y, this.shotTint());
       const body = b.body as Phaser.Physics.Arcade.Body;
       const vx = body.velocity.x, vy = body.velocity.y;
 
