@@ -64,7 +64,7 @@ export function spriteStripFlips(o: WaffleOpts, cells: number): boolean {
 }
 
 // The sheets are members-only: nothing loads until the page has this member's private addresses. When they
-// arrive or are renewed, a sheet that failed gets another try and every portrait redraws.
+// arrive or grow, a sheet that failed gets another try and every portrait redraws.
 onWaffleAssetUrls(() => {
   for (const sheet of [base, crusader, ...outfits.values()]) {
     if (sheet.failed) { sheet.failed = false; delete sheet.image; }

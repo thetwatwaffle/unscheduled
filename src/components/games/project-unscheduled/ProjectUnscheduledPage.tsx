@@ -4,7 +4,6 @@ import { ArrowLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { GAME_TITLE, isDevMode } from "@/games/project-unscheduled/config";
 import { DevPanel } from "./DevPanel";
-import { PRIVATE_FILES_RENEW_MS } from "@/components/games/private-game-files";
 import { loadGameAssetUrls } from "./game-assets";
 
 export function ProjectUnscheduledPage() {
@@ -22,15 +21,16 @@ export function ProjectUnscheduledPage() {
     if (!el) return;
     let cancelled = false;
     let destroy: (() => void) | undefined;
-    let renew: number | undefined;
     // Phaser and every scene arrive in their own chunk, so no other page ever downloads them.
-    // The artwork is members-only: its private addresses are fetched with this member's session before the game starts.
-    Promise.all([import("@/games/project-unscheduled/createGame"), import("@/games/project-unscheduled/assetUrls"), loadGameAssetUrls()])
+    // The artwork is members-only: it is fetched with this member's session before the game starts; music follows.
+    let withMusic: Map<string, string> | undefined;
+    let applyMusic: (() => void) | undefined;
+    Promise.all([import("@/games/project-unscheduled/createGame"), import("@/games/project-unscheduled/assetUrls"), loadGameAssetUrls((more) => { withMusic = more; applyMusic?.(); })])
       .then(([{ createGame }, { setAssetUrls }, urls]) => {
         if (cancelled) return;
         setAssetUrls(urls);
-        // Private addresses are short-lived: keep them fresh for music and sound that load later in the run.
-        renew = window.setInterval(() => { loadGameAssetUrls().then((next) => { if (!cancelled) setAssetUrls(next); }).catch(() => undefined); }, PRIVATE_FILES_RENEW_MS);
+        applyMusic = () => { if (!cancelled && withMusic) setAssetUrls(withMusic); };
+        applyMusic();
         const game = createGame(el, { exit: () => leave.current(), hudShown: setHud });
         destroy = () => game.destroy(true);
         // Test hook, only with ?dev=1.
@@ -39,7 +39,6 @@ export function ProjectUnscheduledPage() {
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => {
       cancelled = true;
-      if (renew !== undefined) window.clearInterval(renew);
       destroy?.();
     };
   }, []);

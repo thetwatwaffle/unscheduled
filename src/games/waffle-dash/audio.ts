@@ -262,7 +262,7 @@ class Sfx {
     }
   }
 
-  /** Private addresses expire, so clips that are not playing are remade from the renewed ones. */
+  /** Addresses change when files arrive or the member changes, so clips that are not playing are remade. */
   forgetIdleClips() {
     for (const [id, clip] of this.clips) if (clip.paused) this.clips.delete(id);
   }

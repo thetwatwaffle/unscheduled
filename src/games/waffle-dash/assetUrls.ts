@@ -1,6 +1,6 @@
 /**
  * Waffle Dash's pictures and recorded voices are private: they sit in members-only storage (the
- * "game-assets" area, under waffle-dash/) and the page asks for short-lived addresses after sign-in.
+ * "game-assets" area, under waffle-dash/) and the page fetches them with the member's session after sign-in and keeps them in the tab's memory.
  * Game code names a file and resolves it here. DOM-free on purpose.
  */
 
@@ -41,7 +41,7 @@ function announce() {
   for (const listener of listeners) listener();
 }
 
-/** Called by the page once the signed-in member's addresses have arrived (and again when they are renewed). */
+/** Called by the page once the signed-in member's addresses have arrived (and again when sound follows the pictures). */
 export function setWaffleAssetUrls(next: ReadonlyMap<string, string>): void {
   addresses = next;
   unavailable = false;
@@ -64,7 +64,7 @@ export function waffleAssetUrl(file: string): string {
   return addresses.get(file) ?? "";
 }
 
-/** Runs whenever the addresses arrive, are renewed or become unavailable. */
+/** Runs whenever the addresses arrive, grow or become unavailable. */
 export function onWaffleAssetUrls(listener: () => void): () => void {
   listeners.add(listener);
   return () => { listeners.delete(listener); };

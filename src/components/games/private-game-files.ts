@@ -1,38 +1,79 @@
-/** Asks private storage for the signed-in member's short-lived addresses of game files. */
+/**
+ * Fetches private game files with the signed-in member's own session and keeps them in this tab's memory.
+ * No shareable link is ever issued: storage re-checks the member's access on every file, so nothing outlives
+ * a suspension or sign-out except what this tab had already downloaded.
+ */
 import { supabase } from "@/integrations/supabase/client";
 
 const BUCKET = "game-assets";
-/**
- * Addresses last ten minutes, so a suspended or signed-out member's copies stop working quickly; an open game
- * asks for fresh ones every five minutes (each request re-checks the member's access).
- */
-const VALID_SECONDS = 10 * 60;
-const REUSE_MS = 4 * 60_000;
+const AT_ONCE = 6;
 
-const cached = new Map<string, { at: number; userId: string; urls: Map<string, string> }>();
+let owner: string | undefined;
+/** Storage path -> in-memory address, for the current member only. */
+const held = new Map<string, string>();
+const fetching = new Map<string, Promise<string | null>>();
 
-/** Addresses keyed by file name inside `folder` (which ends with "/"). Throws when signed out or when storage refuses. */
-export async function loadPrivateGameFiles(folder: string, files: readonly string[]): Promise<Map<string, string>> {
-  const { data: auth } = await supabase.auth.getSession();
-  const userId = auth.session?.user.id;
-  if (!userId) throw new Error("Sign in to play.");
-  // One entry per folder and file list, so a member who has just bought a pack is not handed the old list's answer.
-  const key = `${folder}\n${files.join("\n")}`;
-  const hit = cached.get(key);
-  if (hit && hit.userId === userId && Date.now() - hit.at < REUSE_MS) return hit.urls;
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrls(files.map((f) => folder + f), VALID_SECONDS);
-  if (error || !data) throw new Error("Game files are unavailable.");
+function fetchFile(path: string, userId: string): Promise<string | null> {
+  const ready = held.get(path);
+  if (ready) return Promise.resolve(ready);
+  const running = fetching.get(path);
+  if (running) return running;
+  const started = supabase.storage.from(BUCKET).download(path)
+    .then(({ data, error }) => {
+      // A member who signed out or changed while the file was on its way gets nothing.
+      if (error || !data || owner !== userId) return null;
+      const address = URL.createObjectURL(data);
+      held.set(path, address);
+      return address;
+    })
+    .catch(() => null)
+    .finally(() => { fetching.delete(path); });
+  fetching.set(path, started);
+  return started;
+}
+
+async function fetchAll(paths: readonly string[], userId: string): Promise<void> {
+  let next = 0;
+  const worker = async () => { while (next < paths.length) await fetchFile(paths[next++] as string, userId); };
+  await Promise.all(Array.from({ length: Math.min(AT_ONCE, paths.length) }, worker));
+}
+
+function addressesFor(folder: string, files: readonly string[]): Map<string, string> {
   const urls = new Map<string, string>();
-  for (const row of data) if (row.path && row.signedUrl && !row.error) urls.set(row.path.slice(folder.length), row.signedUrl);
-  if (urls.size === 0) throw new Error("Game files are unavailable.");
-  cached.set(key, { at: Date.now(), userId, urls });
+  for (const file of files) { const address = held.get(folder + file); if (address) urls.set(file, address); }
   return urls;
 }
 
-/** How often a page that stays open should ask again, so its addresses never run out mid-session. */
-export const PRIVATE_FILES_RENEW_MS = REUSE_MS + 60_000;
+export type PrivateGameFileOptions = {
+  /** Files the caller can start without (e.g. music); they arrive afterwards through `onMore`. */
+  later?: (file: string) => boolean;
+  onMore?: ((urls: Map<string, string>) => void) | undefined;
+};
 
-/** Forget the addresses, e.g. on sign-out. */
+/**
+ * In-memory addresses keyed by file name inside `folder` (which ends with "/"). A file storage refuses is
+ * simply absent. Throws when signed out or when nothing could be fetched.
+ */
+export async function loadPrivateGameFiles(folder: string, files: readonly string[], options: PrivateGameFileOptions = {}): Promise<Map<string, string>> {
+  const { data: auth } = await supabase.auth.getSession();
+  const userId = auth.session?.user.id;
+  if (!userId) { clearPrivateGameFiles(); throw new Error("Sign in to play."); }
+  if (owner !== userId) { clearPrivateGameFiles(); owner = userId; }
+  const later = options.later;
+  const first = later ? files.filter((f) => !later(f)) : files;
+  await fetchAll(first.map((f) => folder + f), userId);
+  const urls = addressesFor(folder, first);
+  if (urls.size === 0) throw new Error("Game files are unavailable.");
+  if (later && first.length < files.length) {
+    void fetchAll(files.filter(later).map((f) => folder + f), userId)
+      .then(() => { if (owner === userId) options.onMore?.(addressesFor(folder, files)); });
+  }
+  return urls;
+}
+
+/** Drop every file held in memory, e.g. on sign-out or when another member signs in. */
 export function clearPrivateGameFiles(): void {
-  cached.clear();
+  for (const address of held.values()) URL.revokeObjectURL(address);
+  held.clear();
+  owner = undefined;
 }

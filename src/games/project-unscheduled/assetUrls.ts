@@ -1,6 +1,6 @@
 /**
- * The game's artwork and sound are private: they sit in members-only storage, and the page asks for
- * short-lived addresses after sign-in. Game code keeps using its logical paths and resolves them here.
+ * The game's artwork and sound are private: they sit in members-only storage, and the page fetches them
+ * with the member's session after sign-in and keeps them in the tab's memory. Game code keeps using its logical paths and resolves them here.
  * Phaser-free on purpose.
  */
 import { ASSET_ROOT } from "./config";

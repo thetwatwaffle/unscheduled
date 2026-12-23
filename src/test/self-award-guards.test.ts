@@ -43,9 +43,12 @@ it("shows the location alert feed only while the account still holds the protect
   expect(handler.indexOf("await requireAdmin(context)")).toBeLessThan(handler.indexOf("supabaseAdmin"));
 });
 
-it("keeps private game file addresses short-lived", () => {
-  const src = readFileSync("src/components/games/private-game-files.ts", "utf8");
-  expect(src).toMatch(/const VALID_SECONDS = 10 \* 60;/);
+it("never issues a shareable link for private game files", () => {
+  // Every file is fetched with the member's own session, so a suspension applies to the very next file.
+  for (const file of ["src/components/games/private-game-files.ts", "src/components/games/use-private-game-files.ts", "src/components/games/project-unscheduled/game-assets.ts"]) {
+    expect(readFileSync(file, "utf8")).not.toMatch(/createSignedUrl/);
+  }
+  expect(readFileSync("src/components/games/private-game-files.ts", "utf8")).toContain(".download(path)");
 });
 
 it("draws no outfit until the member's packs are known", () => {
