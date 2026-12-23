@@ -25,6 +25,7 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedAgreementRouteImport } from './routes/_authenticated/agreement'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
+import { Route as AuthenticatedChatEmojisRouteImport } from './routes/_authenticated/chat-emojis'
 import { Route as AuthenticatedEscrowRouteImport } from './routes/_authenticated/escrow'
 import { Route as AuthenticatedMembershipRouteImport } from './routes/_authenticated/membership'
 import { Route as AuthenticatedMessagesRouteImport } from './routes/_authenticated/messages'
@@ -162,6 +163,11 @@ const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
 const AuthenticatedChatRoute = AuthenticatedChatRouteImport.update({
   id: '/chat',
   path: '/chat',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedChatEmojisRoute = AuthenticatedChatEmojisRouteImport.update({
+  id: '/chat-emojis',
+  path: '/chat-emojis',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedEscrowRoute = AuthenticatedEscrowRouteImport.update({
@@ -504,6 +510,7 @@ export interface FileRoutesByFullPath {
   '/agreement': typeof AuthenticatedAgreementRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/chat-emojis': typeof AuthenticatedChatEmojisRoute
   '/escrow': typeof AuthenticatedEscrowRoute
   '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
@@ -578,6 +585,7 @@ export interface FileRoutesByTo {
   '/agreement': typeof AuthenticatedAgreementRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
+  '/chat-emojis': typeof AuthenticatedChatEmojisRoute
   '/escrow': typeof AuthenticatedEscrowRoute
   '/membership': typeof AuthenticatedMembershipRoute
   '/messages': typeof AuthenticatedMessagesRoute
@@ -654,6 +662,7 @@ export interface FileRoutesById {
   '/_authenticated/agreement': typeof AuthenticatedAgreementRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
+  '/_authenticated/chat-emojis': typeof AuthenticatedChatEmojisRoute
   '/_authenticated/escrow': typeof AuthenticatedEscrowRoute
   '/_authenticated/membership': typeof AuthenticatedMembershipRoute
   '/_authenticated/messages': typeof AuthenticatedMessagesRoute
@@ -730,6 +739,7 @@ export interface FileRouteTypes {
     | '/agreement'
     | '/cart'
     | '/chat'
+    | '/chat-emojis'
     | '/escrow'
     | '/membership'
     | '/messages'
@@ -804,6 +814,7 @@ export interface FileRouteTypes {
     | '/agreement'
     | '/cart'
     | '/chat'
+    | '/chat-emojis'
     | '/escrow'
     | '/membership'
     | '/messages'
@@ -879,6 +890,7 @@ export interface FileRouteTypes {
     | '/_authenticated/agreement'
     | '/_authenticated/cart'
     | '/_authenticated/chat'
+    | '/_authenticated/chat-emojis'
     | '/_authenticated/escrow'
     | '/_authenticated/membership'
     | '/_authenticated/messages'
@@ -1077,6 +1089,13 @@ declare module '@tanstack/react-router' {
       path: '/chat'
       fullPath: '/chat'
       preLoaderRoute: typeof AuthenticatedChatRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/chat-emojis': {
+      id: '/_authenticated/chat-emojis'
+      path: '/chat-emojis'
+      fullPath: '/chat-emojis'
+      preLoaderRoute: typeof AuthenticatedChatEmojisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/escrow': {
@@ -1487,6 +1506,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAgreementRoute: typeof AuthenticatedAgreementRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
+  AuthenticatedChatEmojisRoute: typeof AuthenticatedChatEmojisRoute
   AuthenticatedEscrowRoute: typeof AuthenticatedEscrowRoute
   AuthenticatedMembershipRoute: typeof AuthenticatedMembershipRoute
   AuthenticatedMessagesRoute: typeof AuthenticatedMessagesRoute
@@ -1539,6 +1559,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAgreementRoute: AuthenticatedAgreementRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
+  AuthenticatedChatEmojisRoute: AuthenticatedChatEmojisRoute,
   AuthenticatedEscrowRoute: AuthenticatedEscrowRoute,
   AuthenticatedMembershipRoute: AuthenticatedMembershipRoute,
   AuthenticatedMessagesRoute: AuthenticatedMessagesRoute,

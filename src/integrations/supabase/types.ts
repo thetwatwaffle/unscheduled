@@ -388,8 +388,34 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_emojis: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          name: string
+          path: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          name: string
+          path: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          name?: string
+          path?: string
+        }
+        Relationships: []
+      }
       chat_messages: {
         Row: {
+          attachments: string[]
           author_id: string
           body: string
           created_at: string
@@ -402,6 +428,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          attachments?: string[]
           author_id: string
           body: string
           created_at?: string
@@ -413,6 +440,7 @@ export type Database = {
           room_id: string
         }
         Update: {
+          attachments?: string[]
           author_id?: string
           body?: string
           created_at?: string
@@ -3609,6 +3637,10 @@ export type Database = {
         }[]
       }
       can_access_chat_room: { Args: { _room_id: string }; Returns: boolean }
+      can_manage_chat_emojis: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       can_manage_site_content: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3633,6 +3665,7 @@ export type Database = {
         Args: { _at: string; _current: number; _locked: number; _until: string }
         Returns: number
       }
+      chat_image_in_use: { Args: { _path: string }; Returns: boolean }
       claim_account_invite: {
         Args: { _claim_id: string; _token_hash: string }
         Returns: {
@@ -3654,6 +3687,13 @@ export type Database = {
         Returns: {
           kind: string
           token: string
+        }[]
+      }
+      claim_unused_chat_files: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          bucket: string
+          path: string
         }[]
       }
       claim_unused_market_images: {

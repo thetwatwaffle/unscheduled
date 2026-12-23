@@ -37,7 +37,7 @@ export const memberFeatures = [
 export type MemberFeature = (typeof memberFeatures)[number]["id"];
 
 export function memberFeatureForPath(pathname: string): MemberFeature | null {
-  if (pathname === "/chat") return "chat";
+  if (pathname === "/chat" || pathname === "/chat-emojis") return "chat";
   if (pathname === "/messages" || pathname === "/pgp-messages") return "messages";
   if (pathname === "/escrow") return "escrow";
   if (pathname === "/members" || pathname.startsWith("/members/")) return "members";

@@ -13,7 +13,8 @@ export type ChatInline =
   | { t: "color"; color: ChatColor; c: ChatInline[] }
   | { t: "rainbow"; v: string }
   | { t: "link"; href: string; c: ChatInline[] }
-  | { t: "mention"; id: string };
+  | { t: "mention"; id: string }
+  | { t: "emoji"; name: string };
 
 export type ChatBlock = { t: "p" | "h1" | "h2" | "h3" | "quote1" | "quote2"; c: ChatInline[] };
 
@@ -65,6 +66,9 @@ export function parseChatInline(source: string, depth = 0): ChatInline[] {
       node = { t: "underline", c: inner(match[1]!) };
     } else if (ch === "<" && (match = MENTION_AT_START.exec(rest))) {
       node = { t: "mention", id: match[1]! };
+    } else if (ch === ":" && (match = /^:([A-Za-z0-9_]{2,32}):/.exec(rest))) {
+      // A custom emoji by name; the room shows the wording as typed when no emoji has that name.
+      node = { t: "emoji", name: match[1]! };
     } else if (ch === "[" && (match = /^\[([^\]\n]+)\]\(([^)\s]+)\)/.exec(rest))) {
       const href = safeChatLink(match[2]!);
       if (href) node = { t: "link", href, c: inner(match[1]!) };
@@ -94,7 +98,7 @@ export function parseChatBody(body: string): ChatBlock[] {
 }
 
 function inlineText(nodes: ChatInline[]): string {
-  return nodes.map((node) => (node.t === "text" || node.t === "rainbow" ? node.v : node.t === "mention" ? "@member" : inlineText(node.c))).join("");
+  return nodes.map((node) => (node.t === "text" || node.t === "rainbow" ? node.v : node.t === "mention" ? "@member" : node.t === "emoji" ? `:${node.name}:` : inlineText(node.c))).join("");
 }
 
 /** One line of bare wording for a reply preview: formatting marks dropped, lines joined, cut to a limit. */

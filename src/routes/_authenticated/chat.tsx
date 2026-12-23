@@ -1,14 +1,19 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Store, Trash2, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { AccountFrame } from "@/components/account-frame";
+import { toast } from "sonner";
 import { ChatBody } from "@/components/chat-body";
+import { ChatAttachments } from "@/components/chat-attachments";
+import { ChatEmojiPicker } from "@/components/chat-emoji";
+import { chatEmojiMap, chatEmojisOptions } from "@/lib/chat-emoji-queries";
+import { chatImageProblem, MAX_CHAT_IMAGES, prepareChatImage, takeChatImages } from "@/lib/chat-uploads";
 import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu";
 import { chatPlainText } from "@/lib/chat-format";
 import { applyMention, decodeMentions, encodeMentions, mentionMatches, mentionQuery, mentionsMember } from "@/lib/chat-mentions";
@@ -117,6 +122,9 @@ function ChatPage() {
           })}
           {!groups.length ? <p className="px-2 text-sm text-muted-foreground">No channels yet.</p> : null}
         </nav>
+        <div className="relative border-t border-neon-pink/40 p-2">
+          <Link to="/chat-emojis" className="flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold text-muted-foreground hover:bg-primary/10 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"><Smile className="size-4" aria-hidden />Custom Emoji Upload List</Link>
+        </div>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
         {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
@@ -235,6 +243,9 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   </Dialog>;
 }
 
+/** A send failure whose wording is safe to show as it is. */
+class SendProblem extends Error {}
+
 /** Time alone for today's messages, date and time for older ones. */
 function chatTime(time: Date) {
   const today = new Date().toDateString() === time.toDateString();
@@ -260,6 +271,37 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
   const [prefs, setPrefs] = useChatPrefs();
   const [replyTo, setReplyTo] = useState<ChatReplyTarget | null>(null);
   const [editing, setEditing] = useState<{ id: string; draft: string } | null>(null);
+  const { data: emojiList = [] } = useQuery(chatEmojisOptions);
+  const emojis = useMemo(() => chatEmojiMap(emojiList), [emojiList]);
+  /** Pictures chosen for the next message; they are uploaded only when it is sent. */
+  const [pictures, setPictures] = useState<{ id: string; file: File; preview: string }[]>([]);
+  const picturesRef = useRef(pictures);
+  picturesRef.current = pictures;
+  const filePicker = useRef<HTMLInputElement | null>(null);
+  useEffect(() => () => { for (const picture of picturesRef.current) URL.revokeObjectURL(picture.preview); }, []);
+
+  function addPictures(files: File[]) {
+    if (!files.length) return;
+    if (editing) { toast.error("Pictures can't be added while editing a message."); return; }
+    const problems = new Set<string>();
+    const fine = files.filter((file) => { const problem = chatImageProblem(file); if (problem) problems.add(problem); return !problem; });
+    for (const problem of problems) toast.error(problem);
+    const { accepted, leftOut } = takeChatImages(picturesRef.current.length, fine);
+    if (leftOut) toast.error(`A message can carry up to ${MAX_CHAT_IMAGES} pictures. The first ${MAX_CHAT_IMAGES} were kept.`);
+    if (accepted.length) setPictures((current) => [...current, ...accepted.map((file) => ({ id: crypto.randomUUID(), file, preview: URL.createObjectURL(file) }))]);
+  }
+  function dropPicture(id: string) {
+    setPictures((current) => current.filter((picture) => { if (picture.id === id) URL.revokeObjectURL(picture.preview); return picture.id !== id; }));
+  }
+  /** Puts text where the cursor is without reopening the phone keyboard. */
+  function insertAtCursor(text: string) {
+    const el = input.current;
+    const from = el?.selectionStart ?? caret, to = el?.selectionEnd ?? from;
+    if (body.length - (to - from) + text.length > MAX_CHAT_BODY) return;
+    const at = from + text.length;
+    setBody(body.slice(0, from) + text + body.slice(to)); setCaret(at);
+    setTimeout(() => { input.current?.setSelectionRange(at, at); }, 0);
+  }
   const input = useRef<HTMLTextAreaElement | null>(null);
   const [caret, setCaret] = useState(0);
   const [mentionIndex, setMentionIndex] = useState(0);
@@ -326,20 +368,40 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
 
   async function send() {
     const trimmed = encodeMentions(body.trim(), profiles);
-    if (!trimmed || busy) return;
+    const sending = editing ? [] : pictures;
+    if ((!trimmed && !sending.length) || busy) return;
     setBusy(true); setError("");
+    const uploaded: string[] = [];
     try {
       if (editing) {
         const result = await editChatMessage({ data: { messageId: editing.id, body: trimmed } });
         if (!result.success) { setError(result.message || "Your message could not be edited."); return; }
         setBody(editing.draft); setEditing(null);
       } else {
-        const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
-        if (!result.success) { setError(result.message || "Your message could not be sent."); return; }
-        setBody(""); setReplyTo(null); following.current = true;
+        if (sending.length) {
+          // Every picture goes up at the same time; any that made it are taken back down if the message fails.
+          const results = await Promise.allSettled(sending.map(async ({ file }) => {
+            const ready = await prepareChatImage(file);
+            const path = `${myId}/${crypto.randomUUID()}.${ready.extension}`;
+            const { error: failed } = await supabase.storage.from("chat-images").upload(path, ready.blob, { cacheControl: "31536000", contentType: ready.type });
+            if (failed) throw new Error("upload");
+            uploaded.push(path);
+            return path;
+          }));
+          if (results.some((result) => result.status === "rejected")) throw new SendProblem("A picture could not be uploaded. Your message was not sent.");
+        }
+        const attachments = [...uploaded];
+        const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}), ...(attachments.length ? { attachments } : {}) } });
+        if (!result.success) throw new SendProblem(result.message || "Your message could not be sent.");
+        uploaded.length = 0;
+        for (const picture of sending) URL.revokeObjectURL(picture.preview);
+        setPictures([]); setBody(""); setReplyTo(null); following.current = true;
       }
       await queryClient.invalidateQueries({ queryKey: ["chat-messages", room.id] });
-    } catch { setError(editing ? "Your message could not be edited." : "Your message could not be sent."); }
+    } catch (problem) {
+      if (uploaded.length) void supabase.storage.from("chat-images").remove(uploaded);
+      setError(editing ? "Your message could not be edited." : problem instanceof SendProblem ? problem.message : "Your message could not be sent.");
+    }
     finally { setBusy(false); }
   }
 
@@ -406,7 +468,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
               {message.reply ? <button type="button" className="flex min-w-0 items-center gap-1.5 text-left hover:text-foreground" onClick={() => document.getElementById(`chat-msg-${message.reply_to_id}`)?.scrollIntoView({ block: "center", behavior: "smooth" })}>
                 <span className="flex size-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">{replyAuthor?.avatarUrl ? <img src={replyAuthor.avatarUrl} alt="" className="size-full! object-cover" /> : <UserRound className="size-3" aria-hidden />}</span>
                 <span className="shrink-0 font-semibold text-primary">@{replyAuthor?.display_name ?? "Member"}</span>
-                <span className="truncate">{chatPlainText(decodeMentions(message.reply.body, nameOf))}</span>
+                <span className="truncate">{chatPlainText(decodeMentions(message.reply.body, nameOf)) || "Picture"}</span>
               </button> : <span className="truncate italic">Original message is no longer available</span>}
             </div> : null}
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
@@ -415,18 +477,19 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
                 <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}</span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
-              <ChatBody body={message.body} nameOf={nameOf} />
+              {message.body ? <ChatBody body={message.body} nameOf={nameOf} emojis={emojis} /> : null}
+              {message.attachments.length ? <ChatAttachments paths={message.attachments} /> : null}
               {message.edited_at ? <span className="text-[0.6875em] text-muted-foreground" title={`Edited ${chatTime(new Date(message.edited_at))}`}>(edited)</span> : null}
             </div>
             <span className="flex self-start">
-              {mine ? <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => startEdit(message)} aria-label="Edit message"><Pencil className="h-3.5 w-3.5" aria-hidden /></Button> : null}
+              {mine && message.body ? <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => startEdit(message)} aria-label="Edit message"><Pencil className="h-3.5 w-3.5" aria-hidden /></Button> : null}
               {removable ? <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground/60 hover:text-foreground" disabled={busy} onClick={() => { if (editing?.id === message.id) cancelEdit(); void remove(message.id); }} aria-label="Remove message"><Trash2 className="h-3.5 w-3.5" aria-hidden /></Button> : null}
             </span>
           </li>
             </ContextMenuTrigger>
             <ContextMenuContent>
               <ContextMenuItem onSelect={() => { cancelEdit(); setReplyTo({ id: message.id, author_id: message.author_id, body: message.body }); setTimeout(() => input.current?.focus(), 0); }}><Reply aria-hidden /> Reply</ContextMenuItem>
-              {mine ? <ContextMenuItem onSelect={() => startEdit(message)}><Pencil aria-hidden /> Edit</ContextMenuItem> : null}
+              {mine && message.body ? <ContextMenuItem onSelect={() => startEdit(message)}><Pencil aria-hidden /> Edit</ContextMenuItem> : null}
             </ContextMenuContent>
           </ContextMenu>;
         })}
@@ -434,14 +497,15 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
       </div>
     </div>
     </div>
-    <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
+    <div className="chat-composer px-3 pt-1 pb-3 md:px-4" onDragOver={(event) => { if (event.dataTransfer.types.includes("Files")) event.preventDefault(); }}
+      onDrop={(event) => { if (!event.dataTransfer.files.length) return; event.preventDefault(); addPictures(Array.from(event.dataTransfer.files)); }}>
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
       {editing ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
         <p className="truncate text-muted-foreground">Editing your message</p>
         <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel edit" onClick={cancelEdit}><X className="size-4" aria-hidden /></Button>
       </div> : null}
       {replyTo ? <div className="mb-1 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg bg-chat-input px-3 py-1 text-sm">
-        <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(decodeMentions(replyTo.body, nameOf), 80)}</p>
+        <p className="truncate text-muted-foreground">Replying to <span className="font-semibold text-foreground">{byId.get(replyTo.author_id)?.display_name ?? "Member"}</span>: {chatPlainText(decodeMentions(replyTo.body, nameOf), 80) || "Picture"}</p>
         <Button variant="ghost" size="icon" className="size-7" aria-label="Cancel reply" onClick={() => setReplyTo(null)}><X className="size-4" aria-hidden /></Button>
       </div> : null}
       {mentionList.length ? <ul role="listbox" aria-label="Members to mention" className="mb-1 max-h-64 overflow-y-auto rounded-xl border border-border bg-popover p-1 shadow-lg">
@@ -457,8 +521,21 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
           </button>
         </li>)}
       </ul> : null}
-      <div className="flex items-end gap-2 rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
-        <textarea ref={input} value={body} onChange={(event) => { setBody(event.target.value); setCaret(event.target.selectionStart); }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
+      <div className="mb-1 flex items-center gap-1">
+        <ChatEmojiPicker emojis={emojiList} onPick={insertAtCursor} />
+        <Button type="button" variant="ghost" size="icon" className="size-10 rounded-full text-muted-foreground hover:text-foreground" aria-label="Add pictures or GIFs" disabled={busy || !!editing || pictures.length >= MAX_CHAT_IMAGES} onClick={() => filePicker.current?.click()}><ImagePlus aria-hidden /></Button>
+        <input ref={filePicker} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(event) => { addPictures(Array.from(event.target.files ?? [])); event.target.value = ""; }} />
+      </div>
+      <div className="rounded-[1.75rem] bg-chat-input py-1.5 pr-1.5 pl-3">
+      {pictures.length && !editing ? <ul aria-label="Pictures to send" className="flex gap-2 overflow-x-auto px-1 pt-1.5 pb-2">
+        {pictures.map((picture, i) => <li key={picture.id} className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+          <img src={picture.preview} alt={`Picture ${i + 1} to send`} className="size-full object-cover" />
+          {busy ? <span className="absolute inset-0 flex items-center justify-center bg-black/55"><Loader2 className="size-6 animate-spin text-white" aria-label="Uploading" /></span>
+            : <button type="button" onClick={() => dropPicture(picture.id)} aria-label={`Remove picture ${i + 1}`} className="absolute top-1 right-1 flex size-6 items-center justify-center rounded-full bg-black/75 text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-primary"><X className="size-3.5" aria-hidden /></button>}
+        </li>)}
+      </ul> : null}
+      <div className="flex items-end gap-2">
+        <textarea ref={input} onPaste={(event) => { const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith("image/")); if (files.length) { event.preventDefault(); addPictures(files); } }} value={body} onChange={(event) => { setBody(event.target.value); setCaret(event.target.selectionStart); }} onSelect={(event) => setCaret(event.currentTarget.selectionStart)} rows={Math.min(6, body.split("\n").length)} maxLength={MAX_CHAT_BODY}
           onKeyDown={(e) => {
             if (mentionList.length && mentionPick && !e.nativeEvent.isComposing) {
               if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setMentionIndex((i) => (Math.min(i, mentionList.length - 1) + (e.key === "ArrowDown" ? 1 : mentionList.length - 1)) % mentionList.length); return; }
@@ -468,7 +545,8 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
             if (e.key === "Escape" && editing) { e.preventDefault(); cancelEdit(); return; } if (enterShouldSend(prefs, { key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing })) { e.preventDefault(); void send(); } }}
           aria-label={`Message to ${room.name}`} placeholder={`Message #${room.name}`}
           className="max-h-40 min-h-11 min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base leading-6 outline-hidden placeholder:text-muted-foreground" />
-        <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || !body.trim()} aria-label={editing ? "Save edit" : "Send"}>{editing ? <Check aria-hidden /> : <Send aria-hidden />}</Button>
+        <Button size="icon" className="chat-send size-11 shrink-0" onClick={send} disabled={busy || (!body.trim() && (!!editing || !pictures.length))} aria-label={editing ? "Save edit" : "Send"}>{editing ? <Check aria-hidden /> : <Send aria-hidden />}</Button>
+      </div>
       </div>
       {body.length > MAX_CHAT_BODY - 200 ? <p className="mt-1 font-mono text-xs text-muted-foreground">{body.length}/{MAX_CHAT_BODY}</p> : null}
     </div>

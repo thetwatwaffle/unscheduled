@@ -6,7 +6,10 @@ export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(chatMessageSchema)
   .handler(async ({ context, data }) => {
-    const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body, reply_to_id: data.replyToId ?? null });
+    const attachments = data.attachments ?? [];
+    // Pictures come only from the sender's own folder; the database checks each one again.
+    if (attachments.some((path) => !path.startsWith(`${context.userId}/`))) return { success: false, message: "Your message could not be sent." };
+    const { error } = await context.supabase.from("chat_messages").insert({ room_id: data.roomId, author_id: context.userId, body: data.body, reply_to_id: data.replyToId ?? null, attachments });
     if (error) return { success: false, message: error.code === "P0001" ? error.message : "Your message could not be sent." };
     return { success: true, message: "" };
   });
@@ -30,9 +33,14 @@ export const removeChatMessage = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const { data: rows, error } = await context.supabase.from("chat_messages")
       .update({ removed_at: new Date().toISOString(), removed_by: context.userId })
-      .eq("id", data.messageId).is("removed_at", null).select("id");
+      .eq("id", data.messageId).is("removed_at", null).select("id,attachments");
     if (error) return { success: false, message: "The message could not be removed." };
     if (!rows?.length) return { success: false, message: "You can't remove that message." };
+    const pictures = rows.flatMap((row) => row.attachments);
+    if (pictures.length) {
+      // The removal above was allowed by the member's own access; a failure here is picked up by the daily clean-up.
+      try { const { removeChatImages } = await import("./chat-image-cleanup.server"); await removeChatImages(pictures); } catch { /* daily clean-up */ }
+    }
     return { success: true, message: "Message removed." };
   });
 
