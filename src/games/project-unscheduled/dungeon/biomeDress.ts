@@ -14,81 +14,55 @@ const scatterOf = (name: string): ScatterProp => {
 
 type Put = (room: Room, name: string, x: number, y: number, layer?: PropSpawn["layer"], enforceConnect?: boolean) => boolean;
 
-/** D2's updated 14×12 combat grammar: island cook-line, L-counter corners, barrel X-cluster. */
+/** D2's 14×12 combat grammar: solid door flanks, corner breakable squares, centre barrel cluster. */
 function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
   const at = (lx: number, ly: number): [number, number] => [room.x + lx, room.y + ly];
-  const place = (name: string, lx: number, ly: number, layer: PropSpawn["layer"] = "object") => {
+  const place = (name: string, lx: number, ly: number) => {
     const [x, y] = at(lx, ly);
-    put(room, name, x, y, layer, false);
+    put(room, name, x, y, "object", false);
   };
   const kitchen = kit.atlas === "kitchen";
-  const cornerSolid = kitchen ? "counter_block" : "cubicle_block";
-  const wingBreak = kitchen ? "crate" : "banker_boxes";
-  const cornerBreak = kitchen ? "cereal_boxes" : "potted_plant";
-  const cluster = kitchen ? "syrup_barrel" : "banker_boxes";
-  const flank = kitchen ? "cereal_boxes" : "banker_boxes";
+  const pillar = kitchen ? "counter_block" : "cubicle_block";
+  const island = kitchen ? "island_block" : "cubicle_desk";
+  const crate = kitchen ? "crate" : "banker_boxes";
+  const cereal = kitchen ? "cereal_boxes" : "banker_boxes";
+  const barrel = kitchen ? "syrup_barrel" : "banker_boxes";
 
-  if (kitchen) {
-    place("island_block", 0, 0);
-    place("stove", 2, 0);
-    place("island_block", 4, 0);
-    place("island_block", 8, 0);
-    place("stove", 10, 0);
-    place("island_block", 12, 0);
-    place("espresso", 5, 11);
-    place("espresso", 8, 11);
-  } else {
-    place("filing_cabinet", 0, 0);
-    place("printer", 1, 0);
-    place("water_cooler", 3, 0);
-    place("filing_cabinet", 4, 0);
-    place("water_cooler", 5, 0);
-    place("filing_cabinet", 8, 0);
-    place("printer", 9, 0);
-    place("water_cooler", 11, 0);
-    place("filing_cabinet", 12, 0);
-    place("water_cooler", 13, 0);
-    place("water_cooler", 5, 11);
-    place("filing_cabinet", 8, 11);
+  for (const [lx, ly] of [[5, 0], [8, 0], [5, 1], [8, 1], [5, 10], [8, 10], [5, 11], [8, 11], [5, 5], [8, 5]] as const) {
+    place(pillar, lx, ly);
   }
+  place(island, 0, 4);
+  place(island, 0, 7);
+  place(island, 12, 4);
+  place(island, 12, 7);
 
-  place(cornerBreak, 1, 1);
-  place(cornerBreak, 12, 1);
-  place(cornerBreak, 1, 10);
-  place(cornerBreak, 12, 10);
+  for (const [lx, ly] of [[1, 1], [2, 1], [1, 2], [2, 2], [11, 9], [12, 9], [11, 10], [12, 10]] as const) place(crate, lx, ly);
+  for (const [lx, ly] of [[11, 1], [12, 1], [11, 2], [12, 2], [1, 9], [2, 9], [1, 10], [2, 10]] as const) place(cereal, lx, ly);
 
-  for (const x of [0, 1, 2]) {
-    place(wingBreak, x, 3);
-    place(wingBreak, x, 8);
-  }
-  for (const x of [11, 12, 13]) {
-    place(wingBreak, x, 3);
-    place(wingBreak, x, 8);
-  }
-
-  // L-shaped solid corners from D2's JSON. East lower corner leaves (9,8) clear.
-  for (const [lx, ly] of [[4, 2], [3, 3], [4, 3], [9, 2], [9, 3], [10, 3], [3, 8], [4, 8], [4, 9], [10, 8], [9, 9], [10, 9]] as const) {
-    place(cornerSolid, lx, ly);
-  }
-
-  for (const [lx, ly] of [[6, 5], [7, 5], [6, 6], [7, 6], [5, 4], [8, 4], [5, 7], [8, 7]] as const) {
-    place(cluster, lx, ly);
-  }
-  for (const [lx, ly] of [[3, 5], [3, 6], [10, 5], [10, 6]] as const) {
-    place(flank, lx, ly);
-  }
+  const barrels: [number, number][] = [
+    [4, 3], [6, 3], [7, 3], [9, 3],
+    [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4],
+    [4, 5], [6, 5], [7, 5], [9, 5],
+    [4, 6], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6],
+    [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7],
+    [5, 8], [8, 8],
+  ];
+  for (const [lx, ly] of barrels) place(barrel, lx, ly);
 
   const tops: [string, number, number][] = kitchen
     ? [
-      ["utensils", 1, 0], ["eggs_bacon", 4, 0], ["mug_blue", 5, 0],
-      ["mug_checkered", 8, 0], ["eggs_bacon", 9, 0], ["utensils", 12, 0],
-      ["syrup_jug", 9, 3], ["pancakes", 10, 3],
-      ["pancakes", 3, 8], ["syrup_jug", 4, 8],
+      ["pancakes", 5, 0], ["eggs_bacon", 8, 0], ["mug_blue", 5, 1], ["syrup_jug", 8, 1],
+      ["pancakes", 5, 10], ["syrup_jug", 8, 10], ["toaster", 5, 11], ["mug_checkered", 8, 11],
+      ["mug_blue", 0, 4], ["syrup_jug", 1, 4], ["toaster", 0, 7], ["eggs_bacon", 1, 7],
+      ["utensils", 12, 4], ["eggs_bacon", 13, 4], ["utensils", 12, 7], ["mug_blue", 13, 7],
+      ["mug_checkered", 5, 5], ["syrup_jug", 8, 5],
     ]
     : [
-      ["laptop_1", 9, 3], ["stapler_2", 10, 3],
-      ["mug_white", 3, 8], ["sticky_notes", 4, 8],
-      ["laptop_2", 10, 8],
+      ["laptop_1", 5, 0], ["stapler_2", 8, 0], ["mug_white", 5, 1], ["sticky_notes", 8, 1],
+      ["laptop_2", 5, 10], ["sticky_notes", 8, 10], ["mug_dark", 5, 11], ["mug_white", 8, 11],
+      ["mug_white", 0, 4], ["sticky_notes", 1, 4], ["mug_dark", 0, 7], ["stapler_2", 1, 7],
+      ["laptop_1", 12, 4], ["stapler_1", 13, 4], ["laptop_2", 12, 7], ["mug_dark", 13, 7],
+      ["mug_white", 5, 5], ["papers", 8, 5],
     ];
   for (const [name, lx, ly] of tops) {
     const [x, y] = at(lx, ly);

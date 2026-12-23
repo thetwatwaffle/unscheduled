@@ -28,7 +28,7 @@ describe("level themes", () => {
     }
   });
 
-  it("kitchen combat rooms follow the authored 14x12 cook-line, wing walls and crate pillars", () => {
+  it("kitchen combat rooms follow the authored 14x12 door flanks, corner squares and barrel cluster", () => {
     const layout = themeLayout(THEMES.city, tileset("city"));
     expect(layout.kit).toEqual(KITCHEN_KIT);
     const d = generateDungeon(21, [7, 8], layout);
@@ -37,22 +37,21 @@ describe("level themes", () => {
       expect(room.h).toBe(12);
       const props = d.props.filter((p) => p.roomId === room.id);
       const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === room.x + lx && p.y === room.y + ly);
-      expect(at("island_block", 0, 0) && at("stove", 2, 0) && at("island_block", 4, 0)).toBe(true);
-      expect(at("island_block", 8, 0) && at("stove", 10, 0) && at("island_block", 12, 0)).toBe(true);
-      expect(props.some((p) => p.y === room.y && p.x >= room.x + 6 && p.x <= room.x + 7)).toBe(false);
-      expect(at("cereal_boxes", 1, 1) && at("cereal_boxes", 12, 1) && at("cereal_boxes", 1, 10) && at("cereal_boxes", 12, 10)).toBe(true);
-      expect(at("crate", 0, 3) && at("crate", 2, 3) && at("counter_block", 4, 2) && at("counter_block", 3, 3) && at("counter_block", 4, 3)).toBe(true);
-      expect(at("counter_block", 9, 2) && at("counter_block", 9, 3) && at("counter_block", 10, 3) && at("crate", 13, 3)).toBe(true);
-      expect(at("crate", 0, 8) && at("counter_block", 3, 8) && at("counter_block", 4, 8) && at("counter_block", 4, 9)).toBe(true);
-      expect(at("counter_block", 10, 8) && at("counter_block", 9, 9) && at("counter_block", 10, 9) && at("crate", 13, 8)).toBe(true);
-      expect(props.some((p) => p.name === "counter_block" && p.x === room.x + 9 && p.y === room.y + 8)).toBe(false);
-      expect(at("syrup_barrel", 6, 5) && at("syrup_barrel", 7, 6) && at("syrup_barrel", 5, 4) && at("syrup_barrel", 8, 7)).toBe(true);
-      expect(at("cereal_boxes", 3, 5) && at("cereal_boxes", 3, 6) && at("cereal_boxes", 10, 5) && at("cereal_boxes", 10, 6)).toBe(true);
-      expect(at("espresso", 5, 11) && at("espresso", 8, 11)).toBe(true);
-      expect(at("utensils", 1, 0) && at("eggs_bacon", 4, 0) && at("mug_blue", 5, 0) && at("syrup_jug", 9, 3) && at("pancakes", 10, 3)).toBe(true);
-      for (const food of props.filter((p) => KITCHEN_KIT.surface.includes(p.name))) {
-        const host = hostSurfaceFor(props, food);
-        expect(host, `${food.name} @ ${food.x},${food.y}`).toBeDefined();
+      expect(at("counter_block", 5, 0) && at("counter_block", 8, 1) && at("counter_block", 5, 11) && at("counter_block", 8, 10)).toBe(true);
+      expect(at("counter_block", 5, 5) && at("counter_block", 8, 5)).toBe(true);
+      expect(at("island_block", 0, 4) && at("island_block", 0, 7) && at("island_block", 12, 4) && at("island_block", 12, 7)).toBe(true);
+      expect(props.some((p) => p.name === "stove" || p.name === "espresso")).toBe(false);
+      expect(at("crate", 1, 1) && at("crate", 2, 2) && at("cereal_boxes", 11, 1) && at("cereal_boxes", 12, 2)).toBe(true);
+      expect(at("cereal_boxes", 1, 9) && at("cereal_boxes", 2, 10) && at("crate", 11, 9) && at("crate", 12, 10)).toBe(true);
+      expect(props.filter((p) => p.name === "syrup_barrel").length).toBe(28);
+      expect(at("syrup_barrel", 4, 3) && at("syrup_barrel", 9, 4) && at("syrup_barrel", 6, 5) && at("syrup_barrel", 5, 8) && at("syrup_barrel", 8, 8)).toBe(true);
+      expect(props.filter((p) => KITCHEN_KIT.breakable.includes(p.name)).length).toBe(44);
+      expect(at("pancakes", 5, 0) && at("eggs_bacon", 8, 0) && at("mug_blue", 0, 4) && at("toaster", 5, 11) && at("utensils", 12, 7)).toBe(true);
+      const food = props.filter((p) => KITCHEN_KIT.surface.includes(p.name));
+      expect(food.length).toBe(18);
+      for (const item of food) {
+        const host = hostSurfaceFor(props, item);
+        expect(host, `${item.name} @ ${item.x},${item.y}`).toBeDefined();
         expect(host?.name === "island_block" || host?.name === "counter_block").toBe(true);
       }
     }
@@ -69,16 +68,15 @@ describe("level themes", () => {
       expect(room.h).toBe(12);
       const props = d.props.filter((p) => p.roomId === room.id);
       const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === room.x + lx && p.y === room.y + ly);
-      expect(at("filing_cabinet", 0, 0) && at("printer", 1, 0) && at("water_cooler", 5, 0)).toBe(true);
-      expect(at("filing_cabinet", 8, 0) && at("printer", 9, 0) && at("water_cooler", 13, 0)).toBe(true);
-      expect(at("potted_plant", 1, 1) && at("potted_plant", 12, 1) && at("potted_plant", 1, 10) && at("potted_plant", 12, 10)).toBe(true);
-      expect(at("banker_boxes", 0, 3) && at("cubicle_block", 4, 2) && at("cubicle_block", 3, 3) && at("cubicle_block", 10, 3) && at("banker_boxes", 13, 3)).toBe(true);
-      expect(at("banker_boxes", 0, 8) && at("cubicle_block", 3, 8) && at("cubicle_block", 4, 9) && at("cubicle_block", 10, 8) && at("banker_boxes", 13, 8)).toBe(true);
-      expect(at("banker_boxes", 6, 5) && at("banker_boxes", 7, 6) && at("banker_boxes", 5, 4) && at("banker_boxes", 8, 7)).toBe(true);
-      expect(at("banker_boxes", 3, 5) && at("banker_boxes", 10, 6)).toBe(true);
-      expect(at("water_cooler", 5, 11) && at("filing_cabinet", 8, 11)).toBe(true);
-      expect(at("laptop_1", 9, 3) && at("stapler_2", 10, 3) && at("mug_white", 3, 8) && at("sticky_notes", 4, 8)).toBe(true);
-      for (const item of props.filter((p) => OFFICE_KIT.surface.includes(p.name))) {
+      expect(at("cubicle_block", 5, 0) && at("cubicle_block", 8, 1) && at("cubicle_block", 5, 5) && at("cubicle_block", 8, 11)).toBe(true);
+      expect(at("cubicle_desk", 0, 4) && at("cubicle_desk", 0, 7) && at("cubicle_desk", 12, 4) && at("cubicle_desk", 12, 7)).toBe(true);
+      expect(at("banker_boxes", 1, 1) && at("banker_boxes", 12, 2) && at("banker_boxes", 1, 10) && at("banker_boxes", 12, 9)).toBe(true);
+      expect(props.filter((p) => p.name === "banker_boxes").length).toBe(44);
+      expect(at("banker_boxes", 4, 3) && at("banker_boxes", 6, 5) && at("banker_boxes", 5, 8) && at("banker_boxes", 8, 8)).toBe(true);
+      expect(at("laptop_1", 5, 0) && at("mug_white", 0, 4) && at("laptop_2", 12, 7)).toBe(true);
+      const tops = props.filter((p) => OFFICE_KIT.surface.includes(p.name));
+      expect(tops.length).toBe(18);
+      for (const item of tops) {
         const host = hostSurfaceFor(props, item);
         expect(host).toBeDefined();
         expect(host?.name === "cubicle_desk" || host?.name === "cubicle_block").toBe(true);
