@@ -89,7 +89,7 @@ async function roomCanvas(theme: LevelTheme, kind: "combat" | "shop"): Promise<H
     drawProps(ctx, image, atlas, dungeon, room, true);
     ctx.restore();
   } else {
-    const seed = theme.atlas === "office" ? 5 : 4;
+    const seed = theme.atlas === "office" ? 5 : 3;
     const dungeon = generateDungeon(seed, [5, 6], layoutFor(theme));
     const room = dungeon.rooms.find((r) => r.type === "combat") ?? dungeon.start;
     const pad = 1;

@@ -1,6 +1,6 @@
 /**
  * Semantic room dressing for a biome kit: wall appliances, corner accents,
- * four-quadrant tactical cover, surface-only clutter, and a shop counter.
+ * alcove partition walls, surface-only clutter, and a shop counter.
  * Phaser-free.
  */
 import { biomePropDef, type BiomeKit } from "../biomeAtlas";
@@ -84,59 +84,139 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
       const box = kit.breakable[1] ?? kit.breakable[0];
       const barrel = kit.breakable[2] ?? crate;
       if (solid && crate) {
-        const leftX = room.x + 2;
-        const rightX = room.x + room.w - 5;
-        const topY = room.y + 4;
-        const botY = room.y + room.h - 4;
         const hosts: PropSpawn[] = [];
-
+        const solidW = scatterOf(solid).w;
+        const solidH = scatterOf(solid).h;
+        const tall = [box, barrel, crate].find((name) => name && scatterOf(name).h >= solidH) ?? crate;
+        const tallW = scatterOf(tall).w;
+        const tallH = scatterOf(tall).h;
+        const door = 3;
         const rememberSolid = () => {
           const placed = props[props.length - 1];
           if (placed && isSurfaceHost(placed.name)) hosts.push(placed);
         };
 
-        const flushSouth = (name: string, x: number, hostBottom: number) =>
-          placeCover(room, name, x, hostBottom + scatterOf(name).h);
-
-        const flushCluster = (ox: number, oy: number, names: string[]) => {
-          const row = names.slice(0, 3);
-          row.forEach((name, i) => placeCover(room, name, ox + i, oy));
-          const south = names.slice(3);
-          south.forEach((name, i) => flushSouth(name, ox + i, oy));
+        /** One partition column as tall as an island/desk, so the wall has no 1-tile holes. */
+        const placeTall = (x: number, yBottom: number): boolean => {
+          if (tallH >= solidH) return placeCover(room, tall, x, yBottom);
+          const lower = placeCover(room, crate, x, yBottom);
+          const upper = yBottom - 1 >= room.y ? placeCover(room, crate, x, yBottom - 1) : false;
+          return lower || upper;
         };
 
-        // North-west: solid island or desk with crates flush on every open edge.
-        if (placeCover(room, solid, leftX, topY)) {
-          rememberSolid();
-          placeCover(room, crate, leftX - 1, topY);
-          placeCover(room, box ?? crate, leftX + 3, topY);
-          flushSouth(crate, leftX, topY);
-          flushSouth(barrel ?? crate, leftX + 1, topY);
-          flushSouth(box ?? crate, leftX - 1, topY);
+        const fillWest = (y: number) => {
+          const inner = room.cx - door;
+          const islandX = inner - solidW;
+          const hosted = islandX >= room.x && placeCover(room, solid, islandX, y);
+          if (hosted) rememberSolid();
+          let x = room.x;
+          const stop = hosted ? islandX : inner;
+          while (x < stop) {
+            if (!placeTall(x, y)) break;
+            x += tallW;
+          }
+        };
+
+        const fillEast = (y: number) => {
+          const inner = room.cx + door;
+          const east = room.x + room.w - 1;
+          const hosted = inner + solidW - 1 <= east && placeCover(room, solid, inner, y);
+          if (hosted) rememberSolid();
+          let x = hosted ? inner + solidW : inner;
+          while (x <= east) {
+            if (!placeTall(x, y)) break;
+            x += tallW;
+          }
+        };
+
+        const fillHorizontal = (y: number) => {
+          const gap0 = room.cx - 1;
+          const gap1 = room.cx + 1;
+          const west = room.x + 2;
+          const east = room.x + room.w - 3;
+          let x = west;
+          while (x + solidW - 1 < gap0) {
+            if (placeCover(room, solid, x, y)) {
+              rememberSolid();
+              x += solidW;
+            } else if (placeTall(x, y)) x += tallW;
+            else break;
+          }
+          while (x < gap0) {
+            if (!placeTall(x, y)) break;
+            x += tallW;
+          }
+          x = gap1 + 1;
+          while (x + solidW - 1 <= east) {
+            if (placeCover(room, solid, x, y)) {
+              rememberSolid();
+              x += solidW;
+            } else if (placeTall(x, y)) x += tallW;
+            else break;
+          }
+          while (x <= east) {
+            if (!placeTall(x, y)) break;
+            x += tallW;
+          }
+        };
+
+        const verticalSpur = (x: number, fromNorth: boolean, dividerY: number) => {
+          if (Math.abs(x - room.cx) <= 2) return;
+          if (fromNorth) {
+            const dividerTop = dividerY - solidH + 1;
+            let y = room.y + tallH - 1;
+            let tiles = 0;
+            while (tiles < 4 && y <= dividerTop - 1) {
+              if (!placeTall(x, y)) break;
+              y += tallH;
+              tiles += tallH;
+            }
+          } else {
+            let y = room.y + room.h - 1;
+            let tiles = 0;
+            while (tiles < 4 && y - tallH + 1 >= dividerY + 1) {
+              if (!placeTall(x, y)) break;
+              y -= tallH;
+              tiles += tallH;
+            }
+          }
+        };
+
+        const tuck = (x: number, y: number, name: string) => {
+          placeCover(room, name, x, y);
+        };
+
+        if (room.id % 2 === 0) {
+          // 4-alcove cross: 2-tile-tall partition walls grow inward from the west and east walls.
+          const northY = Math.max(room.y + solidH + 1, room.cy - 4);
+          const southY = Math.min(room.y + room.h - 2, room.cy + 4);
+          fillWest(northY);
+          fillEast(northY);
+          fillWest(southY);
+          fillEast(southY);
+          tuck(room.x + 2, northY - solidH, barrel ?? crate);
+          tuck(room.x + room.w - 3, northY - solidH, crate);
+          tuck(room.x + 2, southY + 1, crate);
+          tuck(room.x + room.w - 3, southY + 1, barrel ?? crate);
         } else {
-          flushCluster(room.x + 2, topY, [crate, box ?? crate, crate, barrel ?? crate, box ?? crate]);
-        }
-
-        // North-east: tight crate or banker-box barricade.
-        flushCluster(rightX, topY, [box ?? crate, crate, box ?? crate, crate, barrel ?? crate]);
-
-        // South-west: L-shaped breakable wall.
-        placeCover(room, crate, room.x + 2, botY);
-        placeCover(room, box ?? crate, room.x + 3, botY);
-        placeCover(room, crate, room.x + 4, botY);
-        flushSouth(barrel ?? crate, room.x + 2, botY);
-        flushSouth(box ?? crate, room.x + 3, botY);
-
-        // South-east: second solid bunker with boxes flush against it.
-        if (placeCover(room, solid, rightX, botY)) {
-          rememberSolid();
-          placeCover(room, crate, rightX - 1, botY);
-          placeCover(room, box ?? crate, rightX + 3, botY);
-          placeCover(room, crate, rightX, botY - scatterOf(solid).h);
-          placeCover(room, barrel ?? crate, rightX + 1, botY - scatterOf(solid).h);
-          placeCover(room, box ?? crate, rightX + 3, botY - scatterOf(box ?? crate).h);
-        } else {
-          flushCluster(rightX, botY, [crate, box ?? crate, crate, barrel ?? crate, box ?? crate]);
+          // Chokepoint chambers: long island/desk dividers plus vertical box walls off the north and south walls.
+          // Keep an even tile run between each wall and its divider so 2-tall box spurs meet the islands/desks.
+          let northY = room.y + solidH + 3;
+          if (northY > room.cy - 3) northY = room.cy - 3;
+          if (((northY - solidH + 1) - room.y) % tallH !== 0 && northY + 1 <= room.cy - 3) northY += 1;
+          let southY = room.y + room.h - 5;
+          if (southY < room.cy + 3) southY = room.cy + 3;
+          if (((room.y + room.h - 1) - southY) % tallH !== 0 && southY - 1 >= room.cy + 3) southY -= 1;
+          fillHorizontal(northY);
+          fillHorizontal(southY);
+          const leftX = room.x + Math.max(4, Math.floor(room.w / 4));
+          const rightX = room.x + room.w - 1 - Math.max(4, Math.floor(room.w / 4));
+          verticalSpur(leftX, true, northY);
+          verticalSpur(rightX, true, northY);
+          verticalSpur(leftX, false, southY);
+          verticalSpur(rightX, false, southY);
+          tuck(room.x + 3, room.cy, barrel ?? crate);
+          tuck(room.x + room.w - 4, room.cy, box ?? crate);
         }
 
         if (kit.chair) {
@@ -147,9 +227,6 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
           if (kit.surface.length === 0) continue;
           const mid = host.x + Math.floor(scatterOf(host.name).w / 2);
           props.push({ name: pick(kit.surface), x: mid, y: host.y, layer: "ground", roomId: room.id });
-          if (kit.surface.length > 1 && rng() > 0.35) {
-            props.push({ name: pick(kit.surface), x: host.x, y: host.y, layer: "ground", roomId: room.id });
-          }
         }
       }
     }

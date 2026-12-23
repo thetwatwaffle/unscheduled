@@ -52,7 +52,11 @@ export class PropSystem {
     const breaks = animated ? def.breakAnim : undefined;
     const image = this.spriteFor(spawn, def, left, bottom, anim, breaks);
     const tabletop = spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
-    if (!tabletop) image.setOrigin(0, 1);
+    if (!tabletop) {
+      image.setOrigin(0, 1);
+      const pad = Number(image.getData("inkPad") ?? 0);
+      if (pad) image.setPosition(left - pad, bottom + pad);
+    }
     if (anim && !reducedMotion()) {
       const key = propAnimId(anim);
       // Copies start on different frames so they never blink in step.
@@ -77,8 +81,10 @@ export class PropSystem {
     const biome = biomeForTheme(this.theme.id);
     const atlas = biome.atlas ? BIOME_ATLASES[biome.atlas] : undefined;
     if (atlas && this.scene.textures.exists(atlas.textureKey) && this.scene.textures.get(atlas.textureKey).has(spawn.name)) {
-      const sprite = this.scene.add.sprite(left, bottom, atlas.textureKey, spawn.name);
-      sprite.setDisplaySize(def.size[0], def.size[1]);
+      const key = this.outlinedAtlasTexture(atlas.textureKey, spawn.name, def.size[0], def.size[1]);
+      const sprite = this.scene.add.sprite(left, bottom, key);
+      sprite.setDisplaySize(def.size[0] + 6, def.size[1] + 6);
+      sprite.setData("inkPad", 3);
       return sprite;
     }
     if (spawn.name === COVER_PILLAR || !this.scene.textures.exists(this.theme.atlasKey) || !this.scene.textures.get(this.theme.atlasKey).has(spawn.name)) {
@@ -100,9 +106,45 @@ export class PropSystem {
     const index = Math.max(0, siblings.findIndex((p) => p === spawn || (p.name === spawn.name && p.x === spawn.x && p.y === spawn.y)));
     const pose = tabletopPose(host, index, Math.max(1, siblings.length));
     const shadow = this.scene.add.ellipse(pose.x, pose.y + 3, Math.max(18, def.size[0] * 0.55), 8, 0x000000, 0.28).setDepth(pose.hostBottom + 0.4);
-    image.setOrigin(0.5, 1).setPosition(pose.x, pose.y).setDisplaySize(def.size[0] * 0.78, def.size[1] * 0.78).setDepth(pose.hostBottom + 0.6);
+    const pad = Number(image.getData("inkPad") ?? 0);
+    image.setOrigin(0.5, 1).setPosition(pose.x, pose.y + pad).setDisplaySize(def.size[0] * 0.78 + pad * 2, def.size[1] * 0.78 + pad * 2).setDepth(pose.hostBottom + 0.6);
     image.setData("tableShadow", shadow);
     return true;
+  }
+
+  /** Brighten an atlas prop and stamp a crisp dark cartoon outline around it. */
+  private outlinedAtlasTexture(atlasKey: string, frame: string, w: number, h: number): string {
+    const key = `biome.ink.${atlasKey}.${frame}.${w}x${h}`;
+    if (this.scene.textures.exists(key)) return key;
+    const pad = 3;
+    const canvas = this.scene.textures.createCanvas(key, w + pad * 2, h + pad * 2);
+    if (!canvas) return atlasKey;
+    const ctx = canvas.context;
+    const source = this.scene.textures.get(atlasKey);
+    const image = source.getSourceImage() as CanvasImageSource;
+    const cut = source.get(frame);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = false;
+    ctx.filter = "saturate(1.45) brightness(1.16) contrast(1.08)";
+    ctx.drawImage(image, cut.cutX, cut.cutY, cut.cutWidth, cut.cutHeight, pad, pad, w, h);
+    ctx.filter = "none";
+    const ink = document.createElement("canvas");
+    ink.width = canvas.width;
+    ink.height = canvas.height;
+    const ictx = ink.getContext("2d");
+    if (ictx) {
+      ictx.drawImage(canvas.canvas, 0, 0);
+      ictx.globalCompositeOperation = "source-in";
+      ictx.fillStyle = "#0b1220";
+      ictx.fillRect(0, 0, ink.width, ink.height);
+      ctx.globalCompositeOperation = "destination-over";
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2], [-2, 2], [2, 2]] as const) {
+        ctx.drawImage(ink, dx, dy);
+      }
+      ctx.globalCompositeOperation = "source-over";
+    }
+    canvas.refresh();
+    return key;
   }
 
   /** Theme-painted crate, barrel or pillar when the atlas frame is missing or the prop is a synthetic pillar. */

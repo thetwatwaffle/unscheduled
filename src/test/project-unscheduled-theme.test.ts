@@ -54,6 +54,9 @@ describe("level themes", () => {
       expect(breakable.length).toBeGreaterThanOrEqual(6);
       expect(props.some((p) => p.name === "island_block")).toBe(true);
       expect(new Set(cover.map((p) => quadrant(room, p.x, p.y))).size).toBe(4);
+      const touchesNorthOrSouth = cover.some((p) => p.y - (biomePropDef(p.name)?.footprint[1] ?? 1) + 1 <= room.y || p.y >= room.y + room.h - 1);
+      const touchesWestOrEast = cover.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1);
+      expect(room.id % 2 === 0 ? touchesWestOrEast : touchesNorthOrSouth).toBe(true);
       for (const piece of breakable) {
         const cornerAccent = piece.x <= room.x + 1 || piece.x >= room.x + room.w - 2 || piece.y >= room.y + room.h - 1;
         if (cornerAccent) continue;
@@ -76,22 +79,26 @@ describe("level themes", () => {
     const layout = themeLayout(THEMES.office, tileset("office"));
     expect(layout.kit).toEqual(OFFICE_KIT);
     const d = generateDungeon(11, [7, 8], layout);
-    const room = d.rooms.find((r) => r.type === "combat");
-    expect(room).toBeDefined();
-    if (!room) return;
-    const props = d.props.filter((p) => p.roomId === room.id);
-    const boxes = props.filter((p) => p.name === "banker_boxes");
-    const cover = props.filter((p) => p.name === "cubicle_desk" || p.name === "banker_boxes");
-    expect(boxes.length).toBeGreaterThanOrEqual(6);
-    expect(props.some((p) => p.name === "cubicle_desk")).toBe(true);
-    expect(new Set(cover.map((p) => quadrant(room, p.x, p.y))).size).toBe(4);
-    for (const box of boxes) {
-      expect(cover.some((o) => o !== box && touches(box, o)), `banker_boxes @ ${box.x},${box.y}`).toBe(true);
-    }
-    for (const item of props.filter((p) => OFFICE_KIT.surface.includes(p.name))) {
-      const host = hostSurfaceFor(props, item);
-      expect(host).toBeDefined();
-      expect(host?.name === "cubicle_desk" || host?.name === "shop_counter").toBe(true);
+    const rooms = d.rooms.filter((r) => r.type === "combat");
+    expect(rooms.length).toBeGreaterThan(0);
+    for (const room of rooms) {
+      const props = d.props.filter((p) => p.roomId === room.id);
+      const boxes = props.filter((p) => p.name === "banker_boxes");
+      const cover = props.filter((p) => p.name === "cubicle_desk" || p.name === "banker_boxes");
+      expect(boxes.length).toBeGreaterThanOrEqual(6);
+      expect(props.some((p) => p.name === "cubicle_desk")).toBe(true);
+      expect(new Set(cover.map((p) => quadrant(room, p.x, p.y))).size).toBe(4);
+      const touchesNorthOrSouth = cover.some((p) => p.y - (biomePropDef(p.name)?.footprint[1] ?? 1) + 1 <= room.y || p.y >= room.y + room.h - 1);
+      const touchesWestOrEast = cover.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1);
+      expect(room.id % 2 === 0 ? touchesWestOrEast : touchesNorthOrSouth).toBe(true);
+      for (const box of boxes) {
+        expect(cover.some((o) => o !== box && touches(box, o)), `banker_boxes @ ${box.x},${box.y}`).toBe(true);
+      }
+      for (const item of props.filter((p) => OFFICE_KIT.surface.includes(p.name))) {
+        const host = hostSurfaceFor(props, item);
+        expect(host).toBeDefined();
+        expect(host?.name === "cubicle_desk" || host?.name === "shop_counter").toBe(true);
+      }
     }
   });
 });
