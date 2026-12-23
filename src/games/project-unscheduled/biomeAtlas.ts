@@ -1,0 +1,140 @@
+/**
+ * Breakfast Kitchen and Modern Office pixel-art atlases. Frame rectangles come
+ * from the bundled JSON; prop roles drive semantic room placement. Phaser-free.
+ */
+import kitchenAtlas from "./assets/biomes/kitchen_atlas.json";
+import officeAtlas from "./assets/biomes/office_atlas.json";
+import kitchenAtlasUrl from "./assets/biomes/kitchen_atlas.png";
+import officeAtlasUrl from "./assets/biomes/office_atlas.png";
+import type { TilesetProp } from "./themes";
+
+export type BiomeAtlasId = "kitchen" | "office";
+
+export interface AtlasFrame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  kind?: string;
+}
+
+export interface BiomeAtlasDef {
+  id: BiomeAtlasId;
+  textureKey: string;
+  imageUrl: string;
+  frames: Record<string, AtlasFrame>;
+}
+
+export type PropRole = "wall" | "corner" | "solidCover" | "breakable" | "surface" | "shop" | "chair";
+
+export interface BiomeKit {
+  atlas: BiomeAtlasId;
+  wall: string[];
+  corner: string[];
+  solidCover: string[];
+  breakable: string[];
+  surface: string[];
+  chair?: string;
+  hostSurface: string[];
+  shopCounter: string;
+  pedestals: [string, string, string];
+}
+
+const framesOf = (atlas: { frames: Record<string, AtlasFrame> }): Record<string, AtlasFrame> => atlas.frames;
+
+export const BIOME_ATLASES: Record<BiomeAtlasId, BiomeAtlasDef> = {
+  kitchen: { id: "kitchen", textureKey: "biome.kitchen", imageUrl: kitchenAtlasUrl, frames: framesOf(kitchenAtlas) },
+  office: { id: "office", textureKey: "biome.office", imageUrl: officeAtlasUrl, frames: framesOf(officeAtlas) },
+};
+
+export const KITCHEN_KIT: BiomeKit = {
+  atlas: "kitchen",
+  wall: ["stove", "espresso"],
+  corner: ["crate", "syrup_barrel"],
+  solidCover: ["island_block"],
+  breakable: ["crate", "cereal_boxes", "syrup_barrel"],
+  surface: ["pancakes", "eggs_bacon", "toaster", "waffle_iron", "mug_blue", "mug_checkered", "milk_carton", "butter", "utensils", "syrup_jug"],
+  hostSurface: ["island_block", "shop_counter"],
+  shopCounter: "shop_counter",
+  pedestals: ["pedestal_cyan", "pedestal_gold", "pedestal_magenta"],
+};
+
+export const OFFICE_KIT: BiomeKit = {
+  atlas: "office",
+  wall: ["filing_cabinet", "printer", "water_cooler"],
+  corner: ["potted_plant", "banker_boxes"],
+  solidCover: ["cubicle_desk", "filing_cabinet"],
+  breakable: ["banker_boxes"],
+  surface: ["laptop_1", "laptop_2", "mug_dark", "mug_white", "stapler_1", "stapler_2", "papers", "sticky_notes"],
+  chair: "office_chair",
+  hostSurface: ["cubicle_desk", "shop_counter"],
+  shopCounter: "shop_counter",
+  pedestals: ["pedestal_cyan", "pedestal_gold", "pedestal_magenta"],
+};
+
+const solid = (w: number, h: number, size: [number, number], destructible = false): TilesetProp => ({
+  footprint: [w, h],
+  size,
+  collider: [6, Math.max(8, size[1] - 28), Math.max(16, size[0] - 12), 24],
+  destructible,
+  blocksMovement: true,
+  blocksBullets: true,
+  layer: "object",
+});
+
+const flat = (size: [number, number]): TilesetProp => ({
+  footprint: [1, 1],
+  size,
+  collider: null,
+  destructible: false,
+  blocksMovement: false,
+  blocksBullets: false,
+  layer: "ground_decor",
+});
+
+/** Collision and draw sizes for every atlas prop the generator can place. */
+export const BIOME_PROP_DEFS: Record<string, TilesetProp> = {
+  island_block: solid(3, 2, [168, 96]),
+  stove: solid(2, 2, [112, 96]),
+  espresso: solid(1, 2, [72, 88]),
+  crate: solid(1, 1, [64, 68], true),
+  cereal_boxes: solid(1, 2, [64, 84], true),
+  syrup_barrel: solid(1, 1, [56, 72], true),
+  cubicle_desk: solid(3, 2, [176, 104]),
+  filing_cabinet: solid(1, 2, [64, 88]),
+  printer: solid(2, 2, [96, 88]),
+  water_cooler: solid(1, 2, [56, 96]),
+  banker_boxes: solid(1, 2, [68, 88], true),
+  potted_plant: solid(1, 2, [64, 92]),
+  office_chair: { ...solid(1, 1, [52, 72]), blocksBullets: false },
+  shop_counter: solid(3, 2, [180, 100]),
+  pedestal_cyan: flat([40, 64]),
+  pedestal_gold: flat([40, 64]),
+  pedestal_magenta: flat([40, 64]),
+  pancakes: flat([56, 48]),
+  eggs_bacon: flat([60, 44]),
+  toaster: flat([56, 56]),
+  waffle_iron: flat([52, 56]),
+  mug_blue: flat([32, 36]),
+  mug_checkered: flat([32, 36]),
+  milk_carton: flat([28, 48]),
+  butter: flat([40, 32]),
+  utensils: flat([36, 48]),
+  syrup_jug: flat([32, 48]),
+  laptop_1: flat([40, 36]),
+  laptop_2: flat([40, 36]),
+  mug_dark: flat([28, 30]),
+  mug_white: flat([28, 30]),
+  stapler_1: flat([24, 28]),
+  stapler_2: flat([24, 28]),
+  papers: flat([56, 36]),
+  sticky_notes: flat([40, 28]),
+};
+
+export function biomePropDef(name: string): TilesetProp | undefined {
+  return BIOME_PROP_DEFS[name];
+}
+
+export function kitForAtlas(id: BiomeAtlasId): BiomeKit {
+  return id === "kitchen" ? KITCHEN_KIT : OFFICE_KIT;
+}

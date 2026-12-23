@@ -184,6 +184,8 @@ export class GameScene extends Phaser.Scene {
     // Every broken crate or barrel gives a little energy back.
     this.props.onBreak = (x, y) => {
       for (let i = 0; i < ENERGY_DROPS.brokenProp; i++) this.pickups.spawn("energy", x, y, 26);
+      if (Math.random() < 0.4) this.pickups.spawn("heart", x, y, 28);
+      if (Math.random() < 0.45) this.pickups.spawn("coin", x, y, 24);
       for (const kind of rollBonus("prop", Math.random)) this.pickups.spawn(kind, x, y, 30);
     };
     this.hazards = new HazardSystem(this, this.damage, this.clock);

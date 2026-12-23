@@ -92,6 +92,8 @@ export interface LevelTheme {
   water: WaterPalette;
   /** Colour grade over the painted map. */
   grade: { saturate: number; contrast: number; tint: number; tintAlpha: number };
+  /** Pixel-art atlas to draw when it loads; omitted themes stay procedural. */
+  atlas?: "kitchen" | "office";
 }
 
 export const LEVEL_THEMES = {
@@ -121,6 +123,34 @@ export const LEVEL_THEMES = {
     water: { deep: 0x0c3a44, mid: 0x146070, foam: 0x6ad0c8 },
     grade: { saturate: 0.12, contrast: 0.1, tint: 0xb8e8dc, tintAlpha: 0.16 },
   },
+  breakfastKitchen: {
+    id: "breakfastKitchen",
+    name: "Breakfast Kitchen",
+    atlas: "kitchen",
+    floor: { base: 0x2a2e38, alt: 0x323844, accent: 0x3a4150, crack: 0x1c2028, grout: 0x161920, border: 0x4a5160, shade: 0x101218 },
+    wall: { top: 0xc8cdd6, topHi: 0xe8ecf2, face: 0x3a4254, faceShade: 0x242a38, trim: 0x1a1e28, shadow: 0x0a0c10, mortar: 0x2c3344 },
+    light: { ambient: 0x2a2418, sconce: 0xffb15a, glow: 0xff8a3a },
+    gate: { bar: 0xc9a24a, energy: 0xffd36a, frame: 0x6b5420, spike: 0xf0d48a },
+    cover: { crate: 0x8a5a32, crateBand: 0x5a3a1e, crateHi: 0xc48a52, barrel: 0x6a4030, barrelBand: 0xc9a24a, pillarTop: 0x4a5366, pillarFace: 0x2e3544, pillarTrim: 0x1a1f2a },
+    shop: { counter: 0x3a2a22, counterTop: 0x6a4a32, shelf: 0x2a221c, pedestal: 0x2c3344, glow: 0xffc46a, lamp: 0xffb15a },
+    fx: { player: 0xff4d4d, enemy: 0xff6a3d, melee: 0x5ad0ff, telegraph: 0xff2d2d, ring: 0xffe08a, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
+    water: { deep: 0x163044, mid: 0x1e4a62, foam: 0x6aa8c4 },
+    grade: { saturate: 0.06, contrast: 0.08, tint: 0xf0e0c8, tintAlpha: 0.1 },
+  },
+  modernOffice: {
+    id: "modernOffice",
+    name: "Modern Office",
+    atlas: "office",
+    floor: { base: 0x2a3144, alt: 0x323a50, accent: 0x3a4460, crack: 0x1c2230, grout: 0x161c28, border: 0x4a5670, shade: 0x10141c },
+    wall: { top: 0xd0d6e0, topHi: 0xeef2f8, face: 0x4a5568, faceShade: 0x2a3344, trim: 0x1a2030, shadow: 0x0a0c12, mortar: 0x343e52 },
+    light: { ambient: 0x182030, sconce: 0x9ad8ff, glow: 0x4aa8ff },
+    gate: { bar: 0x8ab4ff, energy: 0xc8e4ff, frame: 0x2a3a58, spike: 0xe8f4ff },
+    cover: { crate: 0x4a5568, crateBand: 0x2a3344, crateHi: 0x7a8aa4, barrel: 0x3a4458, barrelBand: 0x7ad0ff, pillarTop: 0x4a5874, pillarFace: 0x2a3348, pillarTrim: 0x161c28 },
+    shop: { counter: 0x1c2434, counterTop: 0x3a4a64, shelf: 0x141a28, pedestal: 0x222c40, glow: 0x7ad0ff, lamp: 0x9ad8ff },
+    fx: { player: 0xc084fc, enemy: 0xff6a3d, melee: 0x7ad0ff, telegraph: 0xff2d2d, ring: 0x9ad8ff, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
+    water: { deep: 0x142038, mid: 0x1c3050, foam: 0x6a90c4 },
+    grade: { saturate: 0.06, contrast: 0.08, tint: 0xdce6f8, tintAlpha: 0.08 },
+  },
   steelCorridor: {
     id: "steelCorridor",
     name: "Steel Corridor",
@@ -140,9 +170,9 @@ export type LevelThemeId = keyof typeof LEVEL_THEMES;
 
 /** Which visual biome each existing map theme uses. A new map theme picks one of these, or a new LEVEL_THEMES entry. */
 export const THEME_BIOME: Record<ThemeId, LevelThemeId> = {
-  city: "slateVault",
+  city: "breakfastKitchen",
   swamp: "mossLab",
-  office: "steelCorridor",
+  office: "modernOffice",
 };
 
 export const LEVEL_THEME_IDS = Object.keys(LEVEL_THEMES) as LevelThemeId[];

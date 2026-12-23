@@ -1,7 +1,8 @@
 /** Draws a generated map with a theme's tile atlas and makes walls, water and closed gates solid. */
 import * as Phaser from "phaser";
 import { TILE } from "../config";
-import { COVER_PILLAR, COVER_PILLAR_DEF } from "../levelTheme";
+import { BIOME_PROP_DEFS } from "../biomeAtlas";
+import { COVER_PILLAR, COVER_PILLAR_DEF, biomeForTheme } from "../levelTheme";
 import type { ThemeDef, TilesetData, TilesetProp } from "../themes";
 import { ANIMATED_ATLAS, withAnimatedProps, type AnimatedInfo } from "./animatedProps";
 import { buildTileLayers, type TileIds } from "./autotile";
@@ -15,8 +16,8 @@ export function tilesetData(scene: Phaser.Scene, theme: ThemeDef): TilesetData {
     ? (scene.textures.get(ANIMATED_ATLAS).customData as { animationInfo?: Record<string, AnimatedInfo> }).animationInfo
     : undefined;
   const withAnim = withAnimatedProps(theme.id, data, animated);
-  if (withAnim.props[COVER_PILLAR]) return withAnim;
-  return { ...withAnim, props: { ...withAnim.props, [COVER_PILLAR]: COVER_PILLAR_DEF as TilesetProp } };
+  const props = { ...withAnim.props, ...(biomeForTheme(theme.id).atlas ? BIOME_PROP_DEFS : {}), ...(withAnim.props[COVER_PILLAR] ? {} : { [COVER_PILLAR]: COVER_PILLAR_DEF as TilesetProp }) };
+  return { ...withAnim, props };
 }
 
 /** Border copied around every tile of the grid texture, so smooth filtering never pulls in the tile next door (no seams). */

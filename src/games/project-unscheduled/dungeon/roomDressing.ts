@@ -1,21 +1,24 @@
 /**
- * Paints the biome look over the collision tilemap: dark floors, chunky 2.5D
- * walls, sconces, corridor chevrons, animated gates and combat aftermath.
- * Collision still comes from DungeonMap; this layer is looks only.
+ * Paints the biome look over the collision tilemap. Pixel-art atlases are used
+ * when they loaded; otherwise the procedural painter stands in.
  */
 import * as Phaser from "phaser";
+import { BIOME_ATLASES } from "../biomeAtlas";
 import { TILE } from "../config";
 import { reducedMotion } from "../fx";
 import type { LevelTheme } from "../levelTheme";
+import { drawAtlasDungeon } from "./atlasDraw";
 import { paintAftermath, paintDungeon, paintGate, type Brush } from "./paint";
 import type { Dungeon, Room } from "./generator";
 
 export class RoomDressing {
   private readonly bake: Phaser.GameObjects.Graphics;
+  private readonly atlasImage: Phaser.GameObjects.Image | null;
   private readonly gates: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly closed = new Set<string>();
   private aftermath = 0;
+  private readonly seed: number;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -23,27 +26,26 @@ export class RoomDressing {
     private readonly theme: LevelTheme,
     seed: number,
   ) {
+    this.seed = seed;
     this.bake = scene.add.graphics().setDepth(-9.4);
-    paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
     this.gates = scene.add.graphics().setDepth(-8.6);
     this.marks = scene.add.graphics().setDepth(-8.8);
+    this.atlasImage = this.bakeAtlas();
+    if (!this.atlasImage) paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
     this.drawGates();
   }
 
-  /** Slam or retract every gate of a room. Collision is handled by DungeonMap. */
   setRoomLocked(roomId: number, locked: boolean): void {
     for (const d of this.dungeon.doors) if (d.roomId === roomId) {
       const key = `${d.x},${d.y}`;
       if (locked) this.closed.add(key);
       else this.closed.delete(key);
     }
+    if (this.atlasImage) this.bakeAtlas();
     this.drawGates();
-    if (!reducedMotion()) {
-      this.scene.tweens.add({ targets: this.gates, alpha: 0.35, duration: 80, yoyo: true });
-    }
+    if (!reducedMotion()) this.scene.tweens.add({ targets: this.gates, alpha: 0.35, duration: 80, yoyo: true });
   }
 
-  /** Scorch, debris and silhouettes left on a room floor after a fight. */
   stampAftermath(room: Room): void {
     const brush = graphicsBrush(this.marks);
     const spots = 5 + (room.w % 3);
@@ -57,12 +59,37 @@ export class RoomDressing {
 
   destroy(): void {
     this.bake.destroy();
+    this.atlasImage?.destroy();
     this.gates.destroy();
     this.marks.destroy();
   }
 
+  private bakeAtlas(): Phaser.GameObjects.Image | null {
+    const id = this.theme.atlas;
+    if (!id) return null;
+    const atlas = BIOME_ATLASES[id];
+    if (!this.scene.textures.exists(atlas.textureKey)) return null;
+    // Bake in room-sized strips so the texture stays under common GPU limits.
+    const key = `biome.bake.${atlas.id}.${this.seed}`;
+    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    const w = Math.min(this.dungeon.width * TILE, 4096);
+    const h = Math.min(this.dungeon.height * TILE, 4096);
+    const canvas = this.scene.textures.createCanvas(key, w, h);
+    if (!canvas) return null;
+    const image = this.scene.textures.get(atlas.textureKey).getSourceImage() as CanvasImageSource;
+    drawAtlasDungeon(canvas.context, image, atlas, this.dungeon, this.seed, this.closed);
+    canvas.refresh();
+    this.bake.setVisible(false);
+    if (this.atlasImage) {
+      this.atlasImage.setTexture(key);
+      return this.atlasImage;
+    }
+    return this.scene.add.image(0, 0, key).setOrigin(0).setDepth(-9.4);
+  }
+
   private drawGates(): void {
     this.gates.clear();
+    if (this.atlasImage) return;
     const brush = graphicsBrush(this.gates);
     for (const d of this.dungeon.doors) paintGate(brush, this.theme, d.x, d.y, d.orient, this.closed.has(`${d.x},${d.y}`));
   }

@@ -1,5 +1,6 @@
 /** Builds what the generator needs to know about a theme from its atlas data. No Phaser here. */
-import { COVER_PILLAR, COVER_PILLAR_DEF } from "../levelTheme";
+import { kitForAtlas } from "../biomeAtlas";
+import { COVER_PILLAR, COVER_PILLAR_DEF, biomeForTheme } from "../levelTheme";
 import type { ThemeDef, TilesetData } from "../themes";
 import type { ScatterProp, ThemeLayout } from "./generator";
 
@@ -25,5 +26,6 @@ export function themeLayout(theme: ThemeDef, data: TilesetData): ThemeLayout {
     boardwalk: (data.tiles["boardwalk_h_0"] ?? data.tiles["boardwalk_h"]) !== undefined && (data.tiles["boardwalk_v_0"] ?? data.tiles["boardwalk_v"]) !== undefined,
     groundDecor: names.filter(([, p]) => p.layer.startsWith("ground_decor")).map(([name]) => name),
     ceiling: names.filter(([, p]) => p.layer === "floor_overlay").map(([name, p]) => ({ name, w: p.footprint[0], h: p.footprint[1] })),
+    ...(biomeForTheme(theme.id).atlas ? { kit: kitForAtlas(biomeForTheme(theme.id).atlas as "kitchen" | "office") } : {}),
   };
 }

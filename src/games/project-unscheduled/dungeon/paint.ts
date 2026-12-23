@@ -205,15 +205,18 @@ export function paintNeonShot(b: Brush, color: number, core: number, x: number, 
 }
 
 export function paintSlash(b: Brush, color: number, core: number, x: number, y: number, aim: number, reach: number): void {
-  const steps = 14;
-  const half = 0.9;
+  const half = 1.05;
+  const steps = 48;
   for (let i = 0; i <= steps; i++) {
     const a = aim - half + (i / steps) * half * 2;
-    const px = x + Math.cos(a) * reach * 0.82;
-    const py = y + Math.sin(a) * reach * 0.82;
-    b.glow(px, py, 16, color, 0.28);
-    b.fill(color, 0.85); b.circle(px, py, 7);
-    b.fill(core, 0.95); b.circle(px, py, 2.5);
+    for (let r = reach * 0.58; r <= reach * 0.98; r += 3) {
+      const px = x + Math.cos(a) * r;
+      const py = y + Math.sin(a) * r;
+      b.glow(px, py, 10, color, 0.16);
+      b.fill(color, 0.88); b.circle(px, py, 5);
+    }
+    const edge = reach * 0.99;
+    b.fill(core, 1); b.circle(x + Math.cos(a) * edge, y + Math.sin(a) * edge, 2.2);
   }
 }
 

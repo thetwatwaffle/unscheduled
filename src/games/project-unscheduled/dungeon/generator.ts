@@ -3,6 +3,7 @@
  * straight 2-tile-wide corridors, then dressed with doors, ponds, farm plots
  * and props. Every cell is wall, floor (plain or crop) or water. No Phaser here.
  */
+import { dressBiomeRooms } from "./biomeDress";
 
 /** "shop" and "boss" are reserved for later steps; a map has one start, one chest, one exit and combat rooms. */
 export type RoomType = "start" | "combat" | "chest" | "shop" | "exit" | "boss";
@@ -53,6 +54,8 @@ export interface ThemeLayout {
   ceiling?: { name: string; w: number; h: number }[];
   /** Breakable crates/barrels and solid pillars used for tactical cover clusters. */
   cover?: ScatterProp[];
+  /** Semantic pixel-art kit. When set, rooms use wall/corner/cover/surface roles instead of random scatter. */
+  kit?: import("../biomeAtlas").BiomeKit;
 }
 
 export const EMPTY_LAYOUT: ThemeLayout = { scatter: [], wallDecor: [], water: false, waterDecor: [], farmPlants: [] };
@@ -410,5 +413,11 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     }
   }
 
-  return { width, height, cells, rooms, doors, props, start, exit, patches, planks };
+  const dungeon: Dungeon = { width, height, cells, rooms, doors, props, start, exit, patches, planks };
+  if (layout.kit) {
+    // Biome kits replace random scatter with wall, corner, cover and surface roles.
+    dungeon.props = props.filter((p) => p.layer === "wall" || p.layer === "ground");
+    dressBiomeRooms(dungeon, layout.kit, rng);
+  }
+  return dungeon;
 }

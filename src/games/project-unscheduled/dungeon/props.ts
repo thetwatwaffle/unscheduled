@@ -2,6 +2,7 @@
 import * as Phaser from "phaser";
 import { BARREL_BLAST, PROP_HP, TILE } from "../config";
 import { reducedMotion } from "../fx";
+import { BIOME_ATLASES } from "../biomeAtlas";
 import { biomeForTheme, COVER_PILLAR } from "../levelTheme";
 import type { ThemeDef, TilesetProp } from "../themes";
 import { canvasBrush, paintBarrel, paintCrate, paintPillar } from "./paint";
@@ -71,6 +72,14 @@ export class PropSystem {
   }
 
   private spriteFor(spawn: PropSpawn, def: TilesetProp, left: number, bottom: number, anim: string | undefined, breaks: string | undefined): Phaser.GameObjects.Sprite {
+    const biome = biomeForTheme(this.theme.id);
+    const atlas = biome.atlas ? BIOME_ATLASES[biome.atlas] : undefined;
+    if (atlas && this.scene.textures.exists(atlas.textureKey) && this.scene.textures.get(atlas.textureKey).has(spawn.name)) {
+      const sprite = this.scene.add.sprite(left, bottom, atlas.textureKey, spawn.name);
+      sprite.setDisplaySize(def.size[0], def.size[1]);
+      if (spawn.layer === "ground") sprite.setPosition(left + 8, bottom - 18).setDisplaySize(def.size[0] * 0.7, def.size[1] * 0.7);
+      return sprite;
+    }
     if (spawn.name === COVER_PILLAR || !this.scene.textures.exists(this.theme.atlasKey) || !this.scene.textures.get(this.theme.atlasKey).has(spawn.name)) {
       const key = this.coverTexture(spawn.name);
       return this.scene.add.sprite(left, bottom, key);

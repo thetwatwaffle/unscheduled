@@ -61,11 +61,22 @@ export class NeonFx {
 
   slash(x: number, y: number, aim: number, reach: number, color = this.theme.fx.melee): void {
     const g = this.scene.add.graphics({ x, y }).setDepth(1e6).setRotation(aim);
-    const half = 0.95;
-    g.lineStyle(22, color, 0.28).beginPath().arc(0, 0, reach * 0.78, -half, half).strokePath();
-    g.lineStyle(12, color, 0.7).beginPath().arc(0, 0, reach * 0.86, -half, half).strokePath();
-    g.lineStyle(4, this.theme.fx.core, 0.95).beginPath().arc(0, 0, reach * 0.92, -half, half).strokePath();
-    this.scene.tweens.add({ targets: g, alpha: 0, scale: 1.16, duration: reducedMotion() ? 80 : 180, onComplete: () => g.destroy() });
+    const half = 1.05;
+    g.fillStyle(color, 0.28);
+    g.beginPath();
+    g.arc(0, 0, reach * 1.02, -half, half, false);
+    g.arc(0, 0, reach * 0.52, half, -half, true);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(color, 0.72);
+    g.beginPath();
+    g.arc(0, 0, reach * 0.96, -half, half, false);
+    g.arc(0, 0, reach * 0.62, half, -half, true);
+    g.closePath();
+    g.fillPath();
+    g.lineStyle(5, this.theme.fx.core, 0.95);
+    g.beginPath().arc(0, 0, reach * 0.9, -half, half).strokePath();
+    this.scene.tweens.add({ targets: g, alpha: 0, scale: 1.12, duration: reducedMotion() ? 80 : 180, onComplete: () => g.destroy() });
   }
 
   shotHalo(x: number, y: number, color: number, size = 28): void {
