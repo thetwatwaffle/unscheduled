@@ -1,4 +1,4 @@
-/** `shape` picks the tile's picture frame: "wide" pads a small picture in a 4:3 frame, "box" shows tall box art nearly edge to edge. */
+/** `shape` picks the tile's picture frame: "wide" pads a small picture in a 4:3 frame, "box" and "poster" show tall art nearly edge to edge (10:11 and 3:4). */
 /** Cover pictures are members-only: `cover.file` names a file under covers/ in private storage, never an open address. */
 export const COVER_FOLDER = "covers/";
 
@@ -25,7 +25,7 @@ export const gameCatalog = [
     description: "Top-down roguelike shooter. Blast through Federal Forces across three maps per level and take down Dr. Schedule to keep the powder legal.",
     players: "1 player · keyboard, mouse or touch",
     themeClass: "project-unscheduled",
-    cover: { file: "project-unscheduled.png", width: 512, height: 512, shape: "wide", alt: "PROJECT: UNSCHEDULED cover" },
+    cover: { file: "project-unscheduled-poster.webp", width: 720, height: 960, shape: "poster", alt: "PROJECT: UNSCHEDULED poster: the waffle scientist sliding across a kitchen floor, firing a waffle blaster at federal agents in black suits" },
   },
 ] as const;
 
