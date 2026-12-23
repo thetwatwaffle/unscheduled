@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Store, Trash2, UserRound, X } from "lucide-react";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, Lock, Pencil, Plus, Reply, Send, Store, Trash2, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
 import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
+import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
 
 export const Route = createFileRoute("/_authenticated/chat")({
@@ -265,9 +266,49 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
   const [mentionClosedAt, setMentionClosedAt] = useState<number | null>(null);
 
   useEffect(() => { setReplyTo(null); setEditing(null); }, [room.id]);
-  const bottom = useRef<HTMLDivElement | null>(null);
+  const scroller = useRef<HTMLDivElement | null>(null);
+  const content = useRef<HTMLDivElement | null>(null);
+  /** True while the reader follows the newest message; a room opens that way. */
+  const following = useRef(true);
+  /** What to do once an older page arrives: jump to the start, or stay on the message being read. */
+  const afterLoad = useRef<{ limit: number; fromBottom: number | null } | null>(null);
 
-  useEffect(() => { bottom.current?.scrollIntoView({ block: "end" }); }, [messages.length]);
+  function goToNewest() {
+    const el = scroller.current;
+    afterLoad.current = null; following.current = true;
+    if (el) el.scrollTop = el.scrollHeight;
+  }
+  function loadOlder(nextLimit: number, toStart: boolean) {
+    const el = scroller.current;
+    following.current = false;
+    afterLoad.current = { limit: nextLimit, fromBottom: toStart || !el ? null : el.scrollHeight - el.scrollTop };
+    // A transition keeps the room on screen while the older messages load.
+    startTransition(() => setLimit(nextLimit));
+  }
+  function goToStart() {
+    if (messages.length >= limit && limit < CHAT_FULL_HISTORY) { loadOlder(CHAT_FULL_HISTORY, true); return; }
+    afterLoad.current = null; following.current = false;
+    if (scroller.current) scroller.current.scrollTop = 0;
+  }
+
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const pending = afterLoad.current;
+    if (pending && pending.limit === limit) {
+      afterLoad.current = null;
+      el.scrollTop = pending.fromBottom === null ? 0 : el.scrollHeight - pending.fromBottom;
+    } else if (following.current) el.scrollTop = el.scrollHeight;
+  }, [messages, limit]);
+
+  // Pictures, the text size setting and the phone keyboard change the height after the room opens.
+  useEffect(() => {
+    const el = scroller.current, inner = content.current;
+    if (!el || !inner || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => { if (following.current && !afterLoad.current) el.scrollTop = el.scrollHeight; });
+    observer.observe(el); observer.observe(inner);
+    return () => observer.disconnect();
+  }, []);
 
   const byId = useMemo(() => new Map(profiles.map((p) => [p.user_id, p])), [profiles]);
   const nameOf = (id: string) => byId.get(id)?.display_name;
@@ -295,7 +336,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
       } else {
         const result = await sendChatMessage({ data: { roomId: room.id, body: trimmed, ...(replyTo ? { replyToId: replyTo.id } : {}) } });
         if (!result.success) { setError(result.message || "Your message could not be sent."); return; }
-        setBody(""); setReplyTo(null);
+        setBody(""); setReplyTo(null); following.current = true;
       }
       await queryClient.invalidateQueries({ queryKey: ["chat-messages", room.id] });
     } catch { setError(editing ? "Your message could not be edited." : "Your message could not be sent."); }
@@ -339,8 +380,14 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
       {shopId ? <Link to="/market/$vendorId" params={{ vendorId: shopId }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><Store className="h-4 w-4" aria-hidden />Store</Link> : null}
       <div className={shopId ? "flex justify-end" : "contents"}><ChatHelp prefs={prefs} onChange={setPrefs} /></div>
     </header>
-    <div className="min-h-0 flex-1 overflow-y-auto pt-1 pb-4">
-      {messages.length >= limit ? <div className="px-4 pb-3"><Button variant="outline" size="sm" onClick={() => setLimit((l) => l + CHAT_PAGE_SIZE)}>Load older</Button></div> : null}
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div className="absolute top-2 right-3 z-10 flex gap-1.5 md:right-5">
+      <Button variant="secondary" size="icon" className="size-9 rounded-full border border-border shadow-md" aria-label="Go to the first message" onClick={goToStart}><ArrowUp aria-hidden /></Button>
+      <Button variant="secondary" size="icon" className="size-9 rounded-full border border-border shadow-md" aria-label="Go to the newest message" onClick={goToNewest}><ArrowDown aria-hidden /></Button>
+    </div>
+    <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto pt-1 pb-4" onScroll={(event) => { const el = event.currentTarget; following.current = isNearBottom(el.scrollTop, el.scrollHeight, el.clientHeight); }}>
+      <div ref={content}>
+      {messages.length >= limit ? <div className="px-4 pb-3"><Button variant="outline" size="sm" onClick={() => loadOlder(limit + CHAT_PAGE_SIZE, false)}>Load older</Button></div> : null}
       {!messages.length ? <div className="px-4 py-6"><p className="font-display text-xl font-semibold">Welcome to #{room.name}</p><p className="text-sm text-muted-foreground">No messages yet. Say hello.</p></div> : null}
       <ul style={{ fontSize: `${chatFontSize(prefs.fontStep)}px` }}>
         {messages.map((message, i) => {
@@ -384,7 +431,8 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
           </ContextMenu>;
         })}
       </ul>
-      <div ref={bottom} />
+      </div>
+    </div>
     </div>
     <div className="chat-composer px-3 pt-1 pb-3 md:px-4">
       {error ? <p role="alert" className="mb-2 text-xs text-destructive">{error}</p> : null}
