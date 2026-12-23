@@ -27,9 +27,17 @@ function ensureTextures(scene: Phaser.Scene): void {
   if (!scene.textures.exists(CORE)) {
     const c = scene.textures.createCanvas(CORE, 16, 16);
     if (c) {
+      c.context.fillStyle = "#0b1220";
+      c.context.beginPath();
+      c.context.arc(8, 8, 7, 0, Math.PI * 2);
+      c.context.fill();
       c.context.fillStyle = "#ffffff";
       c.context.beginPath();
-      c.context.arc(8, 8, 6, 0, Math.PI * 2);
+      c.context.arc(8, 8, 5, 0, Math.PI * 2);
+      c.context.fill();
+      c.context.fillStyle = "rgba(255,255,255,0.95)";
+      c.context.beginPath();
+      c.context.arc(6, 6, 1.6, 0, Math.PI * 2);
       c.context.fill();
       c.refresh();
     }
@@ -62,19 +70,21 @@ export class NeonFx {
   slash(x: number, y: number, aim: number, reach: number, color = this.theme.fx.melee): void {
     const g = this.scene.add.graphics({ x, y }).setDepth(1e6).setRotation(aim);
     const half = 1.05;
+    g.lineStyle(12, 0x0b1220, 0.9);
+    g.beginPath().arc(0, 0, reach * 0.92, -half, half).strokePath();
     g.fillStyle(color, 0.28);
     g.beginPath();
     g.arc(0, 0, reach * 1.02, -half, half, false);
     g.arc(0, 0, reach * 0.52, half, -half, true);
     g.closePath();
     g.fillPath();
-    g.fillStyle(color, 0.72);
+    g.fillStyle(color, 0.78);
     g.beginPath();
     g.arc(0, 0, reach * 0.96, -half, half, false);
     g.arc(0, 0, reach * 0.62, half, -half, true);
     g.closePath();
     g.fillPath();
-    g.lineStyle(5, this.theme.fx.core, 0.95);
+    g.lineStyle(6, this.theme.fx.core, 0.95);
     g.beginPath().arc(0, 0, reach * 0.9, -half, half).strokePath();
     this.scene.tweens.add({ targets: g, alpha: 0, scale: 1.12, duration: reducedMotion() ? 80 : 180, onComplete: () => g.destroy() });
   }

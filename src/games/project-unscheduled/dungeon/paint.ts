@@ -198,10 +198,12 @@ export function paintShop(b: Brush, theme: LevelTheme, room: Room): void {
 
 export function paintNeonShot(b: Brush, color: number, core: number, x: number, y: number, angle: number, scale = 1): void {
   const tx = Math.cos(angle), ty = Math.sin(angle);
-  b.glow(x, y, 18 * scale, color, 0.55);
-  b.line(x - tx * 22 * scale, y - ty * 22 * scale, x, y, color, 6 * scale, 0.45);
+  b.glow(x, y, 20 * scale, color, 0.55);
+  b.line(x - tx * 22 * scale, y - ty * 22 * scale, x, y, 0x0b1220, 10 * scale, 0.9);
+  b.line(x - tx * 22 * scale, y - ty * 22 * scale, x, y, color, 6 * scale, 0.95);
+  b.fill(0x0b1220); b.circle(x, y, 10 * scale);
   b.fill(color); b.circle(x, y, 8 * scale);
-  b.fill(core); b.circle(x, y, 3.5 * scale);
+  b.fill(core); b.circle(x - 2 * scale, y - 2 * scale, 3.2 * scale);
 }
 
 export function paintSlash(b: Brush, color: number, core: number, x: number, y: number, aim: number, reach: number): void {
@@ -212,11 +214,12 @@ export function paintSlash(b: Brush, color: number, core: number, x: number, y: 
     for (let r = reach * 0.58; r <= reach * 0.98; r += 3) {
       const px = x + Math.cos(a) * r;
       const py = y + Math.sin(a) * r;
-      b.glow(px, py, 10, color, 0.16);
-      b.fill(color, 0.88); b.circle(px, py, 5);
+      b.glow(px, py, 12, color, 0.16);
+      b.fill(0x0b1220, 0.9); b.circle(px, py, 7);
+      b.fill(color, 0.92); b.circle(px, py, 5.4);
     }
     const edge = reach * 0.99;
-    b.fill(core, 1); b.circle(x + Math.cos(a) * edge, y + Math.sin(a) * edge, 2.2);
+    b.fill(core, 1); b.circle(x + Math.cos(a) * edge, y + Math.sin(a) * edge, 2.6);
   }
 }
 

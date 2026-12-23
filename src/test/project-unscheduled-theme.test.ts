@@ -54,9 +54,9 @@ describe("level themes", () => {
       expect(breakable.length).toBeGreaterThanOrEqual(6);
       expect(props.some((p) => p.name === "island_block")).toBe(true);
       expect(new Set(cover.map((p) => quadrant(room, p.x, p.y))).size).toBe(4);
-      const touchesNorthOrSouth = cover.some((p) => p.y - (biomePropDef(p.name)?.footprint[1] ?? 1) + 1 <= room.y || p.y >= room.y + room.h - 1);
-      const touchesWestOrEast = cover.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1);
-      expect(room.id % 2 === 0 ? touchesWestOrEast : touchesNorthOrSouth).toBe(true);
+      const islands = props.filter((p) => p.name === "island_block");
+      expect(islands.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1)).toBe(true);
+      expect(islands.every((p) => p.y < room.cy - 1 || p.y > room.cy + 1)).toBe(true);
       for (const piece of breakable) {
         const cornerAccent = piece.x <= room.x + 1 || piece.x >= room.x + room.w - 2 || piece.y >= room.y + room.h - 1;
         if (cornerAccent) continue;
@@ -88,11 +88,11 @@ describe("level themes", () => {
       expect(boxes.length).toBeGreaterThanOrEqual(6);
       expect(props.some((p) => p.name === "cubicle_desk")).toBe(true);
       expect(new Set(cover.map((p) => quadrant(room, p.x, p.y))).size).toBe(4);
-      const touchesNorthOrSouth = cover.some((p) => p.y - (biomePropDef(p.name)?.footprint[1] ?? 1) + 1 <= room.y || p.y >= room.y + room.h - 1);
-      const touchesWestOrEast = cover.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1);
-      expect(room.id % 2 === 0 ? touchesWestOrEast : touchesNorthOrSouth).toBe(true);
+      const desks = props.filter((p) => p.name === "cubicle_desk");
+      expect(desks.some((p) => p.x <= room.x || p.x + (biomePropDef(p.name)?.footprint[0] ?? 1) - 1 >= room.x + room.w - 1)).toBe(true);
+      expect(desks.every((p) => p.y < room.cy - 1 || p.y > room.cy + 1)).toBe(true);
       for (const box of boxes) {
-        expect(cover.some((o) => o !== box && touches(box, o)), `banker_boxes @ ${box.x},${box.y}`).toBe(true);
+        expect(cover.some((o) => o !== box && touches(box, o)) || box.x <= room.x + 1 || box.x >= room.x + room.w - 2, `banker_boxes @ ${box.x},${box.y}`).toBe(true);
       }
       for (const item of props.filter((p) => OFFICE_KIT.surface.includes(p.name))) {
         const host = hostSurfaceFor(props, item);

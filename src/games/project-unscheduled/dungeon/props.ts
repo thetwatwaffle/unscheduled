@@ -64,6 +64,9 @@ export class PropSystem {
     }
     // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
     if (!tabletop) image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
+    if (!tabletop && spawn.layer === "object") {
+      this.scene.add.ellipse(left + def.size[0] / 2, bottom - 4, Math.max(18, def.size[0] * 0.62), 12, 0x0b1220, 0.28).setDepth(bottom - 1);
+    }
 
     let body: Phaser.GameObjects.Zone | null = null;
     if (spawn.layer === "object" && def.blocksMovement) {
@@ -142,6 +145,12 @@ export class PropSystem {
         ctx.drawImage(ink, dx, dy);
       }
       ctx.globalCompositeOperation = "source-over";
+    }
+    if (w >= 48) {
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.beginPath();
+      ctx.ellipse(pad + w * 0.28, pad + h * 0.2, Math.max(6, w * 0.14), Math.max(3, h * 0.07), -0.4, 0, Math.PI * 2);
+      ctx.fill();
     }
     canvas.refresh();
     return key;

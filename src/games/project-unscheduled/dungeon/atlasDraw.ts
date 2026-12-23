@@ -31,6 +31,36 @@ function northFace(d: Dungeon, x: number, y: number): boolean {
   return !(floorAt(d, x - 1, y) || floorAt(d, x + 1, y));
 }
 
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function inkRound(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r = 7): void {
+  ctx.strokeStyle = "#0b1220";
+  ctx.lineWidth = 3;
+  ctx.lineJoin = "round";
+  roundRect(ctx, x + 1.5, y + 1.5, w - 3, h - 3, r);
+  ctx.stroke();
+}
+
+function gloss(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
+  ctx.fillStyle = "rgba(255,255,255,0.62)";
+  ctx.beginPath();
+  ctx.ellipse(x + w * 0.28, y + h * 0.22, Math.max(5, w * 0.16), Math.max(2.5, h * 0.08), -0.45, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  ctx.beginPath();
+  ctx.arc(x + w * 0.2, y + h * 0.16, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+}
+
 function drawNorthWall(
   ctx: CanvasRenderingContext2D,
   theme: LevelTheme | undefined,
@@ -39,19 +69,23 @@ function drawNorthWall(
 ): void {
   const px = x * TILE, py = y * TILE;
   ctx.fillStyle = hex(theme?.wall.top ?? 0xc8cdd6);
-  ctx.fillRect(px, py, TILE, 18);
+  roundRect(ctx, px + 1, py + 1, TILE - 2, 18, 6);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+  roundRect(ctx, px + 4, py + 3, TILE - 8, 6, 3);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
-  ctx.fillRect(px, py + 18, TILE, TILE - 28);
+  ctx.fillRect(px + 1, py + 16, TILE - 2, TILE - 26);
   ctx.fillStyle = hex(theme?.wall.faceShade ?? 0x242a38);
-  ctx.fillRect(px, py + 18, 6, TILE - 28);
+  ctx.fillRect(px + 1, py + 16, 6, TILE - 26);
   ctx.fillStyle = hex(theme?.wall.mortar ?? 0x2c3344);
   ctx.fillRect(px + 8, py + 32, TILE - 16, 2);
   ctx.fillRect(px + 8, py + 44, TILE - 16, 2);
   ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-  ctx.fillRect(px, py + TILE - 10, TILE, 10);
-  inkRect(ctx, px, py, TILE, TILE);
+  roundRect(ctx, px + 1, py + TILE - 12, TILE - 2, 10, 4);
+  ctx.fill();
+  gloss(ctx, px, py, TILE, 22);
+  inkRound(ctx, px, py, TILE, TILE, 8);
 }
 
 function drawSideWall(
@@ -63,15 +97,19 @@ function drawSideWall(
 ): void {
   const px = x * TILE, py = y * TILE;
   ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
-  ctx.fillRect(px, py, TILE, TILE);
+  roundRect(ctx, px + 1, py + 1, TILE - 2, TILE - 2, 8);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 3, py + 3, TILE - 6, 6);
+  roundRect(ctx, px + 5, py + 4, TILE - 10, 7, 3);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
-  if (west) ctx.fillRect(px + TILE - 14, py, 14, TILE);
-  else ctx.fillRect(px, py, 14, TILE);
+  if (west) ctx.fillRect(px + TILE - 15, py + 2, 13, TILE - 4);
+  else ctx.fillRect(px + 2, py + 2, 13, TILE - 4);
   ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-  ctx.fillRect(px, py + TILE - 6, TILE, 6);
-  inkRect(ctx, px, py, TILE, TILE);
+  roundRect(ctx, px + 2, py + TILE - 8, TILE - 4, 6, 3);
+  ctx.fill();
+  gloss(ctx, px, py, TILE, TILE);
+  inkRound(ctx, px, py, TILE, TILE, 8);
 }
 
 function drawSouthWall(
@@ -82,18 +120,16 @@ function drawSouthWall(
 ): void {
   const px = x * TILE, py = y * TILE;
   ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
-  ctx.fillRect(px, py, TILE, TILE);
+  roundRect(ctx, px + 1, py + 1, TILE - 2, TILE - 2, 8);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+  roundRect(ctx, px + 4, py + 3, TILE - 8, 6, 3);
+  ctx.fill();
   ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-  ctx.fillRect(px, py, TILE, 6);
-  inkRect(ctx, px, py, TILE, TILE);
-}
-
-function inkRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  ctx.strokeStyle = "#0b1220";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  roundRect(ctx, px + 2, py + 2, TILE - 4, 6, 3);
+  ctx.fill();
+  gloss(ctx, px, py, TILE, TILE);
+  inkRound(ctx, px, py, TILE, TILE, 8);
 }
 
 function drawBrightFloor(
@@ -107,21 +143,27 @@ function drawBrightFloor(
   const px = x * TILE, py = y * TILE;
   const checker = (x + y) % 2 === 0;
   ctx.fillStyle = hex(checker ? (theme?.floor.base ?? 0x2eb8b0) : (theme?.floor.alt ?? 0x3ecfc4));
-  ctx.fillRect(px, py, TILE, TILE);
+  roundRect(ctx, px + 1, py + 1, TILE - 2, TILE - 2, 7);
+  ctx.fill();
   if (floor) {
     ctx.save();
+    roundRect(ctx, px + 2, py + 2, TILE - 4, TILE - 4, 6);
+    ctx.clip();
     ctx.globalAlpha = 0.22;
     ctx.filter = "saturate(1.6) brightness(1.45)";
     drawFrame(ctx, image, floor, px, py, TILE, TILE);
     ctx.restore();
   }
   ctx.fillStyle = hex(theme?.floor.accent ?? 0xf3e2b0);
-  ctx.globalAlpha = 0.28;
-  ctx.fillRect(px + 6, py + 6, 10, 4);
+  ctx.globalAlpha = 0.34;
+  roundRect(ctx, px + 7, py + 6, 12, 5, 2);
+  ctx.fill();
   ctx.globalAlpha = 1;
+  gloss(ctx, px, py, TILE, TILE);
   ctx.strokeStyle = hex(theme?.floor.grout ?? 0x1a7d86);
   ctx.lineWidth = 2;
-  ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
+  roundRect(ctx, px + 2, py + 2, TILE - 4, TILE - 4, 6);
+  ctx.stroke();
 }
 
 /** Paint floors, straight 2.5D walls, sconces and gates from a loaded biome atlas. */
@@ -212,6 +254,8 @@ export function drawAtlasDungeon(
         if (drawn.has(key)) continue;
         drawn.add(key);
         drawFrame(ctx, image, gate, d.x * TILE - 6, y0 * TILE - 4, TILE + 12, TILE * 2 + 8);
+        inkRound(ctx, d.x * TILE - 6, y0 * TILE - 4, TILE + 12, TILE * 2 + 8, 10);
+        gloss(ctx, d.x * TILE - 6, y0 * TILE - 4, TILE + 12, 28);
       } else {
         const left = dungeon.doors.find((o) => o.roomId === d.roomId && o.y === d.y && o.orient === "h" && o.x === d.x - 1);
         const x0 = left ? d.x - 1 : d.x;
@@ -219,6 +263,8 @@ export function drawAtlasDungeon(
         if (drawn.has(key)) continue;
         drawn.add(key);
         drawFrame(ctx, image, gate, x0 * TILE - 6, d.y * TILE - 10, TILE * 2 + 12, TILE + 16);
+        inkRound(ctx, x0 * TILE - 6, d.y * TILE - 10, TILE * 2 + 12, TILE + 16, 10);
+        gloss(ctx, x0 * TILE - 6, d.y * TILE - 10, TILE * 2 + 12, 24);
       }
     }
   }
@@ -236,6 +282,10 @@ export function drawAtlasProp(
 ): void {
   const frame = atlas.frames[name];
   if (!frame) return;
+  ctx.fillStyle = "rgba(11,18,32,0.28)";
+  ctx.beginPath();
+  ctx.ellipse(x + w / 2, y + h - 3, Math.max(10, w * 0.36), Math.max(4, h * 0.08), 0, 0, Math.PI * 2);
+  ctx.fill();
   const pad = 3;
   const stamp = document.createElement("canvas");
   stamp.width = Math.ceil(w) + pad * 2;
@@ -263,4 +313,5 @@ export function drawAtlasProp(
     }
   }
   ctx.drawImage(stamp, x - pad, y - pad);
+  if (w >= 48) gloss(ctx, x, y, w, h);
 }

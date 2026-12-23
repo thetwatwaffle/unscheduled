@@ -87,137 +87,70 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
         const hosts: PropSpawn[] = [];
         const solidW = scatterOf(solid).w;
         const solidH = scatterOf(solid).h;
-        const tall = [box, barrel, crate].find((name) => name && scatterOf(name).h >= solidH) ?? crate;
-        const tallW = scatterOf(tall).w;
-        const tallH = scatterOf(tall).h;
         const door = 3;
+        const smashables = [crate, box, barrel].filter((name): name is string => Boolean(name));
         const rememberSolid = () => {
           const placed = props[props.length - 1];
           if (placed && isSurfaceHost(placed.name)) hosts.push(placed);
         };
 
-        /** One partition column as tall as an island/desk, so the wall has no 1-tile holes. */
-        const placeTall = (x: number, yBottom: number): boolean => {
-          if (tallH >= solidH) return placeCover(room, tall, x, yBottom);
-          const lower = placeCover(room, crate, x, yBottom);
-          const upper = yBottom - 1 >= room.y ? placeCover(room, crate, x, yBottom - 1) : false;
-          return lower || upper;
-        };
-
+        /** Solid island/desk rows grow in from the west wall and stop before the alcove doorway. */
         const fillWest = (y: number) => {
           const inner = room.cx - door;
-          const islandX = inner - solidW;
-          const hosted = islandX >= room.x && placeCover(room, solid, islandX, y);
-          if (hosted) rememberSolid();
           let x = room.x;
-          const stop = hosted ? islandX : inner;
-          while (x < stop) {
-            if (!placeTall(x, y)) break;
-            x += tallW;
+          while (x + solidW <= inner) {
+            if (!placeCover(room, solid, x, y)) break;
+            rememberSolid();
+            x += solidW;
           }
         };
 
+        /** Solid island/desk rows grow in from the east wall and stop before the alcove doorway. */
         const fillEast = (y: number) => {
           const inner = room.cx + door;
-          const east = room.x + room.w - 1;
-          const hosted = inner + solidW - 1 <= east && placeCover(room, solid, inner, y);
-          if (hosted) rememberSolid();
-          let x = hosted ? inner + solidW : inner;
-          while (x <= east) {
-            if (!placeTall(x, y)) break;
-            x += tallW;
+          let right = room.x + room.w;
+          while (right - solidW >= inner) {
+            const x = right - solidW;
+            if (!placeCover(room, solid, x, y)) break;
+            rememberSolid();
+            right = x;
           }
         };
 
-        const fillHorizontal = (y: number) => {
-          const gap0 = room.cx - 1;
-          const gap1 = room.cx + 1;
-          const west = room.x + 2;
-          const east = room.x + room.w - 3;
-          let x = west;
-          while (x + solidW - 1 < gap0) {
-            if (placeCover(room, solid, x, y)) {
-              rememberSolid();
-              x += solidW;
-            } else if (placeTall(x, y)) x += tallW;
-            else break;
-          }
-          while (x < gap0) {
-            if (!placeTall(x, y)) break;
-            x += tallW;
-          }
-          x = gap1 + 1;
-          while (x + solidW - 1 <= east) {
-            if (placeCover(room, solid, x, y)) {
-              rememberSolid();
-              x += solidW;
-            } else if (placeTall(x, y)) x += tallW;
-            else break;
-          }
-          while (x <= east) {
-            if (!placeTall(x, y)) break;
-            x += tallW;
+        /** Breakables sit in an alcove pocket, flush with each other and clear of the centre cross. */
+        const fillAlcove = (x0: number, yBottom: number, names: string[]) => {
+          let x = x0;
+          for (const name of names) {
+            const w = scatterOf(name).w;
+            const h = scatterOf(name).h;
+            const y = Math.min(room.y + room.h - 1, Math.max(yBottom, room.y + h - 1));
+            if (x + w - 1 >= room.x + room.w) break;
+            placeCover(room, name, x, y);
+            x += w;
           }
         };
 
-        const verticalSpur = (x: number, fromNorth: boolean, dividerY: number) => {
-          if (Math.abs(x - room.cx) <= 2) return;
-          if (fromNorth) {
-            const dividerTop = dividerY - solidH + 1;
-            let y = room.y + tallH - 1;
-            let tiles = 0;
-            while (tiles < 4 && y <= dividerTop - 1) {
-              if (!placeTall(x, y)) break;
-              y += tallH;
-              tiles += tallH;
-            }
-          } else {
-            let y = room.y + room.h - 1;
-            let tiles = 0;
-            while (tiles < 4 && y - tallH + 1 >= dividerY + 1) {
-              if (!placeTall(x, y)) break;
-              y -= tallH;
-              tiles += tallH;
-            }
-          }
-        };
+        // 4-alcove cross: unbreakable islands/desks form the partition walls; breakables fill the pockets.
+        const northY = Math.max(room.y + solidH + 1, room.cy - 4);
+        const southY = Math.min(room.y + room.h - 2, room.cy + 4);
+        fillWest(northY);
+        fillEast(northY);
+        fillWest(southY);
+        fillEast(southY);
 
-        const tuck = (x: number, y: number, name: string) => {
-          placeCover(room, name, x, y);
-        };
-
-        if (room.id % 2 === 0) {
-          // 4-alcove cross: 2-tile-tall partition walls grow inward from the west and east walls.
-          const northY = Math.max(room.y + solidH + 1, room.cy - 4);
-          const southY = Math.min(room.y + room.h - 2, room.cy + 4);
-          fillWest(northY);
-          fillEast(northY);
-          fillWest(southY);
-          fillEast(southY);
-          tuck(room.x + 2, northY - solidH, barrel ?? crate);
-          tuck(room.x + room.w - 3, northY - solidH, crate);
-          tuck(room.x + 2, southY + 1, crate);
-          tuck(room.x + room.w - 3, southY + 1, barrel ?? crate);
-        } else {
-          // Chokepoint chambers: long island/desk dividers plus vertical box walls off the north and south walls.
-          // Keep an even tile run between each wall and its divider so 2-tall box spurs meet the islands/desks.
-          let northY = room.y + solidH + 3;
-          if (northY > room.cy - 3) northY = room.cy - 3;
-          if (((northY - solidH + 1) - room.y) % tallH !== 0 && northY + 1 <= room.cy - 3) northY += 1;
-          let southY = room.y + room.h - 5;
-          if (southY < room.cy + 3) southY = room.cy + 3;
-          if (((room.y + room.h - 1) - southY) % tallH !== 0 && southY - 1 >= room.cy + 3) southY -= 1;
-          fillHorizontal(northY);
-          fillHorizontal(southY);
-          const leftX = room.x + Math.max(4, Math.floor(room.w / 4));
-          const rightX = room.x + room.w - 1 - Math.max(4, Math.floor(room.w / 4));
-          verticalSpur(leftX, true, northY);
-          verticalSpur(rightX, true, northY);
-          verticalSpur(leftX, false, southY);
-          verticalSpur(rightX, false, southY);
-          tuck(room.x + 3, room.cy, barrel ?? crate);
-          tuck(room.x + room.w - 4, room.cy, box ?? crate);
-        }
+        const northPocket = northY - solidH;
+        const southPocket = Math.min(room.y + room.h - 1, southY + 2);
+        const westPocket = room.x;
+        const eastPocket = room.x + room.w - 3;
+        fillAlcove(westPocket, northPocket, [smashables[1] ?? crate, smashables[0] ?? crate, smashables[2] ?? crate]);
+        fillAlcove(eastPocket, northPocket, [smashables[0] ?? crate, smashables[1] ?? crate, smashables[2] ?? crate]);
+        fillAlcove(westPocket, southPocket, [smashables[2] ?? crate, smashables[0] ?? crate, smashables[1] ?? crate]);
+        fillAlcove(eastPocket, southPocket, [smashables[1] ?? crate, smashables[2] ?? crate, smashables[0] ?? crate]);
+        // Secondary smashables tucked against the alcove side of each solid wall.
+        placeCover(room, smashables[0] ?? crate, room.x + 1, Math.min(room.y + room.h - 1, northPocket + 1));
+        placeCover(room, smashables[2] ?? crate, room.x + room.w - 2, Math.min(room.y + room.h - 1, northPocket + 1));
+        placeCover(room, smashables[1] ?? crate, room.x + 1, Math.max(room.y, southY + 1));
+        placeCover(room, smashables[0] ?? crate, room.x + room.w - 2, Math.max(room.y, southY + 1));
 
         if (kit.chair) {
           for (const host of hosts) put(room, kit.chair, host.x + 1, host.y + 1);
