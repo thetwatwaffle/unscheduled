@@ -90,11 +90,24 @@ export async function sessionStatus(request: Request, touch = false, knownIpBann
   const reason: AccessReason = lockdown ? "lockdown" : expired && !restriction?.panicLocked && !stale ? "expired" : noPass && !otherBlock ? "relogin" : blocked ? "revoked" : null;
   return { ipBanned: ipBanned || Boolean(restriction?.ip_banned_at), mutedUntil, accountBlocked: blocked, reason, viewAs };
 }
+// A member's address is always saved the first time it is seen; repeat sightings are
+// rewritten at most once per window so every page request does not cost a database write.
+const VISIT_WRITE_GAP_MS = 5 * 60 * 1000;
+const recentVisits = new Map<string, number>();
+export function visitNeedsSaving(key: string, now: number, seen: Map<string, number> = recentVisits) {
+  const last = seen.get(key);
+  if (last !== undefined && now - last < VISIT_WRITE_GAP_MS) return false;
+  if (seen.size >= 2000) seen.clear();
+  seen.set(key, now);
+  return true;
+}
 export async function recordVisitorIp(userId: string, request: Request) {
   const ip = normalizedVisitorIp(request.headers);
   if (!ip) return;
+  const key = `${userId}|${ip}`;
+  if (!visitNeedsSaving(key, Date.now())) return;
   const { error } = await supabaseAdmin.from("account_observed_ips").upsert({ user_id: userId, ip, last_seen_at: new Date().toISOString() }, { onConflict: "user_id,ip" });
-  if (error) throw new Error("Account access tracking unavailable.");
+  if (error) { recentVisits.delete(key); throw new Error("Account access tracking unavailable."); }
 }
 export async function recordLoginHistory(userId: string, request: Request) {
   const ip = normalizedVisitorIp(request.headers);
