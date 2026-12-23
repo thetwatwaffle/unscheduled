@@ -63,7 +63,12 @@ export async function signInMember(identity: Identity | undefined, password: str
   const { data: result, error } = await client.auth.signInWithPassword({ email, password });
   const { accountRestriction } = await import("./moderation.server");
   const restriction = identity ? await accountRestriction(identity.user_id) : null;
-  if (isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") return { ok: false, message: muteMessage };
+  if (identity && isMuted(restriction?.muted_until, Date.now()) && error?.code === "user_banned") {
+    // Managed auth refuses a muted account before it checks the password, so the mute is confirmed
+    // only to someone who proved the password; everyone else gets the ordinary wrong-password line.
+    const { data: matches, error: matchError } = await supabaseAdmin.rpc("member_password_matches", { _user_id: identity.user_id, _password: password });
+    return !matchError && matches === true ? { ok: false, message: muteMessage } : incorrect;
+  }
   if (error || !result.session) return incorrect;
   if (restriction?.panicLocked) {
     await supabaseAdmin.auth.admin.signOut(result.session.access_token, "global");

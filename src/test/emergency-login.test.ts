@@ -46,6 +46,7 @@ beforeEach(() => {
     if (name === "process_location_match") return { data: { matched: false }, error: null };
     if (name === "record_location_check_pass") return { data: null, error: null };
     if (name === "grant_password_login_unlock") return { data: null, error: null };
+    if (name === "member_password_matches") return { data: false, error: null };
     throw new Error(`Unexpected RPC: ${name}`);
   });
 });
@@ -156,7 +157,10 @@ describe("what each refused member login says", () => {
     "wrong password": () => undefined,
     "attempt limit": () => { rpc.mockImplementation(async (name: string) => name === "allow_account_login" ? { data: false, error: null } : baseRpc(name)); },
     "site lockdown": () => { lockdownActive.mockResolvedValue(true); },
-    "muted, sign-in blocked by managed auth": () => { signIn.mockResolvedValue({ data: { session: null }, error: { code: "user_banned" } }); restriction.mockResolvedValue({ muted_until: new Date(Date.now() + 3_600_000).toISOString() }); },
+    "muted, sign-in blocked by managed auth": () => { signIn.mockResolvedValue({ data: { session: null }, error: { code: "user_banned" } }); restriction.mockResolvedValue({ muted_until: new Date(Date.now() + 3_600_000).toISOString() }); rpc.mockImplementation(baseRpc); },
+    // A stranger guessing at a muted account must not learn it is muted.
+    "muted, wrong password": () => { signIn.mockResolvedValue({ data: { session: null }, error: { code: "user_banned" } }); restriction.mockResolvedValue({ muted_until: new Date(Date.now() + 3_600_000).toISOString() }); },
+    "muted, password check unavailable": () => { signIn.mockResolvedValue({ data: { session: null }, error: { code: "user_banned" } }); restriction.mockResolvedValue({ muted_until: new Date(Date.now() + 3_600_000).toISOString() }); rpc.mockImplementation(async (name: string) => name === "member_password_matches" ? { data: null, error: { message: "down" } } : baseRpc(name)); },
     "muted with a fresh session": () => { signIn.mockResolvedValue(goodSignIn); restriction.mockResolvedValue({ muted_until: new Date(Date.now() + 3_600_000).toISOString() }); },
     "restricted": () => { signIn.mockResolvedValue(goodSignIn); restriction.mockResolvedValue({ banned_at: new Date().toISOString() }); },
     "emergency lock": () => { signIn.mockResolvedValue(goodSignIn); restriction.mockResolvedValue({ panicLocked: true }); },
@@ -172,7 +176,7 @@ describe("what each refused member login says", () => {
       expect(Object.keys(result).sort()).toEqual(["message", "success"]);
     });
   }
-  for (const name of ["wrong password", "attempt limit", "site lockdown", "muted, sign-in blocked by managed auth", "muted with a fresh session", "restricted", "emergency lock"]) {
+  for (const name of ["wrong password", "attempt limit", "site lockdown", "muted, sign-in blocked by managed auth", "muted, wrong password", "muted, password check unavailable", "muted with a fresh session", "restricted", "emergency lock"]) {
     it(`${name}: expected text and same result shape from the password step`, async () => {
       cases[name]?.();
       const result = await verify({ data: attempt });

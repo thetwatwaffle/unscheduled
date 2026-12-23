@@ -3861,6 +3861,10 @@ export type Database = {
         Args: { _feature: string; _user_id: string }
         Returns: boolean
       }
+      member_password_matches: {
+        Args: { _password: string; _user_id: string }
+        Returns: boolean
+      }
       member_session_active: {
         Args: Record<PropertyKey, never>
         Returns: boolean
