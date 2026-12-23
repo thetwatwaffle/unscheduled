@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { Minus, Plus, Send, ShieldAlert, Trash2, Wallet } from "lucide-react";
+import { Minus, Plus, Send, ShieldAlert, Ticket, Trash2, Wallet } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AccountFrame } from "@/components/account-frame";
@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { assertManualPaymentAcknowledged, currencies, formatPrice, groupCartByVendor, ORDER_PERSONAL_INFO_DAYS, paymentReferenceRule, type Currency, type StoreCart } from "@/lib/market-math";
 import { cartOptions, ratesOptions } from "@/lib/market-queries";
+import { myEventEntriesOptions } from "@/lib/event-drawing";
 import { testXmrBalanceOptions } from "@/lib/market-order-queries";
 import { placeTestXmrOrder } from "@/lib/market-orders.functions";
 import { quoteTestXmrAtomic } from "@/lib/market-orders";
@@ -27,6 +28,20 @@ export const Route = createFileRoute("/_authenticated/cart")({
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-6xl px-5 py-16">Not found.</p></AccountFrame>,
   component: CartPage,
 });
+
+/** The member's tickets in running raffles and giveaways, so they can see they are entered. */
+function EventTickets() {
+  const { data: tickets } = useQuery(myEventEntriesOptions);
+  if (!tickets?.length) return null;
+  return <section aria-labelledby="cart-event-tickets" className="mt-7 rounded-lg border border-primary/60 p-5">
+    <h2 id="cart-event-tickets" className="flex items-center gap-2 font-display text-xl"><Ticket className="h-5 w-5 text-primary" aria-hidden />Your event tickets</h2>
+    <ul className="mt-3 divide-y divide-border">{tickets.map((t) => <li key={`${t.vendorId}-${t.ticketNumber}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+      <div className="min-w-0"><p className="break-words font-medium">{t.eventName || (t.kind === "giveaway" ? "Giveaway" : "Raffle")}</p>
+        <p className="truncate text-sm text-muted-foreground">{t.storeName} · ticket <span className="font-mono">#{t.ticketNumber}</span></p></div>
+      <Button asChild variant="outline" size="sm"><Link to="/market/$vendorId/drawing" params={{ vendorId: t.vendorId }}>Drawing</Link></Button>
+    </li>)}</ul>
+  </section>;
+}
 
 function CartPage() {
   const { data: lines } = useSuspenseQuery(cartOptions);
@@ -54,6 +69,7 @@ function CartPage() {
       </div>
       {currency !== "USD" && rates && <p className="mt-3 text-xs text-muted-foreground">Approximate, at 1 {currency} = {formatPrice(Math.round(rates[currency] * 100), "USD", null)}. Confirm the exact amount with the vendor.</p>}
       {isError || (rateData && !rates) ? <p className="mt-3 text-xs text-muted-foreground">Coin prices are unavailable right now, so totals show in USD.</p> : null}
+      <EventTickets />
       <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-neon-pink/40 bg-destructive/5 p-5">
         <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Escrow & payment protection</h2>
         <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">

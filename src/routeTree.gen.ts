@@ -75,6 +75,7 @@ import { Route as AuthenticatedMembersIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedMembersUserIdRouteImport } from './routes/_authenticated/members.$userId'
 import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders_.$orderId'
 import { Route as ApiPublicSiteAccessRouteImport } from './routes/api/public/site-access'
+import { Route as AuthenticatedMarketVendorIdDrawingRouteImport } from './routes/_authenticated/market.$vendorId_.drawing'
 import { Route as AuthenticatedMarketProductProductIdRouteImport } from './routes/_authenticated/market.product.$productId'
 import { Route as ApiPublicJobsCleanupMarketImagesRouteImport } from './routes/api/public/jobs/cleanup-market-images'
 import { Route as ApiPublicJobsProcessMainnetOrdersRouteImport } from './routes/api/public/jobs/process-mainnet-orders'
@@ -447,6 +448,12 @@ const ApiPublicSiteAccessRoute = ApiPublicSiteAccessRouteImport.update({
   path: '/api/public/site-access',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedMarketVendorIdDrawingRoute =
+  AuthenticatedMarketVendorIdDrawingRouteImport.update({
+    id: '/market/$vendorId_/drawing',
+    path: '/market/$vendorId/drawing',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMarketProductProductIdRoute =
   AuthenticatedMarketProductProductIdRouteImport.update({
     id: '/market/product/$productId',
@@ -560,6 +567,7 @@ export interface FileRoutesByFullPath {
   '/games/': typeof AuthenticatedGamesIndexRoute
   '/market/': typeof AuthenticatedMarketIndexRoute
   '/members/': typeof AuthenticatedMembersIndexRoute
+  '/market/$vendorId/drawing': typeof AuthenticatedMarketVendorIdDrawingRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
@@ -635,6 +643,7 @@ export interface FileRoutesByTo {
   '/games': typeof AuthenticatedGamesIndexRoute
   '/market': typeof AuthenticatedMarketIndexRoute
   '/members': typeof AuthenticatedMembersIndexRoute
+  '/market/$vendorId/drawing': typeof AuthenticatedMarketVendorIdDrawingRoute
   '/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
@@ -712,6 +721,7 @@ export interface FileRoutesById {
   '/_authenticated/games/': typeof AuthenticatedGamesIndexRoute
   '/_authenticated/market/': typeof AuthenticatedMarketIndexRoute
   '/_authenticated/members/': typeof AuthenticatedMembersIndexRoute
+  '/_authenticated/market/$vendorId_/drawing': typeof AuthenticatedMarketVendorIdDrawingRoute
   '/_authenticated/market/product/$productId': typeof AuthenticatedMarketProductProductIdRoute
   '/api/public/jobs/cleanup-market-images': typeof ApiPublicJobsCleanupMarketImagesRoute
   '/api/public/jobs/process-mainnet-orders': typeof ApiPublicJobsProcessMainnetOrdersRoute
@@ -789,6 +799,7 @@ export interface FileRouteTypes {
     | '/games/'
     | '/market/'
     | '/members/'
+    | '/market/$vendorId/drawing'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
@@ -864,6 +875,7 @@ export interface FileRouteTypes {
     | '/games'
     | '/market'
     | '/members'
+    | '/market/$vendorId/drawing'
     | '/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
@@ -940,6 +952,7 @@ export interface FileRouteTypes {
     | '/_authenticated/games/'
     | '/_authenticated/market/'
     | '/_authenticated/members/'
+    | '/_authenticated/market/$vendorId_/drawing'
     | '/_authenticated/market/product/$productId'
     | '/api/public/jobs/cleanup-market-images'
     | '/api/public/jobs/process-mainnet-orders'
@@ -1441,6 +1454,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicSiteAccessRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/market/$vendorId_/drawing': {
+      id: '/_authenticated/market/$vendorId_/drawing'
+      path: '/market/$vendorId/drawing'
+      fullPath: '/market/$vendorId/drawing'
+      preLoaderRoute: typeof AuthenticatedMarketVendorIdDrawingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/market/product/$productId': {
       id: '/_authenticated/market/product/$productId'
       path: '/market/product/$productId'
@@ -1550,6 +1570,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGamesIndexRoute: typeof AuthenticatedGamesIndexRoute
   AuthenticatedMarketIndexRoute: typeof AuthenticatedMarketIndexRoute
   AuthenticatedMembersIndexRoute: typeof AuthenticatedMembersIndexRoute
+  AuthenticatedMarketVendorIdDrawingRoute: typeof AuthenticatedMarketVendorIdDrawingRoute
   AuthenticatedMarketProductProductIdRoute: typeof AuthenticatedMarketProductProductIdRoute
 }
 
@@ -1608,6 +1629,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedGamesIndexRoute: AuthenticatedGamesIndexRoute,
   AuthenticatedMarketIndexRoute: AuthenticatedMarketIndexRoute,
   AuthenticatedMembersIndexRoute: AuthenticatedMembersIndexRoute,
+  AuthenticatedMarketVendorIdDrawingRoute:
+    AuthenticatedMarketVendorIdDrawingRoute,
   AuthenticatedMarketProductProductIdRoute:
     AuthenticatedMarketProductProductIdRoute,
 }

@@ -981,6 +981,13 @@
       "when": 1798050559813,
       "tag": "0139_chat_pictures_and_custom_emojis",
       "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1798052958058,
+      "tag": "0140_event_drawing_machine",
+      "breakpoints": true
     }
   ]
 }

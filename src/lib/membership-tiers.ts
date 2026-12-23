@@ -58,6 +58,7 @@ export function hasFeatureAccess(level: SecurityLevel, tier: MembershipTierId, m
 export function memberContentPath(pathname: string) {
   if (/^\/market\/product\/[^/]+$/.test(pathname)) return "/market/product/$productId";
   if (/^\/market\/[^/]+$/.test(pathname)) return "/market/$vendorId";
+  if (/^\/market\/[^/]+\/drawing$/.test(pathname)) return "/market/$vendorId/drawing";
   if (/^\/members\/[^/]+$/.test(pathname)) return "/members/$userId";
   if (/^\/orders\/[^/]+$/.test(pathname)) return "/orders/$orderId";
   return pathname;

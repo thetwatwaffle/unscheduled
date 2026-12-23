@@ -79,15 +79,15 @@ export const storeEventOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store-event", vendorId],
   staleTime: 30_000,
   queryFn: async (): Promise<StoreEventView | null> => {
-    const { data, error } = await supabase.from("vendor_events").select("enabled,kind,draw_at,ticket_rule,ticket_amount_cents,name,starts_at,how_to_enter,prizes,eligibility,winner_notice,other_details,cancelled_at").eq("vendor_id", vendorId).maybeSingle();
+    const { data, error } = await supabase.from("vendor_events").select("enabled,kind,draw_at,ticket_rule,ticket_amount_cents,name,starts_at,how_to_enter,prizes,eligibility,winner_notice,other_details,cancelled_at,round").eq("vendor_id", vendorId).maybeSingle();
     if (error) throw new Error("Events could not be loaded.");
     if (!data) return null;
     const kind = toKind(data.kind);
     let ticketCount = 0; let myTickets: number[] = [];
-    if (kind === "raffle" && data.enabled) {
+    if (data.enabled) {
       const [count, mine] = await Promise.all([
         supabase.rpc("vendor_raffle_ticket_count", { _vendor_id: vendorId }),
-        supabase.from("vendor_raffle_tickets").select("ticket_number").eq("vendor_id", vendorId).order("created_at"),
+        supabase.from("vendor_raffle_tickets").select("ticket_number").eq("vendor_id", vendorId).eq("round", data.round).order("created_at"),
       ]);
       ticketCount = count.data ?? 0;
       myTickets = (mine.data ?? []).map((row) => row.ticket_number);

@@ -1,5 +1,6 @@
 import { useEffect, useState, type FocusEvent, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { CalendarClock, Gift, Plus, Ticket, X } from "lucide-react";
 import { z } from "zod";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -32,7 +33,7 @@ function Detail({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** The dates, timer, ticket figures and vendor-written details of one event. */
-function EventBody({ event }: { event: StoreEventView }) {
+function EventBody({ event, vendorId }: { event: StoreEventView; vendorId: string }) {
   const raffle = event.kind === "raffle";
   const phase = eventPhase(event, new Date());
   const Icon = raffle ? Ticket : Gift;
@@ -51,6 +52,7 @@ function EventBody({ event }: { event: StoreEventView }) {
     </div>
     {event.myTickets.length ? <div className="mt-5"><p className="font-mono text-xs uppercase text-muted-foreground">Your tickets</p>
       <ul className="mt-2 flex flex-wrap gap-2">{event.myTickets.map((n) => <li key={n} className="rounded-full border border-primary px-3 py-1 font-mono text-sm">#{n}</li>)}</ul></div> : null}
+    <Button asChild variant="outline" className="mt-5"><Link to="/market/$vendorId/drawing" params={{ vendorId }}>{phase === "ended" ? "See the drawing" : "Watch the drawing"}</Link></Button>
     <dl className="mt-6 space-y-4 border-t border-border pt-5">
       {raffle ? <Detail title="How tickets are earned">{earned}{phase === "upcoming" ? " Tickets are given for orders placed once the raffle starts." : ""}</Detail> : null}
       {event.howToEnter ? <Detail title="How to enter">{event.howToEnter}</Detail> : raffle ? null : <Detail title="How to enter">The vendor has not posted how to enter yet.</Detail>}
@@ -69,7 +71,7 @@ export function StoreEventsView({ vendorId }: { vendorId: string }) {
   if (!event?.enabled) return null;
   return <section aria-labelledby="store-events" className="mt-10 rounded-lg border border-primary/60 p-5">
     <h2 id="store-events" className="font-mono text-xs uppercase text-primary">Events</h2>
-    <EventBody event={event} />
+    <EventBody event={event} vendorId={vendorId} />
   </section>;
 }
 
@@ -160,7 +162,7 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
       <div className="max-w-xs"><p className="mb-2 text-sm">How tickets are earned</p><MarketSelect required label="How tickets are earned" value={rule} onChange={(value) => { const next = ticketRules.find((r) => r === value); if (next) setRule(next); }} options={ticketRules.map((value) => ({ value, label: ticketRuleLabels[value] }))} /></div>
       {rule === "amount" ? <div><label htmlFor="ticket-amount" className="text-sm">Amount that earns one ticket (USD)</label><Input id="ticket-amount" aria-required inputMode="decimal" placeholder="25.00" value={amount} onChange={(e) => setAmount(e.target.value)} className="mt-2 max-w-40" />
         <p className="mt-1 text-xs text-muted-foreground">Counts the items in an order, not shipping. An order below this amount earns no ticket.</p></div> : null}
-      <p className="text-xs text-muted-foreground">Orders placed while Events is on, from the start date until the end date, earn tickets with random numbers. Cancelled orders lose their tickets. Customers are shown this rule automatically.</p>
+      <p className="text-xs text-muted-foreground">Orders placed while Events is on, from the start date until the end date, earn tickets with random numbers. Cancelled orders lose their tickets. Customers are shown this rule automatically. You can also add members by username on the drawing machine page.</p>
       {saved ? <p className="text-sm">Tickets given out so far: <span className="font-semibold tabular-nums">{saved.ticketCount}</span></p> : null}
     </> : null}
     <div><label htmlFor="event-how" className="text-sm">How to enter<Count text={howToEnter} limit={eventTextLimits.howToEnter} /></label>
@@ -187,6 +189,7 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
     {saved && !saved.enabled && saved.cancelledAt ? <p className="text-sm text-muted-foreground">You cancelled your last event on {showDate(saved.cancelledAt)}. Switch Events on and save to start a new one.</p> : null}
     <div className="flex flex-wrap gap-2">
       <Button type="submit" disabled={busy}>{busy && !confirming ? "Saving…" : "Save events"}</Button>
+      {saved?.enabled ? <Button asChild type="button" variant="outline"><Link to="/market/$vendorId/drawing" params={{ vendorId }}>Open the drawing machine</Link></Button> : null}
       {saved?.enabled ? <Button type="button" variant="destructive" disabled={busy} onClick={() => setConfirming(true)}>Cancel event</Button> : null}
     </div>
     <AlertDialog open={confirming} onOpenChange={(open) => { if (!open && !busy) setConfirming(false); }}><AlertDialogContent>

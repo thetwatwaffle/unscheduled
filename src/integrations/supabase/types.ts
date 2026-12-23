@@ -3098,6 +3098,54 @@ export type Database = {
           },
         ]
       }
+      vendor_event_draws: {
+        Row: {
+          id: string
+          official: boolean
+          place: number | null
+          reveal_at: string
+          round: number
+          started_at: string
+          ticket_id: string
+          ticket_number: number
+          vendor_id: string
+          winner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          official: boolean
+          place?: number | null
+          reveal_at: string
+          round: number
+          started_at?: string
+          ticket_id: string
+          ticket_number: number
+          vendor_id: string
+          winner_id: string
+        }
+        Update: {
+          id?: string
+          official?: boolean
+          place?: number | null
+          reveal_at?: string
+          round?: number
+          started_at?: string
+          ticket_id?: string
+          ticket_number?: number
+          vendor_id?: string
+          winner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_event_draws_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_events: {
         Row: {
           cancelled_at: string | null
@@ -3109,12 +3157,14 @@ export type Database = {
           name: string | null
           other_details: string | null
           prizes: string[]
+          repeat_winners: boolean
           round: number
           starts_at: string | null
           ticket_amount_cents: number | null
           ticket_rule: string
           updated_at: string
           vendor_id: string
+          winner_count: number
           winner_notice: string | null
         }
         ComputedFields: never
@@ -3128,12 +3178,14 @@ export type Database = {
           name?: string | null
           other_details?: string | null
           prizes?: string[]
+          repeat_winners?: boolean
           round?: number
           starts_at?: string | null
           ticket_amount_cents?: number | null
           ticket_rule?: string
           updated_at?: string
           vendor_id: string
+          winner_count?: number
           winner_notice?: string | null
         }
         Update: {
@@ -3146,12 +3198,14 @@ export type Database = {
           name?: string | null
           other_details?: string | null
           prizes?: string[]
+          repeat_winners?: boolean
           round?: number
           starts_at?: string | null
           ticket_amount_cents?: number | null
           ticket_rule?: string
           updated_at?: string
           vendor_id?: string
+          winner_count?: number
           winner_notice?: string | null
         }
         Relationships: [
@@ -3166,29 +3220,32 @@ export type Database = {
       }
       vendor_raffle_tickets: {
         Row: {
+          added_by: string | null
           buyer_id: string
           created_at: string
           id: string
-          order_id: string
+          order_id: string | null
           round: number
           ticket_number: number
           vendor_id: string
         }
         ComputedFields: never
         Insert: {
+          added_by?: string | null
           buyer_id: string
           created_at?: string
           id?: string
-          order_id: string
+          order_id?: string | null
           round: number
           ticket_number: number
           vendor_id: string
         }
         Update: {
+          added_by?: string | null
           buyer_id?: string
           created_at?: string
           id?: string
-          order_id?: string
+          order_id?: string | null
           round?: number
           ticket_number?: number
           vendor_id?: string
@@ -3570,6 +3627,10 @@ export type Database = {
         Returns: undefined
       }
       account_invite_open: { Args: { _token_hash: string }; Returns: boolean }
+      add_event_entry: {
+        Args: { _username: string; _vendor_id: string }
+        Returns: number
+      }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
       advance_manual_order: {
         Args: { _action: string; _note?: string; _order_id: string }
@@ -3655,6 +3716,8 @@ export type Database = {
         Returns: boolean
       }
       can_review_product: { Args: { _product_id: string }; Returns: boolean }
+      can_run_vendor_event: { Args: { _vendor_id: string }; Returns: boolean }
+      can_see_vendor_event: { Args: { _vendor_id: string }; Returns: boolean }
       cancel_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       cancel_market_order: {
         Args: { _order_id: string; _reason: string }
@@ -3767,6 +3830,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      event_draw_pick: { Args: { _vendor_id: string }; Returns: string }
+      event_drawing: {
+        Args: { _vendor_id: string; _with_entries?: boolean }
+        Returns: Json
+      }
       extend_mainnet_xmr_order: { Args: { _order_id: string }; Returns: string }
       extend_test_xmr_order: { Args: { _order_id: string }; Returns: string }
       finalize_mainnet_xmr_order: {
@@ -3878,6 +3946,7 @@ export type Database = {
           purchased: number
         }[]
       }
+      mask_member_name: { Args: { _name: string }; Returns: string }
       mcp_admin_queue_counts: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -3917,6 +3986,16 @@ export type Database = {
       membership_tier_rank: {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
+      }
+      my_event_entries: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          event_name: string
+          kind: string
+          store_name: string
+          ticket_number: number
+          vendor_id: string
+        }[]
       }
       my_push_devices: { Args: Record<PropertyKey, never>; Returns: string[] }
       online_members: {
@@ -4151,6 +4230,7 @@ export type Database = {
         Returns: undefined
       }
       register_push_device: { Args: { _token: string }; Returns: undefined }
+      remove_event_entry: { Args: { _ticket_id: string }; Returns: undefined }
       remove_push_device: { Args: { _token: string }; Returns: undefined }
       remove_unlock_passkeys: {
         Args: { _claims: Json; _rp_id: string }
@@ -4216,6 +4296,7 @@ export type Database = {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
       }
+      run_event_draw: { Args: { _vendor_id: string }; Returns: string }
       save_vendor_store_policies: {
         Args: {
           _exemption_note: string
