@@ -76,11 +76,30 @@ export function useChatRoomRealtime(roomId: string, queryKey: readonly unknown[]
   }, [client, roomId, queryKey]);
 }
 
-export type ChatCategory = { id: string; name: string; position: number };
-export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string; vendor_id: string | null };
+/** Who may open a channel or category: every member, or only this staff level and the ones above it. */
+export type ChatStaffLevel = "member" | "staff" | "moderator" | "admin";
+export const CHAT_STAFF_LEVELS: { value: ChatStaffLevel; label: string }[] = [
+  { value: "member", label: "All members" },
+  { value: "staff", label: "Staff, moderators and admins" },
+  { value: "moderator", label: "Moderators and admins" },
+  { value: "admin", label: "Admins only" },
+];
+const staffRank = (level: string) => Math.max(0, CHAT_STAFF_LEVELS.findIndex((l) => l.value === level));
+
+export type ChatCategory = { id: string; name: string; position: number; minimum_role: ChatStaffLevel };
+export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string; vendor_id: string | null; minimum_role: ChatStaffLevel };
+
+type LevelRoom = { minimum_role?: string; parent_id: string | null; category_id?: string | null };
+/** The staff level a room really needs: the strictest of its own, its category's and, for a thread, its channel's. Mirrors can_access_chat_room. */
+export function chatStaffLevel(room: LevelRoom, rooms: (LevelRoom & { id: string })[], categories: { id: string; minimum_role: string }[]): ChatStaffLevel {
+  const own = (r: LevelRoom) => Math.max(staffRank(r.minimum_role ?? "member"), staffRank(categories.find((c) => c.id === r.category_id)?.minimum_role ?? "member"));
+  const parent = room.parent_id ? rooms.find((r) => r.id === room.parent_id) : undefined;
+  return CHAT_STAFF_LEVELS[Math.max(own(room), parent ? own(parent) : 0)]!.value;
+}
 
 /** A room shows a lock when it is not open to every member: it, or the channel its thread sits in, needs a higher tier. */
-export function isChatRoomLocked(room: Pick<ChatChannel, "minimum_tier" | "parent_id">, rooms: Pick<ChatChannel, "id" | "minimum_tier" | "parent_id">[]): boolean {
+export function isChatRoomLocked(room: Pick<ChatChannel, "minimum_tier" | "parent_id"> & LevelRoom, rooms: (Pick<ChatChannel, "id" | "minimum_tier" | "parent_id"> & LevelRoom)[], categories: { id: string; minimum_role: string }[] = []): boolean {
+  if (chatStaffLevel(room, rooms, categories) !== "member") return true;
   if (room.minimum_tier !== "disciple") return true;
   const parent = room.parent_id ? rooms.find((r) => r.id === room.parent_id) : undefined;
   return parent ? parent.minimum_tier !== "disciple" : false;
@@ -91,8 +110,8 @@ export const chatTreeOptions = queryOptions({
   staleTime: 30_000,
   queryFn: async (): Promise<{ categories: ChatCategory[]; rooms: ChatChannel[] }> => {
     const [cats, rooms] = await Promise.all([
-      supabase.from("chat_categories").select("id,name,position").order("position").order("created_at"),
-      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier,vendor_id").order("position").order("created_at"),
+      supabase.from("chat_categories").select("id,name,position,minimum_role").order("position").order("created_at"),
+      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier,vendor_id,minimum_role").order("position").order("created_at"),
     ]);
     if (cats.error || rooms.error) throw new Error("Chat rooms could not be loaded.");
     return { categories: cats.data, rooms: rooms.data };

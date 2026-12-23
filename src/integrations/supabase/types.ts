@@ -370,6 +370,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          minimum_role: Database["public"]["Enums"]["app_role"]
           name: string
           position: number
         }
@@ -377,12 +378,14 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          minimum_role?: Database["public"]["Enums"]["app_role"]
           name: string
           position?: number
         }
         Update: {
           created_at?: string
           id?: string
+          minimum_role?: Database["public"]["Enums"]["app_role"]
           name?: string
           position?: number
         }
@@ -548,6 +551,7 @@ export type Database = {
           created_by: string | null
           description: string
           id: string
+          minimum_role: Database["public"]["Enums"]["app_role"]
           minimum_tier: Database["public"]["Enums"]["membership_tier"]
           name: string
           parent_id: string | null
@@ -562,6 +566,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name: string
           parent_id?: string | null
@@ -575,6 +580,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name?: string
           parent_id?: string | null
@@ -3729,6 +3735,10 @@ export type Database = {
         Returns: number
       }
       chat_image_in_use: { Args: { _path: string }; Returns: boolean }
+      chat_role_rank: {
+        Args: { _role: Database["public"]["Enums"]["app_role"] }
+        Returns: number
+      }
       claim_account_invite: {
         Args: { _claim_id: string; _token_hash: string }
         Returns: {
@@ -3987,6 +3997,7 @@ export type Database = {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
       }
+      my_chat_role_rank: { Args: Record<PropertyKey, never>; Returns: number }
       my_event_entries: {
         Args: Record<PropertyKey, never>
         Returns: {

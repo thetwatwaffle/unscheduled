@@ -136,3 +136,33 @@ describe("chat room lock mark", () => {
     expect(isChatRoomLocked({ minimum_tier: "disciple", parent_id: "a" }, rooms)).toBe(false);
   });
 });
+
+import { chatStaffLevel } from "@/lib/chat-queries";
+
+describe("staff-only chat rooms", () => {
+  const categories = [{ id: "c-open", minimum_role: "member" }, { id: "c-mods", minimum_role: "moderator" }];
+  const rooms = [
+    { id: "general", minimum_role: "member", parent_id: null, category_id: "c-open", minimum_tier: "disciple" },
+    { id: "staff", minimum_role: "staff", parent_id: null, category_id: "c-open", minimum_tier: "disciple" },
+    { id: "in-mods", minimum_role: "staff", parent_id: null, category_id: "c-mods", minimum_tier: "disciple" },
+    { id: "admins", minimum_role: "admin", parent_id: null, category_id: "c-mods", minimum_tier: "disciple" },
+  ];
+  it("uses the strictest of the room, its category and its channel", () => {
+    expect(chatStaffLevel(rooms[0]!, rooms, categories)).toBe("member");
+    expect(chatStaffLevel(rooms[1]!, rooms, categories)).toBe("staff");
+    expect(chatStaffLevel(rooms[2]!, rooms, categories)).toBe("moderator");
+    expect(chatStaffLevel(rooms[3]!, rooms, categories)).toBe("admin");
+    expect(chatStaffLevel({ minimum_role: "member", parent_id: "staff", category_id: "c-open" }, rooms, categories)).toBe("staff");
+  });
+  it("marks staff rooms as restricted", () => {
+    expect(isChatRoomLocked(rooms[1]!, rooms, categories)).toBe(true);
+    expect(isChatRoomLocked(rooms[0]!, rooms, categories)).toBe(false);
+  });
+  it("hides staff rooms and categories in the database, not just on the page", () => {
+    const sql = readFileSync("drizzle/migrations/0141_staff_only_chat_rooms.sql", "utf8");
+    expect(sql).toContain("IF _mine < _needed THEN RETURN false; END IF;");
+    expect(sql.indexOf("IF _mine < _needed")).toBeLessThan(sql.indexOf("a.access INTO _override"));
+    expect(sql).toContain('"Staff categories stay hidden" ON public.chat_categories AS RESTRICTIVE');
+    expect(sql).toContain("BEFORE DELETE ON public.chat_categories");
+  });
+});

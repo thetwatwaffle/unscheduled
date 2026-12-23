@@ -23,7 +23,7 @@ import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
-import { CHAT_PAGE_SIZE, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatReplyTarget } from "@/lib/chat-queries";
+import { CHAT_PAGE_SIZE, CHAT_STAFF_LEVELS, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatStaffLevel, type ChatReplyTarget } from "@/lib/chat-queries";
 import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
@@ -97,6 +97,7 @@ function ChatPage() {
               <div className="relative">
                 <button type="button" className="flex min-h-9 w-full min-w-0 items-center justify-center gap-1.5 px-14 py-1 text-center text-[15px] font-bold text-muted-foreground hover:text-foreground md:text-sm"
                   aria-expanded={!isCollapsed} onClick={() => setCollapsed((c) => ({ ...c, [key]: !c[key] }))}>
+                  {category && category.minimum_role !== "member" ? <Lock className="h-3 w-3 shrink-0" aria-label="Staff only" /> : null}
                   <span className="truncate underline underline-offset-4">{category?.name ?? "Uncategorized"}</span>
                   {isCollapsed ? <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden /> : <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />}
                 </button>
@@ -110,10 +111,10 @@ function ChatPage() {
                 {channels.map((channel) => {
                   const threads = tree.rooms.filter((r) => r.parent_id === channel.id);
                   return <li key={channel.id}>
-                    <RoomRow room={channel} locked={isChatRoomLocked(channel, tree.rooms)} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
+                    <RoomRow room={channel} locked={isChatRoomLocked(channel, tree.rooms, tree.categories)} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
                       onEdit={() => setEditor({ kind: "edit-room", room: channel })} onAddThread={() => setEditor({ kind: "new-thread", parent: channel })} />
                     {threads.length ? <ul className="ml-5 flex flex-col gap-0.5 border-l border-border pl-1">
-                      {threads.map((t) => <li key={t.id}><RoomRow room={t} thread locked={isChatRoomLocked(t, tree.rooms)} active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
+                      {threads.map((t) => <li key={t.id}><RoomRow room={t} thread locked={isChatRoomLocked(t, tree.rooms, tree.categories)} active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
                     </ul> : null}
                   </li>;
                 })}
@@ -127,7 +128,7 @@ function ChatPage() {
         </div>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
-        {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
+        {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
           : <p className="p-6 text-muted-foreground">No channels yet.</p>}
       </main>
     </div>
@@ -174,6 +175,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   const canLinkVendor = !isCategory && !isThread;
   const [vendorId, setVendorId] = useState(editor.kind === "edit-room" ? editor.room.vendor_id ?? "" : "");
   const { data: vendors = [] } = useQuery({ ...chatVendorChoicesOptions, enabled: canLinkVendor });
+  const [level, setLevel] = useState<ChatStaffLevel>(editor.kind === "edit-category" ? editor.category.minimum_role : editor.kind === "edit-room" ? editor.room.minimum_role : "member");
   const noun = isCategory ? "category" : isThread ? "thread" : "channel";
   const title = editor.kind.startsWith("new") ? `New ${noun}${editor.kind === "new-thread" ? ` in #${editor.parent.name}` : ""}` : `Edit ${noun}`;
 
@@ -195,11 +197,11 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     if (!trimmed) { setError("Give it a name."); return; }
     const desc = description.trim().slice(0, 200);
     switch (editor.kind) {
-      case "new-category": return run(() => supabase.from("chat_categories").insert({ name: trimmed, position: Date.now() % 2_000_000_000 }));
-      case "edit-category": return run(() => supabase.from("chat_categories").update({ name: trimmed }).eq("id", editor.category.id));
-      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, vendor_id: vendorId || null, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
-      case "new-thread": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), parent_id: editor.parent.id, category_id: editor.parent.category_id, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
-      case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc, ...(canLinkVendor ? { vendor_id: vendorId || null } : {}) }).eq("id", editor.room.id));
+      case "new-category": return run(() => supabase.from("chat_categories").insert({ name: trimmed, minimum_role: level, position: Date.now() % 2_000_000_000 }));
+      case "edit-category": return run(() => supabase.from("chat_categories").update({ name: trimmed, minimum_role: level }).eq("id", editor.category.id));
+      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, vendor_id: vendorId || null, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
+      case "new-thread": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), parent_id: editor.parent.id, category_id: editor.parent.category_id, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
+      case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc, minimum_role: level, ...(canLinkVendor ? { vendor_id: vendorId || null } : {}) }).eq("id", editor.room.id));
     }
   }
 
@@ -210,7 +212,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   }
 
   const deleteWarning = editor.kind === "edit-category"
-    ? "Its channels move to Uncategorized. No messages are deleted."
+    ? "Its channels move to Uncategorized and stay staff only if this category was. No messages are deleted."
     : isThread ? "This permanently deletes the thread and all of its messages." : "This permanently deletes the channel, its threads and all of their messages.";
 
   return <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
@@ -230,6 +232,15 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
           </Select>
           <p className="mt-1 text-xs text-muted-foreground">That shop's page gets a link to this channel.</p>
         </div> : null}
+        <div className="text-sm"><span id="chat-level-label">Who can open it</span>
+          <Select value={level} onValueChange={(v) => setLevel(v as ChatStaffLevel)}>
+            <SelectTrigger aria-labelledby="chat-level-label" className="mt-1"><SelectValue /></SelectTrigger>
+            <SelectContent>{CHAT_STAFF_LEVELS.map((l) => <SelectItem key={l.value} value={l.value}>{l.label}</SelectItem>)}</SelectContent>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">{level === "member"
+            ? (isCategory ? "Members see this category." : isThread ? "Members who can open the channel see this thread." : "Members see this channel, unless its category is staff only.")
+            : `Hidden from everyone else${isCategory ? ", along with every channel inside it" : isThread ? "" : ", along with its threads"}.`}</p>
+        </div>
         {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
         {confirmDelete ? <p role="alert" className="text-sm text-destructive">{deleteWarning}</p> : null}
         <DialogFooter className="gap-2 sm:justify-between">

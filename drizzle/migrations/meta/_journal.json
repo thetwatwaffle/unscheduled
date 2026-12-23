@@ -988,6 +988,13 @@
       "when": 1798052958058,
       "tag": "0140_event_drawing_machine",
       "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1798054108517,
+      "tag": "0141_staff_only_chat_rooms",
+      "breakpoints": true
     }
   ]
 }
