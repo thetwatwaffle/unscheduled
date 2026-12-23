@@ -42,14 +42,18 @@ export interface BiomeKit {
 
 const framesOf = (atlas: { frames: Record<string, AtlasFrame> }): Record<string, AtlasFrame> => atlas.frames;
 
+const kitchenFrames = framesOf(kitchenAtlas);
+const shopCounterFrame = kitchenFrames["shop_counter"];
+if (shopCounterFrame) kitchenFrames["prep_counter"] = shopCounterFrame;
+
 export const BIOME_ATLASES: Record<BiomeAtlasId, BiomeAtlasDef> = {
-  kitchen: { id: "kitchen", textureKey: "biome.kitchen", imageUrl: kitchenAtlasUrl, frames: framesOf(kitchenAtlas) },
+  kitchen: { id: "kitchen", textureKey: "biome.kitchen", imageUrl: kitchenAtlasUrl, frames: kitchenFrames },
   office: { id: "office", textureKey: "biome.office", imageUrl: officeAtlasUrl, frames: framesOf(officeAtlas) },
 };
 
 export const KITCHEN_KIT: BiomeKit = {
   atlas: "kitchen",
-  wall: ["stove", "espresso"],
+  wall: ["prep_counter", "stove", "espresso"],
   corner: ["crate", "syrup_barrel"],
   solidCover: ["island_block"],
   breakable: ["crate", "cereal_boxes", "syrup_barrel"],
@@ -94,18 +98,19 @@ const flat = (size: [number, number]): TilesetProp => ({
 
 /** Collision and draw sizes for every atlas prop the generator can place. */
 export const BIOME_PROP_DEFS: Record<string, TilesetProp> = {
-  island_block: solid(3, 2, [192, 128]),
-  stove: solid(2, 2, [112, 96]),
-  espresso: solid(1, 2, [72, 88]),
+  island_block: solid(2, 1, [128, 92]),
+  prep_counter: solid(2, 1, [128, 80]),
+  stove: solid(2, 1, [128, 84]),
+  espresso: solid(1, 1, [64, 80]),
   crate: solid(1, 1, [64, 72], true),
-  cereal_boxes: solid(1, 2, [64, 96], true),
+  cereal_boxes: solid(1, 1, [64, 80], true),
   syrup_barrel: solid(1, 1, [64, 76], true),
-  cubicle_desk: solid(3, 2, [192, 128]),
-  filing_cabinet: solid(1, 2, [64, 88]),
-  printer: solid(2, 2, [96, 88]),
-  water_cooler: solid(1, 2, [56, 96]),
-  banker_boxes: solid(1, 2, [64, 96], true),
-  potted_plant: solid(1, 2, [64, 92]),
+  cubicle_desk: solid(2, 1, [128, 92]),
+  filing_cabinet: solid(1, 1, [60, 80]),
+  printer: solid(2, 1, [112, 80]),
+  water_cooler: solid(1, 1, [52, 84]),
+  banker_boxes: solid(1, 1, [64, 84], true),
+  potted_plant: solid(1, 1, [60, 84]),
   office_chair: { ...solid(1, 1, [52, 72]), blocksBullets: false },
   shop_counter: solid(3, 2, [220, 124]),
   pedestal_cyan: flat([56, 88]),

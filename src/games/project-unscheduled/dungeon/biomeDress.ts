@@ -12,6 +12,76 @@ const scatterOf = (name: string): ScatterProp => {
   return { name, w: def?.footprint[0] ?? 1, h: def?.footprint[1] ?? 1, weight: 1, solid: def?.blocksMovement !== false };
 };
 
+type Put = (room: Room, name: string, x: number, y: number, layer?: PropSpawn["layer"]) => boolean;
+
+/** D2's 14×12 combat grammar: cook-line on the north wall, wing partitions, centre crate pillars. */
+function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
+  const at = (lx: number, ly: number): [number, number] => [room.x + lx, room.y + ly];
+  const place = (name: string, lx: number, ly: number, layer: PropSpawn["layer"] = "object") => {
+    const [x, y] = at(lx, ly);
+    put(room, name, x, y, layer);
+  };
+  const kitchen = kit.atlas === "kitchen";
+  const host = kitchen ? "island_block" : "cubicle_desk";
+  const wingBreak = kitchen ? "syrup_barrel" : "banker_boxes";
+  const cornerBreak = kitchen ? "cereal_boxes" : "potted_plant";
+  const pillar = kitchen ? "crate" : "banker_boxes";
+
+  if (kitchen) {
+    place("prep_counter", 0, 0);
+    place("stove", 2, 0);
+    place("prep_counter", 4, 0);
+    place("prep_counter", 8, 0);
+    place("stove", 10, 0);
+    place("prep_counter", 12, 0);
+    place("espresso", 4, 11);
+    place("espresso", 9, 11);
+  } else {
+    place("filing_cabinet", 0, 0);
+    place("printer", 1, 0);
+    place("water_cooler", 3, 0);
+    place("filing_cabinet", 4, 0);
+    place("water_cooler", 5, 0);
+    place("filing_cabinet", 8, 0);
+    place("printer", 9, 0);
+    place("water_cooler", 11, 0);
+    place("filing_cabinet", 12, 0);
+    place("water_cooler", 13, 0);
+    place("water_cooler", 4, 11);
+    place("filing_cabinet", 9, 11);
+  }
+
+  place(cornerBreak, 1, 1);
+  place(cornerBreak, 12, 1);
+  place(cornerBreak, 1, 10);
+  place(cornerBreak, 12, 10);
+
+  for (const x of [0, 1, 2]) {
+    place(wingBreak, x, 3);
+    place(wingBreak, x, 8);
+  }
+  place(host, 3, 3);
+  place(host, 3, 8);
+  place(host, 9, 3);
+  place(host, 9, 8);
+  for (const x of [11, 12, 13]) {
+    place(wingBreak, x, 3);
+    place(wingBreak, x, 8);
+  }
+
+  for (const [lx, ly] of [[6, 5], [7, 5], [6, 6], [7, 6], [3, 5], [3, 6], [10, 5], [10, 6]] as const) {
+    place(pillar, lx, ly);
+  }
+
+  const tops: [string, number, number][] = kitchen
+    ? [["toaster", 3, 3], ["syrup_jug", 9, 3], ["pancakes", 10, 3], ["mug_blue", 3, 8], ["eggs_bacon", 4, 8], ["utensils", 10, 8]]
+    : [["laptop_1", 3, 3], ["stapler_2", 4, 3], ["mug_white", 9, 3], ["sticky_notes", 10, 3], ["laptop_2", 3, 8], ["mug_dark", 4, 8], ["stapler_1", 9, 8], ["papers", 10, 8]];
+  for (const [name, lx, ly] of tops) {
+    const [x, y] = at(lx, ly);
+    props.push({ name, x, y, layer: "ground", roomId: room.id });
+  }
+}
+
 export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => number): void {
   const { cells, rooms, props } = dungeon;
   const taken = new Set(props.map((p) => `${p.x},${p.y}`));
@@ -78,118 +148,38 @@ export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => numb
   };
 
   for (const room of rooms) {
-    if (room.type === "combat") {
-      const solid = kit.solidCover[0] ?? kit.solidCover[1];
-      const crate = kit.breakable[0];
-      const box = kit.breakable[1] ?? kit.breakable[0];
-      const barrel = kit.breakable[2] ?? crate;
-      if (solid && crate) {
-        const hosts: PropSpawn[] = [];
-        const solidW = scatterOf(solid).w;
-        const solidH = scatterOf(solid).h;
-        const door = 3;
-        const smashables = [crate, box, barrel].filter((name): name is string => Boolean(name));
-        const rememberSolid = () => {
-          const placed = props[props.length - 1];
-          if (placed && isSurfaceHost(placed.name)) hosts.push(placed);
-        };
+    if (room.type === "combat" && room.w === 14 && room.h === 12) {
+      dressAuthoredCombat(room, kit, put, props);
+    } else if (room.type === "combat") {
+      // Non-authored rooms keep a simple island pair so older maps still have cover.
+      const solid = kit.solidCover[0];
+      if (solid) {
+        put(room, solid, room.x + 3, room.cy - 3);
+        put(room, solid, room.x + room.w - 5, room.cy + 3);
+      }
+    }
 
-        /** Solid island/desk rows grow in from the west wall and stop before the alcove doorway. */
-        const fillWest = (y: number) => {
-          const inner = room.cx - door;
-          let x = room.x;
-          while (x + solidW <= inner) {
-            if (!placeCover(room, solid, x, y)) break;
-            rememberSolid();
-            x += solidW;
-          }
-        };
-
-        /** Solid island/desk rows grow in from the east wall and stop before the alcove doorway. */
-        const fillEast = (y: number) => {
-          const inner = room.cx + door;
-          let right = room.x + room.w;
-          while (right - solidW >= inner) {
-            const x = right - solidW;
-            if (!placeCover(room, solid, x, y)) break;
-            rememberSolid();
-            right = x;
-          }
-        };
-
-        /** Breakables sit in an alcove pocket, flush with each other and clear of the centre cross. */
-        const fillAlcove = (x0: number, yBottom: number, names: string[]) => {
-          let x = x0;
-          for (const name of names) {
-            const w = scatterOf(name).w;
-            const h = scatterOf(name).h;
-            const y = Math.min(room.y + room.h - 1, Math.max(yBottom, room.y + h - 1));
-            if (x + w - 1 >= room.x + room.w) break;
-            placeCover(room, name, x, y);
-            x += w;
-          }
-        };
-
-        // 4-alcove cross: unbreakable islands/desks form the partition walls; breakables fill the pockets.
-        const northY = Math.max(room.y + solidH + 1, room.cy - 4);
-        const southY = Math.min(room.y + room.h - 2, room.cy + 4);
-        fillWest(northY);
-        fillEast(northY);
-        fillWest(southY);
-        fillEast(southY);
-
-        const northPocket = northY - solidH;
-        const southPocket = Math.min(room.y + room.h - 1, southY + 2);
-        const westPocket = room.x;
-        const eastPocket = room.x + room.w - 3;
-        fillAlcove(westPocket, northPocket, [smashables[1] ?? crate, smashables[0] ?? crate, smashables[2] ?? crate]);
-        fillAlcove(eastPocket, northPocket, [smashables[0] ?? crate, smashables[1] ?? crate, smashables[2] ?? crate]);
-        fillAlcove(westPocket, southPocket, [smashables[2] ?? crate, smashables[0] ?? crate, smashables[1] ?? crate]);
-        fillAlcove(eastPocket, southPocket, [smashables[1] ?? crate, smashables[2] ?? crate, smashables[0] ?? crate]);
-        // Secondary smashables tucked against the alcove side of each solid wall.
-        placeCover(room, smashables[0] ?? crate, room.x + 1, Math.min(room.y + room.h - 1, northPocket + 1));
-        placeCover(room, smashables[2] ?? crate, room.x + room.w - 2, Math.min(room.y + room.h - 1, northPocket + 1));
-        placeCover(room, smashables[1] ?? crate, room.x + 1, Math.max(room.y, southY + 1));
-        placeCover(room, smashables[0] ?? crate, room.x + room.w - 2, Math.max(room.y, southY + 1));
-
-        if (kit.chair) {
-          for (const host of hosts) put(room, kit.chair, host.x + 1, host.y + 1);
-        }
-
-        for (const host of hosts) {
-          if (kit.surface.length === 0) continue;
-          const mid = host.x + Math.floor(scatterOf(host.name).w / 2);
-          props.push({ name: pick(kit.surface), x: mid, y: host.y, layer: "ground", roomId: room.id });
+    if (room.type !== "combat") {
+      for (const name of kit.wall) {
+        const spots = wallSpots(room, name);
+        for (let tries = 0; tries < 10 && spots.length > 0; tries++) {
+          const i = Math.floor(rng() * spots.length);
+          const spot = spots.splice(i, 1)[0];
+          if (spot && put(room, name, spot[0], spot[1])) break;
         }
       }
-    }
 
-    for (const name of kit.wall) {
-      const spots = wallSpots(room, name);
-      for (let tries = 0; tries < 10 && spots.length > 0; tries++) {
-        const i = Math.floor(rng() * spots.length);
-        const spot = spots.splice(i, 1)[0];
-        if (spot && put(room, name, spot[0], spot[1])) break;
+      const corners: [number, number][] = [
+        [room.x + 1, room.y + 2],
+        [room.x + room.w - 2, room.y + 2],
+        [room.x + 1, room.y + room.h - 1],
+        [room.x + room.w - 2, room.y + room.h - 1],
+      ];
+      const cornerName = kit.corner.find((name) => name === "potted_plant" || name === "syrup_barrel") ?? kit.corner[0];
+      for (const [x, y] of corners) {
+        if (!cornerName || nearDoor(room, x, y) || inLane(room, x, y)) continue;
+        put(room, cornerName, x, y);
       }
-    }
-    for (const name of kit.wall) {
-      const spots = wallSpots(room, name);
-      for (const spot of spots) {
-        if (rng() > 0.35) continue;
-        if (put(room, name, spot[0], spot[1])) break;
-      }
-    }
-
-    const corners: [number, number][] = [
-      [room.x + 1, room.y + 2],
-      [room.x + room.w - 2, room.y + 2],
-      [room.x + 1, room.y + room.h - 1],
-      [room.x + room.w - 2, room.y + room.h - 1],
-    ];
-    const cornerName = kit.corner.find((name) => name === "potted_plant" || name === "syrup_barrel") ?? kit.corner[0];
-    for (const [x, y] of corners) {
-      if (!cornerName || nearDoor(room, x, y) || inLane(room, x, y)) continue;
-      put(room, cornerName, x, y);
     }
 
     if (room.type === "shop" || room.type === "start") {

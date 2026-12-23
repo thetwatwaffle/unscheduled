@@ -133,9 +133,16 @@ export function roomConnected(room: Room, cells: Cell[][], blocked: ReadonlySet<
   const open = (x: number, y: number) => x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h && isWalkable(cells[y]?.[x]) && !blocked.has(`${x},${y}`);
   let total = 0;
   for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (open(x, y)) total++;
-  if (!open(room.cx, room.cy)) return false;
-  const seen = new Set<string>([`${room.cx},${room.cy}`]);
-  const queue: [number, number][] = [[room.cx, room.cy]];
+  // Authored layouts may cover the centre cell; flood from the first open tile instead of failing the room.
+  let start: [number, number] | undefined = open(room.cx, room.cy) ? [room.cx, room.cy] : undefined;
+  if (!start) {
+    for (let y = room.y; y < room.y + room.h && !start; y++) for (let x = room.x; x < room.x + room.w && !start; x++) {
+      if (open(x, y)) start = [x, y];
+    }
+  }
+  if (!start) return total === 0;
+  const seen = new Set<string>([`${start[0]},${start[1]}`]);
+  const queue: [number, number][] = [start];
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i] as [number, number];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -164,8 +171,9 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   const rooms: Room[] = [];
   const at = new Map<string, Room>();
   const addRoom = (gx: number, gy: number): Room => {
-    const w = int(ROOM_W[0], ROOM_W[1]);
-    const h = int(ROOM_H[0], ROOM_H[1]);
+    // Biome combat kits use D2's authored 14×12 interior so the cook-line, wing walls and door lanes line up.
+    const w = layout.kit ? 14 : int(ROOM_W[0], ROOM_W[1]);
+    const h = layout.kit ? 12 : int(ROOM_H[0], ROOM_H[1]);
     const cx = MARGIN + gx * CELL_W + Math.floor(CELL_W / 2);
     const cy = MARGIN + gy * CELL_H + Math.floor(CELL_H / 2);
     const room: Room = { id: rooms.length, type: "combat", gx, gy, x: cx - Math.floor(w / 2), y: cy - Math.floor(h / 2), w, h, cx, cy, links: [] };

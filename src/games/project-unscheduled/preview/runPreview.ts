@@ -92,6 +92,15 @@ async function roomCanvas(theme: LevelTheme, kind: "combat" | "shop"): Promise<H
     const seed = theme.atlas === "office" ? 5 : 3;
     const dungeon = generateDungeon(seed, [5, 6], layoutFor(theme));
     const room = dungeon.rooms.find((r) => r.type === "combat") ?? dungeon.start;
+    // Authored combat rooms show all four gates so the door lanes can be checked.
+    for (const [x, y, orient] of [
+      [room.cx - 1, room.y - 1, "h"], [room.cx, room.y - 1, "h"],
+      [room.cx - 1, room.y + room.h, "h"], [room.cx, room.y + room.h, "h"],
+      [room.x - 1, room.cy - 1, "v"], [room.x - 1, room.cy, "v"],
+      [room.x + room.w, room.cy - 1, "v"], [room.x + room.w, room.cy, "v"],
+    ] as const) {
+      if (!dungeon.doors.some((d) => d.roomId === room.id && d.x === x && d.y === y)) dungeon.doors.push({ roomId: room.id, x, y, orient });
+    }
     const pad = 1;
     canvas.width = (room.w + pad * 2) * TILE;
     canvas.height = (room.h + pad * 2) * TILE;
