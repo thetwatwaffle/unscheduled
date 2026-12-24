@@ -173,23 +173,73 @@ function dressHallway(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): 
   placeAuthored(room, names, put, props, pieces);
 }
 
-/** 14×16 boss arena: outer-ring cover, corner supplies, open middle for Dr. Schedule. */
+/**
+ * D2's 14×16 boss arena, south door only.
+ * Kitchen names from the Level Rule Maker map onto the bundled atlas:
+ * island → island_block, cereal → cereal_boxes, k_crate → crate, k_barrel → syrup_barrel,
+ * syrup_bottle → syrup_jug, k_mug → mug_checkered. Office mirrors the same tiles.
+ */
 function dressBossArena(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): void {
-  const names = kitNames(kit);
-  const pieces: { name: string; lx: number; ly: number }[] = [
-    { name: names.pillar, lx: 2, ly: 0 }, { name: names.pillar, lx: 3, ly: 0 },
-    { name: names.pillar, lx: 10, ly: 0 }, { name: names.pillar, lx: 11, ly: 0 },
-    { name: names.island, lx: 0, ly: 2 }, { name: names.island, lx: 0, ly: 6 },
-    { name: names.island, lx: 0, ly: 10 }, { name: names.island, lx: 0, ly: 13 },
-    { name: names.island, lx: 12, ly: 2 }, { name: names.island, lx: 12, ly: 6 },
-    { name: names.island, lx: 12, ly: 10 }, { name: names.island, lx: 12, ly: 13 },
-    { name: names.pillar, lx: 2, ly: 15 }, { name: names.pillar, lx: 11, ly: 15 },
-    { name: names.crate, lx: 2, ly: 2 }, { name: names.crate, lx: 3, ly: 2 },
-    { name: names.cereal, lx: 10, ly: 2 }, { name: names.cereal, lx: 11, ly: 2 },
-    { name: names.barrel, lx: 3, ly: 7 }, { name: names.barrel, lx: 3, ly: 8 },
-    { name: names.barrel, lx: 10, ly: 7 }, { name: names.barrel, lx: 10, ly: 8 },
+  const kitchen = kit.atlas === "kitchen";
+  const island = kitchen ? "island_block" : "cubicle_desk";
+  const stove = kitchen ? "stove" : "printer";
+  const counter = kitchen ? "counter_block" : "cubicle_block";
+  const cereal = kitchen ? "cereal_boxes" : "banker_boxes";
+  const crate = kitchen ? "crate" : "banker_boxes";
+  const barrel = kitchen ? "syrup_barrel" : "banker_boxes";
+  const place = (name: string, lx: number, ly: number) => {
+    put(room, name, room.x + lx, room.y + ly, "object", false);
+  };
+  const top = (name: string, lx: number, ly: number) => {
+    props.push({ name, x: room.x + lx, y: room.y + ly, layer: "ground", roomId: room.id });
+  };
+
+  place(island, 0, 0);
+  place(stove, 2, 0);
+  place(counter, 4, 0);
+  place(counter, 9, 0);
+  place(stove, 10, 0);
+  place(island, 12, 0);
+  // Wall-only sconces sit on the north wall above the open tiles, so the floor stays clear.
+  props.push({ name: "sconce", x: room.x + 5, y: room.y - 1, layer: "wall", roomId: room.id });
+  props.push({ name: "sconce", x: room.x + 8, y: room.y - 1, layer: "wall", roomId: room.id });
+
+  if (kitchen) {
+    top("waffle_iron", 0, 0);
+    top("syrup_jug", 1, 0);
+    top("milk_carton", 4, 0);
+    top("butter", 9, 0);
+    top("mug_checkered", 12, 0);
+    top("toaster", 13, 0);
+  } else {
+    top("laptop_1", 0, 0);
+    top("mug_white", 1, 0);
+    top("sticky_notes", 4, 0);
+    top("papers", 9, 0);
+    top("mug_dark", 12, 0);
+    top("laptop_2", 13, 0);
+  }
+
+  const cerealSpots: [number, number][] = [
+    [0, 2], [2, 2], [11, 2], [13, 2],
+    [1, 3], [3, 3], [10, 3], [12, 3],
+    [0, 4], [2, 4], [11, 4], [13, 4],
+    [3, 5], [10, 5],
   ];
-  placeAuthored(room, names, put, props, pieces);
+  const crateSpots: [number, number][] = [
+    [4, 7], [9, 7],
+    [1, 8], [3, 8], [10, 8], [12, 8],
+    [0, 9], [2, 9], [11, 9], [13, 9],
+    [1, 10], [3, 10], [10, 10], [12, 10],
+  ];
+  const barrelSpots: [number, number][] = [
+    [4, 12], [9, 12],
+    [1, 13], [2, 13], [3, 13], [10, 13], [11, 13], [12, 13],
+    [1, 14], [2, 14], [3, 14], [10, 14], [11, 14], [12, 14],
+  ];
+  for (const [lx, ly] of cerealSpots) place(cereal, lx, ly);
+  for (const [lx, ly] of crateSpots) place(crate, lx, ly);
+  for (const [lx, ly] of barrelSpots) place(barrel, lx, ly);
 }
 
 export function dressBiomeRooms(dungeon: Dungeon, kit: BiomeKit, rng: () => number): void {

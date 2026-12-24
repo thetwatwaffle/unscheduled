@@ -183,19 +183,27 @@ export function drawAtlasDungeon(
 
   const sconce = frame("sconce");
   if (sconce) {
+    const paintSconce = (x: number, wallY: number) => {
+      const cx = x * TILE + TILE / 2, cy = wallY * TILE + 28;
+      const glow = ctx.createRadialGradient(cx, cy + 10, 0, cx, cy + 10, 52);
+      const warm = (theme?.light.glow ?? 0xffb03a) === 0x3ad4ff ? "rgba(80,220,255,0.5)" : "rgba(255,190,70,0.55)";
+      glow.addColorStop(0, warm);
+      glow.addColorStop(1, "rgba(255,180,80,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(cx, cy + 10, 52, 0, Math.PI * 2);
+      ctx.fill();
+      drawFrame(ctx, image, sconce, cx - 18, cy - 28, 36, 44);
+    };
     for (const room of dungeon.rooms) {
+      const authored = dungeon.props.filter((p) => p.roomId === room.id && p.name === "sconce");
+      if (authored.length > 0) {
+        for (const lamp of authored) paintSconce(lamp.x, lamp.y);
+        continue;
+      }
       for (let x = room.x + 2; x < room.x + room.w - 2; x += 4) {
         if (!wallAt(dungeon, x, room.y - 1) || Math.abs(x - room.cx) <= 2) continue;
-        const cx = x * TILE + TILE / 2, cy = (room.y - 1) * TILE + 28;
-        const glow = ctx.createRadialGradient(cx, cy + 10, 0, cx, cy + 10, 52);
-        const warm = (theme?.light.glow ?? 0xffb03a) === 0x3ad4ff ? "rgba(80,220,255,0.5)" : "rgba(255,190,70,0.55)";
-        glow.addColorStop(0, warm);
-        glow.addColorStop(1, "rgba(255,180,80,0)");
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(cx, cy + 10, 52, 0, Math.PI * 2);
-        ctx.fill();
-        drawFrame(ctx, image, sconce, cx - 18, cy - 28, 36, 44);
+        paintSconce(x, room.y - 1);
       }
     }
   }

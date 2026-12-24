@@ -45,7 +45,8 @@ export function generateBossRoom(layout: ThemeLayout): Dungeon {
   // rooms[] is indexed by id.
   const dungeon: Dungeon = { width, height, cells, rooms: [start, arena], doors, props, start, exit: arena, patches };
   if (layout.kit) {
-    dungeon.props = props.filter((p) => p.layer === "wall");
+    // Authored boss sconces replace the generic wall signs.
+    dungeon.props = [];
     dressBiomeRooms(dungeon, layout.kit, () => 0.5);
   }
   return dungeon;

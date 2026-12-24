@@ -747,7 +747,7 @@ describe("step 6: boss, skills and touch", () => {
     for (let y = d.exit.cy; y <= d.start.cy; y++) expect(isWalkable(d.cells[y]?.[d.exit.cx])).toBe(true);
     const cover = d.props.filter((p) => p.roomId === d.exit.id && p.layer === "object");
     expect(cover.length).toBeGreaterThan(4);
-    expect(cover.some((p) => p.name === "cubicle_desk" || p.name === "cubicle_block")).toBe(true);
+    expect(cover.some((p) => p.name === "cubicle_desk" || p.name === "printer" || p.name === "cubicle_block")).toBe(true);
     const boss = bossMapDef(getLevel(1));
     expect(boss).toMatchObject({ theme: "office", vendorChance: 0, combatRooms: [0, 0] });
     expect(hasNextLevel(1)).toBe(false);

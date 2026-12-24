@@ -110,6 +110,27 @@ describe("level themes", () => {
     const boss = generateBossRoom(layout);
     expect(boss.exit).toMatchObject({ type: "boss", w: 14, h: 16 });
     expect(new Set(boss.doors.filter((door) => door.roomId === boss.exit.id).map((door) => door.y)).size).toBe(1);
-    expect(boss.props.some((p) => p.roomId === boss.exit.id && p.name === "island_block")).toBe(true);
+    const arena = boss.exit;
+    const props = boss.props.filter((p) => p.roomId === arena.id);
+    const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === arena.x + lx && p.y === arena.y + ly);
+    expect(at("island_block", 0, 0) && at("stove", 2, 0) && at("counter_block", 4, 0) && at("counter_block", 9, 0) && at("stove", 10, 0) && at("island_block", 12, 0)).toBe(true);
+    expect(props.some((p) => p.name === "sconce" && p.x === arena.x + 5 && p.y === arena.y - 1)).toBe(true);
+    expect(props.some((p) => p.name === "sconce" && p.x === arena.x + 8 && p.y === arena.y - 1)).toBe(true);
+    expect(at("waffle_iron", 0, 0) && at("syrup_jug", 1, 0) && at("milk_carton", 4, 0) && at("butter", 9, 0) && at("mug_checkered", 12, 0) && at("toaster", 13, 0)).toBe(true);
+    expect(props.filter((p) => p.name === "cereal_boxes").length).toBe(14);
+    expect(props.filter((p) => p.name === "crate").length).toBe(14);
+    expect(props.filter((p) => p.name === "syrup_barrel").length).toBe(14);
+    expect(at("cereal_boxes", 0, 2) && at("cereal_boxes", 3, 5) && at("crate", 4, 7) && at("crate", 9, 7) && at("syrup_barrel", 4, 12) && at("syrup_barrel", 12, 14)).toBe(true);
+    const blocked = props.filter((p) => p.layer === "object");
+    for (const p of blocked) {
+      const lx = p.x - arena.x;
+      expect(lx === 5 || lx === 6 || lx === 7 || lx === 8).toBe(false);
+    }
+    const office = generateBossRoom(themeLayout(THEMES.office, tileset("office")));
+    const officeProps = office.props.filter((p) => p.roomId === office.exit.id);
+    expect(officeProps.some((p) => p.name === "cubicle_desk" && p.x === office.exit.x && p.y === office.exit.y)).toBe(true);
+    expect(officeProps.some((p) => p.name === "printer" && p.x === office.exit.x + 2 && p.y === office.exit.y)).toBe(true);
+    expect(officeProps.filter((p) => p.name === "banker_boxes").length).toBe(42);
+    expect(officeProps.some((p) => p.name === "laptop_1" && p.x === office.exit.x && p.y === office.exit.y)).toBe(true);
   });
 });

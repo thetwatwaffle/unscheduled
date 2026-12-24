@@ -184,6 +184,7 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
     [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],
     [LEVEL_THEMES.breakfastKitchen, "hallway", "room-10x12-hallway"],
     [LEVEL_THEMES.breakfastKitchen, "boss", "room-16x14-boss"],
+    [LEVEL_THEMES.modernOffice, "boss", "room-16x14-boss-office"],
     [LEVEL_THEMES.modernOffice, "combat", "combat-office"],
     [LEVEL_THEMES.breakfastKitchen, "shop", "shop-kitchen"],
   ];
