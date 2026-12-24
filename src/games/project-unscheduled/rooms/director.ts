@@ -30,7 +30,8 @@ import {
   rollTreasureLoot,
   tickChest,
   weaponTierFor,
-  CHEST_WALK_RADIUS,
+  chestScale,
+  chestWalkRadius,
   type ChestOpenState,
 } from "../chests";
 import { composeWave, RoomTracker, waveBudget, waveOver } from "./waves";
@@ -72,7 +73,6 @@ export interface DirectorConfig {
   onlyEnemy?: string | undefined;
 }
 
-const CHEST_RADIUS = CHEST_WALK_RADIUS;
 const PORTAL_RADIUS = 44;
 
 export class RoomDirector {
@@ -135,10 +135,10 @@ export class RoomDirector {
 
     this.tickChests(now);
     // Walking up to a closed chest opens it; E still works from a little farther.
-    this.nearChest = this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(px, py, c.x, c.y) <= CHEST_RADIUS) ?? null;
+    this.nearChest = this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(px, py, c.x, c.y) <= chestWalkRadius(c.id)) ?? null;
     if (this.nearChest) this.openChest(this.nearChest, now);
     this.chestTip.setVisible(this.nearChest !== null && this.nearChest.state.phase === "closed");
-    if (this.nearChest) this.chestTip.setPosition(this.nearChest.x, this.nearChest.y - 52);
+    if (this.nearChest) this.chestTip.setPosition(this.nearChest.x, this.nearChest.y - 52 * chestScale(this.nearChest.id));
     if (this.portal && !this.portalUsed && Phaser.Math.Distance.Between(px, py, this.portal.x, this.portal.y + 30) <= PORTAL_RADIUS) {
       this.portalUsed = true;
       this.hooks.portalEntered();
@@ -213,14 +213,15 @@ export class RoomDirector {
     const id = chestIdFromDrop(tier);
     const frameName = chestFrameName(id, 0);
     const frame = CHEST_ATLAS_FRAMES[frameName];
-    const width = TILE;
-    const height = frame ? Math.round(TILE * (frame.h / frame.w)) : TILE;
+    const scale = chestScale(id);
+    const width = TILE * scale;
+    const height = frame ? Math.round(width * (frame.h / frame.w)) : width;
     const image = this.scene.textures.exists(CHESTS_ATLAS_KEY)
       ? this.scene.add.image(x, y, CHESTS_ATLAS_KEY, frameName)
       : this.scene.add.image(x, y, "pickup.portal");
     image.setOrigin(0.5, 1).setDisplaySize(width, height).setDepth(y);
     if (this.scene.textures.exists(CHESTS_ATLAS_KEY)) this.scene.textures.get(CHESTS_ATLAS_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    const shadow = this.scene.add.ellipse(x, y - 3, width * 0.72, 10, 0x000000, 0.34).setDepth(y - 1);
+    const shadow = this.scene.add.ellipse(x, y - 3, width * 0.72, 10 * scale, 0x000000, 0.34).setDepth(y - 1);
     this.chests.push({
       x, y, roomId, id, tier: weaponTierFor(id), image, shadow, state: closedChest(), lootDropped: false,
       ...(weaponId ? { weaponId } : {}),
@@ -230,7 +231,7 @@ export class RoomDirector {
 
   /** E: opens the chest within reach. Returns false when there is none. */
   openNearChest(): boolean {
-    const chest = this.nearChest ?? this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(this.player.x, this.player.y, c.x, c.y) <= CHEST_RADIUS + 16);
+    const chest = this.nearChest ?? this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(this.player.x, this.player.y, c.x, c.y) <= chestWalkRadius(c.id) + 16);
     if (!chest || chest.state.phase !== "closed") return false;
     this.openChest(chest, this.clock.now);
     return true;

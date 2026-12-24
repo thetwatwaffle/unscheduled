@@ -14,7 +14,17 @@ import type { MeleeSystem } from "./melee";
 import type { NeonFx } from "./neonFx";
 import type { ProjectileSystem } from "./projectiles";
 import { blip } from "./sound";
-import { weaponHoldOffset, weaponKeepsUpright, weaponNeon, WEAPON_ATLAS_ENTRIES, WEAPONS_ATLAS_KEY } from "../weaponsAtlas";
+import {
+  weaponAtlasGrip,
+  weaponAttackMs,
+  weaponAttackStrip,
+  weaponHoldOffset,
+  weaponKeepsUpright,
+  weaponNeon,
+  weaponStripFrame,
+  WEAPON_ATLAS_ENTRIES,
+  WEAPONS_ATLAS_KEY,
+} from "../weaponsAtlas";
 import { canFire, chargesEnergy, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles, shotMods } from "./rules";
 
 const SWING_MS = 140;
@@ -41,6 +51,8 @@ export class WeaponRig {
   private fireUntil = 0;
   private chargeStarted = -Infinity;
   private swingCount = 0;
+  private attackStarted = -Infinity;
+  private attackMs = 0;
   /** Milk Wizard slam: splash and Milk Monster. */
   onStaffSlam: (x: number, y: number, aim: number) => void = () => undefined;
   private doubled = false;
@@ -207,6 +219,16 @@ export class WeaponRig {
     this.fireUntil = now + Math.max(180, (entry.frames.length - 1) * 70);
   }
 
+  private startAttack(w: WeaponDef, now: number): void {
+    const ms = weaponAttackMs(w.id);
+    if (ms) {
+      this.attackStarted = now;
+      this.attackMs = ms;
+      return;
+    }
+    this.showFireFrame(w, now);
+  }
+
   private railgun(now: number, trigger: boolean, run: RunState, doubled: boolean): { energyUsed: boolean; fired: boolean } {
     const w = this.current;
     if (!w) return { energyUsed: false, fired: false };
@@ -234,12 +256,13 @@ export class WeaponRig {
     if (w.kind === "melee") {
       this.swingStart = now;
       this.swingCount += 1;
+      this.startAttack(w, now);
       this.melee.swing(hand.x, hand.y, this.aim, w, this.swingCount);
       if (w.id === "milk_wizard") this.onStaffSlam(hand.x, hand.y, this.aim);
       if (doubled) this.clock.after(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w, this.swingCount + 1));
       return;
     }
-    this.showFireFrame(w, now);
+    this.startAttack(w, now);
     const proj = w.projectile;
     if (!proj) return;
     const shotNo = (this.shots.get(w.id) ?? 0) + 1;
@@ -325,7 +348,8 @@ export class WeaponRig {
     const flipped = isFlipped(this.aim) && !weaponKeepsUpright(w.id);
     if (entry && this.scene.textures.exists(WEAPONS_ATLAS_KEY)) this.applyAtlasFrame(w, now);
     const frame = this.sprite.frame;
-    const o = gripOrigin(w.sprite.grip, frame.width, frame.height, flipped);
+    const grip = weaponAtlasGrip(w.id, frame.name, w.sprite.grip);
+    const o = gripOrigin(grip, frame.width, frame.height, flipped);
     let angle = this.aim + weaponHoldOffset(w.id);
     const t = (now - this.swingStart) / SWING_MS;
     if (w.melee && t >= 0 && t < 1) {
@@ -340,8 +364,11 @@ export class WeaponRig {
     this.twin.setOrigin(o.x, o.y).setFlipY(flipped).setRotation(angle)
       .setPosition(hand.x - Math.sin(this.aim) * 14 * side, hand.y + Math.cos(this.aim) * 14 * side).setDepth(this.sprite.depth - 0.1);
     if (entry?.dualWield) {
+      const offFrame = this.offhand.frame;
+      const offGrip = weaponAtlasGrip(w.id, offFrame.name, w.sprite.grip);
+      const offOrigin = gripOrigin(offGrip, offFrame.width, offFrame.height, flipped);
       const offAngle = angle + (this.swingCount % 2 === 0 ? 0.35 : -0.35);
-      this.offhand.setOrigin(o.x, o.y).setFlipY(flipped).setRotation(offAngle)
+      this.offhand.setOrigin(offOrigin.x, offOrigin.y).setFlipY(flipped).setRotation(offAngle)
         .setPosition(hand.x - Math.sin(this.aim) * 16 * side, hand.y + Math.cos(this.aim) * 16 * side)
         .setDepth(this.sprite.depth - 0.05);
     }
@@ -350,6 +377,22 @@ export class WeaponRig {
   private applyAtlasFrame(w: WeaponDef, now: number): void {
     const entry = WEAPON_ATLAS_ENTRIES[w.id];
     if (!entry) return;
+    const attacking = this.attackMs > 0 && now < this.attackStarted + this.attackMs;
+    if (attacking) {
+      const elapsed = now - this.attackStarted;
+      const mainStrip = weaponAttackStrip(w.id, this.swingCount, "main");
+      const mainFrame = mainStrip ? weaponStripFrame(mainStrip, elapsed, this.attackMs) : entry.frames[0];
+      if (mainFrame && this.sprite.frame.name !== mainFrame) this.sprite.setTexture(WEAPONS_ATLAS_KEY, mainFrame);
+      if (entry.dualWield) {
+        const offStrip = weaponAttackStrip(w.id, this.swingCount, "off");
+        const offFrame = offStrip ? weaponStripFrame(offStrip, elapsed, this.attackMs) : entry.offhandFrame;
+        if (offFrame && this.offhand.frame.name !== offFrame) this.offhand.setTexture(WEAPONS_ATLAS_KEY, offFrame);
+      }
+      return;
+    }
+    if (entry.dualWield && entry.offhandFrame && this.offhand.frame.name !== entry.offhandFrame) {
+      this.offhand.setTexture(WEAPONS_ATLAS_KEY, entry.offhandFrame);
+    }
     let index = 0;
     if (w.id === "margaret_mozzarella" && this.chargeStarted >= 0) {
       index = Math.min(2, 1 + Math.floor((now - this.chargeStarted) / 140));

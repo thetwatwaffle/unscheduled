@@ -4,14 +4,14 @@
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
 import { FLOOR_TRAPS, isBreakfastHazard, wafflePhaseAt } from "../breakfastHazards";
 import { CHEST_ATLAS_FRAMES, CHESTS_ATLAS_URL, type ChestId } from "../chestsAtlas";
-import { chestFrameName } from "../chests";
+import { chestFrameName, chestScale } from "../chests";
 import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
 import { bindHazardAtlas, paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
 import { HAZARD_ATLAS_URL } from "../hazardAtlas";
-import { WEAPON_ATLAS_ENTRIES, WEAPON_ATLAS_FRAMES, WEAPONS_ATLAS_URL, weaponHoldOffset, weaponNeon } from "../weaponsAtlas";
+import { WEAPON_ATLAS_ENTRIES, WEAPON_ATLAS_FRAMES, WEAPONS_ATLAS_URL, cinnamonArrowFrames, weaponHoldOffset, weaponNeon } from "../weaponsAtlas";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
 import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
 import { LEVEL_THEMES, type LevelTheme } from "../levelTheme";
@@ -350,11 +350,15 @@ async function chestShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
     ctx.fillStyle = "#f8fafc";
     ctx.font = "bold 14px sans-serif";
     ctx.fillText(spot.frame === 0 ? "closed" : "open", cx - 22, foot + 16);
+    if (spot.frame === 0) {
+      const tier = spot.id === "lunchbox_chest" ? "small 0.80x" : spot.id === "breakfast_special_chest" ? "medium 1.05x" : "large 1.35x";
+      ctx.fillText(tier, cx - 36, foot + 32);
+    }
   }
   ctx.restore();
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 22px sans-serif";
-  ctx.fillText("Treasure chests · closed and open", 18, 28);
+  ctx.fillText("Treasure chests · small / medium / large", 18, 28);
   return canvas;
 }
 
@@ -362,13 +366,14 @@ function drawChest(ctx: CanvasRenderingContext2D, image: HTMLImageElement, id: C
   const name = chestFrameName(id, frame);
   const rect = CHEST_ATLAS_FRAMES[name];
   if (!rect) return;
-  const w = TILE;
-  const h = Math.round(TILE * (rect.h / rect.w));
+  const scale = chestScale(id);
+  const w = TILE * scale;
+  const h = Math.round(w * (rect.h / rect.w));
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "rgba(0,0,0,0.34)";
   ctx.beginPath();
-  ctx.ellipse(cx, foot - 3, w * 0.36, 6, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx, foot - 3, w * 0.36, 6 * scale, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.drawImage(image, rect.x, rect.y, rect.w, rect.h, cx - w / 2, foot - h, w, h);
   ctx.restore();
@@ -400,69 +405,74 @@ function drawLootPop(ctx: CanvasRenderingContext2D, x: number, y: number): void 
 async function weaponShowcase(): Promise<HTMLCanvasElement> {
   const image = await loadImage(WEAPONS_ATLAS_URL);
   const canvas = document.createElement("canvas");
-  canvas.width = 1400;
-  canvas.height = 1080;
+  canvas.width = 1480;
+  canvas.height = 1180;
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   ctx.imageSmoothingEnabled = false;
   ctx.fillStyle = "#10141c";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const ids = Object.keys(WEAPON_ATLAS_ENTRIES);
+
+  const cards: { id: string; title: string; frames: string[]; hold?: number }[] = [
+    { id: "milk_wizard", title: "Spoon Staff slam", frames: ["milk_wizard_0", "milk_wizard_slam_2", "milk_wizard_slam_4", "milk_wizard_slam_7", "milk_wizard_slam_9"], hold: weaponHoldOffset("milk_wizard") },
+    { id: "bambi_bacon", title: "Bacon Rifle fire", frames: ["bambi_bacon_0", "bambi_bacon_fire_1", "bambi_bacon_fire_2", "bambi_bacon_fire_3", "bambi_bacon_fire_4"] },
+    { id: "cinnamon_roll_randy", title: "Cinnamon Bow draw", frames: ["cinnamon_roll_randy_0", "cinnamon_roll_randy_draw_2", "cinnamon_roll_randy_draw_4", "cinnamon_roll_randy_draw_6", "cinnamon_roll_randy_draw_11"] },
+    { id: "sunnyside_shinobi", title: "Dual Sunnyside Katanas", frames: ["sunnyside_shinobi_main", "sunnyside_shinobi_main_slash_2", "sunnyside_shinobi_offhand", "sunnyside_shinobi_offhand_slash_2", "sunnyside_shinobi_main_slash_3"] },
+  ];
+  cards.forEach((card, i) => {
+    const ox = 28 + (i % 2) * 726;
+    const oy = 56 + Math.floor(i / 2) * 280;
+    ctx.fillStyle = "#1b2433";
+    ctx.fillRect(ox, oy, 700, 260);
+    const hold = card.hold ?? 0;
+    card.frames.forEach((frame, fi) => {
+      drawWeaponFrame(ctx, image, frame, ox + 80 + fi * 124, oy + 140, hold, 1.15);
+    });
+    const neon = weaponNeon(card.id) ?? 0xffffff;
+    ctx.strokeStyle = `#${neon.toString(16).padStart(6, "0")}`;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(ox + 620, oy + 140, 36, -1.1, 0.7);
+    ctx.stroke();
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(card.title, ox + 20, oy + 32);
+  });
+
+  const arrows = cinnamonArrowFrames();
+  ctx.fillStyle = "#1b2433";
+  ctx.fillRect(28, 628, 1424, 250);
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("Cinnamon-Stick Arrow · flight and impact", 48, 662);
+  const arrowFrames = [
+    arrows?.hero, arrows?.right, arrows?.flight[2], arrows?.flight[4],
+    arrows?.impact[0], arrows?.impact[1], arrows?.impact[2], arrows?.impact[3],
+  ].filter((name): name is string => Boolean(name));
+  arrowFrames.forEach((frame, i) => {
+    drawWeaponFrame(ctx, image, frame, 110 + i * 170, 770, 0, 1.2);
+  });
+
+  const ids = Object.keys(WEAPON_ATLAS_ENTRIES).filter((id) => !cards.some((card) => card.id === id));
   ids.forEach((id, i) => {
     const entry = WEAPON_ATLAS_ENTRIES[id];
     if (!entry) return;
-    const col = i % 2;
-    const row = Math.floor(i / 2);
-    const ox = 36 + col * 680;
-    const oy = 64 + row * 250;
+    const ox = 28 + i * 360;
+    const oy = 900;
     ctx.fillStyle = "#1b2433";
-    ctx.fillRect(ox, oy, 650, 230);
+    ctx.fillRect(ox, oy, 344, 250);
     const idle = entry.frames[0] ?? id;
     const firing = entry.frames[Math.min(entry.frames.length - 1, entry.frames.length > 1 ? 2 : 0)] ?? idle;
-    const hold = weaponHoldOffset(id);
-    // Aim to the right: the spoon bowl and the bow stave should face the shot line.
-    drawWeaponFrame(ctx, image, idle, ox + 90, oy + 120, hold, 1.35);
-    drawWeaponFrame(ctx, image, firing, ox + 250, oy + 120, hold, 1.35);
-    ctx.strokeStyle = "rgba(255,255,255,0.35)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(ox + 300, oy + 120);
-    ctx.lineTo(ox + 430, oy + 120);
-    ctx.stroke();
-    const neon = weaponNeon(id) ?? 0xffffff;
-    const hex = `#${neon.toString(16).padStart(6, "0")}`;
-    if (entry.dualWield && entry.offhandFrame) {
-      drawWeaponFrame(ctx, image, entry.offhandFrame, ox + 250, oy + 158, hold - 0.45, 1.35);
-      ctx.strokeStyle = "#ffe066";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.arc(ox + 360, oy + 118, 42, -1.05, 0.55);
-      ctx.stroke();
-      ctx.strokeStyle = "#5ce1ff";
-      ctx.beginPath();
-      ctx.arc(ox + 372, oy + 132, 42, 0.2, 1.7);
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = hex;
-      ctx.beginPath();
-      ctx.arc(ox + 360, oy + 118, 10, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = hex;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(ox + 330, oy + 118);
-      ctx.lineTo(ox + 410, oy + 118);
-      ctx.stroke();
-    }
+    drawWeaponFrame(ctx, image, idle, ox + 90, oy + 130, 0, 1.2);
+    drawWeaponFrame(ctx, image, firing, ox + 230, oy + 130, 0, 1.2);
     ctx.fillStyle = "#f8fafc";
-    ctx.font = "bold 22px sans-serif";
-    ctx.fillText(entry.name, ox + 24, oy + 32);
-    ctx.font = "16px sans-serif";
-    ctx.fillText(`idle ${idle}   fire ${firing}`, ox + 24, oy + 210);
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(entry.name, ox + 16, oy + 28);
   });
+
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 22px sans-serif";
-  ctx.fillText("D2 signature weapons in action", 18, 32);
+  ctx.fillText("Upgraded signature weapon animations", 18, 32);
   return canvas;
 }
 

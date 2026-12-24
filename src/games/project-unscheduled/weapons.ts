@@ -245,7 +245,7 @@ export const WEAPONS: WeaponDef[] = [
     onHit: [{ kind: "status", status: "sticky", sound: "syrup_splat_slow" }], fx: { hit: "fx/syrup_splat" }, projectile: proj("syrup_glob", 560, { knockback: 60 }) }),
   melee({ id: "milk_wizard", name: "Spoon Staff", rarity: "legendary", signature: true, grip: [21, 78], tip: [21, 100], damage: 8, perSec: 1.6, reach: 128, arc: 160, knockback: 420 }),
   gun({ id: "cinnamon_roll_randy", name: "Cinnamon Bow", rarity: "legendary", signature: true, grip: [22, 56], muzzle: [46, 56], damage: 7, perSec: 1.5, energy: 1, spread: 2, sound: "gun_sniper",
-    projectile: proj("sniper_tracer", 980, { knockback: 160 }) }),
+    projectile: proj("cinnamon_arrow", 980, { knockback: 160 }) }),
   gun({ id: "bambi_bacon", name: "Bacon Rifle", rarity: "legendary", signature: true, grip: [16, 24], muzzle: [104, 18], damage: 6, perSec: 2.4, energy: 1, spread: 3, sound: "gun_smg",
     projectile: proj("flare", 920, { knockback: 120 }) }),
   gun({ id: "brewmaster_joe", name: "Espresso Shotty", rarity: "legendary", signature: true, grip: [16, 30], muzzle: [104, 24], damage: 2, perSec: 1.3, energy: 1, spread: 22, sound: "gun_shotgun",

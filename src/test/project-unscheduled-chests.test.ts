@@ -8,12 +8,16 @@ import {
   chestIdForBossVictory,
   chestIdForCombatClear,
   chestIdForRoom,
+  chestScale,
+  chestWalkRadius,
   closedChest,
   rewardPool,
   rollTreasureLoot,
   tickChest,
   CHEST_FRAME_MS,
   CHEST_OPEN_FRAMES,
+  CHEST_TIER_SCALE,
+  CHEST_WALK_RADIUS,
 } from "@/games/project-unscheduled/chests";
 import { FLOOR_TRAPS, SOLID_HAZARDS } from "@/games/project-unscheduled/breakfastHazards";
 import { HAZARD_FRAMES } from "@/games/project-unscheduled/hazardAtlas";
@@ -64,6 +68,20 @@ describe("D2 treasure chests", () => {
     expect(again.phase).toBe("open");
     expect(tickChest(again, 9000).frame).toBe(4);
     expect(chestFrameName("lunchbox_chest", 4)).toBe("lunchbox_chest_4");
+  });
+
+  it("scales the three chests into small, medium, and large tiers", () => {
+    expect(CHEST_TIER_SCALE).toEqual({
+      lunchbox_chest: 0.80,
+      breakfast_special_chest: 1.05,
+      grand_slam_chest: 1.35,
+    });
+    expect(chestScale("lunchbox_chest")).toBeLessThan(chestScale("breakfast_special_chest"));
+    expect(chestScale("breakfast_special_chest")).toBeLessThan(chestScale("grand_slam_chest"));
+    expect(chestWalkRadius("lunchbox_chest")).toBeCloseTo(CHEST_WALK_RADIUS * 0.80);
+    expect(chestWalkRadius("grand_slam_chest")).toBeCloseTo(CHEST_WALK_RADIUS * 1.35);
+    expect(TILE * chestScale("lunchbox_chest")).toBeCloseTo(TILE * 0.80);
+    expect(TILE * chestScale("grand_slam_chest")).toBeCloseTo(TILE * 1.35);
   });
 
   it("rolls each chest from its own reward pool", () => {

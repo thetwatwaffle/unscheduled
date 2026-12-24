@@ -13,6 +13,21 @@ export const CHEST_OPEN_FRAMES = 5;
 export const RARE_CLEAR_CHANCE = 0.18;
 export const CHEST_WALK_RADIUS = 52;
 
+/** Visual width as a share of one tile, scaled from the bottom-center foot line. */
+export const CHEST_TIER_SCALE: Record<ChestId, number> = {
+  lunchbox_chest: 0.80,
+  breakfast_special_chest: 1.05,
+  grand_slam_chest: 1.35,
+};
+
+export function chestScale(id: ChestId): number {
+  return CHEST_TIER_SCALE[id];
+}
+
+export function chestWalkRadius(id: ChestId): number {
+  return CHEST_WALK_RADIUS * chestScale(id);
+}
+
 export type ChestPhase = "closed" | "opening" | "open";
 
 export interface ChestOpenState {
