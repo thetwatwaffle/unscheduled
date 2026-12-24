@@ -7,7 +7,7 @@ import { BIOME_ATLASES } from "../biomeAtlas";
 import { TILE } from "../config";
 import { reducedMotion } from "../fx";
 import type { LevelTheme } from "../levelTheme";
-import { drawAtlasDungeon, drawCoverTile, MODULAR_COVER } from "./atlasDraw";
+import { drawAtlasDungeon, drawCoverTile, HIGH_COVER_H, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
 import { paintAftermath, paintDungeon, paintGate, type Brush } from "./paint";
 import type { Dungeon, Room } from "./generator";
 
@@ -62,9 +62,12 @@ export class RoomDressing {
   }
 
   /** Gentle sconce pulse and stove steam. Skipped when the player asked for reduced motion. */
-  update(time: number): void {
+  update(time: number, playerX = 0, playerY = 0): void {
     this.mood.clear();
     if (!this.atlasImage || reducedMotion()) return;
+    this.paintCoverCue(playerX, playerY);
+    this.paintCutaway(playerX, playerY);
+    this.paintMotes(time);
     const pulse = 0.16 + Math.sin(time / 420) * 0.08;
     const kitchen = this.theme.atlas !== "office";
     const glow = kitchen ? 0xffb15a : 0x9aeeff;
@@ -94,6 +97,49 @@ export class RoomDressing {
     }
   }
 
+  private paintCoverCue(playerX: number, playerY: number): void {
+    const tx = Math.floor(playerX / TILE), ty = Math.floor(playerY / TILE);
+    const neon = this.theme.palette.neonEmissiveColor;
+    const trim = this.theme.palette.secondaryTrimColor;
+    for (const p of this.dungeon.props) {
+      if (p.layer !== "object") continue;
+      if (Math.abs(p.x - tx) + Math.abs(p.y - ty) !== 1) continue;
+      const high = p.name === "counter_block" || p.name === "cubicle_block" || p.name === "stove" || p.name === "printer";
+      const x = p.x * TILE, y = p.y * TILE;
+      this.mood.lineStyle(3, trim, 0.95);
+      this.mood.strokeRect(x + 3, y - 16, TILE - 6, 8);
+      const sx = playerX < (p.x + 0.5) * TILE ? x + TILE - 8 : x + 8;
+      this.mood.lineStyle(3, neon, 1);
+      this.mood.beginPath();
+      this.mood.arc(sx, y + 18, high ? 12 : 9, Math.PI * 0.15, Math.PI * (high ? 1.85 : 0.85));
+      this.mood.strokePath();
+    }
+  }
+
+  private paintCutaway(playerX: number, playerY: number): void {
+    // A soft hole in the mood layer marks where foreground cover hides the player; the cover sprites fade nearby.
+    for (const image of this.cover) {
+      const near = Math.abs(image.x + TILE / 2 - playerX) < TILE * 0.9 && playerY < image.y && image.y - playerY < TILE * 1.2;
+      image.setAlpha(near ? 0.45 : 1);
+    }
+    const room = this.dungeon.rooms.find((r) => playerY > (r.y + r.h - 1) * TILE && playerY < (r.y + r.h + 1) * TILE);
+    if (!room) return;
+    this.mood.fillStyle(0x0d111a, 0.15);
+    this.mood.fillCircle(playerX, playerY - 20, 28);
+  }
+
+  private paintMotes(time: number): void {
+    const tint = this.theme.palette.neonEmissiveColor;
+    for (let i = 0; i < 10; i++) {
+      const room = this.dungeon.rooms[i % this.dungeon.rooms.length];
+      if (!room) continue;
+      const x = (room.x + 2 + ((i * 3) % Math.max(1, room.w - 3))) * TILE + ((time / 40 + i * 17) % TILE);
+      const y = (room.y + 2 + ((i * 5) % Math.max(1, room.h - 3))) * TILE + Math.sin((time + i * 90) / 300) * 6;
+      this.mood.fillStyle(tint, 0.18);
+      this.mood.fillCircle(x, y, 1.6);
+    }
+  }
+
   /** Extruded cover sprites, depth-sorted so a character can tuck behind the raised cap. */
   private spawnCover(): void {
     if (!this.theme.atlas) return;
@@ -107,9 +153,11 @@ export class RoomDressing {
       const [x, y] = key.split(",").map(Number) as [number, number];
       const tex = `biome.coverblock.${this.theme.id}.${key}.${this.seed}`;
       if (this.scene.textures.exists(tex)) this.scene.textures.remove(tex);
-      const canvas = this.scene.textures.createCanvas(tex, TILE, TILE + 22);
+      const high = this.dungeon.props.some((p) => (p.name === "counter_block" || p.name === "cubicle_block") && p.x === x && p.y === y);
+      const tall = (high ? HIGH_COVER_H : LOW_COVER_H) + 12;
+      const canvas = this.scene.textures.createCanvas(tex, TILE, tall);
       if (!canvas) continue;
-      drawCoverTile(canvas.context, cells, x, y, this.theme, 0, 10);
+      drawCoverTile(canvas.context, cells, x, y, this.theme, 0, tall - TILE);
       canvas.refresh();
       const image = this.scene.add.image(x * TILE, (y + 1) * TILE + 12, tex).setOrigin(0, 1).setDepth((y + 1) * TILE);
       this.cover.push(image);

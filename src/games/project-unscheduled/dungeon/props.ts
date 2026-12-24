@@ -9,7 +9,7 @@ import { canvasBrush, paintBarrel, paintCrate, paintPillar } from "./paint";
 import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./animatedProps";
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
-import { MODULAR_COVER } from "./atlasDraw";
+import { HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
@@ -57,6 +57,10 @@ export class PropSystem {
       image.setOrigin(0, 1);
       const pad = Number(image.getData("inkPad") ?? 0);
       if (pad) image.setPosition(left - pad, bottom + pad);
+      if (spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
+        const tall = HIGH_COVER.has(spawn.name) ? Math.round(TILE * 1.48) : Math.max(def.size[1], LOW_COVER_H);
+        image.setDisplaySize(image.displayWidth, tall + pad * 2);
+      }
     }
     if (anim && !reducedMotion()) {
       const key = propAnimId(anim);

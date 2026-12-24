@@ -94,6 +94,8 @@ export interface LevelTheme {
   grade: { saturate: number; contrast: number; tint: number; tintAlpha: number };
   /** Pixel-art atlas to draw when it loads; omitted themes stay procedural. */
   atlas?: "kitchen" | "office";
+  /** One preset for floor tint, trim highlights, and neon bounce. */
+  palette: { primaryFloorColor: number; secondaryTrimColor: number; neonEmissiveColor: number };
 }
 
 export const LEVEL_THEMES = {
@@ -109,6 +111,7 @@ export const LEVEL_THEMES = {
     fx: { player: 0xff4d4d, enemy: 0xff6a3d, melee: 0x5ad0ff, telegraph: 0xff2d2d, ring: 0xffe08a, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
     water: { deep: 0x163044, mid: 0x1e4a62, foam: 0x6aa8c4 },
     grade: { saturate: 0.08, contrast: 0.12, tint: 0xd8c4b0, tintAlpha: 0.18 },
+    palette: { primaryFloorColor: 0x1a1e27, secondaryTrimColor: 0x8a93a6, neonEmissiveColor: 0xffb15a },
   },
   mossLab: {
     id: "mossLab",
@@ -122,6 +125,7 @@ export const LEVEL_THEMES = {
     fx: { player: 0x4de0ff, enemy: 0xff6a3d, melee: 0x7dffc8, telegraph: 0xff3b3b, ring: 0x9affdc, core: 0xffffff, amber: 0xffd36a, cyan: 0x4de0ff, violet: 0xb48cff, acid: 0x86efac },
     water: { deep: 0x0c3a44, mid: 0x146070, foam: 0x6ad0c8 },
     grade: { saturate: 0.12, contrast: 0.1, tint: 0xb8e8dc, tintAlpha: 0.16 },
+    palette: { primaryFloorColor: 0x123038, secondaryTrimColor: 0x7dffc8, neonEmissiveColor: 0x3ad4a0 },
   },
   breakfastKitchen: {
     id: "breakfastKitchen",
@@ -136,6 +140,7 @@ export const LEVEL_THEMES = {
     fx: { player: 0xff4d4d, enemy: 0xff6a3d, melee: 0x5ad0ff, telegraph: 0xff2d2d, ring: 0xffe08a, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
     water: { deep: 0x163044, mid: 0x1e4a62, foam: 0x6aa8c4 },
     grade: { saturate: 0.06, contrast: 0.08, tint: 0xf0e0c8, tintAlpha: 0.1 },
+    palette: { primaryFloorColor: 0x2eb8b0, secondaryTrimColor: 0xf0c36a, neonEmissiveColor: 0xffb03a },
   },
   modernOffice: {
     id: "modernOffice",
@@ -150,6 +155,7 @@ export const LEVEL_THEMES = {
     fx: { player: 0xc084fc, enemy: 0xff6a3d, melee: 0x7ad0ff, telegraph: 0xff2d2d, ring: 0x9ad8ff, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
     water: { deep: 0x142038, mid: 0x1c3050, foam: 0x6a90c4 },
     grade: { saturate: 0.06, contrast: 0.08, tint: 0xdce6f8, tintAlpha: 0.08 },
+    palette: { primaryFloorColor: 0x3aa0c4, secondaryTrimColor: 0x9ad8f0, neonEmissiveColor: 0x3ad4ff },
   },
   steelCorridor: {
     id: "steelCorridor",
@@ -163,6 +169,7 @@ export const LEVEL_THEMES = {
     fx: { player: 0xc084fc, enemy: 0xff6a3d, melee: 0x7ad0ff, telegraph: 0xff2d2d, ring: 0x9ad8ff, core: 0xffffff, amber: 0xffc14a, cyan: 0x4de0ff, violet: 0xc084fc, acid: 0x86efac },
     water: { deep: 0x142038, mid: 0x1c3050, foam: 0x6a90c4 },
     grade: { saturate: 0.1, contrast: 0.14, tint: 0xc8d4f0, tintAlpha: 0.14 },
+    palette: { primaryFloorColor: 0x161a24, secondaryTrimColor: 0x8ab4ff, neonEmissiveColor: 0x4aa8ff },
   },
 } as const satisfies Record<string, LevelTheme>;
 

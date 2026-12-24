@@ -3,7 +3,7 @@
  */
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
 import { TILE } from "../config";
-import { drawAtlasDungeon, drawAtlasProp, drawModularCover, MODULAR_COVER } from "../dungeon/atlasDraw";
+import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
@@ -37,49 +37,99 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   const kit = atlas.id === "office" ? OFFICE_KIT : KITCHEN_KIT;
   const props = dungeon.props.filter((p) => p.roomId === room.id);
   const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_")).sort((a, b) => a.y - b.y || a.x - b.x);
-  drawModularCover(ctx, dungeon, atlas.id === "office" ? LEVEL_THEMES.modernOffice : LEVEL_THEMES.breakfastKitchen);
+  const theme = atlas.id === "office" ? LEVEL_THEMES.modernOffice : LEVEL_THEMES.breakfastKitchen;
+  const cells = new Set<string>();
+  for (const p of props) {
+    if (!MODULAR_COVER.has(p.name)) continue;
+    const span = p.name === "island_block" || p.name === "cubicle_desk" ? 2 : 1;
+    for (let i = 0; i < span; i++) cells.add(`${p.x + i},${p.y}`);
+  }
+  type DrawItem = { base: number; x: number; draw: () => void };
+  const items: DrawItem[] = [];
+  for (const key of cells) {
+    const [cx, cy] = key.split(",").map(Number) as [number, number];
+    const high = props.some((p) => (p.name === "counter_block" || p.name === "cubicle_block") && p.x === cx && p.y === cy);
+    items.push({ base: (cy + 1) * TILE, x: cx, draw: () => drawCoverTile(ctx, cells, cx, cy, theme, cx * TILE, cy * TILE, high) });
+  }
   for (const p of objects) {
     if (MODULAR_COVER.has(p.name)) {
-      const hosted = surfacesOnHost(props, p, kit.surface);
-      hosted.forEach((item, index) => {
-        const itemDef = biomePropDef(item.name);
-        const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
-        const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
-        const pose = tabletopPose(p, index, hosted.length);
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.beginPath();
-        ctx.ellipse(pose.x, pose.y + 3, iw * 0.38, 5, 0, 0, Math.PI * 2);
-        ctx.fill();
-        drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih, iw, ih);
+      items.push({
+        base: (p.y + 1) * TILE + 0.2,
+        x: p.x,
+        draw: () => {
+          const hosted = surfacesOnHost(props, p, kit.surface);
+          hosted.forEach((item, index) => {
+            const itemDef = biomePropDef(item.name);
+            const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
+            const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
+            const pose = tabletopPose(p, index, hosted.length);
+            drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih - 10, iw, ih);
+          });
+        },
       });
       continue;
     }
-    const def = biomePropDef(p.name);
-    let w = def?.size[0] ?? TILE, h = def?.size[1] ?? TILE;
-    if (shop && p.name === "shop_counter") { w = 220; h = 124; }
-    if (shop && p.name.startsWith("pedestal_")) { w = 56; h = 88; }
-    const left = p.x * TILE + (p.name.startsWith("pedestal_") ? (TILE - w) / 2 : 0);
-    if (def?.destructible) {
-      ctx.fillStyle = "rgba(0,0,0,0.34)";
-      ctx.beginPath();
-      ctx.ellipse(left + w / 2, (p.y + 1) * TILE - 4, w * 0.38, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
-    if (p.layer !== "object") continue;
-    const hosted = surfacesOnHost(props, p, kit.surface);
-    hosted.forEach((item, index) => {
-      const itemDef = biomePropDef(item.name);
-      const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
-      const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
-      const pose = tabletopPose(p, index, hosted.length);
-      ctx.fillStyle = "rgba(0,0,0,0.28)";
-      ctx.beginPath();
-      ctx.ellipse(pose.x, pose.y + 3, iw * 0.38, 5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih, iw, ih);
+    items.push({
+      base: (p.y + 1) * TILE,
+      x: p.x,
+      draw: () => {
+        const def = biomePropDef(p.name);
+        let w = def?.size[0] ?? TILE, h = def?.size[1] ?? TILE;
+        if (shop && p.name === "shop_counter") { w = 220; h = 124; }
+        if (shop && p.name.startsWith("pedestal_")) { w = 56; h = 88; }
+        if (!shop && p.layer === "object") h = HIGH_COVER.has(p.name) ? Math.round(TILE * 1.48) : Math.max(h, LOW_COVER_H);
+        const left = p.x * TILE + (p.name.startsWith("pedestal_") ? (TILE - w) / 2 : 0);
+        if (def?.destructible) {
+          ctx.fillStyle = "rgba(0,0,0,0.34)";
+          ctx.beginPath();
+          ctx.ellipse(left + w / 2, (p.y + 1) * TILE - 4, w * 0.38, 6, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
+        if (p.layer !== "object") return;
+        const hosted = surfacesOnHost(props, p, kit.surface);
+        hosted.forEach((item, index) => {
+          const itemDef = biomePropDef(item.name);
+          const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
+          const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
+          const pose = tabletopPose(p, index, hosted.length);
+          drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih, iw, ih);
+        });
+      },
     });
   }
+  if (!shop && atlas.id === "kitchen" && room.w === 14 && room.h === 12) {
+    const px = (room.x + 3) * TILE + TILE / 2;
+    const foot = (room.y + 6) * TILE;
+    items.push({
+      base: foot,
+      x: room.x + 3,
+      draw: () => {
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(px, foot - 2, 16, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f2c14e";
+        ctx.fillRect(px - 10, foot - 46, 20, 28);
+        ctx.fillStyle = "#f6d7b0";
+        ctx.fillRect(px - 8, foot - 62, 16, 16);
+        ctx.fillStyle = "#2a3140";
+        ctx.fillRect(px - 9, foot - 18, 7, 16);
+        ctx.fillRect(px + 2, foot - 18, 7, 16);
+        // Half-shield on the cover edge facing the room, plus a gold trim on the nearby island.
+        ctx.strokeStyle = "#f0c36a";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(px - 22, foot - 28, 10, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(240,195,106,0.9)";
+        ctx.strokeRect((room.x + 0) * TILE + 2, (room.y + 4) * TILE - 18, TILE * 2 - 4, 8);
+      },
+    });
+  }
+  items.sort((a, b) => a.base - b.base || a.x - b.x);
+  for (const item of items) item.draw();
+  drawSouthCaps(ctx, dungeon);
 }
 
 type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss";

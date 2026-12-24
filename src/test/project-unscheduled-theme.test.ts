@@ -23,7 +23,7 @@ describe("level themes", () => {
 
   it("a new custom theme is one LEVEL_THEMES entry with every visual slot filled", () => {
     for (const theme of Object.values(LEVEL_THEMES)) {
-      for (const group of [theme.floor, theme.wall, theme.light, theme.gate, theme.cover, theme.shop, theme.fx, theme.water]) {
+      for (const group of [theme.floor, theme.wall, theme.light, theme.gate, theme.cover, theme.shop, theme.fx, theme.water, theme.palette]) {
         for (const color of Object.values(group)) expect(color).toBeGreaterThanOrEqual(0);
       }
     }

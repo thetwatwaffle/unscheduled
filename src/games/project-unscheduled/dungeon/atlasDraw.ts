@@ -43,18 +43,23 @@ function drawVoid(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillRect(px, py, TILE, TILE);
 }
 
-const CAP_H = 28;
-const FACE_DROP = 10;
+const CAP_H = 22;
+const FACE_DROP = 28;
+export const LOW_COVER_H = Math.round(TILE * 1.35);
+export const HIGH_COVER_H = Math.round(TILE * 1.48);
+export const HIGH_COVER = new Set(["counter_block", "cubicle_block", "stove", "printer", "espresso"]);
 
 function wallMass(d: Dungeon, x: number, y: number): boolean {
   return wallAt(d, x, y) && rimWall(d, x, y);
 }
 
-function faceColors(theme: LevelTheme | undefined): { face: string; shade: string; grout: string; trim: string } {
+function faceColors(theme: LevelTheme | undefined): { face: string; shade: string; grout: string; trim: string; neon: string } {
   const office = theme?.atlas === "office";
+  const trim = theme?.palette ? hex(theme.palette.secondaryTrimColor) : office ? "#9eb4d4" : "#f0c36a";
+  const neon = theme?.palette ? hex(theme.palette.neonEmissiveColor) : office ? "#3ad4ff" : "#ffb03a";
   return office
-    ? { face: "#3d649e", shade: "#2a4674", grout: "#1a2c4c", trim: "#9eb4d4" }
-    : { face: "#3a8eaa", shade: "#2a6d86", grout: "#163848", trim: "#c5d2dc" };
+    ? { face: "#3d649e", shade: "#2a4674", grout: "#1a2c4c", trim, neon }
+    : { face: "#3a8eaa", shade: "#2a6d86", grout: "#163848", trim, neon };
 }
 
 /** Connected 2.5D wall blocks: shared caps, south faces, and outlines only on exposed edges. */
@@ -140,18 +145,20 @@ export function drawCoverTile(
   theme: LevelTheme | undefined,
   ox = 0,
   oy = 0,
+  high = false,
 ): void {
   const colors = faceColors(theme);
-  const px = ox, py = oy - 10;
+  const tall = high ? HIGH_COVER_H : LOW_COVER_H;
+  const px = ox, py = oy + TILE - tall;
   const west = cells.has(`${x - 1},${y}`);
   const east = cells.has(`${x + 1},${y}`);
   const north = cells.has(`${x},${y - 1}`);
   const south = cells.has(`${x},${y + 1}`);
   ctx.fillStyle = "rgba(0,0,0,0.36)";
-  ctx.fillRect(px + 3, py + TILE + 2, TILE - 4, 12);
+  ctx.fillRect(px + 3, oy + TILE - 2, TILE - 4, 12);
   const capTop = py + 2;
-  const faceTop = py + 28;
-  const bot = py + TILE + 6;
+  const faceTop = py + Math.round(tall * 0.38);
+  const bot = oy + TILE;
   const left = px + (west ? 0 : 1);
   const right = px + TILE - (east ? 0 : 1);
   ctx.fillStyle = CAP;
@@ -168,6 +175,10 @@ export function drawCoverTile(
   ctx.fillRect(left + 6, faceTop + 8, right - left - 10, 1);
   ctx.fillStyle = colors.trim;
   ctx.fillRect(left, bot - 8, right - left, 4);
+  ctx.fillStyle = colors.neon;
+  ctx.globalAlpha = 0.55;
+  ctx.fillRect(left + 2, bot - 3, right - left - 4, 2);
+  ctx.globalAlpha = 1;
   ctx.strokeStyle = "#0b1220";
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -181,7 +192,28 @@ export function drawCoverTile(
 export function drawModularCover(ctx: CanvasRenderingContext2D, dungeon: Dungeon, theme: LevelTheme | undefined): void {
   const cells = coverCells(dungeon);
   const ordered = [...cells].map((key) => key.split(",").map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
-  for (const [x, y] of ordered) drawCoverTile(ctx, cells, x, y, theme, x * TILE, y * TILE);
+  for (const [x, y] of ordered) {
+    const high = dungeon.props.some((p) => (p.name === "counter_block" || p.name === "cubicle_block") && p.y === y && x >= p.x && x < p.x + 1);
+    drawCoverTile(ctx, cells, x, y, theme, x * TILE, y * TILE, high);
+  }
+}
+
+/** South rim caps drawn after actors so a foreground wall can overlap whoever stands behind it. */
+export function drawSouthCaps(ctx: CanvasRenderingContext2D, dungeon: Dungeon): void {
+  for (const room of dungeon.rooms) {
+    const y = room.y + room.h;
+    for (let x = room.x - 1; x <= room.x + room.w; x++) {
+      if (!wallMass(dungeon, x, y)) continue;
+      const px = x * TILE, py = y * TILE - 10;
+      ctx.fillStyle = CAP;
+      ctx.fillRect(px, py, TILE, 22);
+      ctx.fillStyle = CAP_HI;
+      ctx.fillRect(px + 3, py + 3, TILE - 6, 3);
+      ctx.strokeStyle = "#0b1220";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(px + 1, py + 1, TILE - 2, 20);
+    }
+  }
 }
 
 /** A wall tile frames a room when any neighbour, including a corner, is floor. */
