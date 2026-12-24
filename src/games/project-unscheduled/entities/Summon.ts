@@ -60,6 +60,15 @@ export class Summon {
       if (this.heldMs >= (this.opts.holdMs ?? 0)) this.enter("outro");
       return;
     }
+    if (this.opts.holdMs && this.def.hitEvents.length > 0 && this.phase === "attack") {
+      // A timed fighter (the Milk Monster): keep attacking until the hold runs out.
+      this.heldMs += dtMs;
+      if (this.heldMs >= this.opts.holdMs) {
+        if (this.def.outro.length > 0) this.enter("outro");
+        else this.finish();
+        return;
+      }
+    }
     const travel = this.def.travel;
     if (!travel || (this.phase !== "travel" && this.phase !== "return")) return;
     const goal = this.phase === "travel" ? this.goal() : this.opts.home();
@@ -119,7 +128,11 @@ export class Summon {
     if (this.phase === "attack") {
       // Another pass of the attack while hits remain and there is still something to hit.
       if (this.hitsLeft > 0 && !this.goal()) this.hitsLeft = 0;
-      this.step = this.hitsLeft > 0 ? 0 : 1;
+      // A timed fighter refills its hits and keeps swinging until holdMs runs out.
+      if (this.opts.holdMs && this.heldMs < this.opts.holdMs && this.goal()) {
+        if (this.hitsLeft <= 0) this.hitsLeft = this.opts.hits;
+        this.step = 0;
+      } else this.step = this.hitsLeft > 0 ? 0 : 1;
     } else this.step += 1;
     this.next();
   }

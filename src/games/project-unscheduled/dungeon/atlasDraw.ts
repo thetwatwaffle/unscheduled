@@ -240,7 +240,6 @@ function drawBrightFloor(
   if (floor) {
     ctx.save();
     ctx.globalAlpha = 0.22;
-    ctx.filter = "saturate(1.6) brightness(1.45)";
     drawFrame(ctx, image, floor, px, py, TILE, TILE);
     ctx.restore();
   }
@@ -563,9 +562,7 @@ export function drawAtlasProp(
     return;
   }
   sctx.imageSmoothingEnabled = false;
-  sctx.filter = "saturate(1.45) brightness(1.16) contrast(1.08)";
   drawFrame(sctx, image, frame, pad, pad, w, h);
-  sctx.filter = "none";
   const ink = document.createElement("canvas");
   ink.width = stamp.width;
   ink.height = stamp.height;

@@ -35,28 +35,28 @@ const base = { maxHp: 6, maxArmor: 5, maxEnergy: 180, speed: 150, startingWeapon
 const spec = (id: string, key: string) => buildAnimSpecs(getCharacter(id)).find((s) => s.key === `${id}:${key}`);
 
 describe("character sheets", () => {
-  it("starts each animation at slot*8 and uses the first N frames", () => {
-    expect(spec("kryptic", "idle_S")).toMatchObject({ start: 0, end: 3, fps: 6, loop: true });
-    expect(spec("kryptic", "run_SE")).toMatchObject({ start: 72, end: 79, fps: 12 });
-    expect(spec("provolone", "boost_SW")).toMatchObject({ start: 184, end: 191, fps: 14 });
-    expect(spec("kryptic", "hit_S")).toMatchObject({ start: 192, end: 193, loop: false });
-    expect(spec("provolone", "dizzy_W")).toMatchObject({ start: 248, end: 255, fps: 10 });
-    expect(spec("kryptic", "stuck_W")).toMatchObject({ start: 280, end: 280 });
+  it("reads the 6x4 breakfast sheets: one row per facing, diagonals reuse a cardinal row", () => {
+    expect(spec("bambi_bacon", "idle_S")).toMatchObject({ start: 0, end: 0, fps: 6, loop: true });
+    expect(spec("bambi_bacon", "run_SE")).toMatchObject({ start: 0, end: 5, fps: 10 });
+    expect(spec("margaret_mozzarella", "boost_SW")).toMatchObject({ start: 12, end: 17, fps: 14 });
+    expect(spec("bambi_bacon", "hit_S")).toMatchObject({ start: 0, end: 0, loop: false });
+    expect(spec("margaret_mozzarella", "dizzy_W")).toMatchObject({ start: 12, end: 12, fps: 8 });
+    expect(spec("bambi_bacon", "stuck_W")).toMatchObject({ start: 12, end: 12 });
   });
-  it("gives Rasta 4 hit frames facing S and N and 3 facing E and W", () => {
-    expect(spec("rasta", "hit_S")).toMatchObject({ start: 192, end: 195, fps: 10 });
-    expect(spec("rasta", "hit_E")).toMatchObject({ start: 200, end: 202 });
-    expect(spec("rasta", "hit_N")).toMatchObject({ start: 208, end: 211 });
-    expect(spec("rasta", "hit_W")).toMatchObject({ start: 216, end: 218 });
+  it("gives every breakfast sheet 6 run frames on each cardinal row", () => {
+    expect(spec("sunnyside_shinobi", "run_S")).toMatchObject({ start: 0, end: 5, fps: 10 });
+    expect(spec("sunnyside_shinobi", "run_N")).toMatchObject({ start: 6, end: 11 });
+    expect(spec("sunnyside_shinobi", "run_W")).toMatchObject({ start: 12, end: 17 });
+    expect(spec("sunnyside_shinobi", "run_E")).toMatchObject({ start: 18, end: 23 });
   });
   it("snaps diagonals to S/E/N/W for hit, dizzy and stuck only", () => {
-    expect(animKey("kryptic", "run", "NE")).toBe("kryptic:run_NE");
-    expect(animKey("kryptic", "hit", "NE")).toBe("kryptic:hit_N");
-    expect(animKey("kryptic", "dizzy", "SW")).toBe("kryptic:dizzy_S");
+    expect(animKey("bambi_bacon", "run", "NE")).toBe("bambi_bacon:run_NE");
+    expect(animKey("bambi_bacon", "hit", "NE")).toBe("bambi_bacon:hit_N");
+    expect(animKey("bambi_bacon", "dizzy", "SW")).toBe("bambi_bacon:dizzy_S");
   });
   it("uses the owner's stats", () => {
     expect(CHARACTERS.slice(0, 3).map((c) => [c.id, c.stats.maxHp, c.stats.maxArmor, c.stats.speed])).toEqual([
-      ["kryptic", 6, 5, 150], ["provolone", 5, 6, 140], ["rasta", 7, 4, 145],
+      ["bambi_bacon", 6, 4, 150], ["labcoat_waffle", 6, 5, 150], ["syrup", 8, 5, 132],
     ]);
     // The owner's rule: a big energy pool for everyone.
     for (const c of CHARACTERS) expect(c.stats.maxEnergy, c.id).toBeGreaterThanOrEqual(250);
@@ -226,10 +226,14 @@ describe("combat rules", () => {
     expect(WEAPONS.filter((w) => !w.signature)).toHaveLength(30);
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
-    expect(Object.fromEntries(CHARACTERS.slice(0, 11).map((c) => [c.id, c.signatureWeapon]))).toEqual({
-      kryptic: "black_lightning_gun", provolone: "margaret_mozzarella", rasta: "smg", twat_waffler: "labcoat_waffle", syrup: "syrup", trs_scientist: "cinnamon_roll_randy",
-      ghillie: "bambi_bacon", tentacle_sorcerer: "milk_wizard", rasta_ninja: "sunnyside_shinobi", labcoat: "assault_rifle", funky_skunky: "brewmaster_joe",
+    expect(Object.fromEntries(CHARACTERS.map((c) => [c.id, c.signatureWeapon]))).toEqual({
+      bambi_bacon: "bambi_bacon", labcoat_waffle: "labcoat_waffle", syrup: "syrup", margaret_mozzarella: "margaret_mozzarella",
+      cinnamon_roll_randy: "cinnamon_roll_randy", milk_wizard: "milk_wizard", brewmaster_joe: "brewmaster_joe", sunnyside_shinobi: "sunnyside_shinobi",
     });
+    expect(CHARACTERS.map((c) => getWeapon(c.signatureWeapon)?.name)).toEqual([
+      "Bacon Rifle", "Waffle Gun", "Syrup Gun", "String-Cheese Railgun",
+      "Cinnamon Bow", "Spoon Staff", "Espresso Shotty", "Dual-Wield Sunnyside Katanas",
+    ]);
     for (const c of CHARACTERS) expect(getWeapon(c.signatureWeapon), c.id).toBeDefined();
   });
 
@@ -754,8 +758,8 @@ describe("step 6: boss, skills and touch", () => {
   });
 
   it("finishes the skills: Cheese Wall 4s on a 10s cooldown, Irie Dual Wield 5s on a 12s cooldown", () => {
-    expect(getCharacter("provolone").skill).toMatchObject({ id: "cheese_wall", durationMs: 4000, cooldownMs: 10000 });
-    expect(getCharacter("rasta").skill).toMatchObject({ id: "dual_wield", durationMs: 5000, cooldownMs: 12000 });
+    expect(getCharacter("margaret_mozzarella").skill).toMatchObject({ id: "cheese_wall", durationMs: 4000, cooldownMs: 10000 });
+    expect(getCharacter("syrup").skill).toMatchObject({ id: "dual_wield", durationMs: 5000, cooldownMs: 12000 });
     expect(CHEESE_WALL.widthTiles).toBe(3);
     // A bullet is stopped near the wall's line, not past its ends.
     const a = { x: 0, y: 0 }, b = { x: 192, y: 0 };

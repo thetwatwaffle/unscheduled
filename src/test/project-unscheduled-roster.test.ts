@@ -21,23 +21,23 @@ const must = <T,>(v: T | undefined): T => {
 };
 
 describe("the roster", () => {
-  it("has the 11 named characters with the owner's display names, then the ten temporary ones; rasta keeps its id", () => {
-    expect(CHARACTERS.slice(0, 11).map((c) => c.name)).toEqual(["Kryptic", "Professor Provolone", "JayDaRasta", "Twat Waffler", "S.Y.R.U.P.", "TRS Mad Scientist", "Ghillie", "Sea Monster", "Rasta Ninja", "Lab Girl", "Funky Skunky"]);
-    expect(getCharacter("rasta").name).toBe("JayDaRasta");
-    expect(getCharacter("tentacle_sorcerer").name).toBe("Sea Monster");
-    expect(getCharacter("labcoat").name).toBe("Lab Girl");
+  it("has the 8 breakfast characters with the owner's display names; syrup keeps its id", () => {
+    expect(CHARACTERS.map((c) => c.name)).toEqual(["Bambi Bacon", "Lab-Coat Waffle", "S.Y.R.U.P.", "Margaret Mozzarella", "Cinnamon Roll Randy", "Milk Wizard", "Brewmaster Joe", "Sunny-Side Shinobi"]);
+    expect(getCharacter("syrup").name).toBe("S.Y.R.U.P.");
+    expect(getCharacter("bambi_bacon").name).toBe("Bambi Bacon");
+    expect(getCharacter("labcoat").id).toBe("bambi_bacon");
   });
 
   it("gives everyone a signature weapon that is never dropped or sold, voice slots, portraits and 36 animations", () => {
     for (const c of CHARACTERS) {
       const w = must(getWeapon(c.signatureWeapon));
-      // Characters without a weapon of their own start with a machine gun or a shotgun.
-      if (!w.signature) expect(["smg", "assault_rifle", "shotgun"], c.id).toContain(w.id);
+      // Characters without a unique signature gun start with a tested common or uncommon weapon.
+      expect(w.signature, c.id).toBe(true);
+      expect(c.signatureWeapon, c.id).toBe(c.id);
       expect(w.energyCost, c.id).toBeLessThanOrEqual(1);
       expect(Object.keys(c.voices).sort()).toEqual([...VOICE_EVENTS].sort());
-      const temporary = c.id.startsWith("character_");
-      expect(c.portrait).toBe(temporary ? null : `hero_${c.id}_portrait`);
-      expect(c.hudHead).toBe(temporary ? null : `hero_${c.id}_hud`);
+      expect(c.portrait).toBeNull();
+      expect(c.hudHead).toBeNull();
       expect(buildAnimSpecs(c), c.id).toHaveLength(36);
     }
     for (const w of WEAPONS.filter((x) => x.signature)) expect(w.dropSources).toMatchObject({ chests: [], vendor: false, weight: 0 });
@@ -45,18 +45,16 @@ describe("the roster", () => {
 
   it("reads roster-pack sheets from the manifest's frame blocks", () => {
     const spec = (id: string, key: string) => buildAnimSpecs(getCharacter(id)).find((s) => s.key === `${id}:${key}`);
-    expect(spec("labcoat", "idle_S")).toMatchObject({ start: 112, end: 115, fps: 6, loop: true });
-    expect(spec("ghillie", "run_E")).toMatchObject({ start: 160, end: 167 });
-    expect(spec("syrup", "hit_E")).toMatchObject({ start: 100, end: 103, loop: false });
+    expect(spec("bambi_bacon", "idle_S")).toMatchObject({ start: 0, end: 0, fps: 6, loop: true });
+    expect(spec("sunnyside_shinobi", "run_E")).toMatchObject({ start: 18, end: 23 });
+    expect(spec("syrup", "hit_E")).toMatchObject({ start: 18, end: 18, loop: false });
   });
 
   it("the passives follow the spec: who has one, how often, how hard", () => {
     const p = (id: string) => getCharacter(id).passive;
-    expect(p("kryptic")).toMatchObject({ kind: "summon", summon: "demon", everyMs: 30000, hits: 2, mult: 3 });
-    expect(p("tentacle_sorcerer")).toMatchObject({ kind: "summon", summon: "sea_monster", everyMs: 30000, hits: 1, mult: 2 });
-    expect(p("labcoat")).toMatchObject({ kind: "summon", summon: "black_cat", everyMs: 6000, hits: 3, mult: 2 });
-    expect(p("rasta")).toMatchObject({ kind: "selfBuff", status: "smoked", everyMs: 30000, durationMs: 10000 });
-    expect(p("funky_skunky")).toMatchObject({ kind: "aura", status: "poisoned", everyMs: 30000, durationMs: 15000 });
+    expect(p("bambi_bacon")).toMatchObject({ kind: "summon", summon: "black_cat", everyMs: 6000, hits: 3, mult: 2 });
+    expect(p("milk_wizard")).toMatchObject({ kind: "summon", summon: "sea_monster", everyMs: 30000, hits: 1, mult: 2, durationMs: 15000 });
+    expect(p("sunnyside_shinobi")).toMatchObject({ kind: "selfBuff", status: "smoked", everyMs: 30000, durationMs: 10000 });
     for (const c of CHARACTERS) if (c.passive?.kind === "summon") expect(getSummon(c.passive.summon), c.id).toBeDefined();
   });
 });
@@ -141,7 +139,7 @@ describe("status effects", () => {
 
 describe("timed passives", () => {
   it("fires on its cooldown, only when there is a target, and can be skipped ahead in dev", () => {
-    const t = new PassiveTimer(must(getCharacter("kryptic").passive));
+    const t = new PassiveTimer(must(getCharacter("milk_wizard").passive));
     expect(t.tryTrigger(1000, true)).toBe(false);
     expect(t.cooldownLeft(1000)).toBe(7000);
     // Ready but nobody to hit: it waits.
@@ -154,10 +152,14 @@ describe("timed passives", () => {
   });
 
   it("an aura or a self-buff stays active for its duration", () => {
-    const t = new PassiveTimer(must(getCharacter("funky_skunky").passive));
+    const t = new PassiveTimer(must(getCharacter("sunnyside_shinobi").passive));
     t.skip(0);
     expect(t.tryTrigger(0, true)).toBe(true);
-    expect([t.isActive(14_999), t.isActive(15_000)]).toEqual([true, false]);
+    expect([t.isActive(9_999), t.isActive(10_000)]).toEqual([true, false]);
+    const milk = new PassiveTimer(must(getCharacter("milk_wizard").passive));
+    milk.skip(0);
+    expect(milk.tryTrigger(0, true)).toBe(true);
+    expect([milk.isActive(14_999), milk.isActive(15_000)]).toEqual([true, false]);
   });
 
   it("summon sheets mark the frames their hits land on", () => {
