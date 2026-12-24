@@ -52,6 +52,8 @@ export class BreakfastHazardSystem {
     if (!isBreakfastHazard(prop.spawn.name)) return false;
     const id = `${prop.spawn.x},${prop.spawn.y}`;
     this.apply(this.sim.hit(id, "bullet"));
+    prop.image.setTint(0xfff4d0);
+    this.scene.tweens.add({ targets: prop.image, alpha: 0.45, duration: 60, yoyo: true, onComplete: () => prop.image.setAlpha(1) });
     this.syncSprites();
     return true;
   }

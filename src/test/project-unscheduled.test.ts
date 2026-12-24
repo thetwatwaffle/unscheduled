@@ -227,8 +227,8 @@ describe("combat rules", () => {
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
     expect(Object.fromEntries(CHARACTERS.slice(0, 11).map((c) => [c.id, c.signatureWeapon]))).toEqual({
-      kryptic: "black_lightning_gun", provolone: "cheese_cannon", rasta: "smg", twat_waffler: "waffle_laser", syrup: "syrup_gun", trs_scientist: "plasma_gun",
-      ghillie: "ghillie_sniper_rifle", tentacle_sorcerer: "sea_water_gun", rasta_ninja: "ninja_stars", labcoat: "assault_rifle", funky_skunky: "shotgun",
+      kryptic: "black_lightning_gun", provolone: "margaret_mozzarella", rasta: "smg", twat_waffler: "labcoat_waffle", syrup: "syrup", trs_scientist: "cinnamon_roll_randy",
+      ghillie: "bambi_bacon", tentacle_sorcerer: "milk_wizard", rasta_ninja: "sunnyside_shinobi", labcoat: "assault_rifle", funky_skunky: "brewmaster_joe",
     });
     for (const c of CHARACTERS) expect(getWeapon(c.signatureWeapon), c.id).toBeDefined();
   });

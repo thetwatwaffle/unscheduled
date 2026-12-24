@@ -14,6 +14,7 @@ import type { MeleeSystem } from "./melee";
 import type { NeonFx } from "./neonFx";
 import type { ProjectileSystem } from "./projectiles";
 import { blip } from "./sound";
+import { weaponHoldOffset, weaponNeon, WEAPON_ATLAS_ENTRIES, WEAPONS_ATLAS_KEY } from "../weaponsAtlas";
 import { canFire, chargesEnergy, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles, shotMods } from "./rules";
 
 const SWING_MS = 140;
@@ -34,6 +35,14 @@ export class WeaponRig {
   private readonly sprite: Phaser.GameObjects.Image;
   /** The second gun shown while a "fire twice" skill is active. */
   private readonly twin: Phaser.GameObjects.Image;
+  /** Sunnyside Shinobi's off-hand katana. */
+  private readonly offhand: Phaser.GameObjects.Image;
+  private fireFrame = 0;
+  private fireUntil = 0;
+  private chargeStarted = -Infinity;
+  private swingCount = 0;
+  /** Milk Wizard slam: splash and Milk Monster. */
+  onStaffSlam: (x: number, y: number, aim: number) => void = () => undefined;
   private doubled = false;
   private readonly beam: Phaser.GameObjects.TileSprite;
   private readonly beamEnd: Phaser.GameObjects.Sprite;
@@ -59,6 +68,7 @@ export class WeaponRig {
     this.slots = [getWeapon(startingWeapon) ? startingWeapon : null, null];
     this.sprite = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE);
     this.twin = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE).setVisible(false);
+    this.offhand = scene.add.image(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE).setVisible(false);
     this.beam = scene.add.tileSprite(0, 0, 64, 64, ITEMS_ATLAS, ITEM_FRAMES.beam).setOrigin(0, 0.5).setScale(ITEM_SCALE).setVisible(false);
     this.beamEnd = scene.add.sprite(0, 0, ITEMS_ATLAS).setScale(ITEM_SCALE).setVisible(false);
     this.refreshSprite();
@@ -100,6 +110,12 @@ export class WeaponRig {
     let fired = false;
     let beaming = false;
 
+    if (w?.id === "margaret_mozzarella") {
+      const charged = this.railgun(now, trigger, run, doubled);
+      this.place(now, w);
+      this.drawBeam(undefined);
+      return charged;
+    }
     if (w && trigger && now >= this.nextFireAt) {
       // Fast-ticking weapons pay only on every Nth shot, so their drain stays tiny.
       const shotNo = (this.shots.get(w.id) ?? 0) + 1;
@@ -158,6 +174,7 @@ export class WeaponRig {
   hide(): void {
     this.sprite.setVisible(false);
     this.twin.setVisible(false);
+    this.offhand.setVisible(false);
     this.drawBeam(undefined);
   }
 
@@ -170,20 +187,59 @@ export class WeaponRig {
   private refreshSprite(): void {
     const w = this.current;
     this.sprite.setVisible(Boolean(w));
-    if (w) {
-      this.sprite.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand);
-      this.twin.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand);
+    if (!w) return;
+    const entry = WEAPON_ATLAS_ENTRIES[w.id];
+    if (entry && this.scene.textures.exists(WEAPONS_ATLAS_KEY)) {
+      const frame = entry.frames[0] ?? w.id;
+      this.sprite.setTexture(WEAPONS_ATLAS_KEY, frame).setScale(ITEM_SCALE);
+      this.twin.setTexture(WEAPONS_ATLAS_KEY, frame).setScale(ITEM_SCALE);
+      if (entry.dualWield && entry.offhandFrame) this.offhand.setTexture(WEAPONS_ATLAS_KEY, entry.offhandFrame).setScale(ITEM_SCALE);
+      return;
     }
+    this.sprite.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand).setScale(ITEM_SCALE);
+    this.twin.setTexture(itemTex(w.sprite.inhand), w.sprite.inhand).setScale(ITEM_SCALE);
+  }
+
+  private showFireFrame(w: WeaponDef, now: number): void {
+    const entry = WEAPON_ATLAS_ENTRIES[w.id];
+    if (!entry || entry.frames.length < 2) return;
+    this.fireFrame = 1;
+    this.fireUntil = now + Math.max(180, (entry.frames.length - 1) * 70);
+  }
+
+  private railgun(now: number, trigger: boolean, run: RunState, doubled: boolean): { energyUsed: boolean; fired: boolean } {
+    const w = this.current;
+    if (!w) return { energyUsed: false, fired: false };
+    if (trigger && this.chargeStarted < 0) this.chargeStarted = now;
+    if (trigger && this.chargeStarted >= 0 && now - this.chargeStarted >= 420 && now >= this.nextFireAt) {
+      const shotNo = (this.shots.get(w.id) ?? 0) + 1;
+      const cost = chargesEnergy(w, shotNo) ? energyCost(w, run.mods.energyCostMult) : 0;
+      this.chargeStarted = -Infinity;
+      if (!run.spendEnergy(cost)) {
+        this.noEnergy(now);
+        return { energyUsed: false, fired: false };
+      }
+      this.nextFireAt = now + w.fireRateMs / run.mods.fireRateMult;
+      this.fireFrame = 3;
+      this.fireUntil = now + 280;
+      this.fire(w, now, doubled, run.mods.extraPellets);
+      return { energyUsed: cost > 0, fired: true };
+    }
+    if (!trigger) this.chargeStarted = -Infinity;
+    return { energyUsed: false, fired: false };
   }
 
   private fire(w: WeaponDef, now: number, doubled: boolean, extraPellets: number): void {
     const hand = this.hand();
     if (w.kind === "melee") {
       this.swingStart = now;
-      this.melee.swing(hand.x, hand.y, this.aim, w);
-      if (doubled) this.clock.after(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w));
+      this.swingCount += 1;
+      this.melee.swing(hand.x, hand.y, this.aim, w, this.swingCount);
+      if (w.id === "milk_wizard") this.onStaffSlam(hand.x, hand.y, this.aim);
+      if (doubled) this.clock.after(SWING_MS, () => this.melee.swing(this.hand().x, this.hand().y, this.aim, w, this.swingCount + 1));
       return;
     }
+    this.showFireFrame(w, now);
     const proj = w.projectile;
     if (!proj) return;
     const shotNo = (this.shots.get(w.id) ?? 0) + 1;
@@ -199,7 +255,8 @@ export class WeaponRig {
     }
     const flash = w.fx?.muzzle === undefined ? "fx/muzzle_flash" : w.fx.muzzle;
     if (flash) this.damage.fx(flash, m.x + Math.cos(this.aim) * 10, m.y + Math.sin(this.aim) * 10, this.aim, ITEM_SCALE * 1.6);
-    this.neon?.muzzle(m.x, m.y, this.aim);
+    this.neon?.muzzle(m.x, m.y, this.aim, weaponNeon(w.id));
+    if (w.id === "brewmaster_joe") this.neon?.muzzle(m.x, m.y - 8, this.aim - 0.4, 0xfff4d0);
     // Sideways offsets: one volley from the muzzle, or two side by side.
     const px = -Math.sin(this.aim), py = Math.cos(this.aim);
     for (const side of doubled ? [-DOUBLE_GAP, DOUBLE_GAP] : [0]) {
@@ -261,12 +318,15 @@ export class WeaponRig {
   /** Puts the sprite in the hand, turned to the aim, behind the body when aiming up. */
   private place(now: number, w: WeaponDef | undefined): void {
     this.twin.setVisible(Boolean(w) && this.doubled && this.sprite.visible);
+    const entry = w ? WEAPON_ATLAS_ENTRIES[w.id] : undefined;
+    this.offhand.setVisible(Boolean(entry?.dualWield) && this.sprite.visible);
     if (!w) return;
     const hand = this.hand();
     const flipped = isFlipped(this.aim);
+    if (entry && this.scene.textures.exists(WEAPONS_ATLAS_KEY)) this.applyAtlasFrame(w, now);
     const frame = this.sprite.frame;
     const o = gripOrigin(w.sprite.grip, frame.width, frame.height, flipped);
-    let angle = this.aim;
+    let angle = this.aim + weaponHoldOffset(w.id);
     const t = (now - this.swingStart) / SWING_MS;
     if (w.melee && t >= 0 && t < 1) {
       // Sweep across the arc; the sweep runs the same way on screen whichever side is faced.
@@ -279,5 +339,27 @@ export class WeaponRig {
     const side = flipped ? 1 : -1;
     this.twin.setOrigin(o.x, o.y).setFlipY(flipped).setRotation(angle)
       .setPosition(hand.x - Math.sin(this.aim) * 14 * side, hand.y + Math.cos(this.aim) * 14 * side).setDepth(this.sprite.depth - 0.1);
+    if (entry?.dualWield) {
+      const offAngle = angle + (this.swingCount % 2 === 0 ? 0.35 : -0.35);
+      this.offhand.setOrigin(o.x, o.y).setFlipY(flipped).setRotation(offAngle)
+        .setPosition(hand.x - Math.sin(this.aim) * 16 * side, hand.y + Math.cos(this.aim) * 16 * side)
+        .setDepth(this.sprite.depth - 0.05);
+    }
+  }
+
+  private applyAtlasFrame(w: WeaponDef, now: number): void {
+    const entry = WEAPON_ATLAS_ENTRIES[w.id];
+    if (!entry) return;
+    let index = 0;
+    if (w.id === "margaret_mozzarella" && this.chargeStarted >= 0) {
+      index = Math.min(2, 1 + Math.floor((now - this.chargeStarted) / 140));
+    } else if (now < this.fireUntil && entry.frames.length > 1) {
+      const span = Math.max(1, entry.frames.length - 1);
+      const t = 1 - (this.fireUntil - now) / Math.max(180, span * 70);
+      index = Math.min(entry.frames.length - 1, 1 + Math.floor(t * span));
+      if (w.id === "margaret_mozzarella" && now > this.fireUntil - 90) index = entry.frames.length - 1;
+    }
+    const frame = entry.frames[index] ?? entry.frames[0];
+    if (frame && this.sprite.frame.name !== frame) this.sprite.setTexture(WEAPONS_ATLAS_KEY, frame);
   }
 }

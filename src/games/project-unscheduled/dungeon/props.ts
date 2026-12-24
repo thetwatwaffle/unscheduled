@@ -12,6 +12,7 @@ import type { Dungeon, PropSpawn } from "./generator";
 import { HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
 import { FLOOR_TRAPS, isBreakfastHazard } from "../breakfastHazards";
 import { paintBreakfastHazard } from "./hazardPaint";
+import { HAZARD_ATLAS_KEY, hazardFrame } from "../hazardAtlas";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
@@ -60,9 +61,14 @@ export class PropSystem {
     const tabletop = !floorTrap && spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
     if (!tabletop) {
       image.setOrigin(0, 1);
+      if (isBreakfastHazard(spawn.name)) {
+        const frame = hazardFrame(spawn.name);
+        const width = frame ? Math.max(TILE, frame.w) : TILE;
+        image.setPosition(left + (TILE - width) / 2, bottom);
+      }
       const pad = Number(image.getData("inkPad") ?? 0);
       if (pad) image.setPosition(left - pad, bottom + pad);
-      if (!floorTrap && spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
+      if (!isBreakfastHazard(spawn.name) && !floorTrap && spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
         const tall = HIGH_COVER.has(spawn.name) ? Math.round(TILE * 1.48) : Math.max(def.size[1], LOW_COVER_H);
         image.setDisplaySize(image.displayWidth, tall + pad * 2);
       }
@@ -95,7 +101,11 @@ export class PropSystem {
     if (isBreakfastHazard(spawn.name)) {
       const key = this.hazardTexture(spawn.name);
       const sprite = this.scene.add.sprite(left, bottom, key);
-      sprite.setDisplaySize(TILE, FLOOR_TRAPS.has(spawn.name) ? TILE : Math.round(TILE * 1.4));
+      const frame = hazardFrame(spawn.name);
+      if (frame) sprite.setDisplaySize(frame.w, frame.h);
+      else sprite.setDisplaySize(TILE, FLOOR_TRAPS.has(spawn.name) ? TILE : Math.round(TILE * 1.4));
+      sprite.setTexture(key);
+      this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
       return sprite;
     }
     const biome = biomeForTheme(this.theme.id);
@@ -171,10 +181,20 @@ export class PropSystem {
     const key = `biome.hazard.${name}`;
     if (this.scene.textures.exists(key)) return key;
     const floor = FLOOR_TRAPS.has(name);
-    const canvas = this.scene.textures.createCanvas(key, TILE, floor ? TILE : Math.round(TILE * 1.4));
+    const frame = hazardFrame(name);
+    const width = frame ? Math.max(TILE, frame.w) : TILE;
+    const height = frame ? frame.h : floor ? TILE : Math.round(TILE * 1.4);
+    const canvas = this.scene.textures.createCanvas(key, width, height);
     if (!canvas) return key;
     canvas.context.clearRect(0, 0, canvas.width, canvas.height);
-    paintBreakfastHazard(canvas.context, name, 0, canvas.height, name === "waffle_griddle_trap" ? "warn" : "cool", 400);
+    canvas.context.imageSmoothingEnabled = false;
+    if (frame && this.scene.textures.exists(HAZARD_ATLAS_KEY)) {
+      const source = this.scene.textures.get(HAZARD_ATLAS_KEY).getSourceImage() as CanvasImageSource;
+      const dx = Math.round((width - frame.w) / 2);
+      canvas.context.drawImage(source, frame.x, frame.y, frame.w, frame.h, dx, 0, frame.w, frame.h);
+    } else {
+      paintBreakfastHazard(canvas.context, name, (width - TILE) / 2, canvas.height, name === "waffle_griddle_trap" ? "warn" : "cool", 400);
+    }
     canvas.refresh();
     return key;
   }

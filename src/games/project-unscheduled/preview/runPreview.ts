@@ -7,7 +7,9 @@ import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
-import { paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
+import { bindHazardAtlas, paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
+import { HAZARD_ATLAS_URL } from "../hazardAtlas";
+import { WEAPON_ATLAS_ENTRIES, WEAPON_ATLAS_FRAMES, WEAPONS_ATLAS_URL, weaponHoldOffset, weaponNeon } from "../weaponsAtlas";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
 import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
 import { LEVEL_THEMES, type LevelTheme } from "../levelTheme";
@@ -139,7 +141,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   drawSouthCaps(ctx, dungeon);
 }
 
-type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards";
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons";
 
 function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
   const pad = 2;
@@ -175,7 +177,9 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
   const ctx = canvas.getContext("2d");
   if (!ctx || !atlas) return canvas;
   const image = await loadImage(atlas.imageUrl);
+  bindHazardAtlas(await loadImage(HAZARD_ATLAS_URL));
 
+  if (kind === "weapons") return weaponShowcase();
   if (kind === "hazards") return hazardShowcase(theme);
   if (kind === "shop") {
     const { dungeon, room } = compactShop();
@@ -258,6 +262,7 @@ async function hazardShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
   const ctx = canvas.getContext("2d");
   if (!ctx || !atlas) return canvas;
   const image = await loadImage(atlas.imageUrl);
+  bindHazardAtlas(await loadImage(HAZARD_ATLAS_URL));
   const kit = KITCHEN_KIT;
   const built = shapedRoom(14, 12, "south", kit);
   const { dungeon, room } = built;
@@ -282,6 +287,79 @@ async function hazardShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
   return canvas;
 }
 
+async function weaponShowcase(): Promise<HTMLCanvasElement> {
+  const image = await loadImage(WEAPONS_ATLAS_URL);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1400;
+  canvas.height = 1080;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#10141c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const ids = Object.keys(WEAPON_ATLAS_ENTRIES);
+  ids.forEach((id, i) => {
+    const entry = WEAPON_ATLAS_ENTRIES[id];
+    if (!entry) return;
+    const col = i % 2;
+    const row = Math.floor(i / 2);
+    const ox = 36 + col * 680;
+    const oy = 64 + row * 250;
+    ctx.fillStyle = "#1b2433";
+    ctx.fillRect(ox, oy, 650, 230);
+    const idle = entry.frames[0] ?? id;
+    const firing = entry.frames[Math.min(entry.frames.length - 1, entry.frames.length > 1 ? 2 : 0)] ?? idle;
+    const hold = weaponHoldOffset(id);
+    drawWeaponFrame(ctx, image, idle, ox + 90, oy + 120, hold, 1.35);
+    drawWeaponFrame(ctx, image, firing, ox + 250, oy + 120, hold, 1.35);
+    const neon = weaponNeon(id) ?? 0xffffff;
+    const hex = `#${neon.toString(16).padStart(6, "0")}`;
+    if (entry.dualWield && entry.offhandFrame) {
+      drawWeaponFrame(ctx, image, entry.offhandFrame, ox + 250, oy + 158, hold - 0.45, 1.35);
+      ctx.strokeStyle = "#ffe066";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(ox + 360, oy + 118, 42, -1.05, 0.55);
+      ctx.stroke();
+      ctx.strokeStyle = "#5ce1ff";
+      ctx.beginPath();
+      ctx.arc(ox + 372, oy + 132, 42, 0.2, 1.7);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = hex;
+      ctx.beginPath();
+      ctx.arc(ox + 360, oy + 118, 10, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = hex;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(ox + 330, oy + 118);
+      ctx.lineTo(ox + 410, oy + 118);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 22px sans-serif";
+    ctx.fillText(entry.name, ox + 24, oy + 32);
+    ctx.font = "16px sans-serif";
+    ctx.fillText(`idle ${idle}   fire ${firing}`, ox + 24, oy + 210);
+  });
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("D2 signature weapons in action", 18, 32);
+  return canvas;
+}
+
+function drawWeaponFrame(ctx: CanvasRenderingContext2D, image: HTMLImageElement, frameName: string, x: number, y: number, angle: number, scale = 1): void {
+  const frame = WEAPON_ATLAS_FRAMES[frameName];
+  if (!frame) return;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, (-frame.w * scale) / 2, (-frame.h * scale) / 2, frame.w * scale, frame.h * scale);
+  ctx.restore();
+}
+
 export async function mountPreview(root: HTMLElement): Promise<void> {
   root.replaceChildren();
   root.style.background = "#0d111a";
@@ -291,6 +369,7 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
   root.style.padding = "16px";
   const shots: [LevelTheme, Shot, string][] = [
     [LEVEL_THEMES.breakfastKitchen, "hazards", "hazards-showcase"],
+    [LEVEL_THEMES.breakfastKitchen, "weapons", "signature-weapons"],
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],
     [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],
     [LEVEL_THEMES.breakfastKitchen, "hallway", "room-10x12-hallway"],

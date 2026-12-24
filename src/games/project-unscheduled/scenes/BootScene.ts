@@ -4,6 +4,8 @@ import { allAssets, ITEM_ATLASES, itemAnim, itemExtraImages, registerItemFrame }
 import { assetUrl } from "../assetUrls";
 import { preloadAudio } from "../audio";
 import { BIOME_ATLASES } from "../biomeAtlas";
+import { HAZARD_ATLAS_KEY, HAZARD_ATLAS_URL, HAZARD_FRAMES } from "../hazardAtlas";
+import { WEAPON_ATLAS_FRAMES, WEAPONS_ATLAS_KEY, WEAPONS_ATLAS_URL } from "../weaponsAtlas";
 import { bossAnimId, BOSSES, frameDurations, type BossDef } from "../bosses";
 import type { SheetAnim } from "../enemies";
 import { buildAnimSpecs, CHARACTERS, sheetProblem } from "../characters";
@@ -36,6 +38,8 @@ export class BootScene extends Phaser.Scene {
 
     preloadAudio(this);
     for (const atlas of Object.values(BIOME_ATLASES)) this.load.image(atlas.textureKey, atlas.imageUrl);
+    this.load.image(HAZARD_ATLAS_KEY, HAZARD_ATLAS_URL);
+    this.load.image(WEAPONS_ATLAS_KEY, WEAPONS_ATLAS_URL);
     for (const [key, entry] of allAssets()) {
       if (!entry.path) continue;
       // Private files: no address means the member cannot load it, so it is treated as missing.
@@ -55,6 +59,14 @@ export class BootScene extends Phaser.Scene {
       const tex = this.textures.get(atlas.textureKey);
       tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
       for (const [name, frame] of Object.entries(atlas.frames)) {
+        if (!tex.has(name)) tex.add(name, 0, frame.x, frame.y, frame.w, frame.h);
+      }
+    }
+    for (const [key, frames] of [[HAZARD_ATLAS_KEY, HAZARD_FRAMES], [WEAPONS_ATLAS_KEY, WEAPON_ATLAS_FRAMES]] as const) {
+      if (!this.textures.exists(key)) continue;
+      const tex = this.textures.get(key);
+      tex.setFilter(Phaser.Textures.FilterMode.NEAREST);
+      for (const [name, frame] of Object.entries(frames)) {
         if (!tex.has(name)) tex.add(name, 0, frame.x, frame.y, frame.w, frame.h);
       }
     }

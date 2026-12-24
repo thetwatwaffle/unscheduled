@@ -1,0 +1,238 @@
+{
+ "image": "weapons_atlas.png",
+ "size": {
+  "w": 572,
+  "h": 362
+ },
+ "padding": 2,
+ "note": "frames are {x,y,w,h} in atlas pixels. All frames of one animated strip share the same size and are registered on the weapon body, so draw them at the same anchor. Frame 0 of each strip is idle. The Spoon Staff and Cinnamon Bow are drawn vertically as D2 supplied them.",
+ "frames": {
+  "labcoat_waffle_0": {
+   "x": 2,
+   "y": 2,
+   "w": 112,
+   "h": 49
+  },
+  "labcoat_waffle_1": {
+   "x": 116,
+   "y": 2,
+   "w": 112,
+   "h": 49
+  },
+  "labcoat_waffle_2": {
+   "x": 230,
+   "y": 2,
+   "w": 112,
+   "h": 49
+  },
+  "labcoat_waffle_3": {
+   "x": 344,
+   "y": 2,
+   "w": 112,
+   "h": 49
+  },
+  "syrup_0": {
+   "x": 458,
+   "y": 2,
+   "w": 112,
+   "h": 71
+  },
+  "syrup_1": {
+   "x": 2,
+   "y": 75,
+   "w": 112,
+   "h": 71
+  },
+  "syrup_2": {
+   "x": 116,
+   "y": 75,
+   "w": 112,
+   "h": 71
+  },
+  "syrup_3": {
+   "x": 230,
+   "y": 75,
+   "w": 112,
+   "h": 71
+  },
+  "syrup_4": {
+   "x": 344,
+   "y": 75,
+   "w": 112,
+   "h": 71
+  },
+  "milk_wizard_0": {
+   "x": 458,
+   "y": 75,
+   "w": 42,
+   "h": 112
+  },
+  "cinnamon_roll_randy_0": {
+   "x": 502,
+   "y": 75,
+   "w": 54,
+   "h": 112
+  },
+  "bambi_bacon_0": {
+   "x": 2,
+   "y": 189,
+   "w": 112,
+   "h": 42
+  },
+  "brewmaster_joe_0": {
+   "x": 116,
+   "y": 189,
+   "w": 112,
+   "h": 53
+  },
+  "brewmaster_joe_1": {
+   "x": 230,
+   "y": 189,
+   "w": 112,
+   "h": 53
+  },
+  "brewmaster_joe_2": {
+   "x": 344,
+   "y": 189,
+   "w": 112,
+   "h": 53
+  },
+  "brewmaster_joe_3": {
+   "x": 458,
+   "y": 189,
+   "w": 112,
+   "h": 53
+  },
+  "brewmaster_joe_4": {
+   "x": 2,
+   "y": 244,
+   "w": 112,
+   "h": 53
+  },
+  "margaret_mozzarella_0": {
+   "x": 116,
+   "y": 244,
+   "w": 112,
+   "h": 57
+  },
+  "margaret_mozzarella_1": {
+   "x": 230,
+   "y": 244,
+   "w": 112,
+   "h": 57
+  },
+  "margaret_mozzarella_2": {
+   "x": 344,
+   "y": 244,
+   "w": 112,
+   "h": 57
+  },
+  "margaret_mozzarella_3": {
+   "x": 458,
+   "y": 244,
+   "w": 112,
+   "h": 57
+  },
+  "margaret_mozzarella_4": {
+   "x": 2,
+   "y": 303,
+   "w": 112,
+   "h": 57
+  },
+  "sunnyside_shinobi_main": {
+   "x": 116,
+   "y": 303,
+   "w": 112,
+   "h": 25
+  },
+  "sunnyside_shinobi_offhand": {
+   "x": 230,
+   "y": 303,
+   "w": 112,
+   "h": 25
+  }
+ },
+ "weapons": {
+  "labcoat_waffle": {
+   "name": "Waffle Gun",
+   "frames": [
+    "labcoat_waffle_0",
+    "labcoat_waffle_1",
+    "labcoat_waffle_2",
+    "labcoat_waffle_3"
+   ],
+   "dualWield": false,
+   "style": "ranged_rifle"
+  },
+  "syrup": {
+   "name": "Syrup Gun",
+   "frames": [
+    "syrup_0",
+    "syrup_1",
+    "syrup_2",
+    "syrup_3",
+    "syrup_4"
+   ],
+   "dualWield": false,
+   "style": "ranged_rifle"
+  },
+  "milk_wizard": {
+   "name": "Spoon Staff",
+   "frames": [
+    "milk_wizard_0"
+   ],
+   "dualWield": false,
+   "style": "melee_staff"
+  },
+  "cinnamon_roll_randy": {
+   "name": "Cinnamon Bow",
+   "frames": [
+    "cinnamon_roll_randy_0"
+   ],
+   "dualWield": false,
+   "style": "ranged_bow"
+  },
+  "bambi_bacon": {
+   "name": "Bacon Rifle",
+   "frames": [
+    "bambi_bacon_0"
+   ],
+   "dualWield": false,
+   "style": "ranged_rifle"
+  },
+  "brewmaster_joe": {
+   "name": "Espresso Shotty",
+   "frames": [
+    "brewmaster_joe_0",
+    "brewmaster_joe_1",
+    "brewmaster_joe_2",
+    "brewmaster_joe_3",
+    "brewmaster_joe_4"
+   ],
+   "dualWield": false,
+   "style": "ranged_shotgun"
+  },
+  "margaret_mozzarella": {
+   "name": "String-Cheese Railgun",
+   "frames": [
+    "margaret_mozzarella_0",
+    "margaret_mozzarella_1",
+    "margaret_mozzarella_2",
+    "margaret_mozzarella_3",
+    "margaret_mozzarella_4"
+   ],
+   "dualWield": false,
+   "style": "ranged_railgun"
+  },
+  "sunnyside_shinobi": {
+   "name": "Dual-Wield Sunnyside Katanas",
+   "frames": [
+    "sunnyside_shinobi_main",
+    "sunnyside_shinobi_offhand"
+   ],
+   "dualWield": true,
+   "offhandFrame": "sunnyside_shinobi_offhand",
+   "style": "melee_dual_katana"
+  }
+ }
+}

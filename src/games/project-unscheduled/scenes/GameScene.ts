@@ -228,6 +228,7 @@ export class GameScene extends Phaser.Scene {
     };
     const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots, this.neon);
     this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon, this.neon);
+    this.rig.onStaffSlam = (x, y, aim) => this.milkSlam(x, y, aim);
     this.rig.onShot = (weapon, cue) => {
       sfx(this, "shot", weapon.sound);
       if (cue) playCue(this, cue);
@@ -625,6 +626,25 @@ export class GameScene extends Phaser.Scene {
       if (status) this.playerStatus.apply(status, time, def.durationMs);
       if (cloud) this.summons.push(new Summon(this, cloud, this.player.x, this.player.y, { ...noHits, follow: () => ({ x: this.player.x, y: this.player.y - 30 }) }));
     }
+  }
+
+  /** Spoon Staff slam: a milk splash, then a Milk Monster that hits the nearest enemy. */
+  private milkSlam(x: number, y: number, aim: number): void {
+    const splashX = x + Math.cos(aim) * 54;
+    const splashY = y + Math.sin(aim) * 54;
+    this.neon?.muzzle(splashX, splashY, aim, 0xd8f6ff);
+    this.damage.blast(splashX, splashY, 46, 4);
+    const target = this.damage.targets().find((t) => Math.hypot(t.x - splashX, t.y - splashY) < 220);
+    if (!target) return;
+    const blob = this.add.circle(splashX, splashY, 16, 0xe8f7ff, 0.92).setStrokeStyle(3, 0x7dd3fc).setDepth(splashY + TILE);
+    this.tweens.add({
+      targets: blob, x: target.x, y: target.y, duration: 280,
+      onComplete: () => {
+        this.damage.strike(target, 8, target.x - splashX, target.y - splashY, 180);
+        this.neon?.muzzle(target.x, target.y, aim, 0xd8f6ff);
+        blob.destroy();
+      },
+    });
   }
 
   /** Skill name and cooldown for the HUD. */

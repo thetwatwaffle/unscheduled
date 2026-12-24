@@ -1,0 +1,54 @@
+{
+ "image": "hazards_atlas.png",
+ "size": {
+  "w": 300,
+  "h": 262
+ },
+ "theme": "kitchen",
+ "padding": 2,
+ "note": "frames are {x,y,w,h} in atlas pixels; Breakfast Kitchen hazards scaled to 128px max dimension",
+ "frames": {
+  "syrup_barrel_explosive": {
+   "x": 2,
+   "y": 2,
+   "w": 91,
+   "h": 128,
+   "kind": "hazard"
+  },
+  "espresso_tank": {
+   "x": 95,
+   "y": 2,
+   "w": 82,
+   "h": 128,
+   "kind": "hazard"
+  },
+  "grease_fryer": {
+   "x": 179,
+   "y": 2,
+   "w": 110,
+   "h": 128,
+   "kind": "hazard"
+  },
+  "waffle_griddle_trap": {
+   "x": 2,
+   "y": 132,
+   "w": 128,
+   "h": 92,
+   "kind": "hazard"
+  },
+  "toaster_mine": {
+   "x": 132,
+   "y": 132,
+   "w": 113,
+   "h": 128,
+   "kind": "hazard"
+  },
+  "whipped_cream_canister": {
+   "x": 247,
+   "y": 132,
+   "w": 51,
+   "h": 128,
+   "kind": "hazard"
+  }
+ }
+}

@@ -4,6 +4,14 @@
  */
 import { TILE } from "../config";
 import type { WafflePhase } from "../breakfastHazards";
+import { hazardFrame } from "../hazardAtlas";
+
+let hazardAtlasImage: CanvasImageSource | null = null;
+
+/** Preview and tests hand the decoded atlas here so hazards draw D2's sprites. */
+export function bindHazardAtlas(image: CanvasImageSource | null): void {
+  hazardAtlasImage = image;
+}
 
 const INK = "#0b1220";
 
@@ -35,6 +43,12 @@ export function paintBreakfastHazard(
   time = 0,
 ): void {
   const cx = left + TILE / 2;
+  const frame = hazardFrame(name);
+  if (hazardAtlasImage && frame) {
+    drawHazardSprite(ctx, hazardAtlasImage, frame, left, foot);
+    paintHazardOverlay(ctx, name, left, foot, frame, waffle, time);
+    return;
+  }
   switch (name) {
     case "syrup_barrel_explosive":
       paintExplosiveBarrel(ctx, left, foot);
@@ -157,6 +171,54 @@ function paintCream(ctx: CanvasRenderingContext2D, left: number, foot: number): 
   px(ctx, left + 28, top + 10, 8, 12, "#ece7df");
   px(ctx, left + 34, top + 8, 10, 5, "#c9c2b8");
   outline(ctx, left + 22, top + 20, 20, tall - 26);
+}
+
+function drawHazardSprite(
+  ctx: CanvasRenderingContext2D,
+  image: CanvasImageSource,
+  frame: { x: number; y: number; w: number; h: number },
+  left: number,
+  foot: number,
+): void {
+  const dx = Math.round(left + (TILE - frame.w) / 2);
+  const dy = Math.round(foot - frame.h);
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "rgba(0,0,0,0.34)";
+  ctx.beginPath();
+  ctx.ellipse(left + TILE / 2, foot - 3, Math.max(16, frame.w * 0.32), 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+  ctx.restore();
+}
+
+/** Telegraph pulse, waffle heat glow, and a hit flash sit on top of the sprite. */
+function paintHazardOverlay(
+  ctx: CanvasRenderingContext2D,
+  name: string,
+  left: number,
+  foot: number,
+  frame: { w: number; h: number },
+  waffle: WafflePhase,
+  time: number,
+): void {
+  const dx = left + (TILE - frame.w) / 2;
+  const dy = foot - frame.h;
+  if (name === "waffle_griddle_trap" && waffle !== "cool") {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.fillStyle = waffle === "active" ? "rgba(255,120,32,0.38)" : "rgba(255,196,80,0.28)";
+    ctx.fillRect(dx + 8, dy + 10, frame.w - 16, frame.h - 18);
+    ctx.restore();
+  }
+  if (name === "espresso_tank" || name === "toaster_mine" || name === "syrup_barrel_explosive") {
+    const pulse = 0.25 + Math.sin(time / 90) * 0.2;
+    ctx.save();
+    ctx.strokeStyle = `rgba(255,230,160,${pulse})`;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(dx + 2, dy + 2, frame.w - 4, frame.h - 4);
+    ctx.restore();
+  }
 }
 
 export function paintHazardPatch(
