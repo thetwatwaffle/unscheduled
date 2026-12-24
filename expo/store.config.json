@@ -1,0 +1,33 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "Waffle Dash: Runner Race",
+        "subtitle": "Pick a track and sprint",
+        "description": "Pick your runner, choose a track, and hit RACE. Waffle Dash is a quick, colorful racing game built for short bursts of fun.\n\nNot happy with your pick? Change runner and jump back in. Need a breather? Pause the race and resume whenever you are ready, or leave the race and head back to the start.\n\nFinished a run? Race again with a single tap and chase a better finish.\n\nSmooth animation and satisfying haptic feedback keep every sprint feeling lively, whether you have two minutes or twenty.\n\nLace up, line up, and dash.",
+        "keywords": [
+          "game",
+          "running",
+          "arcade",
+          "fun",
+          "racing",
+          "speed",
+          "haptic",
+          "casual",
+          "tracks"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "Waffle Dash: Runner Race",
+        "shortDescription": "Pick a runner, choose a track, and sprint to the finish in a quick racing game.",
+        "fullDescription": "Waffle Dash is a fast, colorful racing game made for quick sessions. Choose a track, tap RACE, and sprint toward the finish line.\n\nPick the runner you like best. If you want a different look or feel, you can change runner between rounds and jump straight back into the action. Every run is short, so it fits easily into a spare minute.\n\nNeed to step away? Pause the race at any moment and resume when you are ready. If you would rather stop, you can leave the race and return to the start screen. When a run ends, race again with a single tap and try for a better finish.\n\nThe game uses smooth animation and haptic feedback to make each sprint feel lively and responsive. The bold, playful visuals keep things fun and easy to follow.\n\nWhy you will enjoy it:\n- Simple one-tap start from the track screen\n- Multiple runners to choose from\n- Pause, resume, or leave a race whenever you like\n- Instant rematches for quick retries\n- Lively animation with tactile feedback\n\nDownload it, pick a runner, and see how fast you can go."
+      }
+    }
+  }
+}
