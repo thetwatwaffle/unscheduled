@@ -7,11 +7,7 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "scheme": "p0eef939c7e3c55538456a12174bdef38",
-    "platforms": [
-      "ios",
-      "android",
-      "web"
-    ],
+    "platforms": ["ios", "android", "web"],
     "ios": {
       "supportsTablet": false,
       "requireFullScreen": true,
@@ -31,7 +27,10 @@
       "expo-font"
     ],
     "android": {
-      "package": "app.trshub.snh7p6"
+      "package": "app.trshub.snh7p6",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png"
+      }
     }
   }
 }
