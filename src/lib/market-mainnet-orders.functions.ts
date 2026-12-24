@@ -9,6 +9,7 @@ import { validateMainnetFeeQuote } from "./monero-mainnet";
 import { ensureMainnetAccount, hasMainnetAccount, mainnetServiceAddress } from "./monero-mainnet-account.server";
 import { settleMainnetOrder } from "./mainnet-order-settlement.server";
 import { DISPUTE_LOSS_BAN_THRESHOLD } from "./market-orders";
+import { canSyncMainnetOrder } from "./view-as-guard";
 
 type Context = { userId: string; supabase: SupabaseClient<Database> };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -86,8 +87,11 @@ export const syncMainnetXmrOrder = createServerFn({ method: "POST" })
     setResponseHeader("Cache-Control", "no-store");
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("Please sign in again.");
-    const visible = await context.supabase.from("market_orders").select("id").eq("id", data.orderId).maybeSingle();
+    const visible = await context.supabase.from("market_orders").select("id,buyer_id,vendors(user_id)").eq("id", data.orderId).maybeSingle();
     if (visible.error || !visible.data) throw new Error("This order is unavailable to your account.");
+    // Shipping reviewers can read the order, but only its two parties or an admin may push its transfers along.
+    const admin = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (admin.error || !canSyncMainnetOrder(visible.data.buyer_id === context.userId, visible.data.vendors?.user_id === context.userId, admin.data === true)) throw new Error("Only the buyer, the vendor or an admin can check this order's transfers.");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     return settleMainnetOrder(supabaseAdmin, data.orderId);
   });

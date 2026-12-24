@@ -1009,6 +1009,13 @@
       "when": 1798143174662,
       "tag": "0143_store_policy_notes_private_table",
       "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1798146596105,
+      "tag": "0144_security_review_fixes_2",
+      "breakpoints": true
     }
   ]
 }

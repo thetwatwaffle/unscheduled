@@ -2,12 +2,16 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { vendorApplicationSchema } from "./vendor-application-schema";
 import { stripPngMetadata } from "./vendor-evidence";
+import { viewAsActive } from "./view-as-guard";
 
 export const submitVendorApplication = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(vendorApplicationSchema).handler(async ({ context, data }) => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
   const active = await context.supabase.rpc("member_session_active");
   if (active.error || !active.data) throw new Error("An active member session is required.");
+  // An application speaks for the member, so it is never filed in their name from a view-as session.
+  const viewAs = await context.supabase.rpc("view_as_current");
+  if (viewAs.error || viewAsActive(viewAs.data)) throw new Error("A vendor application cannot be sent while viewing as a member.");
   const profile = await context.supabase.from("profiles").select("username").eq("id", context.userId).single();
   if (profile.error || !profile.data) throw new Error("Your account could not be verified.");
   const images = data.evidence.map((encoded) => stripPngMetadata(Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))));
