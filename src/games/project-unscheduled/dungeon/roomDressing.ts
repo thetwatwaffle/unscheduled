@@ -16,6 +16,7 @@ export class RoomDressing {
   private readonly atlasImage: Phaser.GameObjects.Image | null;
   private readonly gates: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
+  private readonly mood: Phaser.GameObjects.Graphics;
   private readonly closed = new Set<string>();
   private aftermath = 0;
   private readonly seed: number;
@@ -30,6 +31,7 @@ export class RoomDressing {
     this.bake = scene.add.graphics().setDepth(-9.4);
     this.gates = scene.add.graphics().setDepth(-8.6);
     this.marks = scene.add.graphics().setDepth(-8.8);
+    this.mood = scene.add.graphics().setDepth(5000);
     this.atlasImage = this.bakeAtlas();
     if (!this.atlasImage) paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
     this.drawGates();
@@ -57,11 +59,45 @@ export class RoomDressing {
     this.aftermath += 1;
   }
 
+  /** Gentle sconce pulse and stove steam. Skipped when the player asked for reduced motion. */
+  update(time: number): void {
+    this.mood.clear();
+    if (!this.atlasImage || reducedMotion()) return;
+    const pulse = 0.16 + Math.sin(time / 420) * 0.08;
+    const kitchen = this.theme.atlas !== "office";
+    const glow = kitchen ? 0xffb15a : 0x9aeeff;
+    for (const room of this.dungeon.rooms) {
+      const lamps = this.dungeon.props.filter((p) => p.roomId === room.id && p.name === "sconce");
+      const xs = lamps.length > 0 ? lamps.map((p) => p.x) : [];
+      if (xs.length === 0) {
+        for (let x = room.x + 2; x < room.x + room.w - 2; x += 4) {
+          if (Math.abs(x - room.cx) <= 2) continue;
+          xs.push(x);
+        }
+      }
+      for (const x of xs) {
+        this.mood.fillStyle(glow, pulse);
+        this.mood.fillEllipse(x * TILE + TILE / 2, room.y * TILE + 28, 70, 36);
+      }
+    }
+    for (const p of this.dungeon.props) {
+      if (p.name !== "stove" && p.name !== "espresso" && p.name !== "printer") continue;
+      const baseX = p.x * TILE + TILE;
+      const baseY = p.y * TILE + 8;
+      for (let i = 0; i < 3; i++) {
+        const rise = ((time / 18) + i * 14 + p.x * 3) % 36;
+        this.mood.fillStyle(0xf4f7fb, 0.22 * (1 - rise / 36));
+        this.mood.fillEllipse(baseX + Math.sin((time + i * 200) / 180) * 4, baseY - rise, 8, 12);
+      }
+    }
+  }
+
   destroy(): void {
     this.bake.destroy();
     this.atlasImage?.destroy();
     this.gates.destroy();
     this.marks.destroy();
+    this.mood.destroy();
   }
 
   private bakeAtlas(): Phaser.GameObjects.Image | null {

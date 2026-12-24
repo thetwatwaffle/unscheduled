@@ -112,7 +112,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
     const pad = 1;
     canvas.width = (room.w + pad * 2) * TILE;
     canvas.height = (room.h + pad * 2) * TILE;
-    ctx.fillStyle = "#05070c";
+    ctx.fillStyle = "#0d111a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE);
@@ -128,7 +128,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
     const pad = 1;
     canvas.width = (room.w + pad * 2) * TILE;
     canvas.height = (room.h + pad * 2) * TILE;
-    ctx.fillStyle = "#05070c";
+    ctx.fillStyle = "#0d111a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE);
@@ -151,7 +151,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
     const pad = 1;
     canvas.width = (room.w + pad * 2) * TILE;
     canvas.height = (room.h + pad * 2) * TILE;
-    ctx.fillStyle = "#05070c";
+    ctx.fillStyle = "#0d111a";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.save();
     ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE);
@@ -174,7 +174,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
 
 export async function mountPreview(root: HTMLElement): Promise<void> {
   root.replaceChildren();
-  root.style.background = "#05070c";
+  root.style.background = "#0d111a";
   root.style.display = "flex";
   root.style.flexDirection = "column";
   root.style.gap = "16px";

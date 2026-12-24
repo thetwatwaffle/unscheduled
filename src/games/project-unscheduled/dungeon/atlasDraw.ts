@@ -31,6 +31,27 @@ function northFace(d: Dungeon, x: number, y: number): boolean {
   return !(floorAt(d, x - 1, y) || floorAt(d, x + 1, y));
 }
 
+const VOID = "#0d111a";
+const VOID_ALT = "#10131e";
+const CAP = "#2a3140";
+const CAP_HI = "#4a5568";
+const CAP_SHADE = "#1a2030";
+
+function drawVoid(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  const px = x * TILE, py = y * TILE;
+  ctx.fillStyle = (x + y) % 2 === 0 ? VOID : VOID_ALT;
+  ctx.fillRect(px, py, TILE, TILE);
+}
+
+function drawCap(ctx: CanvasRenderingContext2D, px: number, py: number, h: number): void {
+  ctx.fillStyle = CAP;
+  ctx.fillRect(px, py, TILE, h);
+  ctx.fillStyle = CAP_HI;
+  ctx.fillRect(px + 3, py + 3, TILE - 6, 3);
+  ctx.fillStyle = CAP_SHADE;
+  ctx.fillRect(px, py + h - 3, TILE, 3);
+}
+
 function drawNorthWall(
   ctx: CanvasRenderingContext2D,
   theme: LevelTheme | undefined,
@@ -38,10 +59,7 @@ function drawNorthWall(
   y: number,
 ): void {
   const px = x * TILE, py = y * TILE;
-  ctx.fillStyle = hex(theme?.wall.top ?? 0xc8cdd6);
-  ctx.fillRect(px, py, TILE, 18);
-  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
+  drawCap(ctx, px, py, 18);
   ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
   ctx.fillRect(px, py + 18, TILE, TILE - 28);
   ctx.fillStyle = hex(theme?.wall.faceShade ?? 0x242a38);
@@ -62,32 +80,33 @@ function drawSideWall(
   west: boolean,
 ): void {
   const px = x * TILE, py = y * TILE;
-  ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
-  ctx.fillRect(px, py, TILE, TILE);
-  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 3, py + 3, TILE - 6, 6);
+  drawCap(ctx, px, py, TILE);
   ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
   if (west) ctx.fillRect(px + TILE - 14, py, 14, TILE);
   else ctx.fillRect(px, py, 14, TILE);
-  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
+  ctx.fillStyle = CAP_SHADE;
   ctx.fillRect(px, py + TILE - 6, TILE, 6);
   inkRect(ctx, px, py, TILE, TILE);
 }
 
 function drawSouthWall(
   ctx: CanvasRenderingContext2D,
-  theme: LevelTheme | undefined,
+  _theme: LevelTheme | undefined,
   x: number,
   y: number,
 ): void {
   const px = x * TILE, py = y * TILE;
-  ctx.fillStyle = hex(theme?.wall.top ?? 0xb8bec8);
-  ctx.fillRect(px, py, TILE, TILE);
-  ctx.fillStyle = hex(theme?.wall.topHi ?? 0xe8ecf2);
-  ctx.fillRect(px + 2, py + 2, TILE - 4, 5);
-  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-  ctx.fillRect(px, py, TILE, 6);
+  drawCap(ctx, px, py, TILE);
   inkRect(ctx, px, py, TILE, TILE);
+}
+
+/** A wall tile frames a room when any neighbour, including a corner, is floor. */
+function rimWall(d: Dungeon, x: number, y: number): boolean {
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+    if (dx === 0 && dy === 0) continue;
+    if (floorAt(d, x + dx, y + dy)) return true;
+  }
+  return false;
 }
 
 function inkRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
@@ -124,6 +143,174 @@ function drawBrightFloor(
   ctx.strokeRect(px + 1, py + 1, TILE - 2, TILE - 2);
 }
 
+function occupied(dungeon: Dungeon): Set<string> {
+  const taken = new Set<string>();
+  for (const p of dungeon.props) {
+    if (p.layer !== "object") continue;
+    taken.add(`${p.x},${p.y}`);
+    taken.add(`${p.x + 1},${p.y}`);
+  }
+  return taken;
+}
+
+function drawFloorDecals(ctx: CanvasRenderingContext2D, dungeon: Dungeon, seed: number, theme: LevelTheme | undefined): void {
+  const kitchen = theme?.atlas !== "office";
+  const taken = occupied(dungeon);
+  const open = (x: number, y: number) => floorAt(dungeon, x, y) && !taken.has(`${x},${y}`);
+
+  for (const room of dungeon.rooms) {
+    if (room.type === "boss" && room.w === 14 && room.h === 16) {
+      const x0 = (room.x + 5) * TILE;
+      const y0 = (room.y + 1) * TILE;
+      const w = 4 * TILE;
+      const h = (room.h - 3) * TILE;
+      ctx.fillStyle = kitchen ? "rgba(122, 36, 48, 0.42)" : "rgba(28, 42, 74, 0.46)";
+      ctx.fillRect(x0 + 6, y0, w - 12, h);
+      ctx.strokeStyle = kitchen ? "rgba(212, 168, 74, 0.7)" : "rgba(154, 196, 220, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x0 + 8, y0 + 2, w - 16, h - 4);
+      ctx.fillStyle = kitchen ? "rgba(212, 168, 74, 0.28)" : "rgba(180, 210, 230, 0.22)";
+      for (let y = y0 + 16; y < y0 + h - 12; y += 28) ctx.fillRect(x0 + w / 2 - 3, y, 6, 10);
+    }
+
+    for (const door of dungeon.doors.filter((d) => d.roomId === room.id)) {
+      const ix = door.orient === "v" ? (door.x < room.x ? room.x : room.x + room.w - 1) : door.x;
+      const iy = door.orient === "h" ? (door.y < room.y ? room.y : room.y + room.h - 1) : door.y;
+      if (!open(ix, iy)) continue;
+      ctx.fillStyle = kitchen ? "rgba(90, 48, 36, 0.28)" : "rgba(36, 52, 78, 0.32)";
+      ctx.fillRect(ix * TILE + 10, iy * TILE + 14, TILE - 20, TILE - 24);
+    }
+
+    for (const p of dungeon.props) {
+      if (p.roomId !== room.id) continue;
+      if (p.name !== "stove" && p.name !== "espresso" && p.name !== "island_block" && p.name !== "printer" && p.name !== "cubicle_desk") continue;
+      const fx = p.x, fy = p.y + 1;
+      if (!open(fx, fy)) continue;
+      ctx.fillStyle = kitchen ? "rgba(48, 56, 64, 0.28)" : "rgba(32, 44, 68, 0.3)";
+      ctx.fillRect(fx * TILE + 8, fy * TILE + 18, TILE - 16, 22);
+    }
+
+    for (let y = room.y + 1; y < room.y + room.h - 1; y++) for (let x = room.x + 1; x < room.x + room.w - 1; x++) {
+      if (!open(x, y)) continue;
+      const h = cellHash(x, y, seed + room.id * 17);
+      const px = x * TILE, py = y * TILE;
+      if (h > 0.93) {
+        ctx.strokeStyle = kitchen ? "rgba(20, 70, 74, 0.45)" : "rgba(24, 48, 78, 0.4)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 18, py + 18, 28, 22);
+        ctx.beginPath();
+        ctx.moveTo(px + 22, py + 24);
+        ctx.lineTo(px + 42, py + 24);
+        ctx.moveTo(px + 22, py + 30);
+        ctx.lineTo(px + 42, py + 30);
+        ctx.stroke();
+      } else if (h > 0.88) {
+        ctx.strokeStyle = "rgba(16, 40, 48, 0.28)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(px + 12, py + 40);
+        ctx.lineTo(px + 28, py + 22);
+        ctx.lineTo(px + 36, py + 34);
+        ctx.stroke();
+      } else if (h > 0.84) {
+        ctx.fillStyle = kitchen ? "rgba(120, 62, 28, 0.22)" : "rgba(70, 48, 32, 0.2)";
+        ctx.beginPath();
+        ctx.ellipse(px + 32, py + 36, 10, 6, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (!kitchen && h > 0.8) {
+        ctx.fillStyle = "rgba(230, 236, 242, 0.28)";
+        ctx.fillRect(px + 20, py + 28, 16, 12);
+        ctx.fillStyle = "rgba(40, 52, 70, 0.25)";
+        ctx.fillRect(px + 23, py + 32, 10, 1);
+      }
+    }
+  }
+}
+
+function drawDoorRecesses(ctx: CanvasRenderingContext2D, dungeon: Dungeon): void {
+  for (const door of dungeon.doors) {
+    const px = door.x * TILE, py = door.y * TILE;
+    ctx.fillStyle = "rgba(8, 10, 16, 0.35)";
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.strokeStyle = "#0b1220";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(px + 2, py + 2, TILE - 4, TILE - 4);
+  }
+}
+
+function drawWallFaces(ctx: CanvasRenderingContext2D, dungeon: Dungeon, seed: number, theme: LevelTheme | undefined): void {
+  const kitchen = theme?.atlas !== "office";
+  for (const room of dungeon.rooms) {
+    const sconces = new Set<number>();
+    for (const p of dungeon.props) if (p.roomId === room.id && p.name === "sconce") sconces.add(p.x);
+    for (let x = room.x + 2; x < room.x + room.w - 2; x += 4) {
+      if (!wallAt(dungeon, x, room.y - 1) || Math.abs(x - room.cx) <= 2) continue;
+      sconces.add(x);
+    }
+    const spots = [room.x + 1, room.x + 3, room.x + room.w - 4, room.x + room.w - 2];
+    spots.forEach((x, i) => {
+      if (!northFace(dungeon, x, room.y - 1) || sconces.has(x)) return;
+      if (cellHash(x, room.y, seed) < 0.15 && i > 1) return;
+      const px = x * TILE, py = (room.y - 1) * TILE;
+      const kind = (i + room.id) % 3;
+      if (kind === 0) {
+        ctx.fillStyle = "#d8dee8";
+        ctx.beginPath();
+        ctx.arc(px + 32, py + 36, 9, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#0b1220";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(px + 32, py + 36);
+        ctx.lineTo(px + 32, py + 30);
+        ctx.moveTo(px + 32, py + 36);
+        ctx.lineTo(px + 37, py + 38);
+        ctx.stroke();
+      } else if (kind === 1) {
+        ctx.fillStyle = "#1a2230";
+        ctx.fillRect(px + 16, py + 28, 32, 16);
+        ctx.strokeStyle = "#8aa0b4";
+        ctx.lineWidth = 1;
+        for (let s = 0; s < 3; s++) {
+          ctx.beginPath();
+          ctx.moveTo(px + 20, py + 32 + s * 4);
+          ctx.lineTo(px + 44, py + 32 + s * 4);
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = kitchen ? "#3a2a22" : "#e8eef6";
+        ctx.fillRect(px + 14, py + 26, 36, 22);
+        ctx.strokeStyle = "#0b1220";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 14, py + 26, 36, 22);
+        ctx.fillStyle = kitchen ? "#f3e2b0" : "#3a4a64";
+        ctx.fillRect(px + 18, py + 32, 28, 2);
+        ctx.fillRect(px + 18, py + 38, 20, 2);
+      }
+    });
+  }
+}
+
+function drawVignette(ctx: CanvasRenderingContext2D, dungeon: Dungeon): void {
+  for (const room of dungeon.rooms) {
+    const corners: [number, number][] = [
+      [room.x, room.y],
+      [room.x + room.w - 1, room.y],
+      [room.x, room.y + room.h - 1],
+      [room.x + room.w - 1, room.y + room.h - 1],
+    ];
+    for (const [x, y] of corners) {
+      const cx = x * TILE + TILE / 2, cy = y * TILE + TILE / 2;
+      const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, TILE * 2.2);
+      g.addColorStop(0, "rgba(6, 8, 14, 0.28)");
+      g.addColorStop(1, "rgba(6, 8, 14, 0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - TILE * 2.2, cy - TILE * 2.2, TILE * 4.4, TILE * 4.4);
+    }
+  }
+}
+
 /** Paint floors, straight 2.5D walls, sconces and gates from a loaded biome atlas. */
 export function drawAtlasDungeon(
   ctx: CanvasRenderingContext2D,
@@ -140,7 +327,8 @@ export function drawAtlasDungeon(
     const cell = dungeon.cells[y]?.[x];
     const px = x * TILE, py = y * TILE;
     if (cell === Cell.Wall) {
-      if (northFace(dungeon, x, y)) drawNorthWall(ctx, theme, x, y);
+      if (!rimWall(dungeon, x, y)) drawVoid(ctx, x, y);
+      else if (northFace(dungeon, x, y)) drawNorthWall(ctx, theme, x, y);
       else if (floorAt(dungeon, x + 1, y)) drawSideWall(ctx, theme, x, y, true);
       else if (floorAt(dungeon, x - 1, y)) drawSideWall(ctx, theme, x, y, false);
       else drawSouthWall(ctx, theme, x, y);
@@ -150,16 +338,19 @@ export function drawAtlasDungeon(
     }
   }
 
+  drawFloorDecals(ctx, dungeon, seed, theme);
+  drawDoorRecesses(ctx, dungeon);
+
   // Continuous drop shadows: north band stops at doorways; west/east get even inner contact shade.
   for (const room of dungeon.rooms) {
     for (let x = room.x; x < room.x + room.w; x++) {
       if (!wallAt(dungeon, x, room.y - 1)) continue;
       const px = x * TILE, py = room.y * TILE;
-      const shade = ctx.createLinearGradient(px, py, px, py + 18);
-      shade.addColorStop(0, "rgba(0,0,0,0.42)");
+      const shade = ctx.createLinearGradient(px, py, px, py + 22);
+      shade.addColorStop(0, "rgba(0,0,0,0.5)");
       shade.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = shade;
-      ctx.fillRect(px, py, TILE, 18);
+      ctx.fillRect(px, py, TILE, 22);
     }
     for (let y = room.y; y < room.y + room.h; y++) {
       if (wallAt(dungeon, room.x - 1, y)) {
@@ -168,7 +359,7 @@ export function drawAtlasDungeon(
         shade.addColorStop(0, "rgba(0,0,0,0.28)");
         shade.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = shade;
-        ctx.fillRect(px, py, 12, TILE);
+        ctx.fillRect(px, py, 16, TILE);
       }
       if (wallAt(dungeon, room.x + room.w, y)) {
         const px = (room.x + room.w) * TILE, py = y * TILE;
@@ -176,7 +367,7 @@ export function drawAtlasDungeon(
         shade.addColorStop(0, "rgba(0,0,0,0.28)");
         shade.addColorStop(1, "rgba(0,0,0,0)");
         ctx.fillStyle = shade;
-        ctx.fillRect(px - 12, py, 12, TILE);
+        ctx.fillRect(px - 16, py, 16, TILE);
       }
     }
   }
@@ -194,6 +385,14 @@ export function drawAtlasDungeon(
       ctx.arc(cx, cy + 10, 52, 0, Math.PI * 2);
       ctx.fill();
       drawFrame(ctx, image, sconce, cx - 18, cy - 28, 36, 44);
+      // Light pool on the floor tile just south of the sconce.
+      const pool = ctx.createRadialGradient(cx, (wallY + 1) * TILE + 18, 4, cx, (wallY + 1) * TILE + 18, 46);
+      pool.addColorStop(0, warm);
+      pool.addColorStop(1, "rgba(255,180,80,0)");
+      ctx.fillStyle = pool;
+      ctx.beginPath();
+      ctx.ellipse(cx, (wallY + 1) * TILE + 22, 40, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
     };
     for (const room of dungeon.rooms) {
       const authored = dungeon.props.filter((p) => p.roomId === room.id && p.name === "sconce");
@@ -207,6 +406,9 @@ export function drawAtlasDungeon(
       }
     }
   }
+
+  drawWallFaces(ctx, dungeon, seed, theme);
+  drawVignette(ctx, dungeon);
 
   const gate = frame("gate");
   if (gate) {

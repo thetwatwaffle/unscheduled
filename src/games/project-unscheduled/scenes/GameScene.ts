@@ -855,5 +855,6 @@ export class GameScene extends Phaser.Scene {
   private updateLook(delta: number): void {
     const standing = [this.player, ...(this.enemies.getChildren() as Phaser.GameObjects.Sprite[]), ...(this.damage.extra as unknown as Phaser.GameObjects.Sprite[]), ...this.vendor.sprites()];
     this.look.update(delta, standing, this.pickups.sprites());
+    this.dressing.update(this.clock.now);
   }
 }
