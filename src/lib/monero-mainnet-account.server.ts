@@ -17,6 +17,13 @@ export async function ensureMainnetAccount(admin: Admin, userId: string) {
   return winner.data;
 }
 
+/** Whether this member already opened their own real-XMR wallet. Never creates one. */
+export async function hasMainnetAccount(admin: Admin, userId: string) {
+  const stored = await admin.from("monero_mainnet_accounts").select("user_id").eq("user_id", userId).maybeSingle();
+  if (stored.error) throw new Error("A real-XMR address could not be loaded.");
+  return Boolean(stored.data);
+}
+
 export async function mainnetServiceAddress(wallet: "market" | "escrow") {
   return validateMainnetServiceAddress(await callMainnetBridge("service_address", { wallet }), wallet);
 }

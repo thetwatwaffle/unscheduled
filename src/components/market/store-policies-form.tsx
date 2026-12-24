@@ -9,7 +9,7 @@ import { HeartPulse, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
-import { harmReductionFields, harmStatusLabels, storePoliciesOptions, termsFields, type PolicyText } from "@/lib/store-policies";
+import { harmReductionFields, harmStatusLabels, storePoliciesOptions, storePolicyNotesOptions, termsFields, type PolicyText } from "@/lib/store-policies";
 
 const policyDraftSchema = z.object({ harm: z.record(z.string(), z.string()), terms: z.record(z.string(), z.string()), noHarm: z.boolean(), note: z.string() });
 export function StorePoliciesForm({ vendorId }: { vendorId: string }) {
@@ -25,10 +25,11 @@ function PolicyDraftLoader({ vendorId, userId }: { vendorId: string; userId: str
 function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: string; draft: z.infer<typeof policyDraftSchema> | null }) {
   const queryClient = useQueryClient();
   const { data } = useSuspenseQuery(storePoliciesOptions(vendorId));
+  const { data: notes } = useSuspenseQuery(storePolicyNotesOptions(vendorId));
   const [harm, setHarm] = useState<PolicyText>(draft?.harm ?? data.harm);
   const [terms, setTerms] = useState<PolicyText>(draft?.terms ?? data.terms);
   const [noHarm, setNoHarm] = useState(draft?.noHarm ?? (data.status === "exemption_pending" || data.status === "exempt"));
-  const [note, setNote] = useState(draft?.note ?? data.exemptionNote);
+  const [note, setNote] = useState(draft?.note ?? notes.exemptionNote);
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
 
   const formKey = `policies:${vendorId}`;
@@ -63,7 +64,7 @@ function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: s
       <h2 className="flex items-center gap-2 font-display text-2xl"><HeartPulse className="h-5 w-5 text-primary" /> Harm reduction guide</h2>
       <p className="mt-2 text-sm text-muted-foreground">Optional. A few short answers so customers know how to stay safer with what you sell.</p>
       <p className="mt-2 font-mono text-xs uppercase text-primary">Status: {harmStatusLabels[data.status]}</p>
-      {data.status === "exemption_denied" && data.reviewNote && <p className="mt-2 rounded-md border border-neon-pink/50 p-3 text-sm">Admin note: {data.reviewNote}</p>}
+      {data.status === "exemption_denied" && notes.reviewNote && <p className="mt-2 rounded-md border border-neon-pink/50 p-3 text-sm">Admin note: {notes.reviewNote}</p>}
       <label className="mt-4 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" checked={noHarm} onChange={(e) => setNoHarm(e.target.checked)} /> Harm reduction doesn't apply to my products</label>
       {noHarm ? <div className="mt-3"><label htmlFor="exemption-note" className="text-sm">Briefly, why not? (optional)</label>
         <Textarea id="exemption-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. I only sell lab glassware" className="mt-2" />

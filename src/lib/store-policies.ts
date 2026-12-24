@@ -40,9 +40,19 @@ function toText(value: unknown): PolicyText {
 export const storePoliciesOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store-policies", vendorId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("vendor_store_policies").select("harm_reduction,harm_reduction_status,terms,review_note,exemption_note").eq("vendor_id", vendorId).maybeSingle();
+    const { data, error } = await supabase.from("vendor_store_policies").select("harm_reduction,harm_reduction_status,terms").eq("vendor_id", vendorId).maybeSingle();
     if (error) throw new Error("Store policies could not be loaded.");
-    return { harm: toText(data?.harm_reduction), terms: toText(data?.terms), status: (data?.harm_reduction_status ?? "missing") as HarmStatus, reviewNote: data?.review_note ?? "", exemptionNote: data?.exemption_note ?? "" };
+    return { harm: toText(data?.harm_reduction), terms: toText(data?.terms), status: (data?.harm_reduction_status ?? "missing") as HarmStatus };
+  },
+});
+
+/** The vendor's private "doesn't apply" note and the admin's reply: the database returns them only to that vendor and admins. */
+export const storePolicyNotesOptions = (vendorId: string) => queryOptions({
+  queryKey: ["market", "store-policies", vendorId, "notes"],
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc("store_policy_notes", { _vendor_id: vendorId });
+    if (error) throw new Error("Store policies could not be loaded.");
+    return { reviewNote: data[0]?.review_note ?? "", exemptionNote: data[0]?.exemption_note ?? "" };
   },
 });
 
@@ -50,17 +60,18 @@ export const adminInboxOptions = queryOptions({
   queryKey: ["admin", "inbox"],
   refetchInterval: 60_000,
   queryFn: async () => {
-    const [exemptions, shipments, disputes, feedback, locks] = await Promise.all([
-      supabase.from("vendor_store_policies").select("vendor_id,exemption_note,requested_at,vendors(name)").eq("harm_reduction_status", "exemption_pending").order("requested_at"),
+    const [exemptions, notes, shipments, disputes, feedback, locks] = await Promise.all([
+      supabase.from("vendor_store_policies").select("vendor_id,requested_at,vendors(name)").eq("harm_reduction_status", "exemption_pending").order("requested_at"),
+      supabase.rpc("store_policy_notes"),
       supabase.from("market_order_shipments").select("order_id", { count: "exact", head: true }).eq("review_status", "pending"),
       supabase.from("market_orders").select("id", { count: "exact", head: true }).eq("status", "disputed"),
       supabase.from("member_feedback").select("id", { count: "exact", head: true }).is("reviewed_at", null),
       supabase.from("account_panic_locks").select("id,user_id,ip,target_is_admin,locked_at").is("cleared_at", null).order("locked_at"),
     ]);
     const lockNames = locks.data?.length ? await supabase.from("profiles").select("id,display_name").in("id", locks.data.map((l) => l.user_id)) : { data: [] as { id: string; display_name: string }[] };
-    if (exemptions.error || feedback.error || locks.error) throw new Error("The inbox could not be loaded.");
+    if (exemptions.error || notes.error || feedback.error || locks.error) throw new Error("The inbox could not be loaded.");
     return {
-      exemptions: (exemptions.data ?? []).map((e) => ({ vendorId: e.vendor_id, vendorName: e.vendors?.name ?? "Vendor", note: e.exemption_note, requestedAt: e.requested_at })),
+      exemptions: (exemptions.data ?? []).map((e) => ({ vendorId: e.vendor_id, vendorName: e.vendors?.name ?? "Vendor", note: notes.data?.find((n) => n.vendor_id === e.vendor_id)?.exemption_note ?? "", requestedAt: e.requested_at })),
       pendingShipments: shipments.count ?? 0,
       openDisputes: disputes.count ?? 0,
       unreadFeedback: feedback.count ?? 0,

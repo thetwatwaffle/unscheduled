@@ -3400,6 +3400,33 @@ export type Database = {
           },
         ]
       }
+      vendor_store_policy_notes: {
+        Row: {
+          exemption_note: string
+          review_note: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          exemption_note?: string
+          review_note?: string
+          vendor_id: string
+        }
+        Update: {
+          exemption_note?: string
+          review_note?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_store_policy_notes_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendor_store_policies"
+            referencedColumns: ["vendor_id"]
+          },
+        ]
+      }
       vendors: {
         Row: {
           avatar_url: string | null
@@ -3631,6 +3658,10 @@ export type Database = {
       accept_member_agreement: {
         Args: { _acks: Json; _version: string }
         Returns: undefined
+      }
+      account_invite_issuer_allowed: {
+        Args: { _user_id: string }
+        Returns: boolean
       }
       account_invite_open: { Args: { _token_hash: string }; Returns: boolean }
       add_event_entry: {
@@ -4361,6 +4392,14 @@ export type Database = {
       }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
+      store_policy_notes: {
+        Args: { _vendor_id?: string }
+        Returns: {
+          exemption_note: string
+          review_note: string
+          vendor_id: string
+        }[]
+      }
       store_rating: {
         Args: { _vendor_id: string }
         Returns: {

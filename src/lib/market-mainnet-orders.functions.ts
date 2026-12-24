@@ -6,7 +6,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { fetchCryptoRates } from "./market.functions";
 import { mainnetBridgeConfigured, callMainnetBridge } from "./monero-mainnet.server";
 import { validateMainnetFeeQuote } from "./monero-mainnet";
-import { ensureMainnetAccount, mainnetServiceAddress } from "./monero-mainnet-account.server";
+import { ensureMainnetAccount, hasMainnetAccount, mainnetServiceAddress } from "./monero-mainnet-account.server";
 import { settleMainnetOrder } from "./mainnet-order-settlement.server";
 import { DISPUTE_LOSS_BAN_THRESHOLD } from "./market-orders";
 
@@ -64,9 +64,9 @@ export const placeMainnetXmrOrder = createServerFn({ method: "POST" })
     if (vendor.error || !vendor.data) throw new Error("This store is no longer available.");
     const fee = validateMainnetFeeQuote(rawFee);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [, , market] = await Promise.all([
-      ensureMainnetAccount(supabaseAdmin, context.userId), ensureMainnetAccount(supabaseAdmin, vendor.data.user_id), mainnetServiceAddress("market"),
-    ]);
+    // A buyer never creates a wallet for someone else: the vendor opens their own real-XMR wallet first.
+    if (!(await hasMainnetAccount(supabaseAdmin, vendor.data.user_id))) throw new Error("This store has not set up real-XMR payments yet. Please choose another payment method.");
+    const [, market] = await Promise.all([ensureMainnetAccount(supabaseAdmin, context.userId), mainnetServiceAddress("market")]);
     const { data: created, error } = await supabaseAdmin.rpc("place_mainnet_xmr_order_checked", {
       _request_id: data.requestId, _buyer_id: context.userId, _vendor_id: data.vendorId,
       _expected_total_cents: data.expectedTotalCents,

@@ -5,7 +5,7 @@ import type { SecurityLevel } from "./account-schema";
 export const INVITE_TTL_HOURS = 24;
 /** Staff who are not owners may hold at most this many unused links at a time. */
 export const STAFF_OPEN_INVITE_LIMIT = 3;
-/** Owner decision: only owners generate links for now. Flip to true to open links to all staff. */
+/** Owner decision: only owners generate links for now. Flip to true to open links to all staff, and update account_invite_issuer_allowed in the database to match, or staff links will not open. */
 export const STAFF_INVITES_ENABLED = false;
 
 export type InviteAllowance = { allowed: false } | { allowed: true; maxOpen: number | null };
