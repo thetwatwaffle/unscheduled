@@ -10,8 +10,8 @@ const sha = (path: string) => createHash("sha256").update(readFileSync(path)).di
 
 describe("D2 hazard and weapon atlases", () => {
   it("ships the approved atlas bytes", () => {
-    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.png")).toBe("661c1e21b75d2b55b324b9dc0407f0d3bf9225f2c6b0f77b3f663dcaa0b586bc");
-    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.json")).toBe("8ab744a247ec2527ea48e5f7d6ed78c8c176d0e01dfb907e869fe118863a50c4");
+    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.png")).toBe("701c627957a49c3f84c85582d23d97819956a5c2c92c988de34c590466cde595");
+    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.json")).toBe("7f2ccf6400ba79346d2328cde01efe47a20cea85a84367105fb5f4ce4150d8d3");
     expect(sha("src/games/project-unscheduled/assets/weapons/weapons_atlas.png")).toBe("6098c8484decbd8b9eac9ef4ca6a9a19765007a95c80d16c3a972d71df378a04");
     expect(sha("src/games/project-unscheduled/assets/weapons/weapons_atlas.json")).toBe("cded7dba7bc22561fb28485c48a8d62130ce080470ccd1324d029991f0e40f4f");
   });

@@ -3,8 +3,11 @@
  * Phaser-free so the preview and the live game share the same sprites.
  */
 import { TILE } from "../config";
-import type { WafflePhase } from "../breakfastHazards";
+import { FLOOR_TRAPS, type WafflePhase } from "../breakfastHazards";
 import { hazardFrame } from "../hazardAtlas";
+
+/** Standing hazards match a 1-tile barrel: no taller than this, no wider than a tile. */
+export const STANDING_HAZARD_H = 86;
 
 let hazardAtlasImage: CanvasImageSource | null = null;
 
@@ -45,8 +48,8 @@ export function paintBreakfastHazard(
   const cx = left + TILE / 2;
   const frame = hazardFrame(name);
   if (hazardAtlasImage && frame) {
-    drawHazardSprite(ctx, hazardAtlasImage, frame, left, foot);
-    paintHazardOverlay(ctx, name, left, foot, frame, waffle, time);
+    drawHazardSprite(ctx, hazardAtlasImage, frame, left, foot, name);
+    paintHazardOverlay(ctx, name, left, foot, hazardDrawSize(name, frame), waffle, time);
     return;
   }
   switch (name) {
@@ -173,22 +176,34 @@ function paintCream(ctx: CanvasRenderingContext2D, left: number, foot: number): 
   outline(ctx, left + 22, top + 20, 20, tall - 26);
 }
 
+/** Display size: floor traps fill one tile; standing hazards fit a barrel. */
+export function hazardDrawSize(name: string, frame: { w: number; h: number }): { w: number; h: number } {
+  if (FLOOR_TRAPS.has(name)) return { w: TILE, h: TILE };
+  const scale = Math.min(TILE / frame.w, STANDING_HAZARD_H / frame.h);
+  return { w: Math.round(frame.w * scale), h: Math.round(frame.h * scale) };
+}
+
 function drawHazardSprite(
   ctx: CanvasRenderingContext2D,
   image: CanvasImageSource,
   frame: { x: number; y: number; w: number; h: number },
   left: number,
   foot: number,
+  name: string,
 ): void {
-  const dx = Math.round(left + (TILE - frame.w) / 2);
-  const dy = Math.round(foot - frame.h);
+  const size = hazardDrawSize(name, frame);
+  const dx = Math.round(left + (TILE - size.w) / 2);
+  const floor = FLOOR_TRAPS.has(name);
+  const dy = floor ? Math.round(foot - TILE) : Math.round(foot - size.h);
   ctx.save();
   ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = "rgba(0,0,0,0.34)";
-  ctx.beginPath();
-  ctx.ellipse(left + TILE / 2, foot - 3, Math.max(16, frame.w * 0.32), 6, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+  if (!floor) {
+    ctx.fillStyle = "rgba(0,0,0,0.34)";
+    ctx.beginPath();
+    ctx.ellipse(left + TILE / 2, foot - 3, Math.max(16, size.w * 0.32), 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, dx, dy, size.w, size.h);
   ctx.restore();
 }
 

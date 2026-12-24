@@ -15,11 +15,10 @@ export const BREAKFAST_HAZARD_NAMES = [
 
 export type BreakfastHazardName = (typeof BREAKFAST_HAZARD_NAMES)[number];
 
-export const FLOOR_TRAPS = new Set<string>(["waffle_griddle_trap", "toaster_mine"]);
+export const FLOOR_TRAPS = new Set<string>(["waffle_griddle_trap", "toaster_mine", "grease_fryer"]);
 export const SOLID_HAZARDS = new Set<string>([
   "syrup_barrel_explosive",
   "espresso_tank",
-  "grease_fryer",
   "whipped_cream_canister",
 ]);
 export const EXPLOSIVE_HAZARDS = new Set<string>([

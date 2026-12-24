@@ -11,7 +11,7 @@ import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
 import { HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
 import { FLOOR_TRAPS, isBreakfastHazard } from "../breakfastHazards";
-import { paintBreakfastHazard } from "./hazardPaint";
+import { hazardDrawSize, paintBreakfastHazard } from "./hazardPaint";
 import { HAZARD_ATLAS_KEY, hazardFrame } from "../hazardAtlas";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
@@ -63,8 +63,9 @@ export class PropSystem {
       image.setOrigin(0, 1);
       if (isBreakfastHazard(spawn.name)) {
         const frame = hazardFrame(spawn.name);
-        const width = frame ? Math.max(TILE, frame.w) : TILE;
-        image.setPosition(left + (TILE - width) / 2, bottom);
+        const size = frame ? hazardDrawSize(spawn.name, frame) : { w: TILE, h: floorTrap ? TILE : 86 };
+        image.setDisplaySize(size.w, size.h);
+        image.setPosition(left + (TILE - size.w) / 2, bottom);
       }
       const pad = Number(image.getData("inkPad") ?? 0);
       if (pad) image.setPosition(left - pad, bottom + pad);
@@ -81,8 +82,11 @@ export class PropSystem {
     // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
     if (!tabletop) image.setDepth(floorTrap ? -6 : spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
     if (MODULAR_COVER.has(spawn.name)) image.setVisible(false);
-    if (def.destructible) {
+    if (def.destructible && !floorTrap) {
       this.scene.add.ellipse(left + def.size[0] / 2, bottom - 4, def.size[0] * 0.7, 10, 0x000000, 0.34).setDepth(bottom - 1);
+    }
+    if (isBreakfastHazard(spawn.name) && !floorTrap) {
+      this.scene.add.ellipse(left + TILE / 2, bottom - 4, Math.max(28, image.displayWidth * 0.7), 10, 0x000000, 0.34).setDepth(bottom - 1);
     }
 
     let body: Phaser.GameObjects.Zone | null = null;
@@ -102,8 +106,8 @@ export class PropSystem {
       const key = this.hazardTexture(spawn.name);
       const sprite = this.scene.add.sprite(left, bottom, key);
       const frame = hazardFrame(spawn.name);
-      if (frame) sprite.setDisplaySize(frame.w, frame.h);
-      else sprite.setDisplaySize(TILE, FLOOR_TRAPS.has(spawn.name) ? TILE : Math.round(TILE * 1.4));
+      const size = frame ? hazardDrawSize(spawn.name, frame) : { w: TILE, h: FLOOR_TRAPS.has(spawn.name) ? TILE : 86 };
+      sprite.setDisplaySize(size.w, size.h);
       sprite.setTexture(key);
       this.scene.textures.get(key).setFilter(Phaser.Textures.FilterMode.NEAREST);
       return sprite;
@@ -182,18 +186,16 @@ export class PropSystem {
     if (this.scene.textures.exists(key)) return key;
     const floor = FLOOR_TRAPS.has(name);
     const frame = hazardFrame(name);
-    const width = frame ? Math.max(TILE, frame.w) : TILE;
-    const height = frame ? frame.h : floor ? TILE : Math.round(TILE * 1.4);
-    const canvas = this.scene.textures.createCanvas(key, width, height);
+    const size = frame ? hazardDrawSize(name, frame) : { w: TILE, h: floor ? TILE : 86 };
+    const canvas = this.scene.textures.createCanvas(key, size.w, size.h);
     if (!canvas) return key;
     canvas.context.clearRect(0, 0, canvas.width, canvas.height);
     canvas.context.imageSmoothingEnabled = false;
     if (frame && this.scene.textures.exists(HAZARD_ATLAS_KEY)) {
       const source = this.scene.textures.get(HAZARD_ATLAS_KEY).getSourceImage() as CanvasImageSource;
-      const dx = Math.round((width - frame.w) / 2);
-      canvas.context.drawImage(source, frame.x, frame.y, frame.w, frame.h, dx, 0, frame.w, frame.h);
+      canvas.context.drawImage(source, frame.x, frame.y, frame.w, frame.h, 0, 0, size.w, size.h);
     } else {
-      paintBreakfastHazard(canvas.context, name, (width - TILE) / 2, canvas.height, name === "waffle_griddle_trap" ? "warn" : "cool", 400);
+      paintBreakfastHazard(canvas.context, name, (size.w - TILE) / 2, canvas.height, name === "waffle_griddle_trap" ? "warn" : "cool", 400);
     }
     canvas.refresh();
     return key;

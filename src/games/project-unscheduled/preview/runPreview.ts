@@ -2,7 +2,9 @@
  * Visual preview of the biome painters and pixel-art atlases.
  */
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
-import { isBreakfastHazard, wafflePhaseAt } from "../breakfastHazards";
+import { FLOOR_TRAPS, isBreakfastHazard, wafflePhaseAt } from "../breakfastHazards";
+import { CHEST_ATLAS_FRAMES, CHESTS_ATLAS_URL, type ChestId } from "../chestsAtlas";
+import { chestFrameName } from "../chests";
 import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
@@ -40,7 +42,12 @@ function compactShop(): { dungeon: Dungeon; room: Room } {
 function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas: (typeof BIOME_ATLASES)["kitchen"], dungeon: Dungeon, room: Room, shop: boolean): void {
   const kit = atlas.id === "office" ? OFFICE_KIT : KITCHEN_KIT;
   const props = dungeon.props.filter((p) => p.roomId === room.id);
-  const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_") || isBreakfastHazard(p.name)).sort((a, b) => a.y - b.y || a.x - b.x);
+  // Flush floor traps sit on the ground before every Y-sorted entity.
+  for (const p of props) {
+    if (!FLOOR_TRAPS.has(p.name)) continue;
+    paintBreakfastHazard(ctx, p.name, p.x * TILE, (p.y + 1) * TILE, p.name === "waffle_griddle_trap" ? "active" : wafflePhaseAt(2600), 2600);
+  }
+  const objects = props.filter((p) => (p.layer !== "ground" || p.name.startsWith("pedestal_") || (isBreakfastHazard(p.name) && !FLOOR_TRAPS.has(p.name)))).sort((a, b) => a.y - b.y || a.x - b.x);
   const theme = atlas.id === "office" ? LEVEL_THEMES.modernOffice : LEVEL_THEMES.breakfastKitchen;
   const cells = new Set<string>();
   for (const p of props) {
@@ -74,7 +81,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
       continue;
     }
     items.push({
-      base: p.name === "waffle_griddle_trap" || p.name === "toaster_mine" ? p.y * TILE - 2 : (p.y + 1) * TILE,
+      base: (p.y + 1) * TILE,
       x: p.x,
       draw: () => {
         const def = biomePropDef(p.name);
@@ -90,8 +97,9 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
           ctx.fill();
         }
         if (isBreakfastHazard(p.name)) {
+          if (FLOOR_TRAPS.has(p.name)) return;
           const foot = (p.y + 1) * TILE;
-          paintBreakfastHazard(ctx, p.name, p.x * TILE, foot, p.name === "waffle_griddle_trap" ? "active" : wafflePhaseAt(2600), 2600);
+          paintBreakfastHazard(ctx, p.name, p.x * TILE, foot, wafflePhaseAt(2600), 2600);
           return;
         }
         drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
@@ -141,7 +149,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   drawSouthCaps(ctx, dungeon);
 }
 
-type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons";
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons" | "chests";
 
 function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
   const pad = 2;
@@ -181,6 +189,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
 
   if (kind === "weapons") return weaponShowcase();
   if (kind === "hazards") return hazardShowcase(theme);
+  if (kind === "chests") return chestShowcase(theme);
   if (kind === "shop") {
     const { dungeon, room } = compactShop();
     const kit = theme.atlas === "office" ? OFFICE_KIT : KITCHEN_KIT;
@@ -280,11 +289,112 @@ async function hazardShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
   paintHazardPatch(ctx, "foam", (room.x + 10.5) * TILE, (room.y + 3.6) * TILE, 62, 2600);
   paintHazardPatch(ctx, "grease", (room.x + 10.5) * TILE, (room.y + 7.6) * TILE, 54, 2600);
   drawProps(ctx, image, atlas, dungeon, room, false);
+  // A walker stands on the waffle trap so the floor layer is visibly under the body.
+  const trap = dungeon.props.find((p) => p.name === "waffle_griddle_trap" && p.roomId === room.id);
+  if (trap) {
+    const px = trap.x * TILE + TILE / 2;
+    const foot = (trap.y + 1) * TILE - 6;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(px, foot - 2, 16, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f2c14e";
+    ctx.fillRect(px - 10, foot - 46, 20, 28);
+    ctx.fillStyle = "#f6d7b0";
+    ctx.fillRect(px - 8, foot - 62, 16, 16);
+    ctx.fillStyle = "#2a3140";
+    ctx.fillRect(px - 9, foot - 18, 7, 16);
+    ctx.fillRect(px + 2, foot - 18, 7, 16);
+  }
   ctx.restore();
   ctx.fillStyle = "#f8fafc";
   ctx.font = "bold 22px sans-serif";
   ctx.fillText("Breakfast Kitchen · hazards", 18, 28);
   return canvas;
+}
+
+async function chestShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
+  const atlas = theme.atlas ? BIOME_ATLASES[theme.atlas] : undefined;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !atlas) return canvas;
+  const image = await loadImage(atlas.imageUrl);
+  const chests = await loadImage(CHESTS_ATLAS_URL);
+  bindHazardAtlas(await loadImage(HAZARD_ATLAS_URL));
+  const kit = KITCHEN_KIT;
+  const built = shapedRoom(14, 12, "south", kit);
+  const { dungeon, room } = built;
+  const pad = 1;
+  canvas.width = (room.w + pad * 2) * TILE;
+  canvas.height = (room.h + pad * 2) * TILE + 36;
+  ctx.fillStyle = "#0d111a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE + 20);
+  drawAtlasDungeon(ctx, image, atlas, dungeon, 4, new Set(dungeon.doors.map((d) => `${d.x},${d.y}`)), theme);
+  const ids: ChestId[] = ["lunchbox_chest", "breakfast_special_chest", "grand_slam_chest"];
+  const spots = ids.flatMap((id, i) => [
+    { id, frame: 0, x: room.x + 2 + i * 4, y: room.y + 3 },
+    { id, frame: 4, x: room.x + 2 + i * 4, y: room.y + 8 },
+  ]);
+  dungeon.props = dungeon.props.filter((p) => !spots.some((s) => Math.abs(p.x - s.x) <= 1 && Math.abs(p.y - s.y) <= 1));
+  drawProps(ctx, image, atlas, dungeon, room, false);
+  for (const spot of spots) {
+    const cx = spot.x * TILE + TILE / 2;
+    const foot = (spot.y + 1) * TILE;
+    drawChest(ctx, chests, spot.id, spot.frame, cx, foot);
+    if (spot.frame === 4) {
+      goldenBurst(ctx, cx, foot - 36);
+      drawLootPop(ctx, cx, foot - 10);
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(spot.frame === 0 ? "closed" : "open", cx - 22, foot + 16);
+  }
+  ctx.restore();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("Treasure chests · closed and open", 18, 28);
+  return canvas;
+}
+
+function drawChest(ctx: CanvasRenderingContext2D, image: HTMLImageElement, id: ChestId, frame: number, cx: number, foot: number): void {
+  const name = chestFrameName(id, frame);
+  const rect = CHEST_ATLAS_FRAMES[name];
+  if (!rect) return;
+  const w = TILE;
+  const h = Math.round(TILE * (rect.h / rect.w));
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "rgba(0,0,0,0.34)";
+  ctx.beginPath();
+  ctx.ellipse(cx, foot - 3, w * 0.36, 6, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.drawImage(image, rect.x, rect.y, rect.w, rect.h, cx - w / 2, foot - h, w, h);
+  ctx.restore();
+}
+
+function goldenBurst(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.save();
+  for (let i = 0; i < 12; i++) {
+    const a = (Math.PI * 2 * i) / 12;
+    ctx.fillStyle = i % 2 === 0 ? "#ffe066" : "#fff4c2";
+    ctx.fillRect(x + Math.cos(a) * 26 - 2, y + Math.sin(a) * 16 - 2, 5, 5);
+  }
+  ctx.restore();
+}
+
+function drawLootPop(ctx: CanvasRenderingContext2D, x: number, y: number): void {
+  ctx.fillStyle = "#f6d365";
+  ctx.beginPath();
+  ctx.arc(x - 18, y - 22, 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#7dd3fc";
+  ctx.beginPath();
+  ctx.arc(x + 4, y - 30, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#fb7185";
+  ctx.fillRect(x + 16, y - 28, 10, 8);
 }
 
 async function weaponShowcase(): Promise<HTMLCanvasElement> {
@@ -310,8 +420,15 @@ async function weaponShowcase(): Promise<HTMLCanvasElement> {
     const idle = entry.frames[0] ?? id;
     const firing = entry.frames[Math.min(entry.frames.length - 1, entry.frames.length > 1 ? 2 : 0)] ?? idle;
     const hold = weaponHoldOffset(id);
+    // Aim to the right: the spoon bowl and the bow stave should face the shot line.
     drawWeaponFrame(ctx, image, idle, ox + 90, oy + 120, hold, 1.35);
     drawWeaponFrame(ctx, image, firing, ox + 250, oy + 120, hold, 1.35);
+    ctx.strokeStyle = "rgba(255,255,255,0.35)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + 300, oy + 120);
+    ctx.lineTo(ox + 430, oy + 120);
+    ctx.stroke();
     const neon = weaponNeon(id) ?? 0xffffff;
     const hex = `#${neon.toString(16).padStart(6, "0")}`;
     if (entry.dualWield && entry.offhandFrame) {
@@ -369,6 +486,7 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
   root.style.padding = "16px";
   const shots: [LevelTheme, Shot, string][] = [
     [LEVEL_THEMES.breakfastKitchen, "hazards", "hazards-showcase"],
+    [LEVEL_THEMES.breakfastKitchen, "chests", "chests-showcase"],
     [LEVEL_THEMES.breakfastKitchen, "weapons", "signature-weapons"],
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],
     [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],

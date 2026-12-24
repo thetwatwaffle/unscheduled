@@ -53,10 +53,21 @@ export function weaponAtlasFrame(name: string): WeaponAtlasFrame | undefined {
   return WEAPON_ATLAS_FRAMES[name];
 }
 
-/** Staff and bow are drawn point-up; add a quarter turn so the held pose follows aim. */
+/**
+ * Spoon Staff is drawn bowl-down, so a negative quarter turn points the bowl
+ * along the aim. Cinnamon Bow is already upright with the stave curving right
+ * and the string on the left, which is perpendicular to a rightward aim.
+ */
 export function weaponHoldOffset(characterId: string): number {
   const key = D2_CHARACTER_ALIAS[characterId] ?? characterId;
-  return key === "milk_wizard" || key === "cinnamon_roll_randy" ? Math.PI / 2 : 0;
+  if (key === "milk_wizard") return -Math.PI / 2;
+  return 0;
+}
+
+/** Vertical staff and bow keep their own facing; FlipY would reverse the bowl or the stave. */
+export function weaponKeepsUpright(characterId: string): boolean {
+  const key = D2_CHARACTER_ALIAS[characterId] ?? characterId;
+  return key === "milk_wizard" || key === "cinnamon_roll_randy";
 }
 
 export const WEAPON_NEON: Record<string, number> = {

@@ -53,10 +53,10 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
   }
   if (kitchen) {
     place("espresso_tank", 3, 4);
-    place("grease_fryer", 10, 7);
     place("whipped_cream_canister", 10, 3);
     props.push({ name: "waffle_griddle_trap", x: room.x + 3, y: room.y + 6, layer: "ground", roomId: room.id });
     props.push({ name: "toaster_mine", x: room.x + 10, y: room.y + 5, layer: "ground", roomId: room.id });
+    props.push({ name: "grease_fryer", x: room.x + 10, y: room.y + 7, layer: "ground", roomId: room.id });
   }
 
   const tops: [string, number, number][] = kitchen

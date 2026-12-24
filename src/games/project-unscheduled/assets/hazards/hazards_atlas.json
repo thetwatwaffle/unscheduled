@@ -1,12 +1,12 @@
 {
  "image": "hazards_atlas.png",
  "size": {
-  "w": 300,
+  "w": 375,
   "h": 262
  },
  "theme": "kitchen",
  "padding": 2,
- "note": "frames are {x,y,w,h} in atlas pixels; Breakfast Kitchen hazards scaled to 128px max dimension",
+ "note": "frames are {x,y,w,h} in atlas pixels. Standing hazards scaled to 128px max dimension; waffle_griddle_trap, toaster_mine and grease_fryer are flat top-down 96x96 floor traps with a 2px transparent margin, drawn flush inside one floor tile.",
  "frames": {
   "syrup_barrel_explosive": {
    "x": 2,
@@ -25,26 +25,26 @@
   "grease_fryer": {
    "x": 179,
    "y": 2,
-   "w": 110,
-   "h": 128,
-   "kind": "hazard"
+   "w": 96,
+   "h": 96,
+   "kind": "floor_trap"
   },
   "waffle_griddle_trap": {
-   "x": 2,
-   "y": 132,
-   "w": 128,
-   "h": 92,
-   "kind": "hazard"
+   "x": 277,
+   "y": 2,
+   "w": 96,
+   "h": 96,
+   "kind": "floor_trap"
   },
   "toaster_mine": {
-   "x": 132,
+   "x": 2,
    "y": 132,
-   "w": 113,
-   "h": 128,
-   "kind": "hazard"
+   "w": 96,
+   "h": 96,
+   "kind": "floor_trap"
   },
   "whipped_cream_canister": {
-   "x": 247,
+   "x": 100,
    "y": 132,
    "w": 51,
    "h": 128,

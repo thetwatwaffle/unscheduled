@@ -14,7 +14,7 @@ import type { MeleeSystem } from "./melee";
 import type { NeonFx } from "./neonFx";
 import type { ProjectileSystem } from "./projectiles";
 import { blip } from "./sound";
-import { weaponHoldOffset, weaponNeon, WEAPON_ATLAS_ENTRIES, WEAPONS_ATLAS_KEY } from "../weaponsAtlas";
+import { weaponHoldOffset, weaponKeepsUpright, weaponNeon, WEAPON_ATLAS_ENTRIES, WEAPONS_ATLAS_KEY } from "../weaponsAtlas";
 import { canFire, chargesEnergy, energyCost, gripOffset, gripOrigin, isFlipped, pelletCount, rayDistance, shotAngles, shotMods } from "./rules";
 
 const SWING_MS = 140;
@@ -322,7 +322,7 @@ export class WeaponRig {
     this.offhand.setVisible(Boolean(entry?.dualWield) && this.sprite.visible);
     if (!w) return;
     const hand = this.hand();
-    const flipped = isFlipped(this.aim);
+    const flipped = isFlipped(this.aim) && !weaponKeepsUpright(w.id);
     if (entry && this.scene.textures.exists(WEAPONS_ATLAS_KEY)) this.applyAtlasFrame(w, now);
     const frame = this.sprite.frame;
     const o = gripOrigin(w.sprite.grip, frame.width, frame.height, flipped);
