@@ -123,13 +123,13 @@ export class ProjectileSystem {
   /** Walls are tested at ground level under the bullet; props where they are drawn. */
   private solidAt(x: number, y: number, ignore: Prop | null = null): boolean {
     if (this.blocked(x, y + BULLET_HEIGHT)) return true;
-    const prop = this.props.bulletBlockerAt(x, y);
+    const prop = this.props.bulletBlockerAt(x, y) ?? this.props.hazardAt(x, y);
     return prop !== undefined && prop !== ignore;
   }
 
   private hitWorld(b: Bullet, vx: number, vy: number, dt: number): boolean {
     if (!this.solidAt(b.x, b.y, b.ignore)) return false;
-    const prop = this.props.bulletBlockerAt(b.x, b.y);
+    const prop = this.props.bulletBlockerAt(b.x, b.y) ?? this.props.hazardAt(b.x, b.y);
     const px = b.x - vx * dt, py = b.y - vy * dt;
     if (b.proj.explodeRadius > 0) {
       this.damage.explode(px, py, b.proj.explodeRadius, b.weapon, b.proj.knockback);

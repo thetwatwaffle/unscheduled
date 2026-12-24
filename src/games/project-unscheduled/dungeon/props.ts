@@ -10,6 +10,8 @@ import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./a
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
 import { HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
+import { FLOOR_TRAPS, isBreakfastHazard } from "../breakfastHazards";
+import { paintBreakfastHazard } from "./hazardPaint";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
@@ -34,6 +36,8 @@ export class PropSystem {
   onExplosion: (x: number, y: number, radius: number, damage: number) => void = () => undefined;
   /** Called when a breakable prop breaks, with its centre (the scene drops energy there). */
   onBreak: (x: number, y: number, name: string) => void = () => undefined;
+  /** Breakfast hazards handle their own telegraph and blast. Return true to skip the default break. */
+  onHazardHit: (prop: Prop, amount: number) => boolean = () => false;
 
   constructor(private readonly scene: Phaser.Scene, private readonly dungeon: Dungeon, private readonly theme: ThemeDef, defs: Record<string, TilesetProp>) {
     this.solids = scene.physics.add.staticGroup();
@@ -52,12 +56,13 @@ export class PropSystem {
     const anim = animated ? def.anim : undefined;
     const breaks = animated ? def.breakAnim : undefined;
     const image = this.spriteFor(spawn, def, left, bottom, anim, breaks);
-    const tabletop = spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
+    const floorTrap = FLOOR_TRAPS.has(spawn.name);
+    const tabletop = !floorTrap && spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
     if (!tabletop) {
       image.setOrigin(0, 1);
       const pad = Number(image.getData("inkPad") ?? 0);
       if (pad) image.setPosition(left - pad, bottom + pad);
-      if (spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
+      if (!floorTrap && spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
         const tall = HIGH_COVER.has(spawn.name) ? Math.round(TILE * 1.48) : Math.max(def.size[1], LOW_COVER_H);
         image.setDisplaySize(image.displayWidth, tall + pad * 2);
       }
@@ -68,7 +73,7 @@ export class PropSystem {
       if (this.scene.anims.exists(key)) image.play({ key, startFrame: Math.floor(Math.random() * (this.scene.anims.get(key)?.frames.length ?? 1)) });
     }
     // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
-    if (!tabletop) image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
+    if (!tabletop) image.setDepth(floorTrap ? -6 : spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
     if (MODULAR_COVER.has(spawn.name)) image.setVisible(false);
     if (def.destructible) {
       this.scene.add.ellipse(left + def.size[0] / 2, bottom - 4, def.size[0] * 0.7, 10, 0x000000, 0.34).setDepth(bottom - 1);
@@ -87,6 +92,12 @@ export class PropSystem {
   }
 
   private spriteFor(spawn: PropSpawn, def: TilesetProp, left: number, bottom: number, anim: string | undefined, breaks: string | undefined): Phaser.GameObjects.Sprite {
+    if (isBreakfastHazard(spawn.name)) {
+      const key = this.hazardTexture(spawn.name);
+      const sprite = this.scene.add.sprite(left, bottom, key);
+      sprite.setDisplaySize(TILE, FLOOR_TRAPS.has(spawn.name) ? TILE : Math.round(TILE * 1.4));
+      return sprite;
+    }
     const biome = biomeForTheme(this.theme.id);
     const atlas = biome.atlas ? BIOME_ATLASES[biome.atlas] : undefined;
     if (atlas && this.scene.textures.exists(atlas.textureKey) && this.scene.textures.get(atlas.textureKey).has(spawn.name)) {
@@ -156,6 +167,18 @@ export class PropSystem {
     return key;
   }
 
+  private hazardTexture(name: string): string {
+    const key = `biome.hazard.${name}`;
+    if (this.scene.textures.exists(key)) return key;
+    const floor = FLOOR_TRAPS.has(name);
+    const canvas = this.scene.textures.createCanvas(key, TILE, floor ? TILE : Math.round(TILE * 1.4));
+    if (!canvas) return key;
+    canvas.context.clearRect(0, 0, canvas.width, canvas.height);
+    paintBreakfastHazard(canvas.context, name, 0, canvas.height, name === "waffle_griddle_trap" ? "warn" : "cool", 400);
+    canvas.refresh();
+    return key;
+  }
+
   /** Theme-painted crate, barrel or pillar when the atlas frame is missing or the prop is a synthetic pillar. */
   private coverTexture(name: string): string {
     const biome = biomeForTheme(this.theme.id);
@@ -179,17 +202,27 @@ export class PropSystem {
 
   /** Breakable props whose centre is within a circle (melee swings and explosions). */
   breakablesNear(x: number, y: number, radius: number): Prop[] {
-    return this.props.filter((p) => p.hp !== Infinity && Phaser.Math.Distance.Between(x, y, p.rect.centerX, p.rect.centerY) <= radius);
+    return this.props.filter((p) => (p.hp !== Infinity || isBreakfastHazard(p.spawn.name)) && p.spawn.name !== "waffle_griddle_trap" && Phaser.Math.Distance.Between(x, y, p.rect.centerX, p.rect.centerY) <= radius);
   }
 
   /** The destructible prop under a point, if any (for bullets). */
   propAt(x: number, y: number): Prop | undefined {
-    return this.props.find((p) => p.hp !== Infinity && p.image.getBounds().contains(x, y));
+    return this.props.find((p) => (p.hp !== Infinity || isBreakfastHazard(p.spawn.name)) && p.image.getBounds().contains(x, y));
+  }
+
+  /** Floor traps and canisters that shots can still puncture. */
+  hazardAt(x: number, y: number): Prop | undefined {
+    return this.props.find((p) => isBreakfastHazard(p.spawn.name) && p.spawn.name !== "waffle_griddle_trap" && p.image.visible && p.image.getBounds().contains(x, y));
   }
 
   /** Hits a prop. Breakable props lose HP and break at 0; barrels explode. */
   damage(prop: Prop, amount: number): void {
-    if (prop.hp === Infinity || !this.props.includes(prop)) return;
+    if (!this.props.includes(prop)) return;
+    if (isBreakfastHazard(prop.spawn.name)) {
+      this.onHazardHit(prop, amount);
+      return;
+    }
+    if (prop.hp === Infinity) return;
     prop.hp -= amount;
     if (prop.hp > 0) {
       if (prop.def.breakAnim && prop.image.texture.key === ANIMATED_ATLAS) prop.image.setFrame(breakFrame(prop.def.breakAnim, prop.hp, PROP_HP));

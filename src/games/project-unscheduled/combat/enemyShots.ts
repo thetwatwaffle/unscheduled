@@ -86,7 +86,7 @@ export class EnemyShots {
       this.neon?.shotHalo(s.x, s.y, s.turned ? 0x86efac : 0xff6a3d, 30);
       this.neon?.trail(s.x, s.y, s.turned ? 0x86efac : 0xff6a3d);
       // Walls are tested at ground level under the bullet; props where they are drawn.
-      const prop = this.props.bulletBlockerAt(s.x, s.y);
+      const prop = this.props.bulletBlockerAt(s.x, s.y) ?? this.props.hazardAt(s.x, s.y);
       const age = now - s.bornAt;
       // A harmless shot (the boss's death burst) just fades away.
       if (s.damage <= 0) s.setAlpha(Math.max(0, 1 - age / s.lifeMs));

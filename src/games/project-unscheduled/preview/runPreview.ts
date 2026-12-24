@@ -2,10 +2,12 @@
  * Visual preview of the biome painters and pixel-art atlases.
  */
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
+import { isBreakfastHazard, wafflePhaseAt } from "../breakfastHazards";
 import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
+import { paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
 import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
 import { LEVEL_THEMES, type LevelTheme } from "../levelTheme";
@@ -36,7 +38,7 @@ function compactShop(): { dungeon: Dungeon; room: Room } {
 function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas: (typeof BIOME_ATLASES)["kitchen"], dungeon: Dungeon, room: Room, shop: boolean): void {
   const kit = atlas.id === "office" ? OFFICE_KIT : KITCHEN_KIT;
   const props = dungeon.props.filter((p) => p.roomId === room.id);
-  const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_")).sort((a, b) => a.y - b.y || a.x - b.x);
+  const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_") || isBreakfastHazard(p.name)).sort((a, b) => a.y - b.y || a.x - b.x);
   const theme = atlas.id === "office" ? LEVEL_THEMES.modernOffice : LEVEL_THEMES.breakfastKitchen;
   const cells = new Set<string>();
   for (const p of props) {
@@ -70,7 +72,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
       continue;
     }
     items.push({
-      base: (p.y + 1) * TILE,
+      base: p.name === "waffle_griddle_trap" || p.name === "toaster_mine" ? p.y * TILE - 2 : (p.y + 1) * TILE,
       x: p.x,
       draw: () => {
         const def = biomePropDef(p.name);
@@ -84,6 +86,11 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
           ctx.beginPath();
           ctx.ellipse(left + w / 2, (p.y + 1) * TILE - 4, w * 0.38, 6, 0, 0, Math.PI * 2);
           ctx.fill();
+        }
+        if (isBreakfastHazard(p.name)) {
+          const foot = (p.y + 1) * TILE;
+          paintBreakfastHazard(ctx, p.name, p.x * TILE, foot, p.name === "waffle_griddle_trap" ? "active" : wafflePhaseAt(2600), 2600);
+          return;
         }
         drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
         if (p.layer !== "object") return;
@@ -132,7 +139,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   drawSouthCaps(ctx, dungeon);
 }
 
-type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss";
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards";
 
 function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
   const pad = 2;
@@ -169,6 +176,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
   if (!ctx || !atlas) return canvas;
   const image = await loadImage(atlas.imageUrl);
 
+  if (kind === "hazards") return hazardShowcase(theme);
   if (kind === "shop") {
     const { dungeon, room } = compactShop();
     const kit = theme.atlas === "office" ? OFFICE_KIT : KITCHEN_KIT;
@@ -244,6 +252,36 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
   return canvas;
 }
 
+async function hazardShowcase(theme: LevelTheme): Promise<HTMLCanvasElement> {
+  const atlas = theme.atlas ? BIOME_ATLASES[theme.atlas] : undefined;
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx || !atlas) return canvas;
+  const image = await loadImage(atlas.imageUrl);
+  const kit = KITCHEN_KIT;
+  const built = shapedRoom(14, 12, "south", kit);
+  const { dungeon, room } = built;
+  const pad = 1;
+  canvas.width = (room.w + pad * 2) * TILE;
+  canvas.height = (room.h + pad * 2) * TILE;
+  ctx.fillStyle = "#0d111a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate((pad - room.x) * TILE, (pad - room.y) * TILE);
+  drawAtlasDungeon(ctx, image, atlas, dungeon, 4, new Set(dungeon.doors.map((d) => `${d.x},${d.y}`)), theme);
+  // Active FX sit on the floor before the Y-sorted props.
+  paintHazardPatch(ctx, "maple", (room.x + 6.5) * TILE, (room.y + 4.2) * TILE, 70, 2600);
+  paintHazardPatch(ctx, "steam", (room.x + 3.5) * TILE, (room.y + 4.6) * TILE, 58, 2600);
+  paintHazardPatch(ctx, "foam", (room.x + 10.5) * TILE, (room.y + 3.6) * TILE, 62, 2600);
+  paintHazardPatch(ctx, "grease", (room.x + 10.5) * TILE, (room.y + 7.6) * TILE, 54, 2600);
+  drawProps(ctx, image, atlas, dungeon, room, false);
+  ctx.restore();
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText("Breakfast Kitchen · hazards", 18, 28);
+  return canvas;
+}
+
 export async function mountPreview(root: HTMLElement): Promise<void> {
   root.replaceChildren();
   root.style.background = "#0d111a";
@@ -252,6 +290,7 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
   root.style.gap = "16px";
   root.style.padding = "16px";
   const shots: [LevelTheme, Shot, string][] = [
+    [LEVEL_THEMES.breakfastKitchen, "hazards", "hazards-showcase"],
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],
     [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],
     [LEVEL_THEMES.breakfastKitchen, "hallway", "room-10x12-hallway"],

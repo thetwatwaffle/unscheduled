@@ -42,9 +42,9 @@ describe("level themes", () => {
       expect(props.some((p) => p.name === "stove" || p.name === "espresso")).toBe(false);
       expect(at("crate", 1, 1) && at("crate", 2, 2) && at("cereal_boxes", 11, 1) && at("cereal_boxes", 12, 2)).toBe(true);
       expect(at("cereal_boxes", 1, 9) && at("cereal_boxes", 2, 10) && at("crate", 11, 9) && at("crate", 12, 10)).toBe(true);
-      expect(props.filter((p) => p.name === "syrup_barrel").length).toBe(28);
+      expect(props.filter((p) => p.name === "syrup_barrel" || p.name === "syrup_barrel_explosive").length).toBe(28);
       expect(at("syrup_barrel", 4, 3) && at("syrup_barrel", 9, 4) && at("syrup_barrel", 6, 5) && at("syrup_barrel", 5, 8) && at("syrup_barrel", 8, 8)).toBe(true);
-      expect(props.filter((p) => KITCHEN_KIT.breakable.includes(p.name)).length).toBe(44);
+      expect(props.filter((p) => KITCHEN_KIT.breakable.includes(p.name)).length).toBe(42);
       expect(at("pancakes", 5, 0) && at("eggs_bacon", 8, 0) && at("mug_blue", 0, 4) && at("toaster", 5, 11) && at("utensils", 12, 7)).toBe(true);
       const food = props.filter((p) => KITCHEN_KIT.surface.includes(p.name));
       expect(food.length).toBe(18);

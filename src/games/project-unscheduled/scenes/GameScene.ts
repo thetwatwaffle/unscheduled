@@ -9,6 +9,7 @@ import { CheeseWalls } from "../combat/cheeseWall";
 import { DamageSystem } from "../combat/damage";
 import { NeonFx } from "../combat/neonFx";
 import { HazardSystem } from "../combat/hazards";
+import { BreakfastHazardSystem } from "../combat/breakfastHazardSystem";
 import { rollBonus } from "../combat/pickups.rules";
 import { EnemySystem } from "../combat/enemySystem";
 import type { DropRoll } from "../combat/loot";
@@ -85,6 +86,7 @@ export class GameScene extends Phaser.Scene {
   vendor!: VendorSystem;
   cheese!: CheeseWalls;
   hazards!: HazardSystem;
+  breakfast!: BreakfastHazardSystem;
   /** Only on the boss stage. */
   bossFight: BossFight | null = null;
   private stage: Stage = 0;
@@ -180,6 +182,7 @@ export class GameScene extends Phaser.Scene {
     this.props.onExplosion = (x, y, radius, amount) => {
       this.damage.blast(x, y, radius, BARREL_BLAST.enemyDamage);
       this.blastPlayer(x, y, radius, amount);
+      this.breakfast.noteBlast(x, y, radius);
     };
     // Every broken crate or barrel gives a little energy back.
     this.props.onBreak = (x, y) => {
@@ -189,6 +192,8 @@ export class GameScene extends Phaser.Scene {
       for (const kind of rollBonus("prop", Math.random)) this.pickups.spawn(kind, x, y, 30);
     };
     this.hazards = new HazardSystem(this, this.damage, this.clock);
+    this.breakfast = new BreakfastHazardSystem(this, this.dungeon, this.props, this.damage, this.clock, (amount) => this.damagePlayer(amount), () => this.player);
+    this.damage.onAreaBlast = (x, y, radius) => this.breakfast.noteBlast(x, y, radius);
     this.pickups = new PickupSystem(this, this.clock);
     // Practice targets in the start room, only with ?dev=1.
     if (isDevMode() && !onBoss) this.spawnDummies(start.cx * TILE, (start.cy - 1.5) * TILE);
@@ -217,7 +222,10 @@ export class GameScene extends Phaser.Scene {
     this.cheese = new CheeseWalls(this);
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
     this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods, this.neon, () => biome.fx.player);
-    this.projectiles.onPuddle = (hazard, x, y) => this.hazards.spawn(hazard, x, y, "enemies");
+    this.projectiles.onPuddle = (hazard, x, y) => {
+      this.hazards.spawn(hazard, x, y, "enemies");
+      if (hazard === "fire") this.breakfast.noteShot(x, y + BULLET_HEIGHT, true);
+    };
     const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots, this.neon);
     this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon, this.neon);
     this.rig.onShot = (weapon, cue) => {
@@ -507,7 +515,13 @@ export class GameScene extends Phaser.Scene {
 
     // Status effects on the player: a chill slows, fire and poison bite (the usual hurt window applies).
     this.hazards.update(this.player, (status) => this.playerStatus.apply(status, time));
-    this.player.slow = this.playerStatus.speedMult(time);
+    this.breakfast.update(this.projectiles.group.getChildren() as unknown as { x: number; y: number; active: boolean }[]);
+    const patch = this.breakfast.playerPatchStatus();
+    if (patch) {
+      const status = getStatus(patch);
+      if (status) this.playerStatus.apply(status, time);
+    }
+    this.player.slow = Math.min(this.playerStatus.speedMult(time), this.breakfast.playerSlow());
     for (const tick of this.playerStatus.tick(time)) this.damagePlayer(tick.amount);
     this.player.step(time, delta, x, y, trigger ? aim : undefined);
     const shot = this.rig.update(time, aim, trigger, this.run, doubled);

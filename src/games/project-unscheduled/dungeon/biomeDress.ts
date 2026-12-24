@@ -47,7 +47,17 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
     [4, 7], [5, 7], [6, 7], [7, 7], [8, 7], [9, 7],
     [5, 8], [8, 8],
   ];
-  for (const [lx, ly] of barrels) place(barrel, lx, ly);
+  for (const [lx, ly] of barrels) {
+    const explosive = kitchen && ((lx === 6 && ly === 3) || (lx === 7 && ly === 6));
+    place(explosive ? "syrup_barrel_explosive" : barrel, lx, ly);
+  }
+  if (kitchen) {
+    place("espresso_tank", 3, 4);
+    place("grease_fryer", 10, 7);
+    place("whipped_cream_canister", 10, 3);
+    props.push({ name: "waffle_griddle_trap", x: room.x + 3, y: room.y + 6, layer: "ground", roomId: room.id });
+    props.push({ name: "toaster_mine", x: room.x + 10, y: room.y + 5, layer: "ground", roomId: room.id });
+  }
 
   const tops: [string, number, number][] = kitchen
     ? [
@@ -71,6 +81,15 @@ function dressAuthoredCombat(room: Room, kit: BiomeKit, put: Put, props: PropSpa
 }
 
 type KitNames = { pillar: string; island: string; crate: string; cereal: string; barrel: string; kitchen: boolean };
+
+/** Pocket rooms keep D2's cover, then add a couple of kitchen traps on open floor. */
+function placeKitchenTraps(room: Room, props: PropSpawn[], flip: boolean): void {
+  const lx = (x: number) => (flip ? room.w - 1 - x : x);
+  const barrel = props.find((p) => p.roomId === room.id && p.name === "syrup_barrel");
+  if (barrel) barrel.name = "syrup_barrel_explosive";
+  props.push({ name: "waffle_griddle_trap", x: room.x + lx(5), y: room.y + 4, layer: "ground", roomId: room.id });
+  props.push({ name: "toaster_mine", x: room.x + lx(6), y: room.y + 5, layer: "ground", roomId: room.id });
+}
 
 function kitNames(kit: BiomeKit): KitNames {
   const kitchen = kit.atlas === "kitchen";
@@ -149,6 +168,7 @@ function dressCompact(dungeon: Dungeon, room: Room, kit: BiomeKit, put: Put, pro
     : side === "south" ? south
     : south.map((piece) => ({ ...piece, ly: room.h - 1 - piece.ly }));
   placeAuthored(room, names, put, props, pieces);
+  if (names.kitchen) placeKitchenTraps(room, props, side === "west" || side === "north");
 }
 
 /** Hallway: flanking islands on the long walls, staggered cover off the travel lane. */
@@ -171,6 +191,13 @@ function dressHallway(room: Room, kit: BiomeKit, put: Put, props: PropSpawn[]): 
       { name: names.crate, lx: 2, ly: 9 }, { name: names.barrel, lx: 7, ly: 9 },
     ];
   placeAuthored(room, names, put, props, pieces);
+  if (names.kitchen) {
+    const barrel = props.find((p) => p.roomId === room.id && p.name === "syrup_barrel");
+    if (barrel) barrel.name = "syrup_barrel_explosive";
+    props.push({ name: "waffle_griddle_trap", x: room.x + 5, y: room.y + 5, layer: "ground", roomId: room.id });
+    props.push({ name: "toaster_mine", x: room.x + 6, y: room.y + 4, layer: "ground", roomId: room.id });
+    put(room, "espresso_tank", room.x + 2, room.y + 5, "object", false);
+  }
 }
 
 /**
