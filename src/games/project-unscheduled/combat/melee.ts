@@ -2,8 +2,10 @@
 import * as Phaser from "phaser";
 import type { PropSystem } from "../dungeon/props";
 import { RARITY_COLOR, type WeaponDef } from "../weapons";
+import { weaponNeon } from "../weaponsAtlas";
 import type { DamageSystem } from "./damage";
 import type { EnemyShots } from "./enemyShots";
+import type { NeonFx } from "./neonFx";
 import { inArc } from "./rules";
 import { sfx } from "./sound";
 
@@ -13,14 +15,17 @@ export class MeleeSystem {
     private readonly props: PropSystem,
     private readonly damage: DamageSystem,
     private readonly enemyShots: EnemyShots,
+    private readonly neon: NeonFx | null = null,
   ) {}
 
   /** One swing from the hand at (x, y) toward aim. */
-  swing(x: number, y: number, aim: number, weapon: WeaponDef): void {
+  swing(x: number, y: number, aim: number, weapon: WeaponDef, swing = 0): void {
     const m = weapon.melee;
     if (!m) return;
     const origin = { x, y };
-    this.slash(x, y, aim, m.reachPx, m.arcDeg, Phaser.Display.Color.HexStringToColor(RARITY_COLOR[weapon.rarity]).color);
+    const neon = weapon.id === "sunnyside_shinobi" ? (swing % 2 === 0 ? 0x5ce1ff : 0xffe066) : weaponNeon(weapon.id);
+    if (this.neon) this.neon.slash(x, y, aim, Math.max(m.reachPx, 92), neon);
+    else this.slash(x, y, aim, m.reachPx, m.arcDeg, Phaser.Display.Color.HexStringToColor(RARITY_COLOR[weapon.rarity]).color);
 
     sfx(this.scene, "swing", weapon.sound);
     // A heavy weapon's mark on the ground where the swing lands.

@@ -117,7 +117,7 @@ describe("map", () => {
     expect(d.exit.type).toBe("exit");
 
     // Props that block movement, water and walls must never cut a room or gate off from the start.
-    const defs = tileset("swamp").props;
+    const defs: Record<string, { footprint: [number, number]; blocksMovement: boolean }> = { ...tileset("swamp").props, cover_pillar: { footprint: [1, 1], blocksMovement: true } };
     const blocked = new Set<string>();
     for (const p of d.props) {
       const def = defs[p.name];
@@ -227,8 +227,8 @@ describe("combat rules", () => {
     expect(getWeapon("pistol")?.price).toBe(15);
     expect(getWeapon("disco_blaster")?.price).toBe(120);
     expect(Object.fromEntries(CHARACTERS.slice(0, 11).map((c) => [c.id, c.signatureWeapon]))).toEqual({
-      kryptic: "black_lightning_gun", provolone: "cheese_cannon", rasta: "smg", twat_waffler: "waffle_laser", syrup: "syrup_gun", trs_scientist: "plasma_gun",
-      ghillie: "ghillie_sniper_rifle", tentacle_sorcerer: "sea_water_gun", rasta_ninja: "ninja_stars", labcoat: "assault_rifle", funky_skunky: "shotgun",
+      kryptic: "black_lightning_gun", provolone: "margaret_mozzarella", rasta: "smg", twat_waffler: "labcoat_waffle", syrup: "syrup", trs_scientist: "cinnamon_roll_randy",
+      ghillie: "bambi_bacon", tentacle_sorcerer: "milk_wizard", rasta_ninja: "sunnyside_shinobi", labcoat: "assault_rifle", funky_skunky: "brewmaster_joe",
     });
     for (const c of CHARACTERS) expect(getWeapon(c.signatureWeapon), c.id).toBeDefined();
   });
@@ -735,19 +735,19 @@ describe("step 6: boss, skills and touch", () => {
     expect(h.hit(5)).toMatchObject({ dealt: 0, dead: false });
   });
 
-  it("builds the boss map: a safe entry room joined by a gated corridor to a 25x21 arena with cover", () => {
+  it("builds the boss map: a safe entry room joined by a gated corridor to a 14x16 arena with cover", () => {
     const layout = themeLayout(THEMES.office, tileset("office"));
     const d = generateBossRoom(layout);
     expect(d.rooms.map((r) => r.type)).toEqual(["start", "boss"]);
     expect(d.rooms.map((r) => r.id)).toEqual([0, 1]);
-    expect(d.exit).toMatchObject({ type: "boss", w: 25, h: 21 });
+    expect(d.exit).toMatchObject({ type: "boss", w: 14, h: 16 });
     expect(d.doors.filter((x) => x.roomId === d.exit.id)).toHaveLength(2);
     // Every gate cell is floor, and the corridor joins the two rooms.
     for (const door of d.doors) expect(d.cells[door.y]?.[door.x]).toBe(Cell.Floor);
     for (let y = d.exit.cy; y <= d.start.cy; y++) expect(isWalkable(d.cells[y]?.[d.exit.cx])).toBe(true);
-    const desks = d.props.filter((p) => p.layer === "object");
-    expect(desks).toHaveLength(4);
-    for (const p of desks) expect(p.name).toBe("desk");
+    const cover = d.props.filter((p) => p.roomId === d.exit.id && p.layer === "object");
+    expect(cover.length).toBeGreaterThan(4);
+    expect(cover.some((p) => p.name === "cubicle_desk" || p.name === "printer" || p.name === "cubicle_block")).toBe(true);
     const boss = bossMapDef(getLevel(1));
     expect(boss).toMatchObject({ theme: "office", vendorChance: 0, combatRooms: [0, 0] });
     expect(hasNextLevel(1)).toBe(false);

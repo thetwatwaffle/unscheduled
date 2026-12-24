@@ -28,6 +28,7 @@ import { ASSET_ROOT, FRAME } from "./config";
 import manifest from "./data/roster_manifest.json";
 import { DIR4, DIR8, snapDir4, type Dir4, type Dir8 } from "./directions";
 import type { PassiveDef } from "./passives";
+import { d2WeaponIdFor } from "./weaponsAtlas";
 
 export type AnimName = "idle" | "run" | "boost" | "hit" | "dizzy" | "stuck";
 export const ANIM_NAMES: readonly AnimName[] = ["idle", "run", "boost", "hit", "dizzy", "stuck"];
@@ -161,7 +162,7 @@ export const CHARACTERS: CharacterDef[] = [
     sheet: sheet("provolone", 0.9766),
     anims: { idle: a(4, 6), run: a(8, 12), boost: a(8, 14), hit: a(4, 12, false), dizzy: a(8, 10), stuck: a(4, 6) },
     stats: { maxHp: 5, maxArmor: 6, maxEnergy: 280, speed: 140 },
-    signatureWeapon: "cheese_cannon",
+    signatureWeapon: d2WeaponIdFor("provolone") ?? "cheese_cannon",
     skill: { id: "cheese_wall", name: "Cheese Wall", description: "Raises a wall that blocks enemy bullets for 4 seconds.", cooldownMs: 10000, durationMs: 4000, boostMs: 600 },
     ...art("provolone"), voices: noVoices(),
   },
@@ -180,7 +181,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "twat_waffler", name: "Twat Waffler", description: "The waffle in charge, with a laser that never misses.",
     ...rosterArt("twat_waffler"),
     stats: { maxHp: 6, maxArmor: 5, maxEnergy: 270, speed: 150 },
-    signatureWeapon: "waffle_laser",
+    signatureWeapon: d2WeaponIdFor("twat_waffler") ?? "waffle_laser",
     skill: dash("Waffle Roll", "A quick roll that nothing can hurt."),
     ...art("twat_waffler"), voices: noVoices(),
   },
@@ -188,7 +189,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "syrup", name: "S.Y.R.U.P.", description: "Slow, heavy and very, very sticky.",
     ...rosterArt("syrup"),
     stats: { maxHp: 8, maxArmor: 5, maxEnergy: 260, speed: 132 },
-    signatureWeapon: "syrup_gun",
+    signatureWeapon: d2WeaponIdFor("syrup") ?? "syrup_gun",
     skill: twin("Double Pour", "Fires the current weapon twice for 5 seconds."),
     ...art("syrup"), voices: noVoices(),
   },
@@ -196,7 +197,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "trs_scientist", name: "TRS Mad Scientist", description: "His plasma turns the Feds on each other.",
     ...rosterArt("trs_scientist"),
     stats: { maxHp: 5, maxArmor: 5, maxEnergy: 300, speed: 146 },
-    signatureWeapon: "plasma_gun",
+    signatureWeapon: d2WeaponIdFor("trs_scientist") ?? "plasma_gun",
     skill: dash("Lab Slide", "A short slide that nothing can hurt.", 3500),
     ...art("trs_scientist"), voices: noVoices(),
   },
@@ -204,7 +205,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "ghillie", name: "Ghillie", description: "A patient sniper: every 5th shot is a headshot.",
     ...rosterArt("ghillie"),
     stats: { maxHp: 5, maxArmor: 4, maxEnergy: 250, speed: 142 },
-    signatureWeapon: "ghillie_sniper_rifle",
+    signatureWeapon: d2WeaponIdFor("ghillie") ?? "ghillie_sniper_rifle",
     skill: dash("Bush Roll", "A roll into cover that nothing can hurt.", 4000, 240),
     ...art("ghillie"), voices: noVoices(),
   },
@@ -212,7 +213,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "tentacle_sorcerer", name: "Sea Monster", description: "A sorcerer of the deep with a friend below.",
     ...rosterArt("tentacle_sorcerer"),
     stats: { maxHp: 6, maxArmor: 6, maxEnergy: 280, speed: 138 },
-    signatureWeapon: "sea_water_gun",
+    signatureWeapon: d2WeaponIdFor("tentacle_sorcerer") ?? "sea_water_gun",
     skill: twin("Twin Tides", "Fires the current weapon twice for 5 seconds.", 13000),
     passive: { kind: "summon", id: "sea_monster", name: "Sea Monster", description: "Every 30 s a sea monster rises by the nearest enemy and hits it for 2x damage.", everyMs: 30000, firstMs: 8000, summon: "sea_monster", hits: 1, damage: SUMMON_HIT * 2, mult: 2, icon: { key: "summon.sea_monster", frame: 2 }, sound: "sea_monster_roar" },
     ...art("tentacle_sorcerer"), voices: noVoices(),
@@ -221,7 +222,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "rasta_ninja", name: "Rasta Ninja", description: "Fast feet, faster stars.",
     ...rosterArt("rasta_ninja"),
     stats: { maxHp: 5, maxArmor: 4, maxEnergy: 250, speed: 162 },
-    signatureWeapon: "ninja_stars",
+    signatureWeapon: d2WeaponIdFor("rasta_ninja") ?? "ninja_stars",
     skill: dash("Ninja Dash", "A short dash that nothing can hurt.", 2500),
     ...art("rasta_ninja"), voices: noVoices(),
   },
@@ -238,7 +239,7 @@ export const CHARACTERS: CharacterDef[] = [
     id: "funky_skunky", name: "Funky Skunky", description: "A shotgun, and a smell nobody survives.",
     ...rosterArt("funky_skunky"),
     stats: { maxHp: 7, maxArmor: 5, maxEnergy: 250, speed: 144 },
-    signatureWeapon: "shotgun",
+    signatureWeapon: d2WeaponIdFor("funky_skunky") ?? "shotgun",
     skill: twin("Double Barrel", "Fires the current weapon twice for 5 seconds."),
     passive: { kind: "aura", id: "gas_cloud", name: "Gas Cloud", description: "Every 30 s a gas cloud poisons every enemy for 15 s.", everyMs: 30000, firstMs: 8000, status: "poisoned", durationMs: 15000, cloud: "gas_cloud", icon: { key: "summon.gas_cloud", frame: 8 }, sound: "poison_gas_hiss" },
     ...art("funky_skunky"), voices: noVoices(),

@@ -17,6 +17,7 @@ import { reducedMotion } from "../fx";
 import type { DamageSystem } from "./damage";
 import { EnemyFx } from "./enemyFx";
 import { EnemyShots } from "./enemyShots";
+import type { NeonFx } from "./neonFx";
 import { rollDrops, type DropRoll } from "./loot";
 import { hasLineOfSight, rayDistance, shotAngles, type Rng } from "./rules";
 import { blip, sfx } from "./sound";
@@ -70,8 +71,9 @@ export class EnemySystem {
     private readonly hooks: EnemySystemHooks,
     private readonly clock: Clock,
     private readonly rng: Rng = Math.random,
+    private readonly neon: NeonFx | null = null,
   ) {
-    this.shots = new EnemyShots(scene, map.blocksBullets, props, damage, clock);
+    this.shots = new EnemyShots(scene, map.blocksBullets, props, damage, clock, neon);
     this.efx = new EnemyFx(scene);
     this.lasers = scene.add.graphics().setDepth(1e6);
     scene.physics.add.collider(group, map.ground);
@@ -176,7 +178,10 @@ export class EnemySystem {
     if (e.dead) return;
     const m = e.mem;
     const head = e.hitCircle();
-    if (e.warn && !m["fxWarn"]) this.efx.play("telegraph_alert", e.x, head.y - head.r - 4, { scale: 0.55 });
+    if (e.warn && !m["fxWarn"]) {
+      this.efx.play("telegraph_alert", e.x, head.y - head.r - 4, { scale: 0.7 });
+      this.neon?.alert(e.x, head.y - head.r);
+    }
     m["fxWarn"] = e.warn ? 1 : 0;
     const dashing = e.def.behavior === "charger" && m.phase === 2;
     if (dashing && !m["fxDash"]) this.efx.play("brute_shockwave", e.x, e.y - 30, { rotation: Math.atan2(m.dirY ?? 0, m.dirX ?? 1), scale: 0.9 });
@@ -307,7 +312,9 @@ export class EnemySystem {
           e.mem["fxGlint"] = this.clock.now + 600;
           this.efx.play("sniper_glint", from.x, from.y, { scale: 0.6 });
         }
-        this.lasers.lineStyle(locked ? 3 : 1.5, locked ? 0xff2d2d : 0xff5a5a, locked ? 0.95 : 0.35 + progress * 0.4);
+        this.lasers.lineStyle(locked ? 5 : 2.5, locked ? 0xff2d2d : 0xff5a5a, locked ? 0.95 : 0.4 + progress * 0.45);
+        this.lasers.lineBetween(from.x, from.y, from.x + Math.cos(angle) * len, from.y + Math.sin(angle) * len);
+        this.lasers.lineStyle(locked ? 2 : 1, 0xffffff, locked ? 0.7 : 0.25);
         this.lasers.lineBetween(from.x, from.y, from.x + Math.cos(angle) * len, from.y + Math.sin(angle) * len);
       },
       summon: (a, id, count, maxAlive) => {

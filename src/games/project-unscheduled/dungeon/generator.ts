@@ -3,6 +3,7 @@
  * straight 2-tile-wide corridors, then dressed with doors, ponds, farm plots
  * and props. Every cell is wall, floor (plain or crop) or water. No Phaser here.
  */
+import { dressBiomeRooms } from "./biomeDress";
 
 /** "shop" and "boss" are reserved for later steps; a map has one start, one chest, one exit and combat rooms. */
 export type RoomType = "start" | "combat" | "chest" | "shop" | "exit" | "boss";
@@ -51,6 +52,10 @@ export interface ThemeLayout {
   groundDecor?: string[];
   /** Shadows cast on the floor from above (ceiling fans), with the cells they cover. */
   ceiling?: { name: string; w: number; h: number }[];
+  /** Breakable crates/barrels and solid pillars used for tactical cover clusters. */
+  cover?: ScatterProp[];
+  /** Semantic pixel-art kit. When set, rooms use wall/corner/cover/surface roles instead of random scatter. */
+  kit?: import("../biomeAtlas").BiomeKit;
 }
 
 export const EMPTY_LAYOUT: ThemeLayout = { scatter: [], wallDecor: [], water: false, waterDecor: [], farmPlants: [] };
@@ -86,6 +91,28 @@ export const ROOM_H: [number, number] = [15, 19];
 export const CORRIDOR = 2;
 /** Half-width of the lanes kept clear through a room's centre, so doors are never blocked. */
 const LANE = 2;
+
+/**
+ * Biome room size from door count:
+ * 1 door → 10×8 fight room or 10×10 pocket, opposite doors → hallway,
+ * otherwise the 14×12 hub. The start room stays a hub.
+ */
+export function kitRoomSize(room: Room, rooms: readonly Room[], rng: () => number = () => 0.5): { w: number; h: number } {
+  if (room.type === "start" || room.type === "shop") return { w: 14, h: 12 };
+  if (room.links.length === 1) {
+    const other = rooms[room.links[0] ?? -1];
+    const vertical = Boolean(other && other.gx === room.gx);
+    if (vertical && rng() < 0.55) return { w: 10, h: 8 };
+    return { w: 10, h: 10 };
+  }
+  if (room.links.length === 2) {
+    const a = rooms[room.links[0] ?? -1];
+    const b = rooms[room.links[1] ?? -1];
+    if (a && b && a.gy === room.gy && b.gy === room.gy) return { w: 12, h: 10 };
+    if (a && b && a.gx === room.gx && b.gx === room.gx) return { w: 10, h: 12 };
+  }
+  return { w: 14, h: 12 };
+}
 
 /** Small seeded generator (mulberry32) so a seed always gives the same map. */
 export function makeRng(seed: number): () => number {
@@ -128,9 +155,16 @@ export function roomConnected(room: Room, cells: Cell[][], blocked: ReadonlySet<
   const open = (x: number, y: number) => x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h && isWalkable(cells[y]?.[x]) && !blocked.has(`${x},${y}`);
   let total = 0;
   for (let y = room.y; y < room.y + room.h; y++) for (let x = room.x; x < room.x + room.w; x++) if (open(x, y)) total++;
-  if (!open(room.cx, room.cy)) return false;
-  const seen = new Set<string>([`${room.cx},${room.cy}`]);
-  const queue: [number, number][] = [[room.cx, room.cy]];
+  // Authored layouts may cover the centre cell; flood from the first open tile instead of failing the room.
+  let start: [number, number] | undefined = open(room.cx, room.cy) ? [room.cx, room.cy] : undefined;
+  if (!start) {
+    for (let y = room.y; y < room.y + room.h && !start; y++) for (let x = room.x; x < room.x + room.w && !start; x++) {
+      if (open(x, y)) start = [x, y];
+    }
+  }
+  if (!start) return total === 0;
+  const seen = new Set<string>([`${start[0]},${start[1]}`]);
+  const queue: [number, number][] = [start];
   for (let i = 0; i < queue.length; i++) {
     const [x, y] = queue[i] as [number, number];
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
@@ -159,8 +193,9 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   const rooms: Room[] = [];
   const at = new Map<string, Room>();
   const addRoom = (gx: number, gy: number): Room => {
-    const w = int(ROOM_W[0], ROOM_W[1]);
-    const h = int(ROOM_H[0], ROOM_H[1]);
+    // Biome rooms start at the standard hub size and are resized once links and types are known.
+    const w = layout.kit ? 14 : int(ROOM_W[0], ROOM_W[1]);
+    const h = layout.kit ? 12 : int(ROOM_H[0], ROOM_H[1]);
     const cx = MARGIN + gx * CELL_W + Math.floor(CELL_W / 2);
     const cy = MARGIN + gy * CELL_H + Math.floor(CELL_H / 2);
     const room: Room = { id: rooms.length, type: "combat", gx, gy, x: cx - Math.floor(w / 2), y: cy - Math.floor(h / 2), w, h, cx, cy, links: [] };
@@ -192,7 +227,41 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     if (other && rng() < 0.2) link(r, other);
   }
 
-  // 2) Carve rooms, then corridors centre to centre (rooms share cell centres, so they are straight).
+  // 2) Room types first, so biome rooms can take a size that matches their door count.
+  //    First room is the start, the farthest room is the exit (portal), one is the chest room.
+  const start = rooms[0] as Room;
+  start.type = "start";
+  const dist = new Map<number, number>([[start.id, 0]]);
+  const queue = [start];
+  for (let i = 0; i < queue.length; i++) {
+    const r = queue[i] as Room;
+    for (const id of r.links) {
+      const o = rooms[id];
+      if (o && !dist.has(id)) { dist.set(id, (dist.get(r.id) ?? 0) + 1); queue.push(o); }
+    }
+  }
+  const exit = rooms.reduce((best, r) => ((dist.get(r.id) ?? 0) > (dist.get(best.id) ?? 0) ? r : best), start);
+  if (exit !== start) exit.type = "exit";
+  const spare = rooms.filter((r) => r.type === "combat");
+  for (const type of ["chest"] as const) {
+    // Always leave at least one combat room.
+    if (spare.length <= 1) break;
+    const i = Math.floor(rng() * spare.length);
+    const [room] = spare.splice(i, 1);
+    if (room) room.type = type;
+  }
+
+  if (layout.kit) {
+    for (const room of rooms) {
+      const size = kitRoomSize(room, rooms, rng);
+      room.w = size.w;
+      room.h = size.h;
+      room.x = room.cx - Math.floor(room.w / 2);
+      room.y = room.cy - Math.floor(room.h / 2);
+    }
+  }
+
+  // 3) Carve rooms, then corridors centre to centre (rooms share cell centres, so they are straight).
   //    Each end of a corridor gets a 2-cell gate just outside the room it enters.
   const doors: DoorCell[] = [];
   const planks: Plank[] = [];
@@ -226,29 +295,6 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     }
   }
 
-  // 3) Room types: first room is the start, the farthest room is the exit (portal), one is the chest room.
-  const start = rooms[0] as Room;
-  start.type = "start";
-  const dist = new Map<number, number>([[start.id, 0]]);
-  const queue = [start];
-  for (let i = 0; i < queue.length; i++) {
-    const r = queue[i] as Room;
-    for (const id of r.links) {
-      const o = rooms[id];
-      if (o && !dist.has(id)) { dist.set(id, (dist.get(r.id) ?? 0) + 1); queue.push(o); }
-    }
-  }
-  const exit = rooms.reduce((best, r) => ((dist.get(r.id) ?? 0) > (dist.get(best.id) ?? 0) ? r : best), start);
-  if (exit !== start) exit.type = "exit";
-  const spare = rooms.filter((r) => r.type === "combat");
-  for (const type of ["chest"] as const) {
-    // Always leave at least one combat room.
-    if (spare.length <= 1) break;
-    const i = Math.floor(rng() * spare.length);
-    const [room] = spare.splice(i, 1);
-    if (room) room.type = type;
-  }
-
   // 4) Dress the rooms. Everything stays inside the corner areas, so the ring
   //    along the walls and the lanes through the centre always stay walkable.
   const props: PropSpawn[] = [];
@@ -263,7 +309,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
 
   const patches: FloorPatch[] = [];
   const blockedCells = new Set<string>();
-  const cover = layout.scatter.filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
+  const cover = (layout.cover && layout.cover.length > 0 ? layout.cover : layout.scatter).filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
   const single = layout.scatter.filter((s) => s.w === 1 && s.h === 1 && s.weight > 0);
   /**
    * Places a prop if its cells are free floor, and takes it back if it would cut any open cell of the room off
@@ -325,7 +371,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
 
     // Cover clusters: combat rooms get two or three tight groups of solid props to fight around.
     if (room.type === "combat" && cover.length > 0) {
-      for (let n = Math.min(freeQuads.length, int(2, 3)); n > 0; n--) {
+      for (let n = Math.min(freeQuads.length, int(3, 4)); n > 0; n--) {
         const q = takeQuad();
         if (!q) break;
         const shape = pick(CLUSTERS);
@@ -408,5 +454,11 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     }
   }
 
-  return { width, height, cells, rooms, doors, props, start, exit, patches, planks };
+  const dungeon: Dungeon = { width, height, cells, rooms, doors, props, start, exit, patches, planks };
+  if (layout.kit) {
+    // Biome kits replace random scatter with wall, corner, cover and surface roles.
+    dungeon.props = props.filter((p) => p.layer === "wall" || p.name === "ceiling_fan_shadow");
+    dressBiomeRooms(dungeon, layout.kit, rng);
+  }
+  return dungeon;
 }
