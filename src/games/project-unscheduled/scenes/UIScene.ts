@@ -412,16 +412,7 @@ export class UIScene extends Phaser.Scene {
     }
     for (const room of view.rooms) {
       const p = at(room.gx, room.gy);
-      const tile = this.add.image(p.x, p.y, UI_ATLAS, room.look === "current" ? "mm_room_current" : room.look === "visited" ? "mm_room_visited" : "mm_room_unvisited").setOrigin(0.5).setScale(MM_SCALE);
-      if (room.look !== "unvisited") {
-        if (room.icon === "vendor" || room.kind === "shop") tile.setTint(0xc4b5fd);
-        else if (room.icon === "chest" || room.kind === "chest") tile.setTint(0xfde68a);
-        else if (room.icon === "exit" || room.kind === "exit") tile.setTint(0x7dd3fc);
-        else if (room.icon === "boss" || room.kind === "boss") tile.setTint(0xfca5a5);
-        else if (room.cleared) tile.setTint(0x86efac);
-        else if (room.look === "current") tile.setTint(0xffe08a);
-      }
-      this.minimap.add(tile);
+      this.minimap.add(this.add.image(p.x, p.y, UI_ATLAS, room.look === "current" ? "mm_room_current" : room.look === "visited" ? "mm_room_visited" : "mm_room_unvisited").setOrigin(0.5).setScale(MM_SCALE));
       const here = room.look === "current";
       // A marker shares the room with the player dot by moving to its corner.
       if (room.icon) this.minimap.add(this.add.image(p.x + (here ? 7 : 0), p.y - (here ? 7 : 0), UI_ATLAS, `mm_icon_${room.icon}`).setOrigin(0.5).setScale(MM_SCALE));

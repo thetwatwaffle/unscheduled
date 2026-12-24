@@ -8,7 +8,6 @@ import { LOOK, PHONE_MAX_WIDTH, TILE } from "../config";
 import { ambientAnimId, PARTICLES_ATLAS } from "../dungeon/animatedProps";
 import type { Dungeon } from "../dungeon/generator";
 import { reducedMotion } from "../fx";
-import { biomeForTheme } from "../levelTheme";
 import type { ThemeDef } from "../themes";
 
 const SHADOW = "fx.shadow", GLOW = "fx.softglow", VIGNETTE = "fx.vignette";
@@ -56,7 +55,7 @@ export class WorldLook {
   /** More saturation and contrast for the whole map (one pass over the camera), plus the theme's pale colour multiplied over it (warm for the city, green for the swamp, violet for the office). */
   private grade(): void {
     const cam = this.scene.cameras.main;
-    const grade = biomeForTheme(this.theme.id).grade;
+    const { grade } = this.theme;
     if (this.scene.renderer.type === Phaser.WEBGL && cam.postFX) {
       cam.postFX.clear();
       const matrix = cam.postFX.addColorMatrix();

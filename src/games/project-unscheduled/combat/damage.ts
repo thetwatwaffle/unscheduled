@@ -50,8 +50,6 @@ export class DamageSystem {
   private readonly fxPool: Phaser.GameObjects.Group;
   /** Called for every explosion that is not the player's own, so the scene can hurt the player. */
   onExplosion: (x: number, y: number, radius: number, damage: number) => void = () => undefined;
-  /** Every blast, so kitchen hazards can chain and grease can ignite. */
-  onAreaBlast: (x: number, y: number, radius: number) => void = () => undefined;
   /** Called on every critical hit (the scene freezes for a moment). */
   onCrit: () => void = () => undefined;
   /** Targets that are not in the enemy group. */
@@ -210,12 +208,12 @@ export class DamageSystem {
 
   /** Floating damage number: white, or bigger and yellow for a crit. */
   number(x: number, y: number, amount: number, crit: boolean): void {
-    this.floatText(x + (this.rng() - 0.5) * 24, y, String(amount), crit ? "#fde047" : "#ffffff", crit ? 32 : 24);
+    this.floatText(x + (this.rng() - 0.5) * 24, y, String(amount), crit ? "#fde047" : "#ffffff", crit ? 26 : 20);
   }
 
   floatText(x: number, y: number, text: string, color: string, size = 18): void {
     const t = this.scene.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#000000", strokeThickness: 4 }).setOrigin(0.5).setDepth(2e6);
-    this.scene.tweens.add({ targets: t, y: y - 48, alpha: 0, scale: 1.12, duration: 620, ease: "Quad.easeOut", onComplete: () => t.destroy() });
+    this.scene.tweens.add({ targets: t, y: y - 36, alpha: 0, duration: 550, ease: "Quad.easeOut", onComplete: () => t.destroy() });
   }
 
   /** Plays a one-shot effect from the items atlas (muzzle flash, hit spark...). */
@@ -237,7 +235,6 @@ export class DamageSystem {
     this.fx("fx/explosion", x, y, 0, (radius * 2.4) / 192);
     shake(this.scene, 120, 0.006);
     sfx(this.scene, "explosion");
-    this.onAreaBlast(x, y, radius);
     for (const t of this.targets()) {
       const c = t.hitCircle();
       if (Phaser.Math.Distance.Between(x, y, c.x, c.y) <= radius + c.r) this.hit(t, weapon, c.x - x, c.y - y, knockback, 0, "blast");
@@ -250,7 +247,6 @@ export class DamageSystem {
     if (draw) this.fx("fx/explosion", x, y, 0, (radius * 2.4) / 192);
     shake(this.scene, 120, 0.006);
     sfx(this.scene, "explosion");
-    this.onAreaBlast(x, y, radius);
     this.blast(x, y, radius, damage);
     for (const p of this.props.breakablesNear(x, y, radius + 24)) this.props.damage(p, PROP_HP);
     this.onExplosion(x, y, radius, damage);

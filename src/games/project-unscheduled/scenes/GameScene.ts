@@ -7,9 +7,7 @@ import { getCharacter, type CharacterDef } from "../characters";
 import { GameClock } from "../clock";
 import { CheeseWalls } from "../combat/cheeseWall";
 import { DamageSystem } from "../combat/damage";
-import { NeonFx } from "../combat/neonFx";
 import { HazardSystem } from "../combat/hazards";
-import { BreakfastHazardSystem } from "../combat/breakfastHazardSystem";
 import { rollBonus } from "../combat/pickups.rules";
 import { EnemySystem } from "../combat/enemySystem";
 import type { DropRoll } from "../combat/loot";
@@ -26,9 +24,7 @@ import { generateBossRoom } from "../dungeon/bossRoom";
 import { generateDungeon, type Dungeon } from "../dungeon/generator";
 import { PropSystem } from "../dungeon/props";
 import { themeLayout } from "../dungeon/themeLayout";
-import { RoomDressing } from "../dungeon/roomDressing";
 import { DungeonMap, tilesetData } from "../dungeon/tilemap";
-import { biomeForTheme } from "../levelTheme";
 import { WorldLook } from "./look";
 import { getEnemy } from "../enemies";
 import { Dummy } from "../entities/Dummy";
@@ -72,8 +68,6 @@ export class GameScene extends Phaser.Scene {
   theme!: ThemeDef;
   map!: DungeonMap;
   props!: PropSystem;
-  dressing!: RoomDressing;
-  neon!: NeonFx;
   /** Every living enemy; the player's weapons hit what is in here. */
   enemies!: Phaser.Physics.Arcade.Group;
   damage!: DamageSystem;
@@ -86,7 +80,6 @@ export class GameScene extends Phaser.Scene {
   vendor!: VendorSystem;
   cheese!: CheeseWalls;
   hazards!: HazardSystem;
-  breakfast!: BreakfastHazardSystem;
   /** Only on the boss stage. */
   bossFight: BossFight | null = null;
   private stage: Stage = 0;
@@ -155,10 +148,6 @@ export class GameScene extends Phaser.Scene {
     const layout = themeLayout(this.theme, tileset);
     this.dungeon = onBoss ? generateBossRoom(layout) : generateDungeon(seed, roomRange(mapDef), layout);
     this.map = new DungeonMap(this, this.dungeon, this.theme, seed);
-    const biome = biomeForTheme(this.theme.id);
-    this.dressing = new RoomDressing(this, this.dungeon, biome, seed);
-    this.map.dressing = this.dressing;
-    this.neon = new NeonFx(this, biome);
     this.props = new PropSystem(this, this.dungeon, this.theme, tileset.props);
     if (DEBUG.roomLabels) {
       for (const room of this.dungeon.rooms) this.add.text(room.cx * TILE, (room.y + 1) * TILE, room.type, { fontFamily: FONT, fontSize: "24px", color: "#ffffff" }).setOrigin(0.5, 0).setAlpha(0.5);
@@ -182,18 +171,13 @@ export class GameScene extends Phaser.Scene {
     this.props.onExplosion = (x, y, radius, amount) => {
       this.damage.blast(x, y, radius, BARREL_BLAST.enemyDamage);
       this.blastPlayer(x, y, radius, amount);
-      this.breakfast.noteBlast(x, y, radius);
     };
     // Every broken crate or barrel gives a little energy back.
     this.props.onBreak = (x, y) => {
       for (let i = 0; i < ENERGY_DROPS.brokenProp; i++) this.pickups.spawn("energy", x, y, 26);
-      if (Math.random() < 0.4) this.pickups.spawn("heart", x, y, 28);
-      if (Math.random() < 0.45) this.pickups.spawn("coin", x, y, 24);
       for (const kind of rollBonus("prop", Math.random)) this.pickups.spawn(kind, x, y, 30);
     };
     this.hazards = new HazardSystem(this, this.damage, this.clock);
-    this.breakfast = new BreakfastHazardSystem(this, this.dungeon, this.props, this.damage, this.clock, (amount) => this.damagePlayer(amount), () => this.player);
-    this.damage.onAreaBlast = (x, y, radius) => this.breakfast.noteBlast(x, y, radius);
     this.pickups = new PickupSystem(this, this.clock);
     // Practice targets in the start room, only with ?dev=1.
     if (isDevMode() && !onBoss) this.spawnDummies(start.cx * TILE, (start.cy - 1.5) * TILE);
@@ -208,7 +192,7 @@ export class GameScene extends Phaser.Scene {
       drop: (x, y, loot) => this.dropLoot(x, y, loot),
       levelId: this.levelId,
       playerHidden: () => this.playerHidden,
-    }, this.clock, Math.random, this.neon);
+    }, this.clock);
     this.enemySystem.onDeath = () => {
       this.run.tally.kills += 1;
       // The kill line: every few kills, and never back to back.
@@ -221,14 +205,10 @@ export class GameScene extends Phaser.Scene {
     this.damage.onImpact = (x, y) => { if (!this.enemySystem.efx.play("hit_spark", x, y, { scale: 0.5 })) this.damage.fx("fx/hit_spark", x, y); };
     this.cheese = new CheeseWalls(this);
     this.enemySystem.shots.extraBlocker = this.cheese.blocks;
-    this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods, this.neon, () => biome.fx.player);
-    this.projectiles.onPuddle = (hazard, x, y) => {
-      this.hazards.spawn(hazard, x, y, "enemies");
-      if (hazard === "fire") this.breakfast.noteShot(x, y + BULLET_HEIGHT, true);
-    };
-    const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots, this.neon);
-    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon, this.neon);
-    this.rig.onStaffSlam = (x, y, aim) => this.milkSlam(x, y, aim);
+    this.projectiles = new ProjectileSystem(this, this.map.blocksBullets, this.props, this.damage, mods);
+    this.projectiles.onPuddle = (hazard, x, y) => this.hazards.spawn(hazard, x, y, "enemies");
+    const melee = new MeleeSystem(this, this.props, this.damage, this.enemySystem.shots);
+    this.rig = new WeaponRig(this, this.player, this.map.blocksBullets, this.projectiles, melee, this.damage, this.clock, this.def.signatureWeapon);
     this.rig.onShot = (weapon, cue) => {
       sfx(this, "shot", weapon.sound);
       if (cue) playCue(this, cue);
@@ -248,9 +228,8 @@ export class GameScene extends Phaser.Scene {
     }, {
       banner: (text, big) => this.game.events.emit(EV.Banner, { text, big } satisfies Banner),
       changed: () => this.publishMap(),
-      roomCleared: (room) => {
+      roomCleared: () => {
         this.run.tally.roomsCleared += 1;
-        this.dressing.stampAftermath(room);
         // A guaranteed burst of energy on every clear.
         for (let i = 0; i < ENERGY_DROPS.roomClear; i++) this.pickups.spawn("energy", this.player.x, this.player.y, 70);
       },
@@ -270,7 +249,6 @@ export class GameScene extends Phaser.Scene {
       giveWeapon: (id) => this.takeWeapon(id),
       dropWeapon: (id, x, y) => this.pickups.spawnWeapon(id, x, y, 20),
       banner: (text) => this.game.events.emit(EV.Banner, { text, big: false } satisfies Banner),
-      theme: biome,
       floatText: (x, y, text, color) => this.damage.floatText(x, y, text, color, 16),
       changed: () => {
         this.publishRun();
@@ -347,7 +325,6 @@ export class GameScene extends Phaser.Scene {
       this.buildId++;
       this.clock.clear();
       this.look.destroy();
-      this.dressing.destroy();
       this.damage.extra.length = 0;
       this.resetShared();
       this.scale.off("resize", this.applyZoom, this);
@@ -516,14 +493,7 @@ export class GameScene extends Phaser.Scene {
 
     // Status effects on the player: a chill slows, fire and poison bite (the usual hurt window applies).
     this.hazards.update(this.player, (status) => this.playerStatus.apply(status, time));
-    this.props.update(this.clock.now);
-    this.breakfast.update(this.projectiles.group.getChildren() as unknown as { x: number; y: number; active: boolean }[]);
-    const patch = this.breakfast.playerPatchStatus();
-    if (patch) {
-      const status = getStatus(patch);
-      if (status) this.playerStatus.apply(status, time);
-    }
-    this.player.slow = Math.min(this.playerStatus.speedMult(time), this.breakfast.playerSlow());
+    this.player.slow = this.playerStatus.speedMult(time);
     for (const tick of this.playerStatus.tick(time)) this.damagePlayer(tick.amount);
     this.player.step(time, delta, x, y, trigger ? aim : undefined);
     const shot = this.rig.update(time, aim, trigger, this.run, doubled);
@@ -537,11 +507,9 @@ export class GameScene extends Phaser.Scene {
       else this.interact();
     }
 
-    this.neon.hideShots();
     this.projectiles.update(delta);
     this.updatePassive(time, delta);
     this.enemySystem.update(time, delta);
-    this.neon.ringsUnder(this.player, this.enemySystem.alive().map((e) => ({ x: e.x, y: e.y })));
     this.damage.update();
     this.pickups.update(time, delta, this.player.x, this.player.y, this.run);
     this.director.update(time, this.player.x, this.player.y);
@@ -614,7 +582,6 @@ export class GameScene extends Phaser.Scene {
         target, hits: def.hits, home,
         strike: (t, dx, dy) => { this.damage.strike(t, Math.round(def.damage * def.mult), dx, dy, 220); },
         retarget: (x, y) => nearest(x, y, TILE * 6),
-        ...(def.durationMs ? { holdMs: def.durationMs } : {}),
       }));
       return;
     }
@@ -628,25 +595,6 @@ export class GameScene extends Phaser.Scene {
       if (status) this.playerStatus.apply(status, time, def.durationMs);
       if (cloud) this.summons.push(new Summon(this, cloud, this.player.x, this.player.y, { ...noHits, follow: () => ({ x: this.player.x, y: this.player.y - 30 }) }));
     }
-  }
-
-  /** Spoon Staff slam: a milk splash, then a Milk Monster that hits the nearest enemy. */
-  private milkSlam(x: number, y: number, aim: number): void {
-    const splashX = x + Math.cos(aim) * 54;
-    const splashY = y + Math.sin(aim) * 54;
-    this.neon?.muzzle(splashX, splashY, aim, 0xd8f6ff);
-    this.damage.blast(splashX, splashY, 46, 4);
-    const target = this.damage.targets().find((t) => Math.hypot(t.x - splashX, t.y - splashY) < 220);
-    if (!target) return;
-    const blob = this.add.circle(splashX, splashY, 16, 0xe8f7ff, 0.92).setStrokeStyle(3, 0x7dd3fc).setDepth(splashY + TILE);
-    this.tweens.add({
-      targets: blob, x: target.x, y: target.y, duration: 280,
-      onComplete: () => {
-        this.damage.strike(target, 8, target.x - splashX, target.y - splashY, 180);
-        this.neon?.muzzle(target.x, target.y, aim, 0xd8f6ff);
-        blob.destroy();
-      },
-    });
   }
 
   /** Skill name and cooldown for the HUD. */
@@ -891,6 +839,5 @@ export class GameScene extends Phaser.Scene {
   private updateLook(delta: number): void {
     const standing = [this.player, ...(this.enemies.getChildren() as Phaser.GameObjects.Sprite[]), ...(this.damage.extra as unknown as Phaser.GameObjects.Sprite[]), ...this.vendor.sprites()];
     this.look.update(delta, standing, this.pickups.sprites());
-    this.dressing.update(this.clock.now, this.player.x, this.player.y);
   }
 }

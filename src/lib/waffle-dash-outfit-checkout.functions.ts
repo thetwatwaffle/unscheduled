@@ -5,9 +5,12 @@ import { isPackCharacterId, packOnSale } from "@/games/waffle-dash/outfits";
 import { createStripeClient, getStripeErrorMessage } from "@/lib/stripe.server";
 import { createOutfitPackSession } from "@/lib/waffle-dash-outfit-checkout.server";
 import { outfitSalesAllowed } from "@/lib/waffle-dash-outfit-sales";
-import { viewAsActive } from "@/lib/view-as-guard";
 
-export { viewAsActive };
+/** view_as_current answers { active: boolean }; anything else is treated as "viewing as" so a purchase is never made for the wrong account. */
+export function viewAsActive(value: unknown): boolean {
+  if (value && typeof value === "object" && "active" in value) return value.active !== false;
+  return true;
+}
 
 type CheckoutResult = { clientSecret: string } | { error: string };
 

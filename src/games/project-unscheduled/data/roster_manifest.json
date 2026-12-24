@@ -1,3762 +1,6044 @@
 {
-  "note": "Sheets are uniform grids: frameSize px square frames, columns per row, frames packed in order. anims[key] = {start, frames, fps, loop, durations?, events?}. origin = sprite origin (feet for characters).",
-  "characters": {
-    "bambi_bacon": {
-      "file": "bambi_bacon.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Bambi Bacon",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "labcoat_waffle": {
-      "file": "labcoat_waffle.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Lab-Coat Waffle",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "syrup": {
-      "file": "syrup.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "S.Y.R.U.P.",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "margaret_mozzarella": {
-      "file": "margaret_mozzarella.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Margaret Mozzarella",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "cinnamon_roll_randy": {
-      "file": "cinnamon_roll_randy.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Cinnamon Roll Randy",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "milk_wizard": {
-      "file": "milk_wizard.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Milk Wizard",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "brewmaster_joe": {
-      "file": "brewmaster_joe.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Brewmaster Joe",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    },
-    "sunnyside_shinobi": {
-      "file": "sunnyside_shinobi.png",
-      "frameSize": 128,
-      "columns": 6,
-      "rows": 4,
-      "origin": {
-        "x": 0.5,
-        "y": 0.95
-      },
-      "name": "Sunny-Side Shinobi",
-      "anims": {
-        "boost_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_S": {
-          "start": 0,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_N": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_N": {
-          "start": 6,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_W": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_W": {
-          "start": 12,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "boost_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "run_E": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "hit_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": false
-        },
-        "dizzy_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "stuck_E": {
-          "start": 18,
-          "frames": 1,
-          "fps": 8,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 0,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SE": {
-          "start": 0,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 12,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_SW": {
-          "start": 12,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 18,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NE": {
-          "start": 18,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 6,
-          "frames": 1,
-          "fps": 6,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": true
-        },
-        "boost_NW": {
-          "start": 6,
-          "frames": 6,
-          "fps": 14,
-          "loop": true
-        }
-      }
-    }
-  },
-  "summons": {
-    "black_cat": {
-      "file": "summon_black_cat.png",
-      "frameSize": 128,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.9765625
-      },
-      "anims": {
-        "attack_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            130,
-            70,
-            90,
-            90,
-            110
-          ],
-          "events": {
-            "hit": 2
-          }
-        },
-        "attack_E": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            130,
-            70,
-            90,
-            90,
-            110
-          ],
-          "events": {
-            "hit": 2
-          }
-        },
-        "attack_N": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            130,
-            70,
-            90,
-            90,
-            110
-          ],
-          "events": {
-            "hit": 2
-          }
-        },
-        "attack_W": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            130,
-            70,
-            90,
-            90,
-            110
-          ],
-          "events": {
-            "hit": 2
-          }
-        },
-        "jump_S": {
-          "start": 24,
-          "frames": 3,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            90,
-            90,
-            90
-          ],
-          "events": {
-            "launch": 1
-          }
-        },
-        "jump_E": {
-          "start": 27,
-          "frames": 3,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            90,
-            90,
-            90
-          ],
-          "events": {
-            "launch": 1
-          }
-        },
-        "jump_N": {
-          "start": 30,
-          "frames": 3,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            90,
-            90,
-            90
-          ],
-          "events": {
-            "launch": 1
-          }
-        },
-        "jump_W": {
-          "start": 33,
-          "frames": 3,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            90,
-            90,
-            90
-          ],
-          "events": {
-            "launch": 1
-          }
-        },
-        "land_S": {
-          "start": 36,
-          "frames": 2,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            110,
-            90
-          ],
-          "events": {
-            "touchdown": 0
-          }
-        },
-        "land_E": {
-          "start": 38,
-          "frames": 2,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            110,
-            90
-          ],
-          "events": {
-            "touchdown": 0
-          }
-        },
-        "land_N": {
-          "start": 40,
-          "frames": 2,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            110,
-            90
-          ],
-          "events": {
-            "touchdown": 0
-          }
-        },
-        "land_W": {
-          "start": 42,
-          "frames": 2,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            110,
-            90
-          ],
-          "events": {
-            "touchdown": 0
-          }
-        },
-        "run_S": {
-          "start": 44,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_SE": {
-          "start": 50,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_E": {
-          "start": 56,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_NE": {
-          "start": 62,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_N": {
-          "start": 68,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_NW": {
-          "start": 74,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_W": {
-          "start": 80,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        },
-        "run_SW": {
-          "start": 86,
-          "frames": 6,
-          "fps": 12,
-          "loop": true,
-          "durations": [
-            83,
-            83,
-            83,
-            83,
-            83,
-            83
-          ]
-        }
-      },
-      "notes": {
-        "character": "Black cat (Bambi Bacon signature ability: Cat Companion summon)",
-        "cellSize": 256,
-        "anchor": {
-          "x": 128,
-          "y": 250
-        },
-        "pivot": {
-          "x": 0.5,
-          "y": 0.9765625
-        },
-        "standingHeightPx": {
-          "S": 100
-        },
-        "atlas": "black_cat_atlas.png",
-        "hitMarkers": "0-based frame index in events.hit",
-        "directions": {
-          "drawn": [
-            "S",
-            "SE",
-            "E",
-            "NE",
-            "N"
-          ],
-          "mirrored": {
-            "SW": "SE",
-            "W": "E",
-            "NW": "NE"
-          },
-          "note": "attack, jump and land exist in S, E, N and W (W mirrored from E)"
-        }
-      }
-    },
-    "demon": {
-      "file": "summon_demon.png",
-      "frameSize": 160,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.9765625
-      },
-      "anims": {
-        "appear_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            70,
-            70,
-            80,
-            80,
-            80,
-            150
-          ],
-          "events": {
-            "smokeBurst": 1,
-            "demonVisible": 2,
-            "formed": 5
-          }
-        },
-        "appear_E": {
-          "start": 6,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            70,
-            70,
-            80,
-            80,
-            80,
-            150
-          ],
-          "events": {
-            "smokeBurst": 1,
-            "demonVisible": 2,
-            "formed": 5
-          }
-        },
-        "appear_N": {
-          "start": 12,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            70,
-            70,
-            80,
-            80,
-            80,
-            150
-          ],
-          "events": {
-            "smokeBurst": 1,
-            "demonVisible": 2,
-            "formed": 5
-          }
-        },
-        "appear_W": {
-          "start": 18,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            70,
-            70,
-            80,
-            80,
-            80,
-            150
-          ],
-          "events": {
-            "smokeBurst": 1,
-            "demonVisible": 2,
-            "formed": 5
-          }
-        },
-        "attack_S": {
-          "start": 24,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            90,
-            120,
-            110,
-            110,
-            110,
-            140
-          ],
-          "events": {
-            "windup1": 1,
-            "impact1": 2,
-            "windup2": 3,
-            "impact2": 4
-          }
-        },
-        "attack_E": {
-          "start": 30,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            90,
-            120,
-            110,
-            110,
-            110,
-            140
-          ],
-          "events": {
-            "windup1": 1,
-            "impact1": 2,
-            "windup2": 3,
-            "impact2": 4
-          }
-        },
-        "attack_N": {
-          "start": 36,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            90,
-            120,
-            110,
-            110,
-            110,
-            140
-          ],
-          "events": {
-            "windup1": 1,
-            "impact1": 2,
-            "windup2": 3,
-            "impact2": 4
-          }
-        },
-        "attack_W": {
-          "start": 42,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            90,
-            120,
-            110,
-            110,
-            110,
-            140
-          ],
-          "events": {
-            "windup1": 1,
-            "impact1": 2,
-            "windup2": 3,
-            "impact2": 4
-          }
-        },
-        "vanish_S": {
-          "start": 48,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            100,
-            80,
-            80,
-            80,
-            80,
-            80
-          ],
-          "events": {
-            "dissolveStart": 1,
-            "gone": 5
-          }
-        },
-        "vanish_E": {
-          "start": 54,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            100,
-            80,
-            80,
-            80,
-            80,
-            80
-          ],
-          "events": {
-            "dissolveStart": 1,
-            "gone": 5
-          }
-        },
-        "vanish_N": {
-          "start": 60,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            100,
-            80,
-            80,
-            80,
-            80,
-            80
-          ],
-          "events": {
-            "dissolveStart": 1,
-            "gone": 5
-          }
-        },
-        "vanish_W": {
-          "start": 66,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            100,
-            80,
-            80,
-            80,
-            80,
-            80
-          ],
-          "events": {
-            "dissolveStart": 1,
-            "gone": 5
-          }
-        }
-      },
-      "notes": {
-        "character": "Shadow Demon summon (Kryptic signature ability: Black Lightning Gun, demon appears every 30 s and hits twice at 3x)",
-        "cellSize": 256,
-        "anchor": {
-          "x": 128,
-          "y": 250
-        },
-        "pivot": {
-          "x": 0.5,
-          "y": 0.9765625
-        },
-        "standingHeightPx": 190,
-        "directions": {
-          "drawn": [
-            "S",
-            "E",
-            "N"
-          ],
-          "mirrored": {
-            "W": "E"
-          }
-        },
-        "eventIndexBase": 0,
-        "eventNotes": {
-          "impact1": "first of the two hits lands on this frame (0-based)",
-          "impact2": "second of the two hits lands on this frame (0-based)",
-          "formed": "appear finished; start attack",
-          "gone": "last wisp; remove the summon"
-        },
-        "suggestedSequence": [
-          "appear_<DIR>",
-          "attack_<DIR>",
-          "vanish_<DIR>"
-        ]
-      }
-    },
-    "gas_cloud": {
-      "file": "summon_gas_cloud.png",
-      "frameSize": 256,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "anims": {
-        "dissipate": {
-          "start": 0,
-          "frames": 6,
-          "fps": 8,
-          "loop": false,
-          "durations": [
-            120,
-            120,
-            120,
-            120,
-            140,
-            180
-          ],
-          "events": {
-            "gone": 5
-          }
-        },
-        "loop": {
-          "start": 6,
-          "frames": 8,
-          "fps": 8,
-          "loop": true,
-          "durations": [
-            120,
-            120,
-            120,
-            120,
-            120,
-            120,
-            120,
-            120
-          ]
-        },
-        "start": {
-          "start": 14,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            100,
-            100,
-            100,
-            100,
-            110
-          ],
-          "events": {
-            "fullyFormed": 5
-          }
-        }
-      },
-      "notes": {
-        "effect": "Poison gas cloud FX (Funky Skunky passive: gas cloud every 30 s, poisons all enemies for 15 s)",
-        "cellSize": 512,
-        "anchor": {
-          "x": 256,
-          "y": 256
-        },
-        "pivot": {
-          "x": 0.5,
-          "y": 0.5
-        },
-        "anchorNote": "The anchor is the cloud's ground center, which is the center of the 512x512 cell (256,256). Draw the sprite so this point sits where the character's feet are.",
-        "directional": false,
-        "sequence": [
-          "start",
-          "loop",
-          "dissipate"
-        ],
-        "timing": "start (~0.62 s) -> loop repeated for the rest of the 15 s poison duration -> dissipate (~0.8 s). The 15 s is gameplay data; the loop just repeats.",
-        "recommendedBlend": "normal alpha. The middle is about 88% opaque, so characters standing in it stay partly visible. Draw it above the floor and below or above characters as preferred; it does not hide anyone (unlike the smoke cloud)."
-      }
-    },
-    "sea_monster": {
-      "file": "summon_sea_monster.png",
-      "frameSize": 192,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.9765625
-      },
-      "anims": {
-        "attack_S": {
-          "start": 0,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            160,
-            80,
-            150,
-            100,
-            120
-          ],
-          "events": {
-            "windupEnd": 1,
-            "impact": 3
-          }
-        },
-        "attack_E": {
-          "start": 6,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            160,
-            80,
-            150,
-            100,
-            120
-          ],
-          "events": {
-            "windupEnd": 1,
-            "impact": 3
-          }
-        },
-        "attack_N": {
-          "start": 12,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            160,
-            80,
-            150,
-            100,
-            120
-          ],
-          "events": {
-            "windupEnd": 1,
-            "impact": 3
-          }
-        },
-        "attack_W": {
-          "start": 18,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            160,
-            80,
-            150,
-            100,
-            120
-          ],
-          "events": {
-            "windupEnd": 1,
-            "impact": 3
-          }
-        },
-        "emerge_S": {
-          "start": 24,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            80,
-            80,
-            80,
-            80,
-            90,
-            160
-          ],
-          "events": {
-            "splashStart": 0,
-            "headBreaksSurface": 1,
-            "risen": 5
-          }
-        },
-        "emerge_E": {
-          "start": 30,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            80,
-            80,
-            80,
-            80,
-            90,
-            160
-          ],
-          "events": {
-            "splashStart": 0,
-            "headBreaksSurface": 1,
-            "risen": 5
-          }
-        },
-        "emerge_N": {
-          "start": 36,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            80,
-            80,
-            80,
-            80,
-            90,
-            160
-          ],
-          "events": {
-            "splashStart": 0,
-            "headBreaksSurface": 1,
-            "risen": 5
-          }
-        },
-        "emerge_W": {
-          "start": 42,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            80,
-            80,
-            80,
-            80,
-            90,
-            160
-          ],
-          "events": {
-            "splashStart": 0,
-            "headBreaksSurface": 1,
-            "risen": 5
-          }
-        },
-        "submerge_S": {
-          "start": 48,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            120,
-            80,
-            80,
-            80,
-            80,
-            140
-          ],
-          "events": {
-            "gone": 5
-          }
-        },
-        "submerge_E": {
-          "start": 54,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            120,
-            80,
-            80,
-            80,
-            80,
-            140
-          ],
-          "events": {
-            "gone": 5
-          }
-        },
-        "submerge_N": {
-          "start": 60,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            120,
-            80,
-            80,
-            80,
-            80,
-            140
-          ],
-          "events": {
-            "gone": 5
-          }
-        },
-        "submerge_W": {
-          "start": 66,
-          "frames": 6,
-          "fps": 12,
-          "loop": false,
-          "durations": [
-            120,
-            80,
-            80,
-            80,
-            80,
-            140
-          ],
-          "events": {
-            "gone": 5
-          }
-        }
-      },
-      "notes": {
-        "character": "Sea monster summon (Tentacle Sorcerer signature ability)",
-        "cellSize": 256,
-        "anchor": {
-          "x": 128,
-          "y": 250
-        },
-        "pivot": {
-          "x": 0.5,
-          "y": 0.9765625
-        },
-        "sequence": [
-          "emerge",
-          "attack",
-          "submerge"
-        ]
-      }
-    },
-    "smoke_cloud": {
-      "file": "summon_smoke_cloud.png",
-      "frameSize": 256,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "anims": {
-        "dissipate": {
-          "start": 0,
-          "frames": 6,
-          "fps": 8,
-          "loop": false,
-          "durations": [
-            120,
-            120,
-            120,
-            120,
-            140,
-            180
-          ],
-          "events": {
-            "gone": 5
-          }
-        },
-        "loop": {
-          "start": 6,
-          "frames": 8,
-          "fps": 8,
-          "loop": true,
-          "durations": [
-            120,
-            120,
-            120,
-            120,
-            120,
-            120,
-            120,
-            120
-          ]
-        },
-        "start": {
-          "start": 14,
-          "frames": 6,
-          "fps": 10,
-          "loop": false,
-          "durations": [
-            110,
-            100,
-            100,
-            100,
-            100,
-            110
-          ],
-          "events": {
-            "fullyFormed": 5
-          }
-        }
-      },
-      "notes": {
-        "effect": "Smoke cloud FX (JayDaRasta passive: smoke cloud every 30 s, 10 s invisibility)",
-        "cellSize": 384,
-        "anchor": {
-          "x": 192,
-          "y": 192
-        },
-        "pivot": {
-          "x": 0.5,
-          "y": 0.5
-        },
-        "anchorNote": "The anchor is the cloud's ground center, which is the center of the 384x384 cell (192,192). Draw the sprite so this point sits where the character's feet are.",
-        "directional": false,
-        "sequence": [
-          "start",
-          "loop",
-          "dissipate"
-        ],
-        "timing": "start (~0.62 s) -> loop repeated for the rest of the 10 s invisibility -> dissipate (~0.82 s). The 10 s is gameplay data; the loop just repeats.",
-        "recommendedBlend": "normal alpha; the cloud is semi-opaque in the middle so the player can still be partly seen. Draw it above the character if the player should be hidden, or below/with reduced alpha if not."
-      }
-    }
-  },
-  "enemies": {
-    "shotgun_agent": {
-      "file": "shotgun_agent.png",
-      "frameSize": 128,
-      "columns": 16,
-      "origin": {
-        "x": 0.5,
-        "y": 0.9765625
-      },
-      "anims": {
-        "attack_S": {
-          "start": 0,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_SE": {
-          "start": 3,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_E": {
-          "start": 6,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_NE": {
-          "start": 9,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_N": {
-          "start": 12,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_NW": {
-          "start": 15,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_W": {
-          "start": 18,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "attack_SW": {
-          "start": 21,
-          "frames": 3,
-          "fps": 10,
-          "loop": false
-        },
-        "death_S": {
-          "start": 24,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_SE": {
-          "start": 28,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_E": {
-          "start": 32,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_NE": {
-          "start": 36,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_N": {
-          "start": 40,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_NW": {
-          "start": 44,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_W": {
-          "start": 48,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "death_SW": {
-          "start": 52,
-          "frames": 4,
-          "fps": 9,
-          "loop": false
-        },
-        "idle_S": {
-          "start": 56,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_SE": {
-          "start": 60,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_E": {
-          "start": 64,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_NE": {
-          "start": 68,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_N": {
-          "start": 72,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_NW": {
-          "start": 76,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_W": {
-          "start": 80,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "idle_SW": {
-          "start": 84,
-          "frames": 4,
-          "fps": 6,
-          "loop": true
-        },
-        "run_S": {
-          "start": 88,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_SE": {
-          "start": 94,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_E": {
-          "start": 100,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_NE": {
-          "start": 106,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_N": {
-          "start": 112,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_NW": {
-          "start": 118,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_W": {
-          "start": 124,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        },
-        "run_SW": {
-          "start": 130,
-          "frames": 6,
-          "fps": 11,
-          "loop": true
-        }
-      }
-    }
-  },
-  "signatureItems": [
-    {
-      "id": "waffle_laser",
-      "name": "Laser Beam Gun",
-      "owner": "twat-waffler",
-      "category": "gun",
-      "size": {
-        "w": 102,
-        "h": 65
-      },
-      "grip": {
-        "x": 21,
-        "y": 50
-      },
-      "muzzle": {
-        "x": 98,
-        "y": 23
-      },
-      "pivot": {
-        "x": 0.2059,
-        "y": 0.7692
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "hitscan beam, auto-targets nearest enemy",
-        "damage_per_tick": 3,
-        "ticks_per_sec": 10,
-        "energy_per_sec": 2,
-        "chain_targets": 1,
-        "chain_damage_mult": 0.5
-      }
-    },
-    {
-      "id": "syrup_gun",
-      "name": "Syrup Gun",
-      "owner": "syrup",
-      "category": "gun",
-      "size": {
-        "w": 98,
-        "h": 83
-      },
-      "grip": {
-        "x": 13,
-        "y": 71
-      },
-      "muzzle": {
-        "x": 94,
-        "y": 43
-      },
-      "pivot": {
-        "x": 0.1327,
-        "y": 0.8554
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "projectile glob",
-        "damage": 4,
-        "fire_rate_per_sec": 2.5,
-        "energy_cost": 1,
-        "applies": "status_sticky",
-        "sticky_slow": 0.7,
-        "sticky_dot_per_sec": 1,
-        "sticky_duration_sec": 4
-      }
-    },
-    {
-      "id": "plasma_gun",
-      "name": "Green Plasma Gun",
-      "owner": "trs-mad-scientist",
-      "category": "gun",
-      "size": {
-        "w": 94,
-        "h": 67
-      },
-      "grip": {
-        "x": 16,
-        "y": 51
-      },
-      "muzzle": {
-        "x": 90,
-        "y": 27
-      },
-      "pivot": {
-        "x": 0.1702,
-        "y": 0.7612
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "3-shot burst",
-        "damage": 4,
-        "burst_count": 3,
-        "burst_shot_interval_sec": 0.08,
-        "bursts_per_sec": 1.5,
-        "energy_cost": 2,
-        "applies": "status_confused",
-        "confused_duration_sec": 2,
-        "confused_internal_cooldown_sec": 30
-      }
-    },
-    {
-      "id": "sea_water_gun",
-      "name": "Sea Water Gun",
-      "owner": "tentacle-sorcerer",
-      "category": "gun",
-      "size": {
-        "w": 106,
-        "h": 76
-      },
-      "grip": {
-        "x": 20,
-        "y": 60
-      },
-      "muzzle": {
-        "x": 102,
-        "y": 32
-      },
-      "pivot": {
-        "x": 0.1887,
-        "y": 0.7895
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "water stream (beam-like, short range)",
-        "damage_per_tick": 2,
-        "ticks_per_sec": 10,
-        "range_px": 260,
-        "passive_summon_every_sec": 30,
-        "summon_damage_mult": 2
-      }
-    },
-    {
-      "id": "black_lightning_gun",
-      "name": "Black Lightning Gun",
-      "owner": "kryptic",
-      "category": "gun",
-      "size": {
-        "w": 110,
-        "h": 82
-      },
-      "grip": {
-        "x": 18,
-        "y": 65
-      },
-      "muzzle": {
-        "x": 95,
-        "y": 43
-      },
-      "pivot": {
-        "x": 0.1636,
-        "y": 0.7927
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "electric beam",
-        "damage_per_tick": 3,
-        "ticks_per_sec": 10,
-        "energy_per_sec": 2,
-        "passive_summon_every_sec": 30,
-        "summon_hits": 2,
-        "summon_damage_mult": 3
-      }
-    },
-    {
-      "id": "cheese_cannon",
-      "name": "Cheese Cannon",
-      "owner": "provolone",
-      "category": "gun",
-      "size": {
-        "w": 118,
-        "h": 88
-      },
-      "grip": {
-        "x": 21,
-        "y": 71
-      },
-      "muzzle": {
-        "x": 114,
-        "y": 36
-      },
-      "pivot": {
-        "x": 0.178,
-        "y": 0.8068
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "cheese stream, damage over time",
-        "damage_per_tick": 2,
-        "ticks_per_sec": 8,
-        "range_px": 240,
-        "alt_projectile": "proj_cheese_glob",
-        "applies_every_sec": 30,
-        "applies": "status_greased",
-        "greased_duration_sec": 3,
-        "greased_effect": "disarmed + slide"
-      }
-    },
-    {
-      "id": "ninja_stars",
-      "name": "Ninja Stars",
-      "owner": "rasta-ninja",
-      "category": "thrown",
-      "size": {
-        "w": 46,
-        "h": 46
-      },
-      "grip": {
-        "x": 23,
-        "y": 23
-      },
-      "muzzle": {
-        "x": 23,
-        "y": 23
-      },
-      "tip": {
-        "x": 41,
-        "y": 21
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "type": "thrown shuriken",
-        "damage": 5,
-        "throws_per_sec": 4,
-        "energy_cost": 0,
-        "orbit_every_nth": 10,
-        "orbit_extra_hits": 5,
-        "orbit_radius_px": 40,
-        "orbit_hit_interval_sec": 0.15
-      }
-    },
-    {
-      "id": "proj_syrup_glob",
-      "name": "Syrup Glob",
-      "owner": "syrup",
-      "category": "projectile",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    {
-      "id": "proj_cheese_glob",
-      "name": "Cheese Glob",
-      "owner": "provolone",
-      "category": "projectile",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    {
-      "id": "proj_water_droplet",
-      "name": "Water Droplet",
-      "owner": "tentacle-sorcerer",
-      "category": "projectile",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    {
-      "id": "proj_plasma_bolt",
-      "name": "Green Plasma Bolt",
-      "owner": "trs-mad-scientist",
-      "category": "projectile",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      }
-    },
-    {
-      "id": "proj_ninja_star",
-      "name": "Ninja Star (spinning)",
-      "owner": "rasta-ninja",
-      "category": "projectile",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "projectiles/ninja_star/ninja_star_00.png",
-        "projectiles/ninja_star/ninja_star_01.png",
-        "projectiles/ninja_star/ninja_star_02.png",
-        "projectiles/ninja_star/ninja_star_03.png"
-      ],
-      "fps": 16,
-      "loop": true
-    },
-    {
-      "id": "beam_waffle_laser",
-      "name": "Laser Beam Segment",
-      "owner": "twat-waffler",
-      "category": "beam_segment",
-      "size": {
-        "w": 128,
-        "h": 24
-      },
-      "pivot": {
-        "x": 0,
-        "y": 0.5
-      },
-      "tileable_x": true
-    },
-    {
-      "id": "beam_black_lightning",
-      "name": "Black Lightning Beam Segment",
-      "owner": "kryptic",
-      "category": "beam_segment",
-      "size": {
-        "w": 128,
-        "h": 30
-      },
-      "pivot": {
-        "x": 0,
-        "y": 0.5
-      },
-      "frames": [
-        "beams/black_lightning/black_lightning_00.png",
-        "beams/black_lightning/black_lightning_01.png",
-        "beams/black_lightning/black_lightning_02.png",
-        "beams/black_lightning/black_lightning_03.png"
-      ],
-      "fps": 20,
-      "loop": true,
-      "tileable_x": true
-    },
-    {
-      "id": "beam_water_stream",
-      "name": "Water Stream Segment",
-      "owner": "tentacle-sorcerer",
-      "category": "beam_segment",
-      "size": {
-        "w": 128,
-        "h": 30
-      },
-      "pivot": {
-        "x": 0,
-        "y": 0.5
-      },
-      "frames": [
-        "beams/water_stream/water_stream_00.png",
-        "beams/water_stream/water_stream_01.png",
-        "beams/water_stream/water_stream_02.png",
-        "beams/water_stream/water_stream_03.png"
-      ],
-      "fps": 20,
-      "loop": true,
-      "tileable_x": true
-    },
-    {
-      "id": "beam_cheese_stream",
-      "name": "Cheese Stream Segment",
-      "owner": "provolone",
-      "category": "beam_segment",
-      "size": {
-        "w": 128,
-        "h": 30
-      },
-      "pivot": {
-        "x": 0,
-        "y": 0.5
-      },
-      "frames": [
-        "beams/cheese_stream/cheese_stream_00.png",
-        "beams/cheese_stream/cheese_stream_01.png",
-        "beams/cheese_stream/cheese_stream_02.png",
-        "beams/cheese_stream/cheese_stream_03.png"
-      ],
-      "fps": 20,
-      "loop": true,
-      "tileable_x": true
-    },
-    {
-      "id": "beam_chain_bolt",
-      "name": "Chain Bolt (laser chain arc)",
-      "owner": "twat-waffler",
-      "category": "beam_segment",
-      "size": {
-        "w": 128,
-        "h": 28
-      },
-      "pivot": {
-        "x": 0,
-        "y": 0.5
-      },
-      "frames": [
-        "beams/chain_bolt/chain_bolt_00.png",
-        "beams/chain_bolt/chain_bolt_01.png",
-        "beams/chain_bolt/chain_bolt_02.png",
-        "beams/chain_bolt/chain_bolt_03.png"
-      ],
-      "fps": 20,
-      "loop": true,
-      "tileable_x": true
-    },
-    {
-      "id": "fx_waffle_laser_hit",
-      "name": "Laser Beam Hit",
-      "owner": "twat-waffler",
-      "category": "fx",
-      "size": {
-        "w": 96,
-        "h": 96
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/waffle_laser_hit/waffle_laser_hit_00.png",
-        "fx/waffle_laser_hit/waffle_laser_hit_01.png",
-        "fx/waffle_laser_hit/waffle_laser_hit_02.png",
-        "fx/waffle_laser_hit/waffle_laser_hit_03.png"
-      ],
-      "fps": 20,
-      "loop": true
-    },
-    {
-      "id": "fx_syrup_splat",
-      "name": "Syrup Splat",
-      "owner": "syrup",
-      "category": "fx",
-      "size": {
-        "w": 96,
-        "h": 96
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/syrup_splat/syrup_splat_00.png",
-        "fx/syrup_splat/syrup_splat_01.png",
-        "fx/syrup_splat/syrup_splat_02.png",
-        "fx/syrup_splat/syrup_splat_03.png"
-      ],
-      "fps": 14,
-      "loop": false
-    },
-    {
-      "id": "fx_plasma_hit",
-      "name": "Green Plasma Hit",
-      "owner": "trs-mad-scientist",
-      "category": "fx",
-      "size": {
-        "w": 96,
-        "h": 96
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/plasma_hit/plasma_hit_00.png",
-        "fx/plasma_hit/plasma_hit_01.png",
-        "fx/plasma_hit/plasma_hit_02.png",
-        "fx/plasma_hit/plasma_hit_03.png"
-      ],
-      "fps": 18,
-      "loop": false
-    },
-    {
-      "id": "fx_water_splash",
-      "name": "Water Splash",
-      "owner": "tentacle-sorcerer",
-      "category": "fx",
-      "size": {
-        "w": 96,
-        "h": 96
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/water_splash/water_splash_00.png",
-        "fx/water_splash/water_splash_01.png",
-        "fx/water_splash/water_splash_02.png",
-        "fx/water_splash/water_splash_03.png"
-      ],
-      "fps": 16,
-      "loop": false
-    },
-    {
-      "id": "fx_ninja_star_hit",
-      "name": "Ninja Star Hit",
-      "owner": "rasta-ninja",
-      "category": "fx",
-      "size": {
-        "w": 64,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/ninja_star_hit/ninja_star_hit_00.png",
-        "fx/ninja_star_hit/ninja_star_hit_01.png",
-        "fx/ninja_star_hit/ninja_star_hit_02.png",
-        "fx/ninja_star_hit/ninja_star_hit_03.png"
-      ],
-      "fps": 20,
-      "loop": false
-    },
-    {
-      "id": "fx_black_lightning_hit",
-      "name": "Black Lightning Hit",
-      "owner": "kryptic",
-      "category": "fx",
-      "size": {
-        "w": 112,
-        "h": 112
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/black_lightning_hit/black_lightning_hit_00.png",
-        "fx/black_lightning_hit/black_lightning_hit_01.png",
-        "fx/black_lightning_hit/black_lightning_hit_02.png",
-        "fx/black_lightning_hit/black_lightning_hit_03.png"
-      ],
-      "fps": 18,
-      "loop": true
-    },
-    {
-      "id": "fx_cheese_splat",
-      "name": "Cheese Splat",
-      "owner": "provolone",
-      "category": "fx",
-      "size": {
-        "w": 96,
-        "h": 96
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "fx/cheese_splat/cheese_splat_00.png",
-        "fx/cheese_splat/cheese_splat_01.png",
-        "fx/cheese_splat/cheese_splat_02.png",
-        "fx/cheese_splat/cheese_splat_03.png"
-      ],
-      "fps": 14,
-      "loop": false
-    },
-    {
-      "id": "status_sticky",
-      "name": "Sticky (syrup)",
-      "owner": "syrup",
-      "category": "status_overlay",
-      "size": {
-        "w": 96,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "overlays/sticky/sticky_00.png",
-        "overlays/sticky/sticky_01.png",
-        "overlays/sticky/sticky_02.png",
-        "overlays/sticky/sticky_03.png"
-      ],
-      "fps": 6,
-      "loop": true,
-      "overlay_anchor": "feet",
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "effects": [
-          "slow",
-          "dot"
-        ],
-        "slow": 0.7,
-        "dot_per_sec": 1,
-        "duration_sec": 4,
-        "stacking": "refresh"
-      }
-    },
-    {
-      "id": "status_greased",
-      "name": "Greased / Slippery",
-      "owner": "provolone",
-      "category": "status_overlay",
-      "size": {
-        "w": 104,
-        "h": 64
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 0.5
-      },
-      "frames": [
-        "overlays/greased/greased_00.png",
-        "overlays/greased/greased_01.png",
-        "overlays/greased/greased_02.png",
-        "overlays/greased/greased_03.png"
-      ],
-      "fps": 8,
-      "loop": true,
-      "overlay_anchor": "feet",
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "effects": [
-          "disarmed",
-          "slide"
-        ],
-        "duration_sec": 3,
-        "stacking": "refresh"
-      }
-    },
-    {
-      "id": "status_confused",
-      "name": "Confused",
-      "owner": "trs-mad-scientist",
-      "category": "status_overlay",
-      "size": {
-        "w": 80,
-        "h": 80
-      },
-      "pivot": {
-        "x": 0.5,
-        "y": 1
-      },
-      "frames": [
-        "overlays/confused/confused_00.png",
-        "overlays/confused/confused_01.png",
-        "overlays/confused/confused_02.png",
-        "overlays/confused/confused_03.png"
-      ],
-      "fps": 8,
-      "loop": true,
-      "overlay_anchor": "head",
-      "suggested_gameplay": {
-        "_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
-        "effects": [
-          "confused"
-        ],
-        "duration_sec": 2,
-        "internal_cooldown_sec": 30,
-        "stacking": "refresh"
-      }
-    }
-  ],
-  "extraItems": [
-    {
-      "id": "ghillie_sniper_rifle",
-      "name": "Ghillie Sniper Rifle",
-      "category": "gun",
-      "icon": "icons/ghillie_sniper_rifle.png",
-      "inhand": "inhand/ghillie_sniper_rifle.png",
-      "size": {
-        "w": 120,
-        "h": 32
-      },
-      "grip": {
-        "x": 29,
-        "y": 23
-      },
-      "muzzle": {
-        "x": 119,
-        "y": 13
-      },
-      "pivot": {
-        "x": 0.2417,
-        "y": 0.7188
-      },
-      "projectile": "bullet",
-      "suggested_gameplay": {
-        "_note": "placeholder suggestions, tune freely",
-        "damage": 9,
-        "fire_rate_per_sec": 1,
-        "energy_cost": 2,
-        "rarity": "rare",
-        "notes": "Signature weapon of the ghillie sniper hero (/workspace/ghillie-topdown). Red-lens scope."
-      }
-    }
-  ]
+"note": "Sheets are uniform grids: frameSize px square frames, columns per row, frames packed in order. anims[key] = {start, frames, fps, loop, durations?, events?}. origin = sprite origin (feet for characters).",
+"characters": {
+"funky_skunky": {
+"file": "funky_skunky.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Funky Skunky"
+},
+"ghillie": {
+"file": "ghillie.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Ghillie"
+},
+"labcoat": {
+"file": "labcoat.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Lab Girl"
+},
+"rasta_ninja": {
+"file": "rasta_ninja.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Rasta Ninja"
+},
+"syrup": {
+"file": "syrup.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "S.Y.R.U.P."
+},
+"tentacle_sorcerer": {
+"file": "tentacle_sorcerer.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Sea Monster (Tentacle Sorcerer)"
+},
+"trs_scientist": {
+"file": "trs_scientist.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "TRS Mad Scientist"
+},
+"twat_waffler": {
+"file": "twat_waffler.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 8,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 16,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 24,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 32,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 40,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 48,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 56,
+"frames": 8,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 64,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_E": {
+"start": 72,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_N": {
+"start": 80,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"dizzy_W": {
+"start": 88,
+"frames": 8,
+"fps": 10,
+"loop": true
+},
+"hit_S": {
+"start": 96,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_E": {
+"start": 100,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_N": {
+"start": 104,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"hit_W": {
+"start": 108,
+"frames": 4,
+"fps": 12,
+"loop": false
+},
+"idle_S": {
+"start": 112,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 116,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 120,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 124,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 128,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 132,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 136,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 140,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 144,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SE": {
+"start": 152,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_E": {
+"start": 160,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NE": {
+"start": 168,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_N": {
+"start": 176,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_NW": {
+"start": 184,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_W": {
+"start": 192,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"run_SW": {
+"start": 200,
+"frames": 8,
+"fps": 12,
+"loop": true
+},
+"stuck_S": {
+"start": 208,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_E": {
+"start": 212,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_N": {
+"start": 216,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"stuck_W": {
+"start": 220,
+"frames": 4,
+"fps": 6,
+"loop": true
+}
+},
+"name": "Twat Waffler"
+},
+"character_01": {
+"file": "character_01.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 01",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_02": {
+"file": "character_02.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 02",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_03": {
+"file": "character_03.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 03",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_04": {
+"file": "character_04.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 04",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_05": {
+"file": "character_05.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 05",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_06": {
+"file": "character_06.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 06",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_07": {
+"file": "character_07.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 07",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_08": {
+"file": "character_08.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 08",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_09": {
+"file": "character_09.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 09",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+},
+"character_10": {
+"file": "character_10.png",
+"frameSize": 128,
+"columns": 6,
+"rows": 4,
+"origin": {
+"x": 0.5,
+"y": 0.95
+},
+"name": "Character 10",
+"anims": {
+"boost_S": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SE": {
+"start": 0,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_E": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NE": {
+"start": 18,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_N": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_NW": {
+"start": 6,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_W": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"boost_SW": {
+"start": 12,
+"frames": 6,
+"fps": 14,
+"loop": true
+},
+"dizzy_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"dizzy_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"hit_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"hit_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": false
+},
+"idle_S": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 0,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 18,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 6,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 12,
+"frames": 1,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SE": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_E": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NE": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_N": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_NW": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_W": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"run_SW": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": true
+},
+"stuck_S": {
+"start": 0,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_E": {
+"start": 18,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_N": {
+"start": 6,
+"frames": 1,
+"fps": 8,
+"loop": true
+},
+"stuck_W": {
+"start": 12,
+"frames": 1,
+"fps": 8,
+"loop": true
+}
+}
+}
+},
+"summons": {
+"black_cat": {
+"file": "summon_black_cat.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"attack_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+130,
+70,
+90,
+90,
+110
+],
+"events": {
+"hit": 2
+}
+},
+"attack_E": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+130,
+70,
+90,
+90,
+110
+],
+"events": {
+"hit": 2
+}
+},
+"attack_N": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+130,
+70,
+90,
+90,
+110
+],
+"events": {
+"hit": 2
+}
+},
+"attack_W": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+130,
+70,
+90,
+90,
+110
+],
+"events": {
+"hit": 2
+}
+},
+"jump_S": {
+"start": 24,
+"frames": 3,
+"fps": 12,
+"loop": false,
+"durations": [
+90,
+90,
+90
+],
+"events": {
+"launch": 1
+}
+},
+"jump_E": {
+"start": 27,
+"frames": 3,
+"fps": 12,
+"loop": false,
+"durations": [
+90,
+90,
+90
+],
+"events": {
+"launch": 1
+}
+},
+"jump_N": {
+"start": 30,
+"frames": 3,
+"fps": 12,
+"loop": false,
+"durations": [
+90,
+90,
+90
+],
+"events": {
+"launch": 1
+}
+},
+"jump_W": {
+"start": 33,
+"frames": 3,
+"fps": 12,
+"loop": false,
+"durations": [
+90,
+90,
+90
+],
+"events": {
+"launch": 1
+}
+},
+"land_S": {
+"start": 36,
+"frames": 2,
+"fps": 12,
+"loop": false,
+"durations": [
+110,
+90
+],
+"events": {
+"touchdown": 0
+}
+},
+"land_E": {
+"start": 38,
+"frames": 2,
+"fps": 12,
+"loop": false,
+"durations": [
+110,
+90
+],
+"events": {
+"touchdown": 0
+}
+},
+"land_N": {
+"start": 40,
+"frames": 2,
+"fps": 12,
+"loop": false,
+"durations": [
+110,
+90
+],
+"events": {
+"touchdown": 0
+}
+},
+"land_W": {
+"start": 42,
+"frames": 2,
+"fps": 12,
+"loop": false,
+"durations": [
+110,
+90
+],
+"events": {
+"touchdown": 0
+}
+},
+"run_S": {
+"start": 44,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_SE": {
+"start": 50,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_E": {
+"start": 56,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_NE": {
+"start": 62,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_N": {
+"start": 68,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_NW": {
+"start": 74,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_W": {
+"start": 80,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+},
+"run_SW": {
+"start": 86,
+"frames": 6,
+"fps": 12,
+"loop": true,
+"durations": [
+83,
+83,
+83,
+83,
+83,
+83
+]
+}
+},
+"notes": {
+"character": "Black cat (Lab Girl signature ability: Cat Companion summon)",
+"cellSize": 256,
+"anchor": {
+"x": 128,
+"y": 250
+},
+"pivot": {
+"x": 0.5,
+"y": 0.9765625
+},
+"standingHeightPx": {
+"S": 100
+},
+"atlas": "black_cat_atlas.png",
+"hitMarkers": "0-based frame index in events.hit",
+"directions": {
+"drawn": [
+"S",
+"SE",
+"E",
+"NE",
+"N"
+],
+"mirrored": {
+"SW": "SE",
+"W": "E",
+"NW": "NE"
+},
+"note": "attack, jump and land exist in S, E, N and W (W mirrored from E)"
+}
+}
+},
+"demon": {
+"file": "summon_demon.png",
+"frameSize": 160,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"appear_S": {
+"start": 0,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+70,
+70,
+80,
+80,
+80,
+150
+],
+"events": {
+"smokeBurst": 1,
+"demonVisible": 2,
+"formed": 5
+}
+},
+"appear_E": {
+"start": 6,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+70,
+70,
+80,
+80,
+80,
+150
+],
+"events": {
+"smokeBurst": 1,
+"demonVisible": 2,
+"formed": 5
+}
+},
+"appear_N": {
+"start": 12,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+70,
+70,
+80,
+80,
+80,
+150
+],
+"events": {
+"smokeBurst": 1,
+"demonVisible": 2,
+"formed": 5
+}
+},
+"appear_W": {
+"start": 18,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+70,
+70,
+80,
+80,
+80,
+150
+],
+"events": {
+"smokeBurst": 1,
+"demonVisible": 2,
+"formed": 5
+}
+},
+"attack_S": {
+"start": 24,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+90,
+120,
+110,
+110,
+110,
+140
+],
+"events": {
+"windup1": 1,
+"impact1": 2,
+"windup2": 3,
+"impact2": 4
+}
+},
+"attack_E": {
+"start": 30,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+90,
+120,
+110,
+110,
+110,
+140
+],
+"events": {
+"windup1": 1,
+"impact1": 2,
+"windup2": 3,
+"impact2": 4
+}
+},
+"attack_N": {
+"start": 36,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+90,
+120,
+110,
+110,
+110,
+140
+],
+"events": {
+"windup1": 1,
+"impact1": 2,
+"windup2": 3,
+"impact2": 4
+}
+},
+"attack_W": {
+"start": 42,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+90,
+120,
+110,
+110,
+110,
+140
+],
+"events": {
+"windup1": 1,
+"impact1": 2,
+"windup2": 3,
+"impact2": 4
+}
+},
+"vanish_S": {
+"start": 48,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+100,
+80,
+80,
+80,
+80,
+80
+],
+"events": {
+"dissolveStart": 1,
+"gone": 5
+}
+},
+"vanish_E": {
+"start": 54,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+100,
+80,
+80,
+80,
+80,
+80
+],
+"events": {
+"dissolveStart": 1,
+"gone": 5
+}
+},
+"vanish_N": {
+"start": 60,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+100,
+80,
+80,
+80,
+80,
+80
+],
+"events": {
+"dissolveStart": 1,
+"gone": 5
+}
+},
+"vanish_W": {
+"start": 66,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+100,
+80,
+80,
+80,
+80,
+80
+],
+"events": {
+"dissolveStart": 1,
+"gone": 5
+}
+}
+},
+"notes": {
+"character": "Shadow Demon summon (Kryptic signature ability: Black Lightning Gun, demon appears every 30 s and hits twice at 3x)",
+"cellSize": 256,
+"anchor": {
+"x": 128,
+"y": 250
+},
+"pivot": {
+"x": 0.5,
+"y": 0.9765625
+},
+"standingHeightPx": 190,
+"directions": {
+"drawn": [
+"S",
+"E",
+"N"
+],
+"mirrored": {
+"W": "E"
+}
+},
+"eventIndexBase": 0,
+"eventNotes": {
+"impact1": "first of the two hits lands on this frame (0-based)",
+"impact2": "second of the two hits lands on this frame (0-based)",
+"formed": "appear finished; start attack",
+"gone": "last wisp; remove the summon"
+},
+"suggestedSequence": [
+"appear_<DIR>",
+"attack_<DIR>",
+"vanish_<DIR>"
+]
+}
+},
+"gas_cloud": {
+"file": "summon_gas_cloud.png",
+"frameSize": 256,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.5
+},
+"anims": {
+"dissipate": {
+"start": 0,
+"frames": 6,
+"fps": 8,
+"loop": false,
+"durations": [
+120,
+120,
+120,
+120,
+140,
+180
+],
+"events": {
+"gone": 5
+}
+},
+"loop": {
+"start": 6,
+"frames": 8,
+"fps": 8,
+"loop": true,
+"durations": [
+120,
+120,
+120,
+120,
+120,
+120,
+120,
+120
+]
+},
+"start": {
+"start": 14,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+100,
+100,
+100,
+100,
+110
+],
+"events": {
+"fullyFormed": 5
+}
+}
+},
+"notes": {
+"effect": "Poison gas cloud FX (Funky Skunky passive: gas cloud every 30 s, poisons all enemies for 15 s)",
+"cellSize": 512,
+"anchor": {
+"x": 256,
+"y": 256
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"anchorNote": "The anchor is the cloud's ground center, which is the center of the 512x512 cell (256,256). Draw the sprite so this point sits where the character's feet are.",
+"directional": false,
+"sequence": [
+"start",
+"loop",
+"dissipate"
+],
+"timing": "start (~0.62 s) -> loop repeated for the rest of the 15 s poison duration -> dissipate (~0.8 s). The 15 s is gameplay data; the loop just repeats.",
+"recommendedBlend": "normal alpha. The middle is about 88% opaque, so characters standing in it stay partly visible. Draw it above the floor and below or above characters as preferred; it does not hide anyone (unlike the smoke cloud)."
+}
+},
+"sea_monster": {
+"file": "summon_sea_monster.png",
+"frameSize": 192,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"attack_S": {
+"start": 0,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+160,
+80,
+150,
+100,
+120
+],
+"events": {
+"windupEnd": 1,
+"impact": 3
+}
+},
+"attack_E": {
+"start": 6,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+160,
+80,
+150,
+100,
+120
+],
+"events": {
+"windupEnd": 1,
+"impact": 3
+}
+},
+"attack_N": {
+"start": 12,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+160,
+80,
+150,
+100,
+120
+],
+"events": {
+"windupEnd": 1,
+"impact": 3
+}
+},
+"attack_W": {
+"start": 18,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+160,
+80,
+150,
+100,
+120
+],
+"events": {
+"windupEnd": 1,
+"impact": 3
+}
+},
+"emerge_S": {
+"start": 24,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+80,
+80,
+80,
+80,
+90,
+160
+],
+"events": {
+"splashStart": 0,
+"headBreaksSurface": 1,
+"risen": 5
+}
+},
+"emerge_E": {
+"start": 30,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+80,
+80,
+80,
+80,
+90,
+160
+],
+"events": {
+"splashStart": 0,
+"headBreaksSurface": 1,
+"risen": 5
+}
+},
+"emerge_N": {
+"start": 36,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+80,
+80,
+80,
+80,
+90,
+160
+],
+"events": {
+"splashStart": 0,
+"headBreaksSurface": 1,
+"risen": 5
+}
+},
+"emerge_W": {
+"start": 42,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+80,
+80,
+80,
+80,
+90,
+160
+],
+"events": {
+"splashStart": 0,
+"headBreaksSurface": 1,
+"risen": 5
+}
+},
+"submerge_S": {
+"start": 48,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+120,
+80,
+80,
+80,
+80,
+140
+],
+"events": {
+"gone": 5
+}
+},
+"submerge_E": {
+"start": 54,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+120,
+80,
+80,
+80,
+80,
+140
+],
+"events": {
+"gone": 5
+}
+},
+"submerge_N": {
+"start": 60,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+120,
+80,
+80,
+80,
+80,
+140
+],
+"events": {
+"gone": 5
+}
+},
+"submerge_W": {
+"start": 66,
+"frames": 6,
+"fps": 12,
+"loop": false,
+"durations": [
+120,
+80,
+80,
+80,
+80,
+140
+],
+"events": {
+"gone": 5
+}
+}
+},
+"notes": {
+"character": "Sea monster summon (Tentacle Sorcerer signature ability)",
+"cellSize": 256,
+"anchor": {
+"x": 128,
+"y": 250
+},
+"pivot": {
+"x": 0.5,
+"y": 0.9765625
+},
+"sequence": [
+"emerge",
+"attack",
+"submerge"
+]
+}
+},
+"smoke_cloud": {
+"file": "summon_smoke_cloud.png",
+"frameSize": 256,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.5
+},
+"anims": {
+"dissipate": {
+"start": 0,
+"frames": 6,
+"fps": 8,
+"loop": false,
+"durations": [
+120,
+120,
+120,
+120,
+140,
+180
+],
+"events": {
+"gone": 5
+}
+},
+"loop": {
+"start": 6,
+"frames": 8,
+"fps": 8,
+"loop": true,
+"durations": [
+120,
+120,
+120,
+120,
+120,
+120,
+120,
+120
+]
+},
+"start": {
+"start": 14,
+"frames": 6,
+"fps": 10,
+"loop": false,
+"durations": [
+110,
+100,
+100,
+100,
+100,
+110
+],
+"events": {
+"fullyFormed": 5
+}
+}
+},
+"notes": {
+"effect": "Smoke cloud FX (JayDaRasta passive: smoke cloud every 30 s, 10 s invisibility)",
+"cellSize": 384,
+"anchor": {
+"x": 192,
+"y": 192
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"anchorNote": "The anchor is the cloud's ground center, which is the center of the 384x384 cell (192,192). Draw the sprite so this point sits where the character's feet are.",
+"directional": false,
+"sequence": [
+"start",
+"loop",
+"dissipate"
+],
+"timing": "start (~0.62 s) -> loop repeated for the rest of the 10 s invisibility -> dissipate (~0.82 s). The 10 s is gameplay data; the loop just repeats.",
+"recommendedBlend": "normal alpha; the cloud is semi-opaque in the middle so the player can still be partly seen. Draw it above the character if the player should be hidden, or below/with reduced alpha if not."
+}
+}
+},
+"enemies": {
+"shotgun_agent": {
+"file": "shotgun_agent.png",
+"frameSize": 128,
+"columns": 16,
+"origin": {
+"x": 0.5,
+"y": 0.9765625
+},
+"anims": {
+"attack_S": {
+"start": 0,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_SE": {
+"start": 3,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_E": {
+"start": 6,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_NE": {
+"start": 9,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_N": {
+"start": 12,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_NW": {
+"start": 15,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_W": {
+"start": 18,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"attack_SW": {
+"start": 21,
+"frames": 3,
+"fps": 10,
+"loop": false
+},
+"death_S": {
+"start": 24,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_SE": {
+"start": 28,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_E": {
+"start": 32,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_NE": {
+"start": 36,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_N": {
+"start": 40,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_NW": {
+"start": 44,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_W": {
+"start": 48,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"death_SW": {
+"start": 52,
+"frames": 4,
+"fps": 9,
+"loop": false
+},
+"idle_S": {
+"start": 56,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SE": {
+"start": 60,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_E": {
+"start": 64,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NE": {
+"start": 68,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_N": {
+"start": 72,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_NW": {
+"start": 76,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_W": {
+"start": 80,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"idle_SW": {
+"start": 84,
+"frames": 4,
+"fps": 6,
+"loop": true
+},
+"run_S": {
+"start": 88,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_SE": {
+"start": 94,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_E": {
+"start": 100,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_NE": {
+"start": 106,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_N": {
+"start": 112,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_NW": {
+"start": 118,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_W": {
+"start": 124,
+"frames": 6,
+"fps": 11,
+"loop": true
+},
+"run_SW": {
+"start": 130,
+"frames": 6,
+"fps": 11,
+"loop": true
+}
+}
+}
+},
+"signatureItems": [
+{
+"id": "waffle_laser",
+"name": "Laser Beam Gun",
+"owner": "twat-waffler",
+"category": "gun",
+"size": {
+"w": 102,
+"h": 65
+},
+"grip": {
+"x": 21,
+"y": 50
+},
+"muzzle": {
+"x": 98,
+"y": 23
+},
+"pivot": {
+"x": 0.2059,
+"y": 0.7692
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "hitscan beam, auto-targets nearest enemy",
+"damage_per_tick": 3,
+"ticks_per_sec": 10,
+"energy_per_sec": 2,
+"chain_targets": 1,
+"chain_damage_mult": 0.5
+}
+},
+{
+"id": "syrup_gun",
+"name": "Syrup Gun",
+"owner": "syrup",
+"category": "gun",
+"size": {
+"w": 98,
+"h": 83
+},
+"grip": {
+"x": 13,
+"y": 71
+},
+"muzzle": {
+"x": 94,
+"y": 43
+},
+"pivot": {
+"x": 0.1327,
+"y": 0.8554
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "projectile glob",
+"damage": 4,
+"fire_rate_per_sec": 2.5,
+"energy_cost": 1,
+"applies": "status_sticky",
+"sticky_slow": 0.7,
+"sticky_dot_per_sec": 1,
+"sticky_duration_sec": 4
+}
+},
+{
+"id": "plasma_gun",
+"name": "Green Plasma Gun",
+"owner": "trs-mad-scientist",
+"category": "gun",
+"size": {
+"w": 94,
+"h": 67
+},
+"grip": {
+"x": 16,
+"y": 51
+},
+"muzzle": {
+"x": 90,
+"y": 27
+},
+"pivot": {
+"x": 0.1702,
+"y": 0.7612
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "3-shot burst",
+"damage": 4,
+"burst_count": 3,
+"burst_shot_interval_sec": 0.08,
+"bursts_per_sec": 1.5,
+"energy_cost": 2,
+"applies": "status_confused",
+"confused_duration_sec": 2,
+"confused_internal_cooldown_sec": 30
+}
+},
+{
+"id": "sea_water_gun",
+"name": "Sea Water Gun",
+"owner": "tentacle-sorcerer",
+"category": "gun",
+"size": {
+"w": 106,
+"h": 76
+},
+"grip": {
+"x": 20,
+"y": 60
+},
+"muzzle": {
+"x": 102,
+"y": 32
+},
+"pivot": {
+"x": 0.1887,
+"y": 0.7895
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "water stream (beam-like, short range)",
+"damage_per_tick": 2,
+"ticks_per_sec": 10,
+"range_px": 260,
+"passive_summon_every_sec": 30,
+"summon_damage_mult": 2
+}
+},
+{
+"id": "black_lightning_gun",
+"name": "Black Lightning Gun",
+"owner": "kryptic",
+"category": "gun",
+"size": {
+"w": 110,
+"h": 82
+},
+"grip": {
+"x": 18,
+"y": 65
+},
+"muzzle": {
+"x": 95,
+"y": 43
+},
+"pivot": {
+"x": 0.1636,
+"y": 0.7927
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "electric beam",
+"damage_per_tick": 3,
+"ticks_per_sec": 10,
+"energy_per_sec": 2,
+"passive_summon_every_sec": 30,
+"summon_hits": 2,
+"summon_damage_mult": 3
+}
+},
+{
+"id": "cheese_cannon",
+"name": "Cheese Cannon",
+"owner": "provolone",
+"category": "gun",
+"size": {
+"w": 118,
+"h": 88
+},
+"grip": {
+"x": 21,
+"y": 71
+},
+"muzzle": {
+"x": 114,
+"y": 36
+},
+"pivot": {
+"x": 0.178,
+"y": 0.8068
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "cheese stream, damage over time",
+"damage_per_tick": 2,
+"ticks_per_sec": 8,
+"range_px": 240,
+"alt_projectile": "proj_cheese_glob",
+"applies_every_sec": 30,
+"applies": "status_greased",
+"greased_duration_sec": 3,
+"greased_effect": "disarmed + slide"
+}
+},
+{
+"id": "ninja_stars",
+"name": "Ninja Stars",
+"owner": "rasta-ninja",
+"category": "thrown",
+"size": {
+"w": 46,
+"h": 46
+},
+"grip": {
+"x": 23,
+"y": 23
+},
+"muzzle": {
+"x": 23,
+"y": 23
+},
+"tip": {
+"x": 41,
+"y": 21
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"type": "thrown shuriken",
+"damage": 5,
+"throws_per_sec": 4,
+"energy_cost": 0,
+"orbit_every_nth": 10,
+"orbit_extra_hits": 5,
+"orbit_radius_px": 40,
+"orbit_hit_interval_sec": 0.15
+}
+},
+{
+"id": "proj_syrup_glob",
+"name": "Syrup Glob",
+"owner": "syrup",
+"category": "projectile",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+}
+},
+{
+"id": "proj_cheese_glob",
+"name": "Cheese Glob",
+"owner": "provolone",
+"category": "projectile",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+}
+},
+{
+"id": "proj_water_droplet",
+"name": "Water Droplet",
+"owner": "tentacle-sorcerer",
+"category": "projectile",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+}
+},
+{
+"id": "proj_plasma_bolt",
+"name": "Green Plasma Bolt",
+"owner": "trs-mad-scientist",
+"category": "projectile",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+}
+},
+{
+"id": "proj_ninja_star",
+"name": "Ninja Star (spinning)",
+"owner": "rasta-ninja",
+"category": "projectile",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"projectiles/ninja_star/ninja_star_00.png",
+"projectiles/ninja_star/ninja_star_01.png",
+"projectiles/ninja_star/ninja_star_02.png",
+"projectiles/ninja_star/ninja_star_03.png"
+],
+"fps": 16,
+"loop": true
+},
+{
+"id": "beam_waffle_laser",
+"name": "Laser Beam Segment",
+"owner": "twat-waffler",
+"category": "beam_segment",
+"size": {
+"w": 128,
+"h": 24
+},
+"pivot": {
+"x": 0.0,
+"y": 0.5
+},
+"tileable_x": true
+},
+{
+"id": "beam_black_lightning",
+"name": "Black Lightning Beam Segment",
+"owner": "kryptic",
+"category": "beam_segment",
+"size": {
+"w": 128,
+"h": 30
+},
+"pivot": {
+"x": 0.0,
+"y": 0.5
+},
+"frames": [
+"beams/black_lightning/black_lightning_00.png",
+"beams/black_lightning/black_lightning_01.png",
+"beams/black_lightning/black_lightning_02.png",
+"beams/black_lightning/black_lightning_03.png"
+],
+"fps": 20,
+"loop": true,
+"tileable_x": true
+},
+{
+"id": "beam_water_stream",
+"name": "Water Stream Segment",
+"owner": "tentacle-sorcerer",
+"category": "beam_segment",
+"size": {
+"w": 128,
+"h": 30
+},
+"pivot": {
+"x": 0.0,
+"y": 0.5
+},
+"frames": [
+"beams/water_stream/water_stream_00.png",
+"beams/water_stream/water_stream_01.png",
+"beams/water_stream/water_stream_02.png",
+"beams/water_stream/water_stream_03.png"
+],
+"fps": 20,
+"loop": true,
+"tileable_x": true
+},
+{
+"id": "beam_cheese_stream",
+"name": "Cheese Stream Segment",
+"owner": "provolone",
+"category": "beam_segment",
+"size": {
+"w": 128,
+"h": 30
+},
+"pivot": {
+"x": 0.0,
+"y": 0.5
+},
+"frames": [
+"beams/cheese_stream/cheese_stream_00.png",
+"beams/cheese_stream/cheese_stream_01.png",
+"beams/cheese_stream/cheese_stream_02.png",
+"beams/cheese_stream/cheese_stream_03.png"
+],
+"fps": 20,
+"loop": true,
+"tileable_x": true
+},
+{
+"id": "beam_chain_bolt",
+"name": "Chain Bolt (laser chain arc)",
+"owner": "twat-waffler",
+"category": "beam_segment",
+"size": {
+"w": 128,
+"h": 28
+},
+"pivot": {
+"x": 0.0,
+"y": 0.5
+},
+"frames": [
+"beams/chain_bolt/chain_bolt_00.png",
+"beams/chain_bolt/chain_bolt_01.png",
+"beams/chain_bolt/chain_bolt_02.png",
+"beams/chain_bolt/chain_bolt_03.png"
+],
+"fps": 20,
+"loop": true,
+"tileable_x": true
+},
+{
+"id": "fx_waffle_laser_hit",
+"name": "Laser Beam Hit",
+"owner": "twat-waffler",
+"category": "fx",
+"size": {
+"w": 96,
+"h": 96
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/waffle_laser_hit/waffle_laser_hit_00.png",
+"fx/waffle_laser_hit/waffle_laser_hit_01.png",
+"fx/waffle_laser_hit/waffle_laser_hit_02.png",
+"fx/waffle_laser_hit/waffle_laser_hit_03.png"
+],
+"fps": 20,
+"loop": true
+},
+{
+"id": "fx_syrup_splat",
+"name": "Syrup Splat",
+"owner": "syrup",
+"category": "fx",
+"size": {
+"w": 96,
+"h": 96
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/syrup_splat/syrup_splat_00.png",
+"fx/syrup_splat/syrup_splat_01.png",
+"fx/syrup_splat/syrup_splat_02.png",
+"fx/syrup_splat/syrup_splat_03.png"
+],
+"fps": 14,
+"loop": false
+},
+{
+"id": "fx_plasma_hit",
+"name": "Green Plasma Hit",
+"owner": "trs-mad-scientist",
+"category": "fx",
+"size": {
+"w": 96,
+"h": 96
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/plasma_hit/plasma_hit_00.png",
+"fx/plasma_hit/plasma_hit_01.png",
+"fx/plasma_hit/plasma_hit_02.png",
+"fx/plasma_hit/plasma_hit_03.png"
+],
+"fps": 18,
+"loop": false
+},
+{
+"id": "fx_water_splash",
+"name": "Water Splash",
+"owner": "tentacle-sorcerer",
+"category": "fx",
+"size": {
+"w": 96,
+"h": 96
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/water_splash/water_splash_00.png",
+"fx/water_splash/water_splash_01.png",
+"fx/water_splash/water_splash_02.png",
+"fx/water_splash/water_splash_03.png"
+],
+"fps": 16,
+"loop": false
+},
+{
+"id": "fx_ninja_star_hit",
+"name": "Ninja Star Hit",
+"owner": "rasta-ninja",
+"category": "fx",
+"size": {
+"w": 64,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/ninja_star_hit/ninja_star_hit_00.png",
+"fx/ninja_star_hit/ninja_star_hit_01.png",
+"fx/ninja_star_hit/ninja_star_hit_02.png",
+"fx/ninja_star_hit/ninja_star_hit_03.png"
+],
+"fps": 20,
+"loop": false
+},
+{
+"id": "fx_black_lightning_hit",
+"name": "Black Lightning Hit",
+"owner": "kryptic",
+"category": "fx",
+"size": {
+"w": 112,
+"h": 112
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/black_lightning_hit/black_lightning_hit_00.png",
+"fx/black_lightning_hit/black_lightning_hit_01.png",
+"fx/black_lightning_hit/black_lightning_hit_02.png",
+"fx/black_lightning_hit/black_lightning_hit_03.png"
+],
+"fps": 18,
+"loop": true
+},
+{
+"id": "fx_cheese_splat",
+"name": "Cheese Splat",
+"owner": "provolone",
+"category": "fx",
+"size": {
+"w": 96,
+"h": 96
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"fx/cheese_splat/cheese_splat_00.png",
+"fx/cheese_splat/cheese_splat_01.png",
+"fx/cheese_splat/cheese_splat_02.png",
+"fx/cheese_splat/cheese_splat_03.png"
+],
+"fps": 14,
+"loop": false
+},
+{
+"id": "status_sticky",
+"name": "Sticky (syrup)",
+"owner": "syrup",
+"category": "status_overlay",
+"size": {
+"w": 96,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"overlays/sticky/sticky_00.png",
+"overlays/sticky/sticky_01.png",
+"overlays/sticky/sticky_02.png",
+"overlays/sticky/sticky_03.png"
+],
+"fps": 6,
+"loop": true,
+"overlay_anchor": "feet",
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"effects": [
+"slow",
+"dot"
+],
+"slow": 0.7,
+"dot_per_sec": 1,
+"duration_sec": 4,
+"stacking": "refresh"
+}
+},
+{
+"id": "status_greased",
+"name": "Greased / Slippery",
+"owner": "provolone",
+"category": "status_overlay",
+"size": {
+"w": 104,
+"h": 64
+},
+"pivot": {
+"x": 0.5,
+"y": 0.5
+},
+"frames": [
+"overlays/greased/greased_00.png",
+"overlays/greased/greased_01.png",
+"overlays/greased/greased_02.png",
+"overlays/greased/greased_03.png"
+],
+"fps": 8,
+"loop": true,
+"overlay_anchor": "feet",
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"effects": [
+"disarmed",
+"slide"
+],
+"duration_sec": 3,
+"stacking": "refresh"
+}
+},
+{
+"id": "status_confused",
+"name": "Confused",
+"owner": "trs-mad-scientist",
+"category": "status_overlay",
+"size": {
+"w": 80,
+"h": 80
+},
+"pivot": {
+"x": 0.5,
+"y": 1.0
+},
+"frames": [
+"overlays/confused/confused_00.png",
+"overlays/confused/confused_01.png",
+"overlays/confused/confused_02.png",
+"overlays/confused/confused_03.png"
+],
+"fps": 8,
+"loop": true,
+"overlay_anchor": "head",
+"suggested_gameplay": {
+"_note": "placeholder SUGGESTIONS derived from SIGNATURE_WEAPONS.md; real values live in weapons.ts / characters.ts",
+"effects": [
+"confused"
+],
+"duration_sec": 2,
+"internal_cooldown_sec": 30,
+"stacking": "refresh"
+}
+}
+],
+"extraItems": [
+{
+"id": "ghillie_sniper_rifle",
+"name": "Ghillie Sniper Rifle",
+"category": "gun",
+"icon": "icons/ghillie_sniper_rifle.png",
+"inhand": "inhand/ghillie_sniper_rifle.png",
+"size": {
+"w": 120,
+"h": 32
+},
+"grip": {
+"x": 29,
+"y": 23
+},
+"muzzle": {
+"x": 119,
+"y": 13
+},
+"pivot": {
+"x": 0.2417,
+"y": 0.7188
+},
+"projectile": "bullet",
+"suggested_gameplay": {
+"_note": "placeholder suggestions, tune freely",
+"damage": 9,
+"fire_rate_per_sec": 1,
+"energy_cost": 2,
+"rarity": "rare",
+"notes": "Signature weapon of the ghillie sniper hero (/workspace/ghillie-topdown). Red-lens scope."
+}
+}
+]
 }

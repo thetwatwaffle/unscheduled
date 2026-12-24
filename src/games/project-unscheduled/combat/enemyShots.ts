@@ -5,7 +5,6 @@ import type { Clock } from "../clock";
 import { BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { PropSystem } from "../dungeon/props";
 import type { DamageSystem } from "./damage";
-import type { NeonFx } from "./neonFx";
 import { distToSegment, inArc } from "./rules";
 
 /** Enemy bullets are tinted so they never look like the player's. */
@@ -42,7 +41,6 @@ export class EnemyShots {
     private readonly props: PropSystem,
     private readonly fx: DamageSystem,
     private readonly clock: Clock,
-    private readonly neon: NeonFx | null = null,
   ) {
     this.extraBlocker = () => false;
     this.group = scene.physics.add.group({ classType: Shot, maxSize: 200, allowGravity: false });
@@ -72,7 +70,7 @@ export class EnemyShots {
     s.enableBody(true, x, y, true, true);
     if (paper) s.setTexture(PAPER_TEXTURE);
     else s.setTexture(ITEMS_ATLAS, frame);
-    s.setScale(ITEM_SCALE * 1.45).setRotation(angle).setTint(s.turned ? 0x86efac : tint).setAlpha(1);
+    s.setScale(ITEM_SCALE * 1.15).setRotation(angle).setTint(s.turned ? 0x86efac : tint).setAlpha(1);
     (s.body as Phaser.Physics.Arcade.Body).setCircle(8, 24, 24);
     s.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed);
   }
@@ -83,10 +81,8 @@ export class EnemyShots {
       const s = child as Shot;
       if (!s.active) continue;
       s.setDepth(s.y + BULLET_HEIGHT);
-      this.neon?.shotHalo(s.x, s.y, s.turned ? 0x86efac : 0xff6a3d, 30);
-      this.neon?.trail(s.x, s.y, s.turned ? 0x86efac : 0xff6a3d);
       // Walls are tested at ground level under the bullet; props where they are drawn.
-      const prop = this.props.bulletBlockerAt(s.x, s.y) ?? this.props.hazardAt(s.x, s.y);
+      const prop = this.props.bulletBlockerAt(s.x, s.y);
       const age = now - s.bornAt;
       // A harmless shot (the boss's death burst) just fades away.
       if (s.damage <= 0) s.setAlpha(Math.max(0, 1 - age / s.lifeMs));

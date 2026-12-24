@@ -3,31 +3,29 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ASSET_MANIFEST } from "@/games/project-unscheduled/assetManifest";
 import { GAME_FILES } from "@/games/project-unscheduled/assetFiles";
 import { assetUrl, setAssetUrls } from "@/games/project-unscheduled/assetUrls";
-import { animKey, buildAnimSpecs, CHARACTERS, DEFAULT_CHARACTER_ID, getCharacter, previewFrame, resolveCharacterId, sheetProblem } from "@/games/project-unscheduled/characters";
+import { animKey, buildAnimSpecs, CHARACTERS, getCharacter, previewFrame, sheetProblem, TEMP_CHARACTER_COUNT, tempCharacterId } from "@/games/project-unscheduled/characters";
 import manifest from "@/games/project-unscheduled/data/roster_manifest.json";
 import { getWeapon } from "@/games/project-unscheduled/weapons";
 
 const entries = manifest.characters as unknown as Record<string, { file: string; frameSize: number; columns: number; rows?: number; origin: { x: number; y: number }; anims: Record<string, { start: number; frames: number; fps: number; loop: boolean }> }>;
 
-const IDS = ["bambi_bacon", "labcoat_waffle", "syrup", "margaret_mozzarella", "cinnamon_roll_randy", "milk_wizard", "brewmaster_joe", "sunnyside_shinobi"] as const;
-const NAMES = ["Bambi Bacon", "Lab-Coat Waffle", "S.Y.R.U.P.", "Margaret Mozzarella", "Cinnamon Roll Randy", "Milk Wizard", "Brewmaster Joe", "Sunny-Side Shinobi"] as const;
-const LEGACY = ["kryptic", "provolone", "rasta", "twat_waffler", "trs_scientist", "ghillie", "tentacle_sorcerer", "rasta_ninja", "labcoat", "funky_skunky", "character_01", "character_02", "character_03", "character_04", "character_05", "character_06", "character_07", "character_08", "character_09", "character_10"] as const;
+const IDS = Array.from({ length: 10 }, (_, i) => `character_${String(i + 1).padStart(2, "0")}`);
 
 afterEach(() => setAssetUrls(new Map()));
 
-describe("the eight breakfast characters", () => {
-  it("are the whole playable roster with unique, stable ids and display names", () => {
-    expect(CHARACTERS).toHaveLength(8);
-    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(8);
-    expect(CHARACTERS.map((c) => c.id)).toEqual([...IDS]);
-    expect(CHARACTERS.map((c) => c.name)).toEqual([...NAMES]);
-    expect(DEFAULT_CHARACTER_ID).toBe("bambi_bacon");
+describe("the ten temporary characters", () => {
+  it("are playable roster entries named Character 01 ... Character 10 with unique, stable ids", () => {
+    expect(TEMP_CHARACTER_COUNT).toBe(10);
+    expect(IDS.map((_, i) => tempCharacterId(i + 1))).toEqual(IDS);
+    expect(CHARACTERS).toHaveLength(21);
+    expect(new Set(CHARACTERS.map((c) => c.id)).size).toBe(21);
+    expect(CHARACTERS.slice(11).map((c) => c.id)).toEqual(IDS);
+    expect(CHARACTERS.slice(11).map((c) => c.name)).toEqual(IDS.map((_, i) => `Character ${String(i + 1).padStart(2, "0")}`));
     for (const id of IDS) {
       const c = getCharacter(id);
       expect(c.id).toBe(id);
-      expect(getWeapon(c.signatureWeapon), id).toBeDefined();
+      expect(getWeapon(c.signatureWeapon)?.signature, id).toBeFalsy();
     }
-    expect(Object.keys(entries).sort()).toEqual([...IDS].sort());
   });
 
   it("each load their own sheet from private storage under the exact uploaded key", () => {
@@ -38,12 +36,12 @@ describe("the eight breakfast characters", () => {
       expect(c.sheet.key).toBe(`char.${id}`);
       const entry = ASSET_MANIFEST.characters[c.sheet.key];
       expect(entry).toMatchObject({ kind: "spritesheet", frame: { frameWidth: 128, frameHeight: 128 } });
+      // No address until the member's signed addresses arrive; then that file's own address, never a public path.
       expect(assetUrl(entry?.path ?? "")).toBe("");
       setAssetUrls(new Map([[file, `https://private.example/${id}.png?token=t`]]));
       expect(assetUrl(entry?.path ?? "")).toBe(`https://private.example/${id}.png?token=t`);
     }
-    expect(new Set(IDS.map((id) => getCharacter(id).sheet.url)).size).toBe(8);
-    expect(GAME_FILES.filter((f) => f.startsWith("characters/"))).toEqual(IDS.map((id) => `characters/${id}.png`).sort());
+    expect(new Set(IDS.map((id) => getCharacter(id).sheet.url)).size).toBe(10);
   });
 
   it("are 768x512 sheets: 6 columns x 4 rows of 128px frames, 24 frames, feet at 0.95", () => {
@@ -77,12 +75,14 @@ describe("the eight breakfast characters", () => {
         expect(anims[`run_${dir}`]).toEqual({ start, frames: 6, fps: 10, loop: true });
         expect(anims[`boost_${dir}`]).toEqual({ start, frames: 6, fps: 14, loop: true });
       }
+      // Diagonals reuse a cardinal row exactly as the supplied manifest lists them: SE->S, SW->W, NE->E, NW->N.
       for (const [diagonal, cardinal] of [["SE", "S"], ["SW", "W"], ["NE", "E"], ["NW", "N"]] as const) {
         const start = ROW[cardinal];
         expect(anims[`idle_${diagonal}`], `${id} idle ${diagonal}`).toEqual({ start, frames: 1, fps: 6, loop: true });
         expect(anims[`run_${diagonal}`], `${id} run ${diagonal}`).toEqual({ start, frames: 6, fps: 10, loop: true });
         expect(anims[`boost_${diagonal}`], `${id} boost ${diagonal}`).toEqual({ start, frames: 6, fps: 14, loop: true });
         expect(of(animKey(id, "run", diagonal))).toMatchObject({ start, end: start + 5, fps: 10, loop: true });
+        // Only the cardinal keys exist for hit, dizzy and stuck.
         for (const still of ["hit", "dizzy", "stuck"] as const) expect(anims[`${still}_${diagonal}`]).toBeUndefined();
       }
       expect(Math.max(...specs.map((s) => s.end))).toBe(23);
@@ -97,32 +97,24 @@ describe("the eight breakfast characters", () => {
       expect(c.hudHead).toBeNull();
       expect(previewFrame(c)).toBe(0);
     }
+    // Slot-layout sheets stand at frame 0; pack sheets at their idle block.
+    expect(previewFrame(getCharacter("kryptic"))).toBe(0);
+    expect(previewFrame(getCharacter("labcoat"))).toBe(112);
     const select = readFileSync("src/games/project-unscheduled/scenes/CharacterSelectScene.ts", "utf8");
     expect(select).toContain("this.add.image(px, py, def.sheet.key, previewFrame(def))");
   });
 
   it("refuse a sheet that is not the expected grid rather than animating the wrong frames", () => {
-    const c = getCharacter("bambi_bacon");
+    const c = getCharacter("character_01");
     expect(sheetProblem(c, 768, 512)).toBeNull();
     expect(sheetProblem(c, 2048, 1792)).toMatch(/expected 768 wide/);
     expect(sheetProblem(c, 768, 640)).toMatch(/expected 768x512 \(24 frames\), found 30 frames/);
     expect(sheetProblem(c, 768, 500)).toMatch(/whole number of 128px rows/);
+    // Existing sheets still fit their own layouts.
+    expect(sheetProblem(getCharacter("kryptic"), 2048, 2304)).toBeNull();
+    expect(sheetProblem(getCharacter("kryptic"), 2048, 1792)).toMatch(/needs \d+ frames, found 224/);
+    expect(sheetProblem(getCharacter("labcoat"), 2048, 1792)).toBeNull();
     const boot = readFileSync("src/games/project-unscheduled/scenes/BootScene.ts", "utf8");
     expect(boot).toContain("sheetProblem(def, source.width, source.height)");
-  });
-
-  it("falls retired saved ids back to a playable character without crashing", () => {
-    expect(resolveCharacterId("labcoat")).toBe("bambi_bacon");
-    expect(getCharacter("labcoat").id).toBe("bambi_bacon");
-    expect(resolveCharacterId("twat_waffler")).toBe("labcoat_waffle");
-    expect(resolveCharacterId("rasta_ninja")).toBe("sunnyside_shinobi");
-    expect(resolveCharacterId("syrup")).toBe("syrup");
-    for (const id of LEGACY) {
-      const resolved = resolveCharacterId(id);
-      expect(IDS, id).toContain(resolved);
-      expect(getCharacter(id).id).toBe(resolved);
-    }
-    expect(getCharacter("").id).toBe(DEFAULT_CHARACTER_ID);
-    expect(getCharacter("not_a_character").id).toBe(DEFAULT_CHARACTER_ID);
   });
 });

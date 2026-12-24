@@ -238,21 +238,6 @@ export const WEAPONS: WeaponDef[] = [
     drops: { chests: ["boss"], vendor: false, minLevel: 0, weight: 0 }, fx: { hit: "fx/hit_spark_melee", impact: "proj/stamp_shockwave" }, sound: "boss_stamp" }),
   melee({ id: "neon_katana", name: "Neon Katana", rarity: "epic", grip: [20, 15], tip: [126, 7], damage: 11, perSec: 3, reach: 124, arc: 130, crit: 0.2, price: 170, drops: BOSS_RARE, fx: { hit: "fx/hit_spark_melee" } }),
   melee({ id: "neon_blade", name: "Neon Blade", rarity: "legendary", grip: [12, 13], tip: [118, 11], damage: 12, perSec: 3, reach: 116, crit: 0.15, deflects: true }),
-  // ---- D2 signature weapons, keyed by character id. Never dropped or sold. ----
-  gun({ id: "labcoat_waffle", name: "Waffle Gun", rarity: "legendary", signature: true, grip: [16, 28], muzzle: [104, 22], damage: 3, perSec: 2.2, energy: 1, spread: 10, sound: "gun_shotgun",
-    projectile: proj("syrup_glob", 780, { count: 3, knockback: 140 }) }),
-  gun({ id: "syrup", name: "Syrup Gun", rarity: "legendary", signature: true, grip: [14, 40], muzzle: [104, 32], damage: 4, perSec: 2.5, energy: 0, spread: 4, sound: "gun_syrup",
-    onHit: [{ kind: "status", status: "sticky", sound: "syrup_splat_slow" }], fx: { hit: "fx/syrup_splat" }, projectile: proj("syrup_glob", 560, { knockback: 60 }) }),
-  melee({ id: "milk_wizard", name: "Spoon Staff", rarity: "legendary", signature: true, grip: [21, 78], tip: [21, 100], damage: 8, perSec: 1.6, reach: 128, arc: 160, knockback: 420 }),
-  gun({ id: "cinnamon_roll_randy", name: "Cinnamon Bow", rarity: "legendary", signature: true, grip: [22, 56], muzzle: [46, 56], damage: 7, perSec: 1.5, energy: 1, spread: 2, sound: "gun_sniper",
-    projectile: proj("cinnamon_arrow", 980, { knockback: 160 }) }),
-  gun({ id: "bambi_bacon", name: "Bacon Rifle", rarity: "legendary", signature: true, grip: [16, 24], muzzle: [104, 18], damage: 6, perSec: 2.4, energy: 1, spread: 3, sound: "gun_smg",
-    projectile: proj("flare", 920, { knockback: 120 }) }),
-  gun({ id: "brewmaster_joe", name: "Espresso Shotty", rarity: "legendary", signature: true, grip: [16, 30], muzzle: [104, 24], damage: 2, perSec: 1.3, energy: 1, spread: 22, sound: "gun_shotgun",
-    projectile: proj("bullet", 820, { count: 6, knockback: 180 }) }),
-  gun({ id: "margaret_mozzarella", name: "String-Cheese Railgun", rarity: "legendary", signature: true, grip: [16, 32], muzzle: [104, 26], damage: 12, perSec: 0.7, energy: 1, spread: 0, crit: 0.12, sound: "gun_cheese",
-    projectile: proj("waffle_rail_bolt", 1400, { pierce: 4, knockback: 260 }) }),
-  melee({ id: "sunnyside_shinobi", name: "Dual-Wield Sunnyside Katanas", rarity: "legendary", signature: true, grip: [16, 12], tip: [104, 12], damage: 8, perSec: 3.2, reach: 118, arc: 130, knockback: 280, deflects: true }),
 ];
 
 /** The numbers shown on the floor-weapon pop-up. */

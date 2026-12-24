@@ -5,17 +5,7 @@ import { BUFF_BLAST_RADIUS, BULLET_HEIGHT, ITEM_SCALE } from "../config";
 import type { Prop, PropSystem } from "../dungeon/props";
 import { baseMods, type RunMods } from "../run";
 import type { ProjectileDef, WeaponDef } from "../weapons";
-import {
-  CINNAMON_FLIGHT_FRAME_MS,
-  CINNAMON_IMPACT_MS,
-  cinnamonDirectionalFrame,
-  cinnamonFlightFrame,
-  cinnamonImpactFrame,
-  weaponNeon,
-  WEAPONS_ATLAS_KEY,
-} from "../weaponsAtlas";
 import type { DamageSystem, Hittable } from "./damage";
-import type { NeonFx } from "./neonFx";
 import { bounce, type ShotMods } from "./rules";
 import { sweepSteps } from "./sweep";
 
@@ -38,11 +28,6 @@ class Bullet extends Phaser.Physics.Arcade.Sprite {
   readonly seen = new Set<Hittable>();
   /** What this particular shot carries (a headshot, an orbiting star). */
   mods: ShotMods | null = null;
-  cinnamon = false;
-  impacting = false;
-  flightMs = 0;
-  impactMs = 0;
-  impactAngle = 0;
 }
 
 /** A projectile circling the target it hit, hitting it again every interval. */
@@ -64,8 +49,6 @@ export class ProjectileSystem {
     private readonly damage: DamageSystem,
     /** The run's buffs (extra bounces, exploding bullets). */
     private readonly mods: () => RunMods = baseMods,
-    private readonly neon: NeonFx | null = null,
-    private readonly shotTint: () => number = () => 0xff4d4d,
   ) {
     this.group = scene.physics.add.group({ classType: Bullet, maxSize: 160, allowGravity: false });
   }
@@ -75,8 +58,7 @@ export class ProjectileSystem {
     const proj = weapon.projectile;
     if (!proj || proj.beam) return;
     const frame = projFrame(proj);
-    const cinnamon = weapon.id === "cinnamon_roll_randy" && this.scene.textures.exists(WEAPONS_ATLAS_KEY);
-    const b = this.group.get(x, y, cinnamon ? WEAPONS_ATLAS_KEY : itemTex(frame), cinnamon ? "cinnamon_arrow_flight_0" : frame) as Bullet | null;
+    const b = this.group.get(x, y, itemTex(frame), frame) as Bullet | null;
     if (!b) return;
     b.mods = mods;
     b.weapon = weapon;
@@ -89,26 +71,16 @@ export class ProjectileSystem {
     b.lastY = y;
     b.ignore = this.props.bulletBlockerAt(x, y) ?? null;
     b.seen.clear();
-    b.cinnamon = cinnamon;
-    b.impacting = false;
-    b.flightMs = 0;
-    b.impactMs = 0;
-    b.impactAngle = angle;
     this.scene.tweens.killTweensOf(b);
     b.enableBody(true, x, y, true, true);
     b.anims.stop();
-    if (!b.cinnamon) {
-      b.setTexture(itemTex(frame), frame).setScale(ITEM_SCALE * (mods?.orbit ? 1.7 : 1.35)).setRotation(angle).setAlpha(1);
-      if (mods?.label) b.setTint(0xff6b6b);
-      else b.setTint(weaponNeon(weapon.id) ?? this.shotTint());
-      if (proj.anim) b.play({ key: itemAnim(proj.anim), repeat: -1 });
-    }
+    b.setTexture(itemTex(frame), frame).setScale(ITEM_SCALE * (mods?.orbit ? 1.4 : 1)).setRotation(angle).setAlpha(1);
+    if (mods?.label) b.setTint(0xff6b6b);
+    else b.clearTint();
+    if (proj.anim) b.play({ key: itemAnim(proj.anim), repeat: -1 });
+    // A small round body in the middle of the 64px frame.
+    (b.body as Phaser.Physics.Arcade.Body).setCircle(8, 24, 24);
     b.setVelocity(Math.cos(angle) * proj.speed, Math.sin(angle) * proj.speed);
-    if (b.cinnamon) this.paintCinnamon(b);
-    // A small round body in the middle of the art.
-    const body = b.body as Phaser.Physics.Arcade.Body;
-    if (b.cinnamon) body.setCircle(8, Math.max(0, b.width / 2 - 8), Math.max(0, b.height / 2 - 8));
-    else body.setCircle(8, 24, 24);
   }
 
   update(deltaMs: number): void {
@@ -117,21 +89,8 @@ export class ProjectileSystem {
     this.updateOrbits(deltaMs);
     for (const child of this.group.getChildren()) {
       const b = child as Bullet;
-      if (!b.active) continue;
-      if (b.impacting) {
-        b.impactMs += deltaMs;
-        this.tickCinnamonImpact(b);
-        continue;
-      }
-      if (b.stuck) continue;
+      if (!b.active || b.stuck) continue;
       b.setDepth(b.y + BULLET_HEIGHT);
-      const tint = weaponNeon(b.weapon.id) ?? this.shotTint();
-      this.neon?.shotHalo(b.x, b.y, tint, 34);
-      this.neon?.trail(b.x, b.y, tint);
-      if (b.cinnamon) {
-        b.flightMs += deltaMs;
-        this.paintCinnamon(b);
-      }
       const body = b.body as Phaser.Physics.Arcade.Body;
       const vx = body.velocity.x, vy = body.velocity.y;
 
@@ -159,13 +118,13 @@ export class ProjectileSystem {
   /** Walls are tested at ground level under the bullet; props where they are drawn. */
   private solidAt(x: number, y: number, ignore: Prop | null = null): boolean {
     if (this.blocked(x, y + BULLET_HEIGHT)) return true;
-    const prop = this.props.bulletBlockerAt(x, y) ?? this.props.hazardAt(x, y);
+    const prop = this.props.bulletBlockerAt(x, y);
     return prop !== undefined && prop !== ignore;
   }
 
   private hitWorld(b: Bullet, vx: number, vy: number, dt: number): boolean {
     if (!this.solidAt(b.x, b.y, b.ignore)) return false;
-    const prop = this.props.bulletBlockerAt(b.x, b.y) ?? this.props.hazardAt(b.x, b.y);
+    const prop = this.props.bulletBlockerAt(b.x, b.y);
     const px = b.x - vx * dt, py = b.y - vy * dt;
     if (b.proj.explodeRadius > 0) {
       this.damage.explode(px, py, b.proj.explodeRadius, b.weapon, b.proj.knockback);
@@ -223,48 +182,12 @@ export class ProjectileSystem {
   }
 
   private kill(b: Bullet, spark = true): void {
-    if (b.cinnamon && !b.impacting) {
-      this.beginCinnamonImpact(b);
-      return;
-    }
     if (spark) {
       this.damage.fx(b.weapon.fx?.hit ?? "fx/hit_spark", b.x, b.y);
       if (b.proj.puddle) this.onPuddle(b.proj.puddle, b.x, b.y + BULLET_HEIGHT);
     }
     b.anims.stop();
     b.disableBody(true, true);
-  }
-
-  private paintCinnamon(b: Bullet): void {
-    const body = b.body as Phaser.Physics.Arcade.Body;
-    const angle = Math.atan2(body.velocity.y, body.velocity.x);
-    b.impactAngle = angle;
-    const flight = cinnamonFlightFrame(b.flightMs);
-    const cardinal = cinnamonDirectionalFrame(angle);
-    const frame = cardinal && Math.floor(b.flightMs / CINNAMON_FLIGHT_FRAME_MS) % 2 === 0 ? cardinal : flight;
-    b.clearTint();
-    b.setTexture(WEAPONS_ATLAS_KEY, frame).setScale(ITEM_SCALE * 1.15).setRotation(cardinal && frame === cardinal ? 0 : angle).setAlpha(1);
-  }
-
-  private beginCinnamonImpact(b: Bullet): void {
-    b.impacting = true;
-    b.impactMs = 0;
-    b.setVelocity(0, 0);
-    const body = b.body as Phaser.Physics.Arcade.Body | null;
-    body?.stop();
-    b.disableBody(false, false);
-    this.tickCinnamonImpact(b);
-  }
-
-  private tickCinnamonImpact(b: Bullet): void {
-    if (b.impactMs >= CINNAMON_IMPACT_MS) {
-      b.impacting = false;
-      b.cinnamon = false;
-      this.kill(b, false);
-      return;
-    }
-    const frame = cinnamonImpactFrame(b.impactMs);
-    b.setTexture(WEAPONS_ATLAS_KEY, frame).setRotation(b.impactAngle).setDepth(b.y + BULLET_HEIGHT);
   }
 
   private startOrbit(b: Bullet, target: Hittable): void {

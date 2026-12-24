@@ -4,13 +4,14 @@
  * chests and the exit portal.
  */
 import * as Phaser from "phaser";
+import { ITEM_FRAMES, ITEMS_ATLAS } from "../assetManifest";
 import type { Clock } from "../clock";
 import type { EnemySystem } from "../combat/enemySystem";
-import { between, rollWeapon } from "../combat/loot";
+import { between, chestLoot } from "../combat/loot";
 import type { PickupSystem } from "../combat/pickups";
 import type { Rng } from "../combat/rules";
 import { sfx } from "../combat/sound";
-import { TILE } from "../config";
+import { CHEST, TILE } from "../config";
 import { shake } from "../fx";
 import { FONT } from "../scenes/ui";
 import type { Dungeon, Room } from "../dungeon/generator";
@@ -18,38 +19,10 @@ import type { DungeonMap } from "../dungeon/tilemap";
 import { ENEMIES } from "../enemies";
 import { WAVE_RULES, type MapDef } from "../levels";
 import type { ChestTier } from "../weapons";
-import { CHEST_ATLAS_FRAMES, CHESTS_ATLAS_KEY, type ChestId } from "../chestsAtlas";
-import {
-  beginOpen,
-  chestFrameName,
-  chestIdForBossVictory,
-  chestIdForCombatClear,
-  chestIdForRoom,
-  closedChest,
-  isRareCombatClear,
-  rollTreasureLoot,
-  tickChest,
-  weaponTierFor,
-  chestScale,
-  chestWalkRadius,
-  type ChestOpenState,
-} from "../chests";
 import { composeWave, RoomTracker, waveBudget, waveOver } from "./waves";
 
 interface Fight { room: Room; wave: number; total: number; startedAt: number; pending: boolean }
-interface Chest {
-  x: number;
-  y: number;
-  roomId: number;
-  id: ChestId;
-  tier: ChestTier;
-  image: Phaser.GameObjects.Image;
-  shadow: Phaser.GameObjects.Ellipse;
-  state: ChestOpenState;
-  lootDropped: boolean;
-  /** A weapon it always holds (a boss chest). */
-  weaponId?: string;
-}
+interface Chest { x: number; y: number; roomId: number; tier: ChestTier; image: Phaser.GameObjects.Image; open: boolean; /** A weapon it always holds (a boss chest). */ weaponId?: string }
 
 export interface DirectorHooks {
   banner(text: string, big: boolean): void;
@@ -73,6 +46,7 @@ export interface DirectorConfig {
   onlyEnemy?: string | undefined;
 }
 
+const CHEST_RADIUS = 64;
 const PORTAL_RADIUS = 44;
 
 export class RoomDirector {
@@ -101,10 +75,7 @@ export class RoomDirector {
     this.tracker = new RoomTracker(dungeon.rooms);
     this.current = dungeon.start.id;
     this.chestTip = scene.add.text(0, 0, "E: open", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#fde68a", stroke: "#000000", strokeThickness: 4 }).setOrigin(0.5, 1).setDepth(2e6).setVisible(false);
-    for (const room of dungeon.rooms) {
-      const id = chestIdForRoom(room.type);
-      if (id) this.addChest(room, id);
-    }
+    for (const room of dungeon.rooms) if (room.type === "chest") this.addChest(room, this.rng() < CHEST.silverChance ? "silver" : "gold");
     hooks.changed();
     this.checkPortal();
   }
@@ -133,12 +104,10 @@ export class RoomDirector {
       }
     }
 
-    this.tickChests(now);
-    // Walking up to a closed chest opens it; E still works from a little farther.
-    this.nearChest = this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(px, py, c.x, c.y) <= chestWalkRadius(c.id)) ?? null;
-    if (this.nearChest) this.openChest(this.nearChest, now);
-    this.chestTip.setVisible(this.nearChest !== null && this.nearChest.state.phase === "closed");
-    if (this.nearChest) this.chestTip.setPosition(this.nearChest.x, this.nearChest.y - 52 * chestScale(this.nearChest.id));
+    // The closed chest within reach (E opens it).
+    this.nearChest = this.chests.find((c) => !c.open && Phaser.Math.Distance.Between(px, py, c.x, c.y) <= CHEST_RADIUS) ?? null;
+    this.chestTip.setVisible(this.nearChest !== null);
+    if (this.nearChest) this.chestTip.setPosition(this.nearChest.x, this.nearChest.y - 52);
     if (this.portal && !this.portalUsed && Phaser.Math.Distance.Between(px, py, this.portal.x, this.portal.y + 30) <= PORTAL_RADIUS) {
       this.portalUsed = true;
       this.hooks.portalEntered();
@@ -193,10 +162,10 @@ export class RoomDirector {
     this.hooks.banner("CLEAR", true);
     sfx(this.scene, "clear");
     const x = room.cx * TILE, y = (room.cy + 0.5) * TILE;
-    const { reward } = this.cfg.map;
+    const { reward, chestChance } = this.cfg.map;
     for (let i = between(reward.coins, this.rng); i > 0; i--) this.pickups.spawn("coin", x, y, 70);
     for (let i = between(reward.energy, this.rng); i > 0; i--) this.pickups.spawn("energy", x, y, 70);
-    this.addChest(room, chestIdForCombatClear(isRareCombatClear(this.rng)));
+    if (this.rng() < chestChance) this.addChest(room, "wood");
     // A few rooms hold the objective powders.
     if (this.rng() < 0.35) this.pickups.spawn(this.rng() < 0.5 ? "powder_7oh" : "powder_mgm15", x, y, 50);
     this.hooks.roomCleared(room);
@@ -204,94 +173,41 @@ export class RoomDirector {
     this.hooks.changed();
   }
 
-  private addChest(room: Room, id: ChestId): void {
-    this.dropChest(room.cx * TILE, room.cy * TILE, room.id, id);
+  private addChest(room: Room, tier: ChestTier): void {
+    this.dropChest(room.cx * TILE, (room.cy - 1) * TILE, room.id, tier);
   }
 
   /** Puts a closed chest on the floor (room chests, and the boss's). */
-  dropChest(x: number, y: number, roomId: number, tier: ChestTier | ChestId, weaponId?: string): void {
-    const id = chestIdFromDrop(tier);
-    const frameName = chestFrameName(id, 0);
-    const frame = CHEST_ATLAS_FRAMES[frameName];
-    const scale = chestScale(id);
-    const width = TILE * scale;
-    const height = frame ? Math.round(width * (frame.h / frame.w)) : width;
-    const image = this.scene.textures.exists(CHESTS_ATLAS_KEY)
-      ? this.scene.add.image(x, y, CHESTS_ATLAS_KEY, frameName)
-      : this.scene.add.image(x, y, "pickup.portal");
-    image.setOrigin(0.5, 1).setDisplaySize(width, height).setDepth(y);
-    if (this.scene.textures.exists(CHESTS_ATLAS_KEY)) this.scene.textures.get(CHESTS_ATLAS_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
-    const shadow = this.scene.add.ellipse(x, y - 3, width * 0.72, 10 * scale, 0x000000, 0.34).setDepth(y - 1);
-    this.chests.push({
-      x, y, roomId, id, tier: weaponTierFor(id), image, shadow, state: closedChest(), lootDropped: false,
-      ...(weaponId ? { weaponId } : {}),
-    });
+  dropChest(x: number, y: number, roomId: number, tier: ChestTier, weaponId?: string): void {
+    // Wood has its own art; silver, gold and boss chests share the rare art, told apart by tint.
+    const image = this.scene.add.image(x, y, ITEMS_ATLAS, tier === "wood" ? ITEM_FRAMES.chests.closed : ITEM_FRAMES.chests.rareClosed)
+      .setOrigin(0.5, 0.85).setScale(0.55).setDepth(y).setTint(CHEST.tint[tier]);
+    this.chests.push({ x, y, roomId, tier, image, open: false, ...(weaponId ? { weaponId } : {}) });
     this.hooks.changed();
   }
 
   /** E: opens the chest within reach. Returns false when there is none. */
   openNearChest(): boolean {
-    const chest = this.nearChest ?? this.chests.find((c) => c.state.phase === "closed" && Phaser.Math.Distance.Between(this.player.x, this.player.y, c.x, c.y) <= chestWalkRadius(c.id) + 16);
-    if (!chest || chest.state.phase !== "closed") return false;
-    this.openChest(chest, this.clock.now);
-    return true;
-  }
-
-  private openChest(chest: Chest, now: number): void {
-    if (chest.state.phase !== "closed") return;
-    chest.state = beginOpen(chest.state, now);
+    const chest = this.nearChest;
+    if (!chest || chest.open) return false;
+    chest.open = true;
     this.nearChest = null;
     this.chestTip.setVisible(false);
-    this.goldenBurst(chest.x, chest.y - 18);
-    sfx(this.scene, "chest");
+    // Keep the chest's own origin: setFrame would otherwise move it to the frame's pivot.
+    chest.image.setFrame(chest.tier === "wood" ? ITEM_FRAMES.chests.open : ITEM_FRAMES.chests.rareOpen, false, false);
+    // A bouncy squash as the lid pops.
+    this.scene.tweens.add({ targets: chest.image, scaleY: 0.4, scaleX: 0.64, duration: 90, yoyo: true, ease: "Quad.easeOut" });
+    const loot = chestLoot(chest.tier, this.cfg.levelId, this.rng);
+    const weaponId = chest.weaponId ?? loot.weaponId;
+    if (weaponId) this.pickups.spawnWeapon(weaponId, chest.x, chest.y + 56);
+    // A chest with a set weapon holds a second, rolled one as well.
+    if (chest.weaponId && loot.weaponId && loot.weaponId !== chest.weaponId) this.pickups.spawnWeapon(loot.weaponId, chest.x + 60, chest.y + 56);
+    this.hooks.chestOpened?.(chest.x, chest.y + 30, chest.tier);
+    for (let i = loot.coins; i > 0; i--) this.pickups.spawn("coin", chest.x, chest.y + 30, 60);
+    for (let i = loot.energy; i > 0; i--) this.pickups.spawn("energy", chest.x, chest.y + 30, 60);
+    if (loot.heart) this.pickups.spawn("heart", chest.x, chest.y + 30, 60);
     this.hooks.changed();
-  }
-
-  private tickChests(now: number): void {
-    for (const chest of this.chests) {
-      if (chest.state.phase === "closed") continue;
-      chest.state = tickChest(chest.state, now);
-      const frameName = chestFrameName(chest.id, chest.state.frame);
-      if (chest.image.texture.key === CHESTS_ATLAS_KEY && chest.image.frame.name !== frameName) {
-        chest.image.setFrame(frameName, false, false);
-      }
-      if (chest.state.phase === "open" && !chest.lootDropped) this.spillLoot(chest);
-    }
-  }
-
-  private spillLoot(chest: Chest): void {
-    chest.lootDropped = true;
-    const loot = rollTreasureLoot(chest.id, this.rng);
-    const weaponId = chest.weaponId ?? (loot.weapon ? rollWeapon(this.rng, { level: this.cfg.levelId, chest: chest.tier }) : null);
-    if (weaponId) this.pickups.spawnWeapon(weaponId, chest.x, chest.y - 8);
-    if (chest.weaponId && loot.weapon) {
-      const extra = rollWeapon(this.rng, { level: this.cfg.levelId, chest: chest.tier, exclude: [chest.weaponId] });
-      if (extra) this.pickups.spawnWeapon(extra, chest.x + 48, chest.y - 8);
-    }
-    this.hooks.chestOpened?.(chest.x, chest.y - 20, chest.tier);
-    for (let i = loot.coins; i > 0; i--) this.pickups.spawn("coin", chest.x, chest.y - 16, 54);
-    for (let i = loot.energy; i > 0; i--) this.pickups.spawn("energy", chest.x, chest.y - 16, 54);
-    if (loot.heart) this.pickups.spawn("heart", chest.x, chest.y - 16, 48);
-    if (loot.armor) this.pickups.spawn("armor_shard", chest.x, chest.y - 16, 48);
-    if (loot.rareUpgrade) this.pickups.spawn("mystery_capsule", chest.x, chest.y - 16, 48);
-    this.hooks.changed();
-  }
-
-  private goldenBurst(x: number, y: number): void {
-    for (let i = 0; i < 14; i++) {
-      const bit = this.scene.add.rectangle(x, y, 5, 5, i % 2 === 0 ? 0xffe066 : 0xfff4c2).setDepth(y + TILE);
-      const angle = (Math.PI * 2 * i) / 14;
-      const reach = 28 + (i % 4) * 8;
-      this.scene.tweens.add({
-        targets: bit,
-        x: x + Math.cos(angle) * reach,
-        y: y + Math.sin(angle) * reach * 0.7 - 18,
-        alpha: 0,
-        duration: 420,
-        ease: "Quad.easeOut",
-        onComplete: () => bit.destroy(),
-      });
-    }
+    return true;
   }
 
   /** True when a closed chest is within reach. */
@@ -301,7 +217,7 @@ export class RoomDirector {
 
   /** Ids of rooms that still hold an unopened chest. */
   chestRooms(): number[] {
-    return this.chests.filter((c) => c.state.phase !== "open").map((c) => c.roomId);
+    return this.chests.filter((c) => !c.open).map((c) => c.roomId);
   }
 
   /** True while a room's doors are shut on the player. */
@@ -324,11 +240,4 @@ export class RoomDirector {
     // After the CLEAR flash has had its moment.
     this.clock.after(1300, () => this.hooks.banner("The portal is open", false));
   }
-}
-
-function chestIdFromDrop(tier: ChestTier | ChestId): ChestId {
-  if (tier === "lunchbox_chest" || tier === "breakfast_special_chest" || tier === "grand_slam_chest") return tier;
-  if (tier === "boss") return chestIdForBossVictory();
-  if (tier === "gold" || tier === "silver") return "breakfast_special_chest";
-  return "lunchbox_chest";
 }

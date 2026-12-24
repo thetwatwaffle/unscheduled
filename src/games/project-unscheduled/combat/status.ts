@@ -43,8 +43,6 @@ export const STATUSES: Record<string, StatusDef> = {
   chilled: s({ id: "chilled", name: "Chilled", effects: ["slow"], durationMs: 1200, stack: "refresh", speedMult: 0.45, color: "#7dd3fc" }),
   burning: s({ id: "burning", name: "Burning", effects: ["dot"], durationMs: 2500, stack: "refresh", dotDamage: 1, dotEveryMs: 500, color: "#fb923c" }),
   toxic: s({ id: "toxic", name: "Poisoned", effects: ["dot"], durationMs: 4000, stack: "refresh", dotDamage: 1, dotEveryMs: 800, color: "#a3e635" }),
-  maple: s({ id: "maple", name: "Maple", effects: ["slow"], durationMs: 400, stack: "refresh", speedMult: 0.28, color: "#f59e0b" }),
-  foam: s({ id: "foam", name: "Foam", effects: ["slow"], durationMs: 400, stack: "refresh", speedMult: 0.34, color: "#f8fafc" }),
 };
 
 export const getStatus = (id: string): StatusDef | undefined => STATUSES[id];

@@ -1,9 +1,7 @@
 /** The boss map: a small safe entry room, a short corridor with a gate, and one big arena with a few cover desks. No Phaser. */
-import { dressBiomeRooms } from "./biomeDress";
 import { Cell, CORRIDOR, MARGIN, type Dungeon, type PropSpawn, type Room, type ThemeLayout } from "./generator";
 
-/** D2's boss arena: 16 tiles tall by 14 wide, one south door. */
-export const BOSS_ROOM = { w: 14, h: 16 } as const;
+export const BOSS_ROOM = { w: 25, h: 21 } as const;
 const ENTRY = { w: 9, h: 7 } as const;
 const GAP = 4;
 
@@ -31,23 +29,17 @@ export function generateBossRoom(layout: ThemeLayout): Dungeon {
   const cover = layout.scatter.find((s) => s.name === "desk") ?? [...layout.scatter].sort((a, b) => b.w - a.w)[0];
   const props: PropSpawn[] = [];
   if (cover) {
-    for (const dx of [-4, 3]) for (const dy of [-4, 4]) props.push({ name: cover.name, x: cx + dx, y: arena.cy + dy, layer: "object", roomId: arena.id });
+    for (const dx of [-7, 6]) for (const dy of [-5, 5]) props.push({ name: cover.name, x: cx + dx, y: arena.cy + dy, layer: "object", roomId: arena.id });
   }
   const sign = layout.wallDecor[0];
-  if (sign) for (const dx of [-5, -3, 3, 5]) props.push({ name: sign, x: cx + dx, y: arena.y - 1, layer: "wall", roomId: arena.id });
+  if (sign) for (const dx of [-9, -5, 5, 9]) props.push({ name: sign, x: cx + dx, y: arena.y - 1, layer: "wall", roomId: arena.id });
   // Looks only: a marked-out ring in the middle of the arena, a mat under each desk and one where the player arrives.
   const patches = [
     { x: cx - 3, y: arena.cy - 3, w: 7, h: 7, style: 0 },
-    ...[-4, 3].flatMap((dx) => [-4, 4].map((dy) => ({ x: cx + dx - 1, y: arena.cy + dy - 1, w: 4, h: 3, style: 1 }))),
+    ...[-7, 6].flatMap((dx) => [-5, 5].map((dy) => ({ x: cx + dx - 1, y: arena.cy + dy - 1, w: 4, h: 3, style: 1 }))),
     { x: start.cx - 1, y: start.cy - 1, w: 3, h: 3, style: 0 },
   ];
 
   // rooms[] is indexed by id.
-  const dungeon: Dungeon = { width, height, cells, rooms: [start, arena], doors, props, start, exit: arena, patches };
-  if (layout.kit) {
-    // Authored boss sconces replace the generic wall signs.
-    dungeon.props = [];
-    dressBiomeRooms(dungeon, layout.kit, () => 0.5);
-  }
-  return dungeon;
+  return { width, height, cells, rooms: [start, arena], doors, props, start, exit: arena, patches };
 }

@@ -6,7 +6,7 @@ export interface MapRoom { id: number; gx: number; gy: number; type: RoomType; p
 export interface MapState { stage: string; rooms: MapRoom[]; /** Room the player is in (or was last in). */ current: number; vendorRoom: number | null; portalOpen: boolean }
 
 export type MiniIcon = "vendor" | "exit" | "boss" | "chest";
-export interface MiniRoom { id: number; gx: number; gy: number; look: "current" | "visited" | "unvisited"; icon: MiniIcon | null; kind: RoomType; cleared: boolean }
+export interface MiniRoom { id: number; gx: number; gy: number; look: "current" | "visited" | "unvisited"; icon: MiniIcon | null }
 /** A corridor, placed halfway between the two rooms it joins (grid units). */
 export interface MiniLink { gx: number; gy: number; orient: "h" | "v" }
 
@@ -19,7 +19,6 @@ export function minimapView(state: MapState): { rooms: MiniRoom[]; links: MiniLi
     id: r.id, gx: r.gx, gy: r.gy,
     look: r.id === state.current ? "current" : found(r) ? "visited" : "unvisited",
     icon: state.vendorRoom === r.id ? "vendor" : r.type === "exit" && state.portalOpen ? "exit" : r.type === "boss" ? "boss" : r.chest ? "chest" : null,
-    kind: r.type, cleared: r.phase === "cleared",
   }));
   const links: MiniLink[] = [];
   for (const a of shown) {
