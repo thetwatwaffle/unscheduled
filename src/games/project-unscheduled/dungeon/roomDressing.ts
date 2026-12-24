@@ -7,7 +7,7 @@ import { BIOME_ATLASES } from "../biomeAtlas";
 import { TILE } from "../config";
 import { reducedMotion } from "../fx";
 import type { LevelTheme } from "../levelTheme";
-import { drawAtlasDungeon } from "./atlasDraw";
+import { drawAtlasDungeon, drawCoverTile, MODULAR_COVER } from "./atlasDraw";
 import { paintAftermath, paintDungeon, paintGate, type Brush } from "./paint";
 import type { Dungeon, Room } from "./generator";
 
@@ -18,6 +18,7 @@ export class RoomDressing {
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly mood: Phaser.GameObjects.Graphics;
   private readonly closed = new Set<string>();
+  private readonly cover: Phaser.GameObjects.Image[] = [];
   private aftermath = 0;
   private readonly seed: number;
 
@@ -35,6 +36,7 @@ export class RoomDressing {
     this.atlasImage = this.bakeAtlas();
     if (!this.atlasImage) paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
     this.drawGates();
+    this.spawnCover();
   }
 
   setRoomLocked(roomId: number, locked: boolean): void {
@@ -92,12 +94,35 @@ export class RoomDressing {
     }
   }
 
+  /** Extruded cover sprites, depth-sorted so a character can tuck behind the raised cap. */
+  private spawnCover(): void {
+    if (!this.theme.atlas) return;
+    const cells = new Set<string>();
+    for (const p of this.dungeon.props) {
+      if (!MODULAR_COVER.has(p.name)) continue;
+      const w = p.name === "island_block" || p.name === "cubicle_desk" ? 2 : 1;
+      for (let i = 0; i < w; i++) cells.add(`${p.x + i},${p.y}`);
+    }
+    for (const key of cells) {
+      const [x, y] = key.split(",").map(Number) as [number, number];
+      const tex = `biome.coverblock.${this.theme.id}.${key}.${this.seed}`;
+      if (this.scene.textures.exists(tex)) this.scene.textures.remove(tex);
+      const canvas = this.scene.textures.createCanvas(tex, TILE, TILE + 22);
+      if (!canvas) continue;
+      drawCoverTile(canvas.context, cells, x, y, this.theme, 0, 10);
+      canvas.refresh();
+      const image = this.scene.add.image(x * TILE, (y + 1) * TILE + 12, tex).setOrigin(0, 1).setDepth((y + 1) * TILE);
+      this.cover.push(image);
+    }
+  }
+
   destroy(): void {
     this.bake.destroy();
     this.atlasImage?.destroy();
     this.gates.destroy();
     this.marks.destroy();
     this.mood.destroy();
+    for (const image of this.cover) image.destroy();
   }
 
   private bakeAtlas(): Phaser.GameObjects.Image | null {

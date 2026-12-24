@@ -9,6 +9,7 @@ import { canvasBrush, paintBarrel, paintCrate, paintPillar } from "./paint";
 import { ANIMATED_ATLAS, breakFrame, DEBRIS, DEBRIS_BITS, propAnimId } from "./animatedProps";
 import { colliderRect } from "./colliders";
 import type { Dungeon, PropSpawn } from "./generator";
+import { MODULAR_COVER } from "./atlasDraw";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
@@ -64,6 +65,10 @@ export class PropSystem {
     }
     // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
     if (!tabletop) image.setDepth(spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
+    if (MODULAR_COVER.has(spawn.name)) image.setVisible(false);
+    if (def.destructible) {
+      this.scene.add.ellipse(left + def.size[0] / 2, bottom - 4, def.size[0] * 0.7, 10, 0x000000, 0.34).setDepth(bottom - 1);
+    }
 
     let body: Phaser.GameObjects.Zone | null = null;
     if (spawn.layer === "object" && def.blocksMovement) {

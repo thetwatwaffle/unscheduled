@@ -10,10 +10,10 @@ const HOSTS = new Set(["island_block", "counter_block", "cubicle_desk", "cubicle
 
 /** How far up the host sprite the flat top plane sits, as a fraction of sprite height. */
 const PLANE: Record<string, number> = {
-  island_block: 0.58,
-  counter_block: 0.56,
-  cubicle_desk: 0.55,
-  cubicle_block: 0.54,
+  island_block: 0.7,
+  counter_block: 0.68,
+  cubicle_desk: 0.68,
+  cubicle_block: 0.66,
   shop_counter: 0.54,
 };
 

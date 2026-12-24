@@ -43,61 +43,145 @@ function drawVoid(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   ctx.fillRect(px, py, TILE, TILE);
 }
 
-function drawCap(ctx: CanvasRenderingContext2D, px: number, py: number, h: number): void {
+const CAP_H = 28;
+const FACE_DROP = 10;
+
+function wallMass(d: Dungeon, x: number, y: number): boolean {
+  return wallAt(d, x, y) && rimWall(d, x, y);
+}
+
+function faceColors(theme: LevelTheme | undefined): { face: string; shade: string; grout: string; trim: string } {
+  const office = theme?.atlas === "office";
+  return office
+    ? { face: "#3d649e", shade: "#2a4674", grout: "#1a2c4c", trim: "#9eb4d4" }
+    : { face: "#3a8eaa", shade: "#2a6d86", grout: "#163848", trim: "#c5d2dc" };
+}
+
+/** Connected 2.5D wall blocks: shared caps, south faces, and outlines only on exposed edges. */
+function drawModularWalls(ctx: CanvasRenderingContext2D, dungeon: Dungeon, theme: LevelTheme | undefined): void {
+  const colors = faceColors(theme);
+  for (let y = 0; y < dungeon.height; y++) for (let x = 0; x < dungeon.width; x++) {
+    if (!wallMass(dungeon, x, y)) continue;
+    const px = x * TILE, py = y * TILE;
+    const north = wallMass(dungeon, x, y - 1);
+    const south = wallMass(dungeon, x, y + 1);
+    const west = wallMass(dungeon, x - 1, y);
+    const east = wallMass(dungeon, x + 1, y);
+    ctx.fillStyle = CAP;
+    ctx.fillRect(px, py, TILE, TILE);
+    ctx.fillStyle = CAP_HI;
+    ctx.fillRect(px + (west ? 0 : 3), py + (north ? 0 : 3), TILE - (west ? 0 : 3) - (east ? 0 : 3), 3);
+    ctx.fillStyle = "rgba(255,255,255,0.05)";
+    if (!west) ctx.fillRect(px + 8, py + 10, 1, TILE - 16);
+    ctx.fillRect(px + 4, py + 16, TILE - 8, 1);
+    ctx.strokeStyle = "#0b1220";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    if (!north) { ctx.moveTo(px, py + 1); ctx.lineTo(px + TILE, py + 1); }
+    if (!south) { ctx.moveTo(px, py + TILE - 1); ctx.lineTo(px + TILE, py + TILE - 1); }
+    if (!west) { ctx.moveTo(px + 1, py); ctx.lineTo(px + 1, py + TILE); }
+    if (!east) { ctx.moveTo(px + TILE - 1, py); ctx.lineTo(px + TILE - 1, py + TILE); }
+    ctx.stroke();
+  }
+
+  for (let y = 0; y < dungeon.height; y++) for (let x = 0; x < dungeon.width; x++) {
+    if (!wallMass(dungeon, x, y) || !floorAt(dungeon, x, y + 1)) continue;
+    const px = x * TILE, py = y * TILE;
+    const faceTop = py + CAP_H;
+    const faceBot = py + TILE + FACE_DROP;
+    ctx.fillStyle = colors.face;
+    ctx.fillRect(px, faceTop, TILE, faceBot - faceTop);
+    ctx.fillStyle = colors.shade;
+    ctx.fillRect(px, faceTop, 5, faceBot - faceTop);
+    ctx.fillStyle = colors.grout;
+    for (let row = faceTop + 8; row < faceBot - 8; row += 8) ctx.fillRect(px + 6, row, TILE - 10, 1);
+    ctx.fillStyle = colors.trim;
+    ctx.fillRect(px, faceBot - 6, TILE, 4);
+    ctx.fillStyle = "#0b1220";
+    ctx.fillRect(px, faceBot - 2, TILE, 2);
+    const shade = ctx.createLinearGradient(px, faceBot, px, faceBot + 14);
+    shade.addColorStop(0, "rgba(0,0,0,0.38)");
+    shade.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(px, faceBot, TILE, 14);
+  }
+
+  // Door jambs: wall tiles beside a doorway get a recessed steel edge.
+  for (const door of dungeon.doors) {
+    for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
+      const x = door.x + dx, y = door.y + dy;
+      if (!wallMass(dungeon, x, y)) continue;
+      const px = x * TILE, py = y * TILE;
+      ctx.fillStyle = "rgba(8,10,16,0.45)";
+      if (dx !== 0) ctx.fillRect(dx < 0 ? px + TILE - 8 : px, py + 6, 8, TILE - 8);
+      else ctx.fillRect(px + 6, dy < 0 ? py + TILE - 8 : py, TILE - 12, 8);
+    }
+  }
+}
+
+export const MODULAR_COVER = new Set(["island_block", "counter_block", "cubicle_desk", "cubicle_block"]);
+
+function coverCells(dungeon: Dungeon): Set<string> {
+  const cells = new Set<string>();
+  for (const p of dungeon.props) {
+    if (!MODULAR_COVER.has(p.name)) continue;
+    const w = p.name === "island_block" || p.name === "cubicle_desk" ? 2 : 1;
+    for (let i = 0; i < w; i++) cells.add(`${p.x + i},${p.y}`);
+  }
+  return cells;
+}
+
+/** One extruded cover tile. Shared edges stay open so neighbouring cover reads as one block. */
+export function drawCoverTile(
+  ctx: CanvasRenderingContext2D,
+  cells: ReadonlySet<string>,
+  x: number,
+  y: number,
+  theme: LevelTheme | undefined,
+  ox = 0,
+  oy = 0,
+): void {
+  const colors = faceColors(theme);
+  const px = ox, py = oy - 10;
+  const west = cells.has(`${x - 1},${y}`);
+  const east = cells.has(`${x + 1},${y}`);
+  const north = cells.has(`${x},${y - 1}`);
+  const south = cells.has(`${x},${y + 1}`);
+  ctx.fillStyle = "rgba(0,0,0,0.36)";
+  ctx.fillRect(px + 3, py + TILE + 2, TILE - 4, 12);
+  const capTop = py + 2;
+  const faceTop = py + 28;
+  const bot = py + TILE + 6;
+  const left = px + (west ? 0 : 1);
+  const right = px + TILE - (east ? 0 : 1);
   ctx.fillStyle = CAP;
-  ctx.fillRect(px, py, TILE, h);
+  ctx.fillRect(left, capTop, right - left, faceTop - capTop);
   ctx.fillStyle = CAP_HI;
-  ctx.fillRect(px + 3, py + 3, TILE - 6, 3);
-  ctx.fillStyle = CAP_SHADE;
-  ctx.fillRect(px, py + h - 3, TILE, 3);
+  ctx.fillRect(left + 3, capTop + 3, right - left - 6, 3);
+  ctx.fillStyle = "rgba(255,255,255,0.06)";
+  ctx.fillRect(left + 4, capTop + 12, right - left - 8, 1);
+  ctx.fillStyle = colors.face;
+  ctx.fillRect(left, faceTop, right - left, bot - faceTop - 6);
+  ctx.fillStyle = colors.shade;
+  if (!west) ctx.fillRect(left, faceTop, 5, bot - faceTop - 6);
+  ctx.fillStyle = colors.grout;
+  ctx.fillRect(left + 6, faceTop + 8, right - left - 10, 1);
+  ctx.fillStyle = colors.trim;
+  ctx.fillRect(left, bot - 8, right - left, 4);
+  ctx.strokeStyle = "#0b1220";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  if (!north) { ctx.moveTo(left, capTop); ctx.lineTo(right, capTop); }
+  if (!south) { ctx.moveTo(left, bot - 2); ctx.lineTo(right, bot - 2); }
+  if (!west) { ctx.moveTo(left, capTop); ctx.lineTo(left, bot - 2); }
+  if (!east) { ctx.moveTo(right, capTop); ctx.lineTo(right, bot - 2); }
+  ctx.stroke();
 }
 
-function drawNorthWall(
-  ctx: CanvasRenderingContext2D,
-  theme: LevelTheme | undefined,
-  x: number,
-  y: number,
-): void {
-  const px = x * TILE, py = y * TILE;
-  drawCap(ctx, px, py, 18);
-  ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
-  ctx.fillRect(px, py + 18, TILE, TILE - 28);
-  ctx.fillStyle = hex(theme?.wall.faceShade ?? 0x242a38);
-  ctx.fillRect(px, py + 18, 6, TILE - 28);
-  ctx.fillStyle = hex(theme?.wall.mortar ?? 0x2c3344);
-  ctx.fillRect(px + 8, py + 32, TILE - 16, 2);
-  ctx.fillRect(px + 8, py + 44, TILE - 16, 2);
-  ctx.fillStyle = hex(theme?.wall.trim ?? 0x1a1e28);
-  ctx.fillRect(px, py + TILE - 10, TILE, 10);
-  inkRect(ctx, px, py, TILE, TILE);
-}
-
-function drawSideWall(
-  ctx: CanvasRenderingContext2D,
-  theme: LevelTheme | undefined,
-  x: number,
-  y: number,
-  west: boolean,
-): void {
-  const px = x * TILE, py = y * TILE;
-  drawCap(ctx, px, py, TILE);
-  ctx.fillStyle = hex(theme?.wall.face ?? 0x3a4254);
-  if (west) ctx.fillRect(px + TILE - 14, py, 14, TILE);
-  else ctx.fillRect(px, py, 14, TILE);
-  ctx.fillStyle = CAP_SHADE;
-  ctx.fillRect(px, py + TILE - 6, TILE, 6);
-  inkRect(ctx, px, py, TILE, TILE);
-}
-
-function drawSouthWall(
-  ctx: CanvasRenderingContext2D,
-  _theme: LevelTheme | undefined,
-  x: number,
-  y: number,
-): void {
-  const px = x * TILE, py = y * TILE;
-  drawCap(ctx, px, py, TILE);
-  inkRect(ctx, px, py, TILE, TILE);
+export function drawModularCover(ctx: CanvasRenderingContext2D, dungeon: Dungeon, theme: LevelTheme | undefined): void {
+  const cells = coverCells(dungeon);
+  const ordered = [...cells].map((key) => key.split(",").map(Number) as [number, number]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
+  for (const [x, y] of ordered) drawCoverTile(ctx, cells, x, y, theme, x * TILE, y * TILE);
 }
 
 /** A wall tile frames a room when any neighbour, including a corner, is floor. */
@@ -107,12 +191,6 @@ function rimWall(d: Dungeon, x: number, y: number): boolean {
     if (floorAt(d, x + dx, y + dy)) return true;
   }
   return false;
-}
-
-function inkRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number): void {
-  ctx.strokeStyle = "#0b1220";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(x + 1, y + 1, w - 2, h - 2);
 }
 
 function drawBrightFloor(
@@ -327,17 +405,14 @@ export function drawAtlasDungeon(
     const cell = dungeon.cells[y]?.[x];
     const px = x * TILE, py = y * TILE;
     if (cell === Cell.Wall) {
-      if (!rimWall(dungeon, x, y)) drawVoid(ctx, x, y);
-      else if (northFace(dungeon, x, y)) drawNorthWall(ctx, theme, x, y);
-      else if (floorAt(dungeon, x + 1, y)) drawSideWall(ctx, theme, x, y, true);
-      else if (floorAt(dungeon, x - 1, y)) drawSideWall(ctx, theme, x, y, false);
-      else drawSouthWall(ctx, theme, x, y);
+      drawVoid(ctx, x, y);
     } else {
       const floor = frame(`floor_${Math.floor(cellHash(x, y, seed) * 4)}`) ?? frame("floor_0");
       drawBrightFloor(ctx, image, floor, theme, x, y);
     }
   }
 
+  drawModularWalls(ctx, dungeon, theme);
   drawFloorDecals(ctx, dungeon, seed, theme);
   drawDoorRecesses(ctx, dungeon);
 

@@ -3,7 +3,7 @@
  */
 import { BIOME_ATLASES, KITCHEN_KIT, OFFICE_KIT, biomePropDef } from "../biomeAtlas";
 import { TILE } from "../config";
-import { drawAtlasDungeon, drawAtlasProp } from "../dungeon/atlasDraw";
+import { drawAtlasDungeon, drawAtlasProp, drawModularCover, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
@@ -37,12 +37,34 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   const kit = atlas.id === "office" ? OFFICE_KIT : KITCHEN_KIT;
   const props = dungeon.props.filter((p) => p.roomId === room.id);
   const objects = props.filter((p) => p.layer !== "ground" || p.name.startsWith("pedestal_")).sort((a, b) => a.y - b.y || a.x - b.x);
+  drawModularCover(ctx, dungeon, atlas.id === "office" ? LEVEL_THEMES.modernOffice : LEVEL_THEMES.breakfastKitchen);
   for (const p of objects) {
+    if (MODULAR_COVER.has(p.name)) {
+      const hosted = surfacesOnHost(props, p, kit.surface);
+      hosted.forEach((item, index) => {
+        const itemDef = biomePropDef(item.name);
+        const iw = Math.max(28, (itemDef?.size[0] ?? 36) * 0.78);
+        const ih = Math.max(24, (itemDef?.size[1] ?? 32) * 0.78);
+        const pose = tabletopPose(p, index, hosted.length);
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(pose.x, pose.y + 3, iw * 0.38, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        drawAtlasProp(ctx, image, atlas, item.name, pose.x - iw / 2, pose.y - ih, iw, ih);
+      });
+      continue;
+    }
     const def = biomePropDef(p.name);
     let w = def?.size[0] ?? TILE, h = def?.size[1] ?? TILE;
     if (shop && p.name === "shop_counter") { w = 220; h = 124; }
     if (shop && p.name.startsWith("pedestal_")) { w = 56; h = 88; }
     const left = p.x * TILE + (p.name.startsWith("pedestal_") ? (TILE - w) / 2 : 0);
+    if (def?.destructible) {
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath();
+      ctx.ellipse(left + w / 2, (p.y + 1) * TILE - 4, w * 0.38, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
     drawAtlasProp(ctx, image, atlas, p.name, left, (p.y + 1) * TILE - h, w, h);
     if (p.layer !== "object") continue;
     const hosted = surfacesOnHost(props, p, kit.surface);
