@@ -429,10 +429,18 @@ export function drawAtlasDungeon(
   seed: number,
   closedDoors: ReadonlySet<string> = new Set(),
   theme?: LevelTheme,
+  /** World-pixel area this canvas shows: floor tiles outside it are skipped. Left out = the whole map. */
+  view?: { x: number; y: number; w: number; h: number },
+  /** Blend pixels when the map is painted smaller than drawn (phones). */
+  smooth = false,
 ): void {
   const frame = (name: string): AtlasFrame | undefined => atlas.frames[name];
-  ctx.imageSmoothingEnabled = false;
-  for (let y = 0; y < dungeon.height; y++) for (let x = 0; x < dungeon.width; x++) {
+  ctx.imageSmoothingEnabled = smooth;
+  const x0 = view ? Math.max(0, Math.floor(view.x / TILE) - 1) : 0;
+  const y0 = view ? Math.max(0, Math.floor(view.y / TILE) - 1) : 0;
+  const x1 = view ? Math.min(dungeon.width, Math.ceil((view.x + view.w) / TILE) + 1) : dungeon.width;
+  const y1 = view ? Math.min(dungeon.height, Math.ceil((view.y + view.h) / TILE) + 1) : dungeon.height;
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const cell = dungeon.cells[y]?.[x];
     const px = x * TILE, py = y * TILE;
     if (cell === Cell.Wall) {

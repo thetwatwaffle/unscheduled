@@ -4,25 +4,28 @@
  */
 import * as Phaser from "phaser";
 import { BIOME_ATLASES } from "../biomeAtlas";
-import { TILE } from "../config";
+import { PHONE_MAX_WIDTH, TILE } from "../config";
 import { reducedMotion } from "../fx";
 import type { LevelTheme } from "../levelTheme";
 import { drawAtlasDungeon, drawCoverTile, HIGH_COVER_H, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
+import { bakeScale, bakeTiles, doorPatches, overlaps, worldRect, type Rect } from "./bakePlan";
 import { paintAftermath, paintDungeon, paintGate, type Brush } from "./paint";
 import type { Dungeon, Room } from "./generator";
 
-/** Stay under common GPU texture limits; a full 3x3 map is larger than 4096px. */
-const BAKE_TILE = 2048;
+interface Piece { key: string; tile: Rect; canvas: Phaser.Textures.CanvasTexture }
 
 export class RoomDressing {
   private readonly bake: Phaser.GameObjects.Graphics;
   private atlasImages: Phaser.GameObjects.Image[] = [];
-  private atlasKeys: string[] = [];
+  private pieces: Piece[] = [];
+  /** Painted size against drawn size: half on phones and tablets. */
+  private readonly scale: number;
   private readonly gates: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly mood: Phaser.GameObjects.Graphics;
   private readonly closed = new Set<string>();
   private readonly cover: Phaser.GameObjects.Image[] = [];
+  private readonly coverKeys: string[] = [];
   private aftermath = 0;
   private readonly seed: number;
 
@@ -37,6 +40,7 @@ export class RoomDressing {
     seed: number,
   ) {
     this.seed = seed;
+    this.scale = bakeScale(!scene.sys.game.device.os.desktop || scene.scale.width < PHONE_MAX_WIDTH);
     this.bake = scene.add.graphics().setDepth(-9.4);
     this.gates = scene.add.graphics().setDepth(-8.6);
     this.marks = scene.add.graphics().setDepth(-8.8);
@@ -53,7 +57,7 @@ export class RoomDressing {
       if (locked) this.closed.add(key);
       else this.closed.delete(key);
     }
-    if (this.hasAtlas) this.bakeAtlas();
+    if (this.hasAtlas) this.repaintDoors(roomId);
     this.drawGates();
     if (!reducedMotion()) this.scene.tweens.add({ targets: this.gates, alpha: 0.35, duration: 80, yoyo: true });
   }
@@ -165,6 +169,7 @@ export class RoomDressing {
       const tall = (high ? HIGH_COVER_H : LOW_COVER_H) + 12;
       const canvas = this.scene.textures.createCanvas(tex, TILE, tall);
       if (!canvas) continue;
+      this.coverKeys.push(tex);
       drawCoverTile(canvas.context, cells, x, y, this.theme, 0, tall - TILE);
       canvas.refresh();
       const image = this.scene.add.image(x * TILE, (y + 1) * TILE + 12, tex).setOrigin(0, 1).setDepth((y + 1) * TILE);
@@ -179,49 +184,68 @@ export class RoomDressing {
     this.marks.destroy();
     this.mood.destroy();
     for (const image of this.cover) image.destroy();
+    // Each map makes its own cover pictures; let them go with the map.
+    for (const key of this.coverKeys) if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
   }
 
   private clearAtlas(): void {
     for (const image of this.atlasImages) image.destroy();
     this.atlasImages = [];
-    for (const key of this.atlasKeys) if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
-    this.atlasKeys = [];
+    for (const piece of this.pieces) if (this.scene.textures.exists(piece.key)) this.scene.textures.remove(piece.key);
+    this.pieces = [];
   }
 
+  /** Paints the map once, straight into GPU-safe pieces. Never onto one map-sized canvas: that took ~100 MB on top of the pieces and closed the tab on phones. */
   private bakeAtlas(): void {
     const id = this.theme.atlas;
     if (!id) return;
     const atlas = BIOME_ATLASES[id];
     if (!this.scene.textures.exists(atlas.textureKey)) return;
     this.clearAtlas();
-    const worldW = this.dungeon.width * TILE;
-    const worldH = this.dungeon.height * TILE;
-    // Paint once, then slice into GPU-safe tiles. A single 4096 canvas clipped the map and froze the tab.
-    const painted = document.createElement("canvas");
-    painted.width = worldW;
-    painted.height = worldH;
-    const paint = painted.getContext("2d");
-    if (!paint) return;
-    const image = this.scene.textures.get(atlas.textureKey).getSourceImage() as CanvasImageSource;
-    drawAtlasDungeon(paint, image, atlas, this.dungeon, this.seed, this.closed, this.theme);
-    for (let y = 0; y < worldH; y += BAKE_TILE) {
-      for (let x = 0; x < worldW; x += BAKE_TILE) {
-        const tw = Math.min(BAKE_TILE, worldW - x);
-        const th = Math.min(BAKE_TILE, worldH - y);
-        const key = `biome.bake.${atlas.id}.${this.seed}.${x}.${y}`;
-        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
-        const canvas = this.scene.textures.createCanvas(key, tw, th);
-        if (!canvas) {
-          this.clearAtlas();
-          return;
-        }
-        canvas.context.drawImage(painted, x, y, tw, th, 0, 0, tw, th);
-        canvas.refresh();
-        this.atlasKeys.push(key);
-        this.atlasImages.push(this.scene.add.image(x, y, key).setOrigin(0).setDepth(-9.4));
+    for (const tile of bakeTiles(this.dungeon.width * TILE, this.dungeon.height * TILE, this.scale)) {
+      const key = `biome.bake.${atlas.id}.${this.seed}.${tile.x}.${tile.y}`;
+      if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+      const canvas = this.scene.textures.createCanvas(key, tile.w, tile.h);
+      if (!canvas) {
+        this.clearAtlas();
+        return;
       }
+      const piece: Piece = { key, tile, canvas };
+      this.pieces.push(piece);
+      this.paintPiece(piece);
+      this.atlasImages.push(this.scene.add.image(tile.x / this.scale, tile.y / this.scale, key).setOrigin(0).setScale(1 / this.scale).setDepth(-9.4));
     }
     this.bake.setVisible(false);
+  }
+
+  /** Paints one piece, or only the given world-pixel patches of it. */
+  private paintPiece(piece: Piece, patches?: readonly Rect[]): void {
+    const id = this.theme.atlas;
+    if (!id) return;
+    const atlas = BIOME_ATLASES[id];
+    const image = this.scene.textures.get(atlas.textureKey).getSourceImage() as CanvasImageSource;
+    const ctx = piece.canvas.context;
+    ctx.save();
+    ctx.setTransform(this.scale, 0, 0, this.scale, -piece.tile.x, -piece.tile.y);
+    if (patches) {
+      ctx.beginPath();
+      for (const r of patches) ctx.rect(r.x, r.y, r.w, r.h);
+      ctx.clip();
+      for (const r of patches) ctx.clearRect(r.x, r.y, r.w, r.h);
+    }
+    drawAtlasDungeon(ctx, image, atlas, this.dungeon, this.seed, this.closed, this.theme, worldRect(piece.tile, this.scale), this.scale < 1);
+    ctx.restore();
+    piece.canvas.refresh();
+  }
+
+  /** A room's gates changed: repaint just the patches around its doors, in the pieces they touch. */
+  private repaintDoors(roomId: number): void {
+    const patches = doorPatches(this.dungeon.doors.filter((d) => d.roomId === roomId), TILE);
+    for (const piece of this.pieces) {
+      const area = worldRect(piece.tile, this.scale);
+      const mine = patches.filter((r) => overlaps(r, area));
+      if (mine.length > 0) this.paintPiece(piece, mine);
+    }
   }
 
   private drawGates(): void {
