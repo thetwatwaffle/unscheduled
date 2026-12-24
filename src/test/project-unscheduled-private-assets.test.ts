@@ -7,9 +7,9 @@ import { ASSET_ROOT } from "@/games/project-unscheduled/config";
 afterEach(() => setAssetUrls(new Map()));
 
 it("gives no address for a game file until the signed-in member's addresses arrive", () => {
-  expect(assetUrl(`${ASSET_ROOT}/characters/kryptic.png`)).toBe("");
-  setAssetUrls(new Map([["characters/kryptic.png", "https://private.example/kryptic.png?token=t"]]));
-  expect(assetUrl(`${ASSET_ROOT}/characters/kryptic.png`)).toBe("https://private.example/kryptic.png?token=t");
+  expect(assetUrl(`${ASSET_ROOT}/characters/bambi_bacon.png`)).toBe("");
+  setAssetUrls(new Map([["characters/bambi_bacon.png", "https://private.example/bambi_bacon.png?token=t"]]));
+  expect(assetUrl(`${ASSET_ROOT}/characters/bambi_bacon.png`)).toBe("https://private.example/bambi_bacon.png?token=t");
   expect(assetUrl(`${ASSET_ROOT}/characters/other.png`)).toBe("");
 });
 

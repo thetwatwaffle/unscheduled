@@ -614,6 +614,7 @@ export class GameScene extends Phaser.Scene {
         target, hits: def.hits, home,
         strike: (t, dx, dy) => { this.damage.strike(t, Math.round(def.damage * def.mult), dx, dy, 220); },
         retarget: (x, y) => nearest(x, y, TILE * 6),
+        ...(def.durationMs ? { holdMs: def.durationMs } : {}),
       }));
       return;
     }

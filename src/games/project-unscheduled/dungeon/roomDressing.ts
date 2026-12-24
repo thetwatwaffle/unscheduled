@@ -11,9 +11,13 @@ import { drawAtlasDungeon, drawCoverTile, HIGH_COVER_H, LOW_COVER_H, MODULAR_COV
 import { paintAftermath, paintDungeon, paintGate, type Brush } from "./paint";
 import type { Dungeon, Room } from "./generator";
 
+/** Stay under common GPU texture limits; a full 3x3 map is larger than 4096px. */
+const BAKE_TILE = 2048;
+
 export class RoomDressing {
   private readonly bake: Phaser.GameObjects.Graphics;
-  private readonly atlasImage: Phaser.GameObjects.Image | null;
+  private atlasImages: Phaser.GameObjects.Image[] = [];
+  private atlasKeys: string[] = [];
   private readonly gates: Phaser.GameObjects.Graphics;
   private readonly marks: Phaser.GameObjects.Graphics;
   private readonly mood: Phaser.GameObjects.Graphics;
@@ -21,6 +25,10 @@ export class RoomDressing {
   private readonly cover: Phaser.GameObjects.Image[] = [];
   private aftermath = 0;
   private readonly seed: number;
+
+  private get hasAtlas(): boolean {
+    return this.atlasImages.length > 0;
+  }
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -33,8 +41,8 @@ export class RoomDressing {
     this.gates = scene.add.graphics().setDepth(-8.6);
     this.marks = scene.add.graphics().setDepth(-8.8);
     this.mood = scene.add.graphics().setDepth(5000);
-    this.atlasImage = this.bakeAtlas();
-    if (!this.atlasImage) paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
+    this.bakeAtlas();
+    if (!this.hasAtlas) paintDungeon(graphicsBrush(this.bake), dungeon, theme, seed, new Set(), false);
     this.drawGates();
     this.spawnCover();
   }
@@ -45,7 +53,7 @@ export class RoomDressing {
       if (locked) this.closed.add(key);
       else this.closed.delete(key);
     }
-    if (this.atlasImage) this.bakeAtlas();
+    if (this.hasAtlas) this.bakeAtlas();
     this.drawGates();
     if (!reducedMotion()) this.scene.tweens.add({ targets: this.gates, alpha: 0.35, duration: 80, yoyo: true });
   }
@@ -64,7 +72,7 @@ export class RoomDressing {
   /** Gentle sconce pulse and stove steam. Skipped when the player asked for reduced motion. */
   update(time: number, playerX = 0, playerY = 0): void {
     this.mood.clear();
-    if (!this.atlasImage || reducedMotion()) return;
+    if (!this.hasAtlas || reducedMotion()) return;
     this.paintCoverCue(playerX, playerY);
     this.paintCutaway(playerX, playerY);
     this.paintMotes(time);
@@ -166,39 +174,59 @@ export class RoomDressing {
 
   destroy(): void {
     this.bake.destroy();
-    this.atlasImage?.destroy();
+    this.clearAtlas();
     this.gates.destroy();
     this.marks.destroy();
     this.mood.destroy();
     for (const image of this.cover) image.destroy();
   }
 
-  private bakeAtlas(): Phaser.GameObjects.Image | null {
+  private clearAtlas(): void {
+    for (const image of this.atlasImages) image.destroy();
+    this.atlasImages = [];
+    for (const key of this.atlasKeys) if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+    this.atlasKeys = [];
+  }
+
+  private bakeAtlas(): void {
     const id = this.theme.atlas;
-    if (!id) return null;
+    if (!id) return;
     const atlas = BIOME_ATLASES[id];
-    if (!this.scene.textures.exists(atlas.textureKey)) return null;
-    // Bake in room-sized strips so the texture stays under common GPU limits.
-    const key = `biome.bake.${atlas.id}.${this.seed}`;
-    if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
-    const w = Math.min(this.dungeon.width * TILE, 4096);
-    const h = Math.min(this.dungeon.height * TILE, 4096);
-    const canvas = this.scene.textures.createCanvas(key, w, h);
-    if (!canvas) return null;
+    if (!this.scene.textures.exists(atlas.textureKey)) return;
+    this.clearAtlas();
+    const worldW = this.dungeon.width * TILE;
+    const worldH = this.dungeon.height * TILE;
+    // Paint once, then slice into GPU-safe tiles. A single 4096 canvas clipped the map and froze the tab.
+    const painted = document.createElement("canvas");
+    painted.width = worldW;
+    painted.height = worldH;
+    const paint = painted.getContext("2d");
+    if (!paint) return;
     const image = this.scene.textures.get(atlas.textureKey).getSourceImage() as CanvasImageSource;
-    drawAtlasDungeon(canvas.context, image, atlas, this.dungeon, this.seed, this.closed, this.theme);
-    canvas.refresh();
-    this.bake.setVisible(false);
-    if (this.atlasImage) {
-      this.atlasImage.setTexture(key);
-      return this.atlasImage;
+    drawAtlasDungeon(paint, image, atlas, this.dungeon, this.seed, this.closed, this.theme);
+    for (let y = 0; y < worldH; y += BAKE_TILE) {
+      for (let x = 0; x < worldW; x += BAKE_TILE) {
+        const tw = Math.min(BAKE_TILE, worldW - x);
+        const th = Math.min(BAKE_TILE, worldH - y);
+        const key = `biome.bake.${atlas.id}.${this.seed}.${x}.${y}`;
+        if (this.scene.textures.exists(key)) this.scene.textures.remove(key);
+        const canvas = this.scene.textures.createCanvas(key, tw, th);
+        if (!canvas) {
+          this.clearAtlas();
+          return;
+        }
+        canvas.context.drawImage(painted, x, y, tw, th, 0, 0, tw, th);
+        canvas.refresh();
+        this.atlasKeys.push(key);
+        this.atlasImages.push(this.scene.add.image(x, y, key).setOrigin(0).setDepth(-9.4));
+      }
     }
-    return this.scene.add.image(0, 0, key).setOrigin(0).setDepth(-9.4);
+    this.bake.setVisible(false);
   }
 
   private drawGates(): void {
     this.gates.clear();
-    if (this.atlasImage) return;
+    if (this.hasAtlas) return;
     const brush = graphicsBrush(this.gates);
     for (const d of this.dungeon.doors) paintGate(brush, this.theme, d.x, d.y, d.orient, this.closed.has(`${d.x},${d.y}`));
   }

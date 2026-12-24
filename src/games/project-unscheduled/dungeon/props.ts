@@ -171,9 +171,7 @@ export class PropSystem {
     const cut = source.get(frame);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
-    ctx.filter = "saturate(1.45) brightness(1.16) contrast(1.08)";
     ctx.drawImage(image, cut.cutX, cut.cutY, cut.cutWidth, cut.cutHeight, pad, pad, w, h);
-    ctx.filter = "none";
     const ink = document.createElement("canvas");
     ink.width = canvas.width;
     ink.height = canvas.height;

@@ -17,8 +17,8 @@ interface PassiveBase {
   sound?: string;
 }
 
-/** A summon rises by the nearest enemy and hits it `hits` times for damage x mult each. */
-export interface SummonPassive extends PassiveBase { kind: "summon"; summon: string; hits: number; damage: number; mult: number }
+/** A summon rises by the nearest enemy and hits it `hits` times for damage x mult each. durationMs keeps it fighting that long. */
+export interface SummonPassive extends PassiveBase { kind: "summon"; summon: string; hits: number; damage: number; mult: number; durationMs?: number }
 /** A cloud that puts a status on every enemy for durationMs. */
 export interface AuraPassive extends PassiveBase { kind: "aura"; status: string; durationMs: number; cloud?: string }
 /** A status on the player for durationMs. */
@@ -47,7 +47,7 @@ export class PassiveTimer {
   tryTrigger(now: number, hasTarget: boolean): boolean {
     if (now < this.readyAt || !hasTarget) return false;
     this.readyAt = now + this.def.everyMs;
-    this.activeUntil = this.def.kind === "summon" ? now : now + this.def.durationMs;
+    this.activeUntil = this.def.kind === "summon" ? now + (this.def.durationMs ?? 0) : now + this.def.durationMs;
     return true;
   }
 
