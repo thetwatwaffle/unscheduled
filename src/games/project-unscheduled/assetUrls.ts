@@ -10,6 +10,14 @@ let addresses: ReadonlyMap<string, string> = new Map();
 /** Called by the page once the signed-in member's addresses have arrived. Keys are paths relative to ASSET_ROOT. */
 export function setAssetUrls(next: ReadonlyMap<string, string>): void {
   addresses = next;
+  for (const tell of [...listeners]) tell();
+}
+
+const listeners = new Set<() => void>();
+/** Runs `tell` each time more addresses arrive (music follows the artwork). Returns the function that stops it. */
+export function onAssetUrls(tell: () => void): () => void {
+  listeners.add(tell);
+  return () => { listeners.delete(tell); };
 }
 
 /** The private address of a game file, or "" when the member has none for it (placeholder art or silence takes over). */

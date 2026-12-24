@@ -5,7 +5,7 @@
  * Effects and cues load at boot; music tracks load the first time they are wanted.
  */
 import * as Phaser from "phaser";
-import { assetUrl } from "./assetUrls";
+import { assetUrl, onAssetUrls } from "./assetUrls";
 import { ASSET_ROOT } from "./config";
 
 interface Entry { ogg?: string; mp3?: string; volume?: number; pitchVariance?: number; loop?: boolean }
@@ -140,6 +140,8 @@ let current: Playing | null = null;
 let wanted: string | null = null;
 let fades: Fade[] = [];
 let hooked: Phaser.Game | null = null;
+/** A looping track that was asked for before its files had arrived; it starts as soon as they do. */
+let missed: { name: string; fadeMs: number } | null = null;
 
 const setVol = (sound: Phaser.Sound.BaseSound, v: number) => { (sound as Phaser.Sound.WebAudioSound).setVolume(Math.max(0, v)); };
 const getVol = (sound: Phaser.Sound.BaseSound) => (sound as Phaser.Sound.WebAudioSound).volume;
@@ -150,6 +152,12 @@ function hook(game: Phaser.Game): void {
   current = null;
   wanted = null;
   fades = [];
+  missed = null;
+  // Music is downloaded after the game opens: replay the track that was wanted while it was still on its way.
+  const stopListening = onAssetUrls(() => {
+    const late = missed;
+    if (hooked === game && late && wanted === late.name) request(game, late.name, true, late.fadeMs);
+  });
   const step = () => {
     if (fades.length === 0) return;
     const now = performance.now();
@@ -170,7 +178,9 @@ function hook(game: Phaser.Game): void {
   game.events.on(Phaser.Core.Events.STEP, step);
   game.events.once(Phaser.Core.Events.DESTROY, () => {
     game.events.off(Phaser.Core.Events.STEP, step);
+    stopListening();
     if (hooked === game) {
+      missed = null;
       hooked = null;
       current = null;
       wanted = null;
@@ -190,20 +200,21 @@ function applyMusicVolume(game: Phaser.Game): void {
   setVol(current.sound, current.base * getVolume("music"));
 }
 
-/** Loads a music track if needed (through any running scene's loader), then calls back. */
-function ensureTrack(game: Phaser.Game, name: string, done: () => void): void {
+/** Loads a music track if needed (through any running scene's loader), then calls back. False = its files are not here yet. */
+function ensureTrack(game: Phaser.Game, name: string, done: () => void): boolean {
   const key = PACKS.music.prefix + name;
   if (game.cache.audio.exists(key)) {
     done();
-    return;
+    return true;
   }
   const e = entries(game, "music")[name];
   const scene = game.scene.getScenes(true)[0];
   const files = e ? urls("music", e) : [];
-  if (!scene || files.length === 0) return;
+  if (!scene || files.length === 0) return false;
   scene.load.once(`filecomplete-audio-${key}`, done);
   scene.load.audio(key, files);
   scene.load.start();
+  return true;
 }
 
 function start(game: Phaser.Game, name: string, loop: boolean, fadeMs: number): void {
@@ -227,7 +238,12 @@ function request(game: Phaser.Game, name: string, loop: boolean, fadeMs: number)
     return;
   }
   wanted = name;
-  const go = () => ensureTrack(game, name, () => { if (wanted === name && hooked === game) start(game, name, loop, fadeMs); });
+  missed = null;
+  const go = () => {
+    const found = ensureTrack(game, name, () => { if (wanted === name && hooked === game) start(game, name, loop, fadeMs); });
+    // A jingle that missed its moment is not replayed late; background music is.
+    if (!found && loop && wanted === name) missed = { name, fadeMs };
+  };
   // Nothing before the first gesture: the track starts the moment the browser unlocks audio.
   if (game.sound.locked) game.sound.once(Phaser.Sound.Events.UNLOCKED, go);
   else go();
