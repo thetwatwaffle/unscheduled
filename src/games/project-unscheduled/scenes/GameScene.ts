@@ -516,6 +516,7 @@ export class GameScene extends Phaser.Scene {
 
     // Status effects on the player: a chill slows, fire and poison bite (the usual hurt window applies).
     this.hazards.update(this.player, (status) => this.playerStatus.apply(status, time));
+    this.props.update(this.clock.now);
     this.breakfast.update(this.projectiles.group.getChildren() as unknown as { x: number; y: number; active: boolean }[]);
     const patch = this.breakfast.playerPatchStatus();
     if (patch) {

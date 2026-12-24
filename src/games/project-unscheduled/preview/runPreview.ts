@@ -9,8 +9,8 @@ import { TILE } from "../config";
 import { drawAtlasDungeon, drawAtlasProp, drawCoverTile, drawSouthCaps, HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "../dungeon/atlasDraw";
 import { dressBiomeRooms } from "../dungeon/biomeDress";
 import { Cell, generateDungeon, type Dungeon, type Room, type ThemeLayout } from "../dungeon/generator";
-import { bindHazardAtlas, paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
-import { HAZARD_ATLAS_URL } from "../hazardAtlas";
+import { bindHazardAtlas, hazardDrawSize, paintBreakfastHazard, paintHazardPatch } from "../dungeon/hazardPaint";
+import { HAZARD_ANIM_FRAMES, HAZARD_ATLAS_URL, hazardAnimStrip, hazardFrame, hazardIdleFrame, isHazardAtlasProp } from "../hazardAtlas";
 import { WEAPON_ATLAS_ENTRIES, WEAPON_ATLAS_FRAMES, WEAPONS_ATLAS_URL, cinnamonArrowFrames, weaponHoldOffset, weaponNeon } from "../weaponsAtlas";
 import { canvasBrush, paintNeonShot, paintSlash } from "../dungeon/paint";
 import { surfacesOnHost, tabletopPose } from "../dungeon/tabletop";
@@ -96,7 +96,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
           ctx.ellipse(left + w / 2, (p.y + 1) * TILE - 4, w * 0.38, 6, 0, 0, Math.PI * 2);
           ctx.fill();
         }
-        if (isBreakfastHazard(p.name)) {
+        if (isBreakfastHazard(p.name) || isHazardAtlasProp(p.name)) {
           if (FLOOR_TRAPS.has(p.name)) return;
           const foot = (p.y + 1) * TILE;
           paintBreakfastHazard(ctx, p.name, p.x * TILE, foot, wafflePhaseAt(2600), 2600);
@@ -149,7 +149,7 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   drawSouthCaps(ctx, dungeon);
 }
 
-type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons" | "chests";
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons" | "chests" | "hazard-anims";
 
 function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
   const pad = 2;
@@ -189,6 +189,7 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
 
   if (kind === "weapons") return weaponShowcase();
   if (kind === "hazards") return hazardShowcase(theme);
+  if (kind === "hazard-anims") return hazardAnimShowcase();
   if (kind === "chests") return chestShowcase(theme);
   if (kind === "shop") {
     const { dungeon, room } = compactShop();
@@ -402,6 +403,50 @@ function drawLootPop(ctx: CanvasRenderingContext2D, x: number, y: number): void 
   ctx.fillRect(x + 16, y - 28, 10, 8);
 }
 
+async function hazardAnimShowcase(): Promise<HTMLCanvasElement> {
+  const image = await loadImage(HAZARD_ATLAS_URL);
+  bindHazardAtlas(image);
+  const canvas = document.createElement("canvas");
+  canvas.width = 1480;
+  canvas.height = 760;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = "#10141c";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const rows = [
+    { name: "whipped_cream_canister", title: "Whipped cream canister · explosion" },
+    { name: "espresso_tank", title: "Espresso tank · explosion" },
+    { name: "syrup_barrel_explosive", title: "Explosive syrup barrel · explosion" },
+    { name: "syrup_barrel_regular", title: "Regular syrup barrel · shatter" },
+  ];
+  rows.forEach((row, i) => {
+    const oy = 56 + i * 172;
+    ctx.fillStyle = "#1b2433";
+    ctx.fillRect(20, oy, 1440, 160);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(row.title, 36, oy + 24);
+    const strip = [hazardIdleFrame(row.name), ...(hazardAnimStrip(row.name) ?? [])];
+    strip.forEach((frameName, fi) => {
+      const frame = hazardFrame(frameName);
+      if (!frame) return;
+      const size = hazardDrawSize(row.name, frame);
+      const x = 48 + fi * 128;
+      const foot = oy + 142;
+      ctx.fillStyle = "rgba(0,0,0,0.34)";
+      ctx.beginPath();
+      ctx.ellipse(x + 48, foot - 3, Math.max(16, size.w * 0.32), 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.drawImage(image, frame.x, frame.y, frame.w, frame.h, x + 48 - size.w / 2, foot - size.h, size.w, size.h);
+    });
+  });
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 22px sans-serif";
+  ctx.fillText(`Standing hazard explosions and barrel shatter · idle + ${HAZARD_ANIM_FRAMES} frames`, 18, 32);
+  return canvas;
+}
+
 async function weaponShowcase(): Promise<HTMLCanvasElement> {
   const image = await loadImage(WEAPONS_ATLAS_URL);
   const canvas = document.createElement("canvas");
@@ -496,6 +541,7 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
   root.style.padding = "16px";
   const shots: [LevelTheme, Shot, string][] = [
     [LEVEL_THEMES.breakfastKitchen, "hazards", "hazards-showcase"],
+    [LEVEL_THEMES.breakfastKitchen, "hazard-anims", "hazard-anim-showcase"],
     [LEVEL_THEMES.breakfastKitchen, "chests", "chests-showcase"],
     [LEVEL_THEMES.breakfastKitchen, "weapons", "signature-weapons"],
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],

@@ -4,7 +4,7 @@
  */
 import { TILE } from "../config";
 import { FLOOR_TRAPS, type WafflePhase } from "../breakfastHazards";
-import { hazardFrame } from "../hazardAtlas";
+import { hazardFrame, hazardIdleFrame } from "../hazardAtlas";
 
 /** Standing hazards match a 1-tile barrel: no taller than this, no wider than a tile. */
 export const STANDING_HAZARD_H = 86;
@@ -44,17 +44,24 @@ export function paintBreakfastHazard(
   foot: number,
   waffle: WafflePhase = "cool",
   time = 0,
+  frameName = hazardIdleFrame(name),
 ): void {
   const cx = left + TILE / 2;
-  const frame = hazardFrame(name);
+  const frame = hazardFrame(frameName) ?? hazardFrame(name);
   if (hazardAtlasImage && frame) {
     drawHazardSprite(ctx, hazardAtlasImage, frame, left, foot, name);
-    paintHazardOverlay(ctx, name, left, foot, hazardDrawSize(name, frame), waffle, time);
+    if (frameName === hazardIdleFrame(name)) {
+      paintHazardOverlay(ctx, name, left, foot, hazardDrawSize(name, frame), waffle, time);
+    }
     return;
   }
   switch (name) {
     case "syrup_barrel_explosive":
       paintExplosiveBarrel(ctx, left, foot);
+      return;
+    case "syrup_barrel":
+    case "syrup_barrel_regular":
+      paintRegularBarrel(ctx, left, foot);
       return;
     case "espresso_tank":
       paintEspressoTank(ctx, left, foot, time);
@@ -74,6 +81,18 @@ export function paintBreakfastHazard(
     default:
       shadow(ctx, cx, foot, TILE);
   }
+}
+
+function paintRegularBarrel(ctx: CanvasRenderingContext2D, left: number, foot: number): void {
+  const tall = Math.round(TILE * 1.28);
+  const top = foot - tall;
+  shadow(ctx, left + TILE / 2, foot, TILE);
+  px(ctx, left + 16, top + 16, 32, tall - 20, "#8a4a18");
+  px(ctx, left + 18, top + 18, 28, 10, "#c4782a");
+  px(ctx, left + 16, top + 36, 32, 5, "#6a3410");
+  px(ctx, left + 16, top + 52, 32, 5, "#6a3410");
+  px(ctx, left + 16, top + 66, 32, 5, "#6a3410");
+  outline(ctx, left + 16, top + 16, 32, tall - 20);
 }
 
 function paintExplosiveBarrel(ctx: CanvasRenderingContext2D, left: number, foot: number): void {
@@ -176,10 +195,11 @@ function paintCream(ctx: CanvasRenderingContext2D, left: number, foot: number): 
   outline(ctx, left + 22, top + 20, 20, tall - 26);
 }
 
-/** Display size: floor traps fill one tile; standing hazards fit a barrel. */
+/** Display size: floor traps fill one tile; standing hazards fit a barrel. Anim frames keep the idle scale so blasts overhang. */
 export function hazardDrawSize(name: string, frame: { w: number; h: number }): { w: number; h: number } {
   if (FLOOR_TRAPS.has(name)) return { w: TILE, h: TILE };
-  const scale = Math.min(TILE / frame.w, STANDING_HAZARD_H / frame.h);
+  const idle = hazardFrame(hazardIdleFrame(name)) ?? frame;
+  const scale = Math.min(TILE / idle.w, STANDING_HAZARD_H / idle.h);
   return { w: Math.round(frame.w * scale), h: Math.round(frame.h * scale) };
 }
 

@@ -109,8 +109,8 @@ describe("D2 treasure chests", () => {
 
 describe("updated kitchen hazard scale and floor traps", () => {
   it("ships the flush 16-bit floor-trap atlas", () => {
-    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.png")).toBe("701c627957a49c3f84c85582d23d97819956a5c2c92c988de34c590466cde595");
-    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.json")).toBe("7f2ccf6400ba79346d2328cde01efe47a20cea85a84367105fb5f4ce4150d8d3");
+    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.png")).toBe("8d1803b23106af38b96087665ebdacff55755acd977bb04c7d8d7bed3ed9aa15");
+    expect(sha("src/games/project-unscheduled/assets/hazards/hazards_atlas.json")).toBe("065aeeee12abfaeaf31191e6cbb75e8ef61ea12d47c1db8712b3e92522fd1005");
     expect(HAZARD_FRAMES["grease_fryer"]).toMatchObject({ w: 96, h: 96, kind: "floor_trap" });
     expect(FLOOR_TRAPS.has("grease_fryer")).toBe(true);
     expect(SOLID_HAZARDS.has("grease_fryer")).toBe(false);
@@ -121,7 +121,7 @@ describe("updated kitchen hazard scale and floor traps", () => {
       const frame = HAZARD_FRAMES[name]!;
       expect(hazardDrawSize(name, frame)).toEqual({ w: TILE, h: TILE });
     }
-    for (const name of ["syrup_barrel_explosive", "espresso_tank", "whipped_cream_canister"]) {
+    for (const name of ["syrup_barrel_explosive", "espresso_tank", "whipped_cream_canister", "syrup_barrel_regular"]) {
       const size = hazardDrawSize(name, HAZARD_FRAMES[name]!);
       expect(size.w).toBeLessThanOrEqual(TILE);
       expect(size.h).toBeLessThanOrEqual(86);

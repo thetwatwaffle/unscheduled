@@ -12,7 +12,7 @@ import type { Dungeon, PropSpawn } from "./generator";
 import { HIGH_COVER, LOW_COVER_H, MODULAR_COVER } from "./atlasDraw";
 import { FLOOR_TRAPS, isBreakfastHazard } from "../breakfastHazards";
 import { hazardDrawSize, paintBreakfastHazard } from "./hazardPaint";
-import { HAZARD_ATLAS_KEY, hazardFrame } from "../hazardAtlas";
+import { HAZARD_ANIM_MS, HAZARD_ATLAS_KEY, hazardAnimFrame, hazardFrame, hazardIdleFrame, isHazardAtlasProp } from "../hazardAtlas";
 import { footprintContains, hostSurfaceFor, isSurfaceHost, surfacesOnHost, tabletopPose } from "./tabletop";
 
 export interface Prop {
@@ -39,6 +39,8 @@ export class PropSystem {
   onBreak: (x: number, y: number, name: string) => void = () => undefined;
   /** Breakfast hazards handle their own telegraph and blast. Return true to skip the default break. */
   onHazardHit: (prop: Prop, amount: number) => boolean = () => false;
+  /** Regular kitchen barrels mid-shatter, keyed by the game clock. */
+  private readonly shattering: { prop: Prop; started: number }[] = [];
 
   constructor(private readonly scene: Phaser.Scene, private readonly dungeon: Dungeon, private readonly theme: ThemeDef, defs: Record<string, TilesetProp>) {
     this.solids = scene.physics.add.staticGroup();
@@ -58,18 +60,19 @@ export class PropSystem {
     const breaks = animated ? def.breakAnim : undefined;
     const image = this.spriteFor(spawn, def, left, bottom, anim, breaks);
     const floorTrap = FLOOR_TRAPS.has(spawn.name);
+    const atlasProp = isHazardAtlasProp(spawn.name);
     const tabletop = !floorTrap && spawn.layer === "ground" && !spawn.name.startsWith("pedestal_") ? this.placeTabletop(spawn, def, image) : false;
     if (!tabletop) {
       image.setOrigin(0, 1);
-      if (isBreakfastHazard(spawn.name)) {
-        const frame = hazardFrame(spawn.name);
+      if (atlasProp) {
+        const frame = hazardFrame(hazardIdleFrame(spawn.name));
         const size = frame ? hazardDrawSize(spawn.name, frame) : { w: TILE, h: floorTrap ? TILE : 86 };
         image.setDisplaySize(size.w, size.h);
         image.setPosition(left + (TILE - size.w) / 2, bottom);
       }
       const pad = Number(image.getData("inkPad") ?? 0);
       if (pad) image.setPosition(left - pad, bottom + pad);
-      if (!isBreakfastHazard(spawn.name) && !floorTrap && spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
+      if (!atlasProp && !floorTrap && spawn.layer === "object" && !MODULAR_COVER.has(spawn.name)) {
         const tall = HIGH_COVER.has(spawn.name) ? Math.round(TILE * 1.48) : Math.max(def.size[1], LOW_COVER_H);
         image.setDisplaySize(image.displayWidth, tall + pad * 2);
       }
@@ -82,10 +85,10 @@ export class PropSystem {
     // Standing props sort with characters by their bottom edge; tabletop clutter draws just after its host.
     if (!tabletop) image.setDepth(floorTrap ? -6 : spawn.layer === "object" ? bottom : def.layer === "floor_overlay" ? -6 : -5);
     if (MODULAR_COVER.has(spawn.name)) image.setVisible(false);
-    if (def.destructible && !floorTrap) {
+    if (def.destructible && !floorTrap && !atlasProp) {
       this.scene.add.ellipse(left + def.size[0] / 2, bottom - 4, def.size[0] * 0.7, 10, 0x000000, 0.34).setDepth(bottom - 1);
     }
-    if (isBreakfastHazard(spawn.name) && !floorTrap) {
+    if (atlasProp && !floorTrap) {
       this.scene.add.ellipse(left + TILE / 2, bottom - 4, Math.max(28, image.displayWidth * 0.7), 10, 0x000000, 0.34).setDepth(bottom - 1);
     }
 
@@ -102,10 +105,19 @@ export class PropSystem {
   }
 
   private spriteFor(spawn: PropSpawn, def: TilesetProp, left: number, bottom: number, anim: string | undefined, breaks: string | undefined): Phaser.GameObjects.Sprite {
-    if (isBreakfastHazard(spawn.name)) {
+    if (isHazardAtlasProp(spawn.name)) {
+      const idle = hazardIdleFrame(spawn.name);
+      if (this.scene.textures.exists(HAZARD_ATLAS_KEY) && this.scene.textures.get(HAZARD_ATLAS_KEY).has(idle)) {
+        const sprite = this.scene.add.sprite(left, bottom, HAZARD_ATLAS_KEY, idle);
+        const frame = hazardFrame(idle);
+        const size = frame ? hazardDrawSize(spawn.name, frame) : { w: TILE, h: FLOOR_TRAPS.has(spawn.name) ? TILE : 86 };
+        sprite.setDisplaySize(size.w, size.h);
+        this.scene.textures.get(HAZARD_ATLAS_KEY).setFilter(Phaser.Textures.FilterMode.NEAREST);
+        return sprite;
+      }
       const key = this.hazardTexture(spawn.name);
       const sprite = this.scene.add.sprite(left, bottom, key);
-      const frame = hazardFrame(spawn.name);
+      const frame = hazardFrame(idle);
       const size = frame ? hazardDrawSize(spawn.name, frame) : { w: TILE, h: FLOOR_TRAPS.has(spawn.name) ? TILE : 86 };
       sprite.setDisplaySize(size.w, size.h);
       sprite.setTexture(key);
@@ -185,7 +197,8 @@ export class PropSystem {
     const key = `biome.hazard.${name}`;
     if (this.scene.textures.exists(key)) return key;
     const floor = FLOOR_TRAPS.has(name);
-    const frame = hazardFrame(name);
+    const idle = hazardIdleFrame(name);
+    const frame = hazardFrame(idle);
     const size = frame ? hazardDrawSize(name, frame) : { w: TILE, h: floor ? TILE : 86 };
     const canvas = this.scene.textures.createCanvas(key, size.w, size.h);
     if (!canvas) return key;
@@ -235,6 +248,36 @@ export class PropSystem {
   /** Floor traps and canisters that shots can still puncture. */
   hazardAt(x: number, y: number): Prop | undefined {
     return this.props.find((p) => isBreakfastHazard(p.spawn.name) && p.spawn.name !== "waffle_griddle_trap" && p.image.visible && p.image.getBounds().contains(x, y));
+  }
+
+  /** Advance regular-barrel shatter strips on the game clock. */
+  update(now: number): void {
+    for (let i = this.shattering.length - 1; i >= 0; i--) {
+      const live = this.shattering[i];
+      if (!live) continue;
+      if (live.started < 0) live.started = now;
+      const elapsed = now - live.started;
+      const frameName = hazardAnimFrame(live.prop.spawn.name, elapsed);
+      if (frameName && live.prop.image.texture.key === HAZARD_ATLAS_KEY) {
+        this.applyHazardFrame(live.prop, frameName);
+      }
+      if (elapsed < HAZARD_ANIM_MS) continue;
+      live.prop.image.setVisible(false);
+      live.prop.image.destroy();
+      this.shattering.splice(i, 1);
+    }
+  }
+
+  private applyHazardFrame(prop: Prop, frameName: string): void {
+    const frame = hazardFrame(frameName);
+    if (!frame) return;
+    const size = hazardDrawSize(prop.spawn.name, frame);
+    const left = prop.spawn.x * TILE;
+    const bottom = (prop.spawn.y + 1) * TILE;
+    prop.image.setTexture(HAZARD_ATLAS_KEY, frameName);
+    prop.image.setDisplaySize(size.w, size.h);
+    prop.image.setPosition(left + (TILE - size.w) / 2, bottom);
+    prop.image.setDepth(bottom);
   }
 
   /** Hits a prop. Breakable props lose HP and break at 0; barrels explode. */
@@ -291,6 +334,13 @@ export class PropSystem {
         image.setDepth(-4);
       }
       this.debris(cx, cy, DEBRIS_BITS[breaks] ?? []);
+    } else if (prop.spawn.name === "syrup_barrel" || prop.spawn.name === "syrup_barrel_regular") {
+      prop.body?.destroy();
+      this.scene.tweens.killTweensOf(image);
+      image.setAlpha(1).clearTint();
+      this.shattering.push({ prop, started: -1 });
+      const first = hazardAnimFrame(prop.spawn.name, 0);
+      if (first && this.scene.textures.exists(HAZARD_ATLAS_KEY)) this.applyHazardFrame(prop, first);
     } else {
       prop.body?.destroy();
       this.scene.tweens.add({ targets: image, alpha: 0, scaleX: 1.15, scaleY: 0.7, duration: 140, onComplete: () => image.destroy() });

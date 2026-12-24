@@ -9,8 +9,10 @@ import {
 import type { Clock } from "../clock";
 import { TILE } from "../config";
 import { Cell, type Dungeon } from "../dungeon/generator";
+import { hazardDrawSize } from "../dungeon/hazardPaint";
 import type { Prop, PropSystem } from "../dungeon/props";
 import { reducedMotion } from "../fx";
+import { HAZARD_ANIM_MS, HAZARD_ATLAS_KEY, hazardAnimFrame, hazardFrame, hazardIdleFrame } from "../hazardAtlas";
 import type { DamageSystem } from "./damage";
 import { getStatus } from "./status";
 
@@ -18,6 +20,7 @@ interface LiveHazard {
   id: string;
   prop: Prop;
   sprite: Phaser.GameObjects.Sprite | Phaser.GameObjects.Image;
+  blastStarted: number;
 }
 
 export class BreakfastHazardSystem {
@@ -44,7 +47,7 @@ export class BreakfastHazardSystem {
       const cx = prop.spawn.x * TILE + TILE / 2;
       const cy = (prop.spawn.y + 1) * TILE - 8;
       const body = this.sim.addHazard(prop.spawn.name, cx, cy, `${prop.spawn.x},${prop.spawn.y}`);
-      this.live.set(body.id, { id: body.id, prop, sprite: prop.image });
+      this.live.set(body.id, { id: body.id, prop, sprite: prop.image, blastStarted: -1 });
     }
   }
 
@@ -176,6 +179,14 @@ export class BreakfastHazardSystem {
       if (!live) continue;
       if (body.phase === "spent") {
         live.prop.body?.destroy();
+        live.prop.body = null;
+        if (live.blastStarted < 0) live.blastStarted = this.clock.now;
+        const elapsed = this.clock.now - live.blastStarted;
+        const frameName = hazardAnimFrame(body.name, elapsed);
+        if (frameName && elapsed < HAZARD_ANIM_MS) {
+          this.showHazardFrame(live, body.name, frameName, body.x, body.y);
+          continue;
+        }
         live.sprite.setVisible(false);
         continue;
       }
@@ -191,6 +202,18 @@ export class BreakfastHazardSystem {
       }
     }
     this.syncToastSprites();
+  }
+
+  private showHazardFrame(live: LiveHazard, name: string, frameName: string, x: number, y: number): void {
+    const frame = hazardFrame(frameName) ?? hazardFrame(hazardIdleFrame(name));
+    if (!frame || !this.scene.textures.exists(HAZARD_ATLAS_KEY)) return;
+    const size = hazardDrawSize(name, frame);
+    live.sprite.setTexture(HAZARD_ATLAS_KEY, frameName);
+    live.sprite.setDisplaySize(size.w, size.h);
+    live.sprite.setOrigin(0.5, 1);
+    live.sprite.setPosition(x, y + 8);
+    live.sprite.setDepth(y + TILE);
+    live.sprite.setVisible(true);
   }
 
   private syncToastSprites(): void {
