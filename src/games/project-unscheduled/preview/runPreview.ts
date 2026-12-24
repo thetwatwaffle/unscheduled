@@ -149,9 +149,9 @@ function drawProps(ctx: CanvasRenderingContext2D, image: HTMLImageElement, atlas
   drawSouthCaps(ctx, dungeon);
 }
 
-type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "hazards" | "weapons" | "chests" | "hazard-anims";
+type Shot = "combat" | "shop" | "pocket" | "hallway" | "boss" | "fight" | "proc-combat" | "proc-hallway" | "proc-pocket" | "hazards" | "weapons" | "chests" | "hazard-anims";
 
-function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit: typeof KITCHEN_KIT): { dungeon: Dungeon; room: Room } {
+function shapedRoom(w: number, h: number, doors: "east" | "both" | "south" | "all", kit: typeof KITCHEN_KIT, forceProcedural = false): { dungeon: Dungeon; room: Room } {
   const pad = 2;
   const width = w + pad * 2, height = h + pad * 2;
   const cells = Array.from({ length: height }, (_, y) => Array.from({ length: width }, (_, x) => (x >= pad && y >= pad && x < pad + w && y < pad + h ? Cell.Floor : Cell.Wall)));
@@ -162,20 +162,24 @@ function shapedRoom(w: number, h: number, doors: "east" | "both" | "south", kit:
     const row = cells[y];
     if (row) row[x] = Cell.Floor;
   };
-  if (doors === "east" || doors === "both") {
+  if (doors === "east" || doors === "both" || doors === "all") {
     add(room.x + room.w, room.cy - 1, "v");
     add(room.x + room.w, room.cy, "v");
   }
-  if (doors === "both") {
+  if (doors === "both" || doors === "all") {
     add(room.x - 1, room.cy - 1, "v");
     add(room.x - 1, room.cy, "v");
   }
-  if (doors === "south") {
+  if (doors === "south" || doors === "all") {
     add(room.cx - 1, room.y + room.h, "h");
     add(room.cx, room.y + room.h, "h");
   }
+  if (doors === "all") {
+    add(room.cx - 1, room.y - 1, "h");
+    add(room.cx, room.y - 1, "h");
+  }
   const dungeon: Dungeon = { width, height, cells, rooms: [room], doors: doorCells, props: [], start: room, exit: room };
-  dressBiomeRooms(dungeon, kit, () => 0.5);
+  dressBiomeRooms(dungeon, kit, () => 0.5, forceProcedural);
   return { dungeon, room };
 }
 
@@ -213,10 +217,15 @@ async function roomCanvas(theme: LevelTheme, kind: Shot): Promise<HTMLCanvasElem
     drawAtlasDungeon(ctx, image, atlas, dungeon, 4, new Set(dungeon.doors.map((d) => `${d.x},${d.y}`)), theme);
     drawProps(ctx, image, atlas, dungeon, room, true);
     ctx.restore();
-  } else if (kind === "pocket" || kind === "hallway" || kind === "boss") {
+  } else if (kind === "combat" || kind === "pocket" || kind === "hallway" || kind === "boss" || kind === "fight" || kind === "proc-combat" || kind === "proc-hallway" || kind === "proc-pocket") {
     const kit = theme.atlas === "office" ? OFFICE_KIT : KITCHEN_KIT;
     const built = kind === "pocket" ? shapedRoom(10, 10, "east", kit)
+      : kind === "fight" ? shapedRoom(10, 8, "south", kit)
       : kind === "hallway" ? shapedRoom(12, 10, "both", kit)
+      : kind === "proc-pocket" ? shapedRoom(10, 10, "east", kit, true)
+      : kind === "proc-hallway" ? shapedRoom(12, 10, "both", kit, true)
+      : kind === "proc-combat" ? shapedRoom(14, 12, "all", kit, true)
+      : kind === "combat" ? shapedRoom(14, 12, "all", kit)
       : shapedRoom(14, 16, "south", kit);
     const { dungeon, room } = built;
     const pad = 1;
@@ -545,11 +554,16 @@ export async function mountPreview(root: HTMLElement): Promise<void> {
     [LEVEL_THEMES.breakfastKitchen, "chests", "chests-showcase"],
     [LEVEL_THEMES.breakfastKitchen, "weapons", "signature-weapons"],
     [LEVEL_THEMES.breakfastKitchen, "combat", "combat-kitchen"],
+    [LEVEL_THEMES.breakfastKitchen, "fight", "room-10x8-south-door"],
     [LEVEL_THEMES.breakfastKitchen, "pocket", "room-10x10-right-door"],
     [LEVEL_THEMES.breakfastKitchen, "hallway", "room-10x12-hallway"],
     [LEVEL_THEMES.breakfastKitchen, "boss", "room-16x14-boss"],
+    [LEVEL_THEMES.breakfastKitchen, "proc-combat", "proc-kitchen-14x12"],
+    [LEVEL_THEMES.breakfastKitchen, "proc-hallway", "proc-kitchen-12x10"],
+    [LEVEL_THEMES.breakfastKitchen, "proc-pocket", "proc-kitchen-10x10"],
     [LEVEL_THEMES.modernOffice, "boss", "room-16x14-boss-office"],
     [LEVEL_THEMES.modernOffice, "combat", "combat-office"],
+    [LEVEL_THEMES.modernOffice, "proc-combat", "proc-office-14x12"],
     [LEVEL_THEMES.breakfastKitchen, "shop", "shop-kitchen"],
   ];
   for (const [theme, kind, id] of shots) {

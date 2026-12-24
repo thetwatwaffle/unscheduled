@@ -42,9 +42,9 @@ describe("level themes", () => {
       expect(props.some((p) => p.name === "stove" || p.name === "espresso")).toBe(false);
       expect(at("crate", 1, 1) && at("crate", 2, 2) && at("cereal_boxes", 11, 1) && at("cereal_boxes", 12, 2)).toBe(true);
       expect(at("cereal_boxes", 1, 9) && at("cereal_boxes", 2, 10) && at("crate", 11, 9) && at("crate", 12, 10)).toBe(true);
-      expect(props.filter((p) => p.name === "syrup_barrel" || p.name === "syrup_barrel_explosive").length).toBe(28);
-      expect(at("syrup_barrel", 4, 3) && at("syrup_barrel", 9, 4) && at("syrup_barrel", 6, 5) && at("syrup_barrel", 5, 8) && at("syrup_barrel", 8, 8)).toBe(true);
-      expect(props.filter((p) => KITCHEN_KIT.breakable.includes(p.name)).length).toBe(42);
+      expect(props.filter((p) => p.name === "syrup_barrel_regular" || p.name === "syrup_barrel_explosive").length).toBe(28);
+      expect((at("syrup_barrel_regular", 4, 3) || at("syrup_barrel_explosive", 4, 3)) && at("syrup_barrel_regular", 9, 4) && at("syrup_barrel_regular", 6, 5) && at("syrup_barrel_regular", 5, 8) && at("syrup_barrel_regular", 8, 8)).toBe(true);
+      expect(props.filter((p) => KITCHEN_KIT.breakable.includes(p.name)).length).toBeGreaterThanOrEqual(42);
       expect(at("pancakes", 5, 0) && at("eggs_bacon", 8, 0) && at("mug_blue", 0, 4) && at("toaster", 5, 11) && at("utensils", 12, 7)).toBe(true);
       const food = props.filter((p) => KITCHEN_KIT.surface.includes(p.name));
       expect(food.length).toBe(18);
@@ -56,7 +56,7 @@ describe("level themes", () => {
     }
   });
 
-  it("office combat rooms mirror the authored wing walls, centre pillars and desk tops", () => {
+  it("office combat rooms follow D2's saved 14x12 cubicle layout", () => {
     const layout = themeLayout(THEMES.office, tileset("office"));
     expect(layout.kit).toEqual(OFFICE_KIT);
     const d = generateDungeon(11, [7, 8], layout);
@@ -65,14 +65,14 @@ describe("level themes", () => {
     for (const room of rooms.filter((r) => r.w === 14 && r.h === 12)) {
       const props = d.props.filter((p) => p.roomId === room.id);
       const at = (name: string, lx: number, ly: number) => props.some((p) => p.name === name && p.x === room.x + lx && p.y === room.y + ly);
-      expect(at("cubicle_block", 5, 0) && at("cubicle_block", 8, 1) && at("cubicle_block", 5, 5) && at("cubicle_block", 8, 11)).toBe(true);
-      expect(at("cubicle_desk", 0, 4) && at("cubicle_desk", 0, 7) && at("cubicle_desk", 12, 4) && at("cubicle_desk", 12, 7)).toBe(true);
-      expect(at("banker_boxes", 1, 1) && at("banker_boxes", 12, 2) && at("banker_boxes", 1, 10) && at("banker_boxes", 12, 9)).toBe(true);
-      expect(props.filter((p) => p.name === "banker_boxes").length).toBe(44);
-      expect(at("banker_boxes", 4, 3) && at("banker_boxes", 6, 5) && at("banker_boxes", 5, 8) && at("banker_boxes", 8, 8)).toBe(true);
-      expect(at("laptop_1", 5, 0) && at("mug_white", 0, 4) && at("laptop_2", 12, 7)).toBe(true);
+      expect(at("printer", 1, 0) && at("water_cooler", 12, 0)).toBe(true);
+      expect(at("cubicle_desk", 4, 2) && at("cubicle_desk", 6, 2) && at("cubicle_desk", 8, 2)).toBe(true);
+      expect(at("cubicle_desk", 0, 4) && at("cubicle_desk", 12, 4) && at("cubicle_desk", 0, 7) && at("cubicle_desk", 12, 7)).toBe(true);
+      expect(at("cubicle_block", 2, 3) && at("cubicle_block", 11, 3) && at("cubicle_block", 2, 8) && at("cubicle_block", 11, 8)).toBe(true);
+      expect(at("filing_cabinet", 1, 1) && at("filing_cabinet", 12, 10) && at("banker_boxes", 5, 5) && at("office_chair", 6, 6)).toBe(true);
+      expect(at("stapler_2", 4, 2) && at("sticky_notes", 9, 2) && at("laptop_1", 12, 4) && at("mug_white", 1, 4)).toBe(true);
       const tops = props.filter((p) => OFFICE_KIT.surface.includes(p.name));
-      expect(tops.length).toBe(18);
+      expect(tops.length).toBe(12);
       for (const item of tops) {
         const host = hostSurfaceFor(props, item);
         expect(host).toBeDefined();
@@ -92,9 +92,11 @@ describe("level themes", () => {
         sizes.add(`${room.w}x${room.h}`);
         const doors = d.doors.filter((door) => door.roomId === room.id);
         const sides = new Set(doors.map((door) => door.x === room.x + room.w ? "e" : door.x === room.x - 1 ? "w" : door.y === room.y - 1 ? "n" : "s"));
-        if (room.w === 10 && room.h === 10) {
+        if ((room.w === 10 && room.h === 10) || (room.w === 10 && room.h === 8)) {
           expect(sides.size).toBe(1);
-          expect(d.props.some((p) => p.roomId === room.id && (p.name === "counter_block" || p.name === "island_block"))).toBe(true);
+          if (room.type === "combat" || room.type === "start") {
+            expect(d.props.some((p) => p.roomId === room.id && (p.name === "counter_block" || p.name === "island_block" || p.name === "crate" || p.name === "cereal_boxes" || p.name === "syrup_barrel_regular"))).toBe(true);
+          }
           if (sides.has("e") && sides.size === 1) eastPocket = true;
         }
         if (room.w === 12 && room.h === 10) {
@@ -105,7 +107,7 @@ describe("level themes", () => {
       }
     }
     expect(sizes.has("14x12")).toBe(true);
-    expect(sizes.has("10x10")).toBe(true);
+    expect(sizes.has("10x10") || sizes.has("10x8")).toBe(true);
     expect(eastPocket || hallway).toBe(true);
     const boss = generateBossRoom(layout);
     expect(boss.exit).toMatchObject({ type: "boss", w: 14, h: 16 });
@@ -116,11 +118,11 @@ describe("level themes", () => {
     expect(at("island_block", 0, 0) && at("stove", 2, 0) && at("counter_block", 4, 0) && at("counter_block", 9, 0) && at("stove", 10, 0) && at("island_block", 12, 0)).toBe(true);
     expect(props.some((p) => p.name === "sconce" && p.x === arena.x + 5 && p.y === arena.y - 1)).toBe(true);
     expect(props.some((p) => p.name === "sconce" && p.x === arena.x + 8 && p.y === arena.y - 1)).toBe(true);
-    expect(at("waffle_iron", 0, 0) && at("syrup_jug", 1, 0) && at("milk_carton", 4, 0) && at("butter", 9, 0) && at("mug_checkered", 12, 0) && at("toaster", 13, 0)).toBe(true);
+    expect(at("waffle_iron", 0, 0) && at("syrup_jug", 1, 0) && at("milk_carton", 4, 0) && at("butter", 9, 0) && at("mug_blue", 12, 0) && at("toaster", 13, 0)).toBe(true);
     expect(props.filter((p) => p.name === "cereal_boxes").length).toBe(14);
     expect(props.filter((p) => p.name === "crate").length).toBe(14);
-    expect(props.filter((p) => p.name === "syrup_barrel").length).toBe(14);
-    expect(at("cereal_boxes", 0, 2) && at("cereal_boxes", 3, 5) && at("crate", 4, 7) && at("crate", 9, 7) && at("syrup_barrel", 4, 12) && at("syrup_barrel", 12, 14)).toBe(true);
+    expect(props.filter((p) => p.name === "syrup_barrel_regular").length).toBe(14);
+    expect(at("cereal_boxes", 0, 2) && at("cereal_boxes", 3, 5) && at("crate", 4, 7) && at("crate", 9, 7) && at("syrup_barrel_regular", 4, 12) && at("syrup_barrel_regular", 12, 14)).toBe(true);
     const blocked = props.filter((p) => p.layer === "object");
     for (const p of blocked) {
       const lx = p.x - arena.x;

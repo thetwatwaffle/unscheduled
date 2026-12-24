@@ -128,7 +128,7 @@ describe("breakfast kitchen hazards", () => {
     const room = d.rooms.find((r) => r.type === "combat" && r.w === 14 && r.h === 12);
     expect(room).toBeDefined();
     const props = d.props.filter((p) => p.roomId === room!.id);
-    expect(props.filter((p) => p.name === "syrup_barrel").length + props.filter((p) => p.name === "syrup_barrel_explosive").length).toBe(28);
+    expect(props.filter((p) => p.name === "syrup_barrel_regular" || p.name === "syrup_barrel" || p.name === "syrup_barrel_explosive").length).toBe(28);
     expect(props.some((p) => p.name === "syrup_barrel_explosive")).toBe(true);
     expect(props.some((p) => p.name === "espresso_tank")).toBe(true);
     expect(props.some((p) => p.name === "grease_fryer")).toBe(true);

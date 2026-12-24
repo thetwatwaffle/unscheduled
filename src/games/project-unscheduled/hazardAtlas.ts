@@ -28,7 +28,7 @@ export const HAZARD_ANIM_FRAMES = 10;
 export const HAZARD_ANIM_FRAME_MS = 50;
 export const HAZARD_ANIM_MS = HAZARD_ANIM_FRAMES * HAZARD_ANIM_FRAME_MS;
 
-/** Kitchen cover barrels spawn as syrup_barrel; the atlas idle frame is syrup_barrel_regular. */
+/** Kitchen cover barrels may spawn as syrup_barrel or syrup_barrel_regular. */
 export function hazardIdleFrame(name: string): string {
   return name === "syrup_barrel" ? "syrup_barrel_regular" : name;
 }

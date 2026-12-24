@@ -93,13 +93,18 @@ export const CORRIDOR = 2;
 const LANE = 2;
 
 /**
- * Biome room size from door count. D2's specs are height × width:
- * 1 door → 10×10 pocket, opposite doors → hallway, otherwise the 14×12 hub.
- * The start room stays a hub so the opening fight has the full layout.
+ * Biome room size from door count:
+ * 1 door → 10×8 fight room or 10×10 pocket, opposite doors → hallway,
+ * otherwise the 14×12 hub. The start room stays a hub.
  */
-export function kitRoomSize(room: Room, rooms: readonly Room[]): { w: number; h: number } {
+export function kitRoomSize(room: Room, rooms: readonly Room[], rng: () => number = () => 0.5): { w: number; h: number } {
   if (room.type === "start" || room.type === "shop") return { w: 14, h: 12 };
-  if (room.links.length === 1) return { w: 10, h: 10 };
+  if (room.links.length === 1) {
+    const other = rooms[room.links[0] ?? -1];
+    const vertical = Boolean(other && other.gx === room.gx);
+    if (vertical && rng() < 0.55) return { w: 10, h: 8 };
+    return { w: 10, h: 10 };
+  }
   if (room.links.length === 2) {
     const a = rooms[room.links[0] ?? -1];
     const b = rooms[room.links[1] ?? -1];
@@ -248,7 +253,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
 
   if (layout.kit) {
     for (const room of rooms) {
-      const size = kitRoomSize(room, rooms);
+      const size = kitRoomSize(room, rooms, rng);
       room.w = size.w;
       room.h = size.h;
       room.x = room.cx - Math.floor(room.w / 2);
