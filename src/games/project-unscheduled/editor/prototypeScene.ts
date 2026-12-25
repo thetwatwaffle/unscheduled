@@ -1,7 +1,7 @@
 /** Standalone admin interaction lab. Does not mount GameScene, generate maps, or write progression. */
 import * as Phaser from "phaser";
 import { TILE } from "../config";
-import { getCharacter, buildAnimSpecs, sheetProblem } from "../characters";
+import { buildAnimSpecs, sheetProblem, type CharacterDef } from "../characters";
 import { Player } from "../entities/Player";
 import { THEMES } from "../themes";
 import { PropSystem } from "../dungeon/props";
@@ -17,7 +17,7 @@ import { reducedMotion } from "../fx";
 export interface PrototypeInput { moveX:number; moveY:number; aimX:number; aimY:number; firing:boolean; debug:boolean }
 export interface PrototypeAssets { character:string; propsImage:string; propsJson:string; animated?:{image:string;json:string} }
 interface Options {
-  pack: TilesetPack; assets: PrototypeAssets; input: PrototypeInput;
+  pack: TilesetPack; assets: PrototypeAssets; input: PrototypeInput; character: CharacterDef;
   ready():void; failed(message:string):void; broken(count:number):void;
 }
 type Shot = { x:number; y:number; vx:number; vy:number; life:number; image:Phaser.GameObjects.Rectangle };
@@ -26,7 +26,8 @@ const theme = THEMES.city;
 
 export function createPrototypeGame(parent:HTMLElement, options:Options): Phaser.Game {
   const {pack,assets,input} = options;
-  const def = getCharacter("twat_waffler");
+  const def = options.character;
+  if (!def.temporary || !/^character_\d{2}$/.test(def.id)) throw new Error("Choose a numbered playable character.");
   const dungeon = prototypeDungeon();
   const {edges,solids} = boundary(dungeon);
   const scene = new class extends Phaser.Scene {
