@@ -51,7 +51,7 @@ export function createEditorGame(parent: HTMLElement, options: Options): Phaser.
         const texture = this.textures.createCanvas("editor.map", MAX_SIZE * TILE, MAX_SIZE * TILE);
         if (!texture) throw new Error("Unable to allocate the map preview.");
         this.texture = texture;
-        this.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
+        this.texture.setFilter(options.draft.theme === "industrial" ? Phaser.Textures.FilterMode.NEAREST : Phaser.Textures.FilterMode.LINEAR);
         this.add.image(0, 0, texture.key).setOrigin(0);
         this.lines = this.add.graphics().setDepth(1);
         this.renderDraft();
@@ -63,6 +63,7 @@ export function createEditorGame(parent: HTMLElement, options: Options): Phaser.
         });
         options.ready({
           draw: (draft, grid, collision) => {
+            if (draft.theme !== options.draft.theme) return;
             this.draft = draft; this.grid = grid; this.collision = collision;
             if (!frame) frame = requestAnimationFrame(() => {
               frame = 0;
@@ -100,10 +101,10 @@ export function createEditorGame(parent: HTMLElement, options: Options): Phaser.
       this.camera();
     }
     private renderDraft() {
-      const r = this.draft, data = options.tileset, theme = THEMES[r.theme];
+      const r = this.draft, data = options.tileset;
       const ids = Object.fromEntries(Object.entries(data.tiles).map(([name, tile]) => [name, tile.gridIndex]));
       const layers = buildTileLayers(previewDungeon(r), ids, data.floorVariants, r.seed, {
-        rareFloorRate: theme.rareFloorRate, ...(data.mixableFloors ? { mixable: data.mixableFloors } : {}),
+        rareFloorRate: r.theme === "industrial" ? 0.22 : THEMES[r.theme].rareFloorRate, ...(data.mixableFloors ? { mixable: data.mixableFloors } : {}),
       });
       const cols = this.source.width / TILE;
       const ctx = this.texture.context;
