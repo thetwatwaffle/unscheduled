@@ -1,12 +1,24 @@
 /** Full-screen page that hosts PROJECT: UNSCHEDULED. The engine and game code load only here. */
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { myAccountOptions } from "@/lib/account-queries";
+import { MapStudio } from "./MapStudio";
 import { useEffect, useRef, useState } from "react";
 import { GAME_TITLE, isDevMode } from "@/games/project-unscheduled/config";
 import { DevPanel } from "./DevPanel";
 import { loadGameAssetUrls } from "./game-assets";
 
 export function ProjectUnscheduledPage() {
+  const { data: account } = useQuery(myAccountOptions);
+  const [editing, setEditing] = useState(false);
+  // This is a local authoring UI only. The existing authenticated route and account
+  // query control its entry; no privilege is granted by a query string.
+  if (editing && account?.isAdmin) return <MapStudio key={account.id} accountId={account.id} exit={() => setEditing(false)} />;
+  return <GamePage openEditor={account?.isAdmin ? () => setEditing(true) : undefined} />;
+}
+
+function GamePage({ openEditor }: { openEditor?: (() => void) | undefined }) {
   const host = useRef<HTMLDivElement>(null);
   const [dev] = useState(isDevMode);
   const [failed, setFailed] = useState(false);
@@ -62,6 +74,9 @@ export function ProjectUnscheduledPage() {
       {!hud && <Link to="/games" className="absolute right-2 top-2 z-10 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-border bg-background/90 px-3 text-sm font-medium text-foreground focus-visible:outline-hidden focus-visible:ring-3 focus-visible:ring-ring" style={{ touchAction: "auto" }}>
         <ArrowLeft aria-hidden className="size-4" />Games
       </Link>}
+      {!hud && openEditor && <button type="button" onClick={openEditor}
+        className="absolute left-2 top-2 z-10 min-h-11 rounded-md border border-border bg-background/90 px-3 text-sm font-medium text-foreground"
+        style={{ touchAction: "auto" }}>Map Studio</button>}
       {dev && <DevPanel />}
     </div>
   );
