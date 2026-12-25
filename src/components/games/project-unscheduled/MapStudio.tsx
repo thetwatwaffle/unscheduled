@@ -23,7 +23,7 @@ const pos = (e: ReactPointer<HTMLDivElement>): Point => {
 const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function MapStudio({ accountId, exit }: { accountId: string; exit(): void }) {
+export function MapStudio({ accountId, exit, openPrototype }: { accountId: string; exit(): void; openPrototype(): void }) {
   const [history, setHistory] = useState<History>(() => startHistory(newDraft()));
   const historyRef = useRef(history);
   const draft = history.current;
@@ -251,6 +251,7 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
     <header className="flex flex-wrap items-center gap-2 border-b border-slate-700 px-3 py-2">
       <button className={control + " " + inactive} onClick={exit}>← Game</button>
       <h1 className="mr-auto text-base font-bold">Map Studio</h1>
+      <button className={control + " " + active} disabled={!loaded || !pack} title={!pack ? "Import the Industrial tileset first" : "Open the fixed interaction room"} onClick={openPrototype}>2.5D Lab</button>
       <button className={control + " " + inactive} disabled={!loaded} onClick={() => scheduleSave(draft)}>Save</button>
       <button className={control + " " + inactive} disabled={!loaded} onClick={exportRoom}>Export</button>
       <button className={control + " " + inactive} disabled={!loaded} onClick={() => input.current?.click()}>Import</button>
