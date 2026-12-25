@@ -3224,6 +3224,39 @@ export type Database = {
           },
         ]
       }
+      vendor_owners: {
+        Row: {
+          image_path: string | null
+          owner_name: string
+          position: number
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          image_path?: string | null
+          owner_name?: string
+          position: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          image_path?: string | null
+          owner_name?: string
+          position?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_owners_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_raffle_tickets: {
         Row: {
           added_by: string | null

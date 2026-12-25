@@ -1,3 +1,4 @@
+import { listOwners } from "@/lib/store-owners";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
@@ -92,7 +93,7 @@ export const storeOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
     const [{ data, error }, { data: ratingRows, error: ratingError }] = await Promise.all([
-      supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle(),
+      supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle(),
       // Counts every review the store has received, including those for listings it has since deleted.
       supabase.rpc("store_rating", { _vendor_id: vendorId }),
     ]);
@@ -100,8 +101,8 @@ export const storeOptions = (vendorId: string) => queryOptions({
     if (!data) return null;
     const rating = { review_count: Number(ratingRows[0]?.review_count ?? 0), average_rating: Number(ratingRows[0]?.average_rating ?? 0) };
     const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
-    const urls = await signImages([data.avatar_url, ...products.map((p) => p.image_url)]);
-    return { ...data, rating, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    const urls = await signImages([data.avatar_url, ...data.vendor_owners.map((o) => o.image_path), ...products.map((p) => p.image_url)]);
+    return { ...data, rating, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: products.map((p) => ({ ...p, ...productSummary(p), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
@@ -172,11 +173,11 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
-    const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);
-    return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    const urls = await signImages([data.avatar_url, ...data.vendor_owners.map((o) => o.image_path), ...data.products.map((p) => p.image_url)]);
+    return { ...data, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, options: [...p.product_options].sort((a, b) => a.sort_order - b.sort_order), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
