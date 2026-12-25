@@ -6,6 +6,7 @@ import { useFieldAutosave } from "@/hooks/use-field-autosave";
 import { AutosaveStatus } from "@/components/autosave-status";
 import { formDraftOptions, writeFormDraft, clearFormDraft } from "@/lib/form-drafts";
 import { HeartPulse, ScrollText } from "lucide-react";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
@@ -60,8 +61,7 @@ function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: s
   return <form onSubmit={save} onBlur={autosavePolicies} className="mt-12 space-y-8 border-t border-border pt-8">
     <p className="text-xs text-muted-foreground">Everything here is optional. Typing saves privately when you leave a text box. Save store policies publishes whatever you have filled in.</p>
     <AutosaveStatus status={autosave.status} error={autosave.error} />
-    <section>
-      <h2 className="flex items-center gap-2 font-display text-2xl"><HeartPulse className="h-5 w-5 text-primary" /> Harm reduction guide</h2>
+    <CollapsibleSection title="Harm reduction guide" icon={<HeartPulse className="h-5 w-5 shrink-0 text-primary" aria-hidden />}>
       <p className="mt-2 text-sm text-muted-foreground">Optional. A few short answers so customers know how to stay safer with what you sell.</p>
       <p className="mt-2 font-mono text-xs uppercase text-primary">Status: {harmStatusLabels[data.status]}</p>
       {data.status === "exemption_denied" && notes.reviewNote && <p className="mt-2 rounded-md border border-neon-pink/50 p-3 text-sm">Admin note: {notes.reviewNote}</p>}
@@ -70,12 +70,11 @@ function PolicyEditor({ vendorId, userId, draft }: { vendorId: string; userId: s
         <Textarea id="exemption-note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. I only sell lab glassware" className="mt-2" />
         <p className="mt-1 text-xs text-muted-foreground">The Admin Team will review your listings and sign off.</p></div>
         : <div className="mt-4 space-y-4">{harmReductionFields.map((f) => field(f, harm, setHarm, "hr"))}</div>}
-    </section>
-    <section>
-      <h2 className="flex items-center gap-2 font-display text-2xl"><ScrollText className="h-5 w-5 text-primary" /> Terms &amp; conditions</h2>
+    </CollapsibleSection>
+    <CollapsibleSection title="Terms & conditions" icon={<ScrollText className="h-5 w-5 shrink-0 text-primary" aria-hidden />}>
       <p className="mt-2 text-sm text-muted-foreground">Optional and short. What you expect from customers and what they can expect from you.</p>
       <div className="mt-4 space-y-4">{termsFields.map((f) => field(f, terms, setTerms, "tc"))}</div>
-    </section>
+    </CollapsibleSection>
     {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
     {msg && <p role="status" className="text-sm text-primary">{msg}</p>}
     <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save store policies"}</Button>

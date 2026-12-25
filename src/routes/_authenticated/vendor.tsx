@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { StoreInviteAccess } from "@/components/market/store-invite-access";
 import { StoreOwnersForm } from "@/components/market/store-owners";
 import { StoreEventsForm } from "@/components/market/store-events";
 import { StoreReferralsForm } from "@/components/market/store-referrals";
@@ -51,6 +52,7 @@ function VendorPage() {
       <Suspense fallback={<p className="mt-8" role="status">Loading policy draft…</p>}><StorePoliciesForm vendorId={store.id} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.user_id} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading referrals…</p>}><StoreReferralsForm vendorId={store.id} userId={store.user_id} /></Suspense>
+      <StoreInviteAccess vendorId={store.id} />
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>

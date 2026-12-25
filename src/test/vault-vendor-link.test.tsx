@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useSuspenseQuery: (options: { queryKey: readonly unknown[] }) => ({ data: options.queryKey[0] === "test-account" ? {
-    level: "member", isAdmin: false, canGenerateInvites: false,
+    level: "member", isAdmin: false, canGenerateInvites: false, vendorInviteAccess: false,
     profile: { display_name: "Test member" },
   } : state.isVendor ? { id: "test-store" } : null }),
   useQuery: () => ({ data: undefined }),
