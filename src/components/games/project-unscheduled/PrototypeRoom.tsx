@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from "react";
 import { ASSET_ROOT } from "@/games/project-unscheduled/config";
-import { getCharacter } from "@/games/project-unscheduled/characters";
+import { CHARACTERS } from "@/games/project-unscheduled/characters";
 import { THEMES } from "@/games/project-unscheduled/themes";
 import { loadTilesetPack } from "@/games/project-unscheduled/editor/drafts";
 import type { PrototypeInput, PrototypeAssets } from "@/games/project-unscheduled/editor/prototypeScene";
 import { loadPrivateGameFiles } from "../private-game-files";
 
+const numbered = CHARACTERS.filter(c=>c.temporary && /^character_\d{2}$/.test(c.id));
 const btn = "min-h-11 rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 disabled:opacity-40";
 const initialInput = ():PrototypeInput => ({moveX:0,moveY:0,aimX:0,aimY:0,firing:false,debug:false});
 const relative = (path:string)=>path.slice(ASSET_ROOT.length+1);
@@ -39,6 +40,7 @@ export function PrototypeRoom({accountId,exit}:{accountId:string;exit():void}){
   const host=useRef<HTMLDivElement>(null);
   const input=useRef<PrototypeInput>(initialInput());
   const [reset,setReset]=useState(0);
+  const [characterId,setCharacterId]=useState(numbered[0]?.id ?? "");
   const [status,setStatus]=useState("Loading private artwork…");
   const [ready,setReady]=useState(false);
   const [debug,setDebug]=useState(false);
@@ -59,7 +61,9 @@ export function PrototypeRoom({accountId,exit}:{accountId:string;exit():void}){
     setStatus("Loading private artwork…");setReady(false);setBroken(0);
     const controls=input.current;
     Object.assign(controls,{moveX:0,moveY:0,aimX:0,aimY:0,firing:false});
-    const character=relative(getCharacter("twat_waffler").sheet.url);
+    const def=numbered.find(c=>c.id===characterId);
+    if(!def){setStatus("Choose an available numbered character.");return;}
+    const character=relative(def.sheet.url);
     const propsImage=relative(THEMES.city.image),propsJson=relative(THEMES.city.json);
     const animatedImage="tiles_v2_animated/tiles_v2_animated_atlas.png",animatedJson="tiles_v2_animated/tiles_v2_animated_atlas.json";
     Promise.all([import("@/games/project-unscheduled/createGame"),loadTilesetPack(accountId),
@@ -71,17 +75,18 @@ export function PrototypeRoom({accountId,exit}:{accountId:string;exit():void}){
         if(!c||!p||!j)throw new Error("The character or required prop atlas is unavailable to this session.");
         const ai=urls.get(animatedImage),aj=urls.get(animatedJson);
         const assets:PrototypeAssets={character:c,propsImage:p,propsJson:j,...(ai&&aj?{animated:{image:ai,json:aj}}:{})};
-        const game=createPrototypeGame(host.current,{pack,assets,input:controls,ready:()=>{
+        const game=createPrototypeGame(host.current,{pack,assets,input:controls,character:def,ready:()=>{
           if(!cancelled){setReady(true);setStatus(ai&&aj?"":"Animated debris atlas unavailable; using fallback.");}
         },failed:(message)=>{if(!cancelled){setReady(false);setStatus(message);}},broken:(count)=>{if(!cancelled)setBroken(count);}});
         destroy=()=>game.destroy(true);
       }).catch(e=>{if(!cancelled)setStatus(e instanceof Error?e.message:"Unable to open prototype.");});
     return ()=>{cancelled=true;destroy?.();};
-  },[accountId,reset]);
+  },[accountId,reset,characterId]);
   return <main className="fixed inset-0 z-50 flex flex-col bg-black text-slate-100" style={{height:"100dvh",paddingTop:"env(safe-area-inset-top)",paddingBottom:"env(safe-area-inset-bottom)",overscrollBehavior:"none"}}>
     <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-950 p-2">
       <button className={btn} onClick={exit}>← Map Studio</button>
       <h1 className="mr-auto text-sm font-bold">2.5D Interaction Lab</h1>
+      <select aria-label="Playable character" className={btn} value={characterId} onChange={e=>setCharacterId(e.target.value)}>{numbered.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select>
       <span className="text-xs text-slate-300">Breakables {broken}/4</span>
       <button className={btn} aria-pressed={debug} disabled={!ready} onClick={()=>{input.current.debug=!debug;setDebug(!debug);}}>Footprints</button>
       <button className={btn} onClick={()=>setReset(n=>n+1)}>Reset</button>
