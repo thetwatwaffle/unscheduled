@@ -62,7 +62,7 @@ describe("Map Studio room drafts", () => {
     const layers = buildTileLayers(dungeon, ids, data.floorVariants, room.seed);
     expect(layers.solid).toContain(layers.base[0]![0]);
     expect(layers.solid).not.toContain(layers.base[5]![5]);
-    expect(layers.overlays.some(layer => layer[2]![5] === ids.floor_shadow_N)).toBe(true);
+    expect(layers.overlays.some(layer => layer[2]![5] === ids["floor_shadow_N"])).toBe(true);
     expect(buildTileLayers(dungeon, ids, data.floorVariants, room.seed)).toEqual(layers);
   });
 });

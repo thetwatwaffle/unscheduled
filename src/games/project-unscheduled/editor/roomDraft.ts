@@ -37,7 +37,7 @@ export function newDraft(width = 19, height = 19, theme: ThemeId = "city"): Room
 /** Strictly validate imported / saved JSON without accepting extra fields or unbounded arrays. */
 export function parseDraft(value: unknown): RoomDraft {
   if (!value || typeof value !== "object") throw new Error("Not a room file.");
-  const r = value as Record<string, unknown>;
+  const r = value as { [K in keyof RoomDraft]?: unknown };
   if (r.version !== 1 || r.tileSize !== TILE || !dimension(r.width) || !dimension(r.height) ||
       typeof r.name !== "string" || !r.name.trim() || r.name.length > 80 ||
       !isThemeId(r.theme) || typeof r.seed !== "number" || !Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff ||
