@@ -1,7 +1,7 @@
 /** Versioned, local-only room authoring data; no Phaser or browser dependencies. */
 import { TILE } from "../config";
 import { Cell, roomConnected, type Dungeon, type Room } from "../dungeon/generator";
-import { isThemeId, type ThemeId } from "../themes";
+import { type ThemeId } from "../themes";
 
 export const MIN_SIZE = 7;
 export const MAX_SIZE = 31;
@@ -9,11 +9,13 @@ export const BORDER = 2;
 export const HISTORY_LIMIT = 50;
 export type PaintCell = typeof Cell.Wall | typeof Cell.Floor;
 export type Point = { x: number; y: number };
+export type EditorThemeId = ThemeId | "industrial";
+const isEditorTheme = (value: unknown): value is EditorThemeId => typeof value === "string" && ["city", "swamp", "office", "industrial"].includes(value);
 export interface RoomDraft {
   version: 1;
   tileSize: typeof TILE;
   name: string;
-  theme: ThemeId;
+  theme: EditorThemeId;
   seed: number;
   width: number;
   height: number;
@@ -26,7 +28,7 @@ export const editable = (r: Pick<RoomDraft, "width" | "height">, x: number, y: n
   Number.isInteger(x) && Number.isInteger(y) && x >= BORDER && y >= BORDER &&
   x < r.width - BORDER && y < r.height - BORDER;
 
-export function newDraft(width = 19, height = 19, theme: ThemeId = "city"): RoomDraft {
+export function newDraft(width = 19, height = 19, theme: EditorThemeId = "city"): RoomDraft {
   if (!dimension(width) || !dimension(height)) throw new Error("Room dimensions must be 7–31 tiles.");
   return { version: 1, tileSize: TILE, name: "Untitled room", theme, seed: 42, width, height,
     cells: Array.from({ length: height }, (_, y) =>
@@ -40,10 +42,8 @@ export function parseDraft(value: unknown): RoomDraft {
   const r = value as Record<string, unknown>;
   if (r.version !== 1 || r.tileSize !== TILE || !dimension(r.width) || !dimension(r.height) ||
       typeof r.name !== "string" || !r.name.trim() || r.name.length > 80 ||
-      !isThemeId(r.theme) || typeof r.seed !== "number" || !Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff ||
+      !isEditorTheme(r.theme) || typeof r.seed !== "number" || !Number.isInteger(r.seed) || r.seed < 0 || r.seed > 0xffffffff ||
       !Array.isArray(r.cells) || r.cells.length !== r.height) throw new Error("Invalid or incompatible room file.");
-  // isThemeId checks membership in an object; reject inherited keys too.
-  if (!["city", "swamp", "office"].includes(r.theme)) throw new Error("Unknown theme.");
   const width = r.width, height = r.height;
   const cells = r.cells.map((row: unknown, y: number): PaintCell[] => {
     if (!Array.isArray(row) || row.length !== width) throw new Error("Invalid room grid.");
