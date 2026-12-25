@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from "react";
 import { ASSET_ROOT } from "@/games/project-unscheduled/config";
 import { Cell } from "@/games/project-unscheduled/dungeon/generator";
-import { THEMES, THEME_IDS, type ThemeId, type TilesetData } from "@/games/project-unscheduled/themes";
-import { loadDraft, saveDraft } from "@/games/project-unscheduled/editor/drafts";
+import { THEMES, THEME_IDS, type TilesetData } from "@/games/project-unscheduled/themes";
+import { parseTilesetPack, PACK_LIMIT, type TilesetPack } from "@/games/project-unscheduled/editor/tilesetPack";
+import { loadDraft, saveDraft, loadTilesetPack, saveTilesetPack } from "@/games/project-unscheduled/editor/drafts";
 import {
   commit, draftWarning, fillRegion, MAX_SIZE, MIN_SIZE, newDraft, paintLine, parseDraft, redo,
-  resizeDraft, startHistory, undo, type History, type PaintCell, type Point, type RoomDraft,
+  resizeDraft, startHistory, undo, type History, type PaintCell, type Point, type RoomDraft, type EditorThemeId,
 } from "@/games/project-unscheduled/editor/roomDraft";
 import type { EditorViewport } from "@/games/project-unscheduled/editor/preview";
 import { loadPrivateGameFiles } from "../private-game-files";
@@ -29,9 +30,11 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
   const host = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const view = useRef<EditorViewport | null>(null);
+  const [pack, setPack] = useState<TilesetPack | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState("");
+  const [importError, setImportError] = useState("");
   const [status, setStatus] = useState("Loading local draft…");
   const [tool, setTool] = useState<Tool>("brush");
   const [material, setMaterial] = useState<PaintCell>(Cell.Floor);
@@ -51,8 +54,9 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
 
   useEffect(() => {
     let cancelled = false;
-    loadDraft(accountId).then(saved => {
+    Promise.all([loadDraft(accountId), loadTilesetPack(accountId).catch(() => null)]).then(([saved, localPack]) => {
       if (cancelled) return;
+      setPack(localPack);
       if (saved) {
         const next = startHistory(saved);
         historyRef.current = next; setHistory(next);
@@ -93,24 +97,31 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
     if (!loaded || !host.current) return;
     let cancelled = false, destroy: (() => void) | undefined;
     setReady(false); setError(""); setAtlas(null); view.current = null;
-    const theme = THEMES[draft.theme];
-    const image = theme.image.slice(ASSET_ROOT.length + 1), json = theme.json.slice(ASSET_ROOT.length + 1);
     const fail = (message: string) => { if (!cancelled) { setError(message); setReady(false); } };
-    Promise.all([import("@/games/project-unscheduled/createGame"), loadPrivateGameFiles("project-unscheduled/", [image, json])])
-      .then(async ([{ createEditorGame }, urls]) => {
-        if (cancelled) return;
-        const imageUrl = urls.get(image), jsonUrl = urls.get(json);
-        if (!imageUrl || !jsonUrl) throw new Error("The theme atlas is unavailable to this session.");
-        const response = await fetch(jsonUrl);
-        if (!response.ok) throw new Error("The theme metadata could not load.");
-        const raw = await response.json() as { tileset?: TilesetData; meta?: { size?: { w: number; h: number } } };
-        const size = raw.meta?.size;
-        if (!raw.tileset || !size || !Number.isFinite(size.w) || !Number.isFinite(size.h) || size.w < 64 || size.h < 64)
-          throw new Error("The theme metadata is invalid.");
+    const resolveAtlas = async () => {
+      if (draft.theme === "industrial") {
+        if (!pack) throw new Error("Import the Industrial tileset JSON to preview this room.");
+        return { imageUrl: "data:image/png;base64," + pack.imagePngBase64, data: pack.tileset, size: {w:pack.width,h:pack.height} };
+      }
+      const theme = THEMES[draft.theme];
+      const image = theme.image.slice(ASSET_ROOT.length + 1), json = theme.json.slice(ASSET_ROOT.length + 1);
+      const urls = await loadPrivateGameFiles("project-unscheduled/", [image, json]);
+      const imageUrl = urls.get(image), jsonUrl = urls.get(json);
+      if (!imageUrl || !jsonUrl) throw new Error("The theme atlas is unavailable to this session.");
+      const response = await fetch(jsonUrl);
+      if (!response.ok) throw new Error("The theme metadata could not load.");
+      const raw = await response.json() as { tileset?: TilesetData; meta?: { size?: { w: number; h: number } } };
+      const size = raw.meta?.size;
+      if (!raw.tileset || !size || !Number.isFinite(size.w) || !Number.isFinite(size.h) || size.w < 64 || size.h < 64)
+        throw new Error("The theme metadata is invalid.");
+      return { imageUrl, data:raw.tileset, size };
+    };
+    Promise.all([import("@/games/project-unscheduled/createGame"), resolveAtlas()])
+      .then(([{ createEditorGame }, { imageUrl, data, size }]) => {
         if (cancelled || !host.current) return;
-        setAtlas({ image: imageUrl, data: raw.tileset, size: [size.w, size.h] });
+        setAtlas({ image: imageUrl, data, size: [size.w, size.h] });
         const game = createEditorGame(host.current, {
-          draft: historyRef.current.current, tileset: raw.tileset, imageUrl,
+          draft: historyRef.current.current, tileset: data, imageUrl,
           ready: (next) => {
             if (cancelled) return;
             view.current = next; show(historyRef.current.current); setReady(true);
@@ -120,7 +131,7 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
         destroy = () => game.destroy(true);
       }).catch(cause => fail(cause instanceof Error ? cause.message : "The map preview could not load."));
     return () => { cancelled = true; view.current = null; destroy?.(); };
-  }, [loaded, draft.theme]);
+  }, [loaded, draft.theme, pack]);
 
   useEffect(() => {
     view.current?.draw(historyRef.current.current, grid, collision);
@@ -194,10 +205,29 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
   };
   const importRoom = async (file?: File) => {
     if (!file) return;
+    setImportError("");
+    setStatus("Importing…");
     try {
-      if (file.size > 128 * 1024) throw new Error("Room file is too large.");
-      edit(parseDraft(JSON.parse(await file.text())));
-    } catch (cause) { setStatus(cause instanceof Error ? cause.message : "Could not import room."); }
+      if (file.size > PACK_LIMIT) throw new Error("Import file is too large.");
+      const raw = JSON.parse(await file.text());
+      if (raw?.format === "unscheduled-tileset") {
+        const next = parseTilesetPack(raw);
+        // Decode before saving so malformed PNGs cannot replace a valid local atlas.
+        const image = new Image();
+        image.src = "data:image/png;base64," + next.imagePngBase64;
+        await image.decode();
+        if (image.naturalWidth !== next.width || image.naturalHeight !== next.height) throw new Error("Invalid tileset image.");
+        await saveTilesetPack(accountId, next);
+        setPack(next);
+        edit({ ...historyRef.current.current, theme: "industrial" });
+      } else {
+        if (file.size > 128 * 1024) throw new Error("Room file is too large.");
+        edit(parseDraft(raw));
+      }
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : "Could not import JSON.";
+      setImportError(message); setStatus(message);
+    }
     finally { if (input.current) input.current.value = ""; }
   };
   const applySize = () => {
@@ -211,7 +241,7 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
     return <button type="button" aria-pressed={material === paint} className={control + " flex items-center gap-2 " + (material === paint ? active : inactive)}
       disabled={!ready} onClick={() => { setMaterial(paint); setTool("brush"); }}>
       <span aria-hidden className="block size-8 rounded-sm border border-slate-600" style={atlas && index !== undefined ? {
-        backgroundImage: "url(" + atlas.image + ")", backgroundSize: (atlas.size[0] / 2) + "px " + (atlas.size[1] / 2) + "px",
+        imageRendering: draft.theme === "industrial" ? "pixelated" : "auto", backgroundImage: "url(" + atlas.image + ")", backgroundSize: (atlas.size[0] / 2) + "px " + (atlas.size[1] / 2) + "px",
         backgroundPosition: -(index % cols) * 32 + "px " + -Math.floor(index / cols) * 32 + "px",
       } : { backgroundColor: paint === Cell.Floor ? "#414b51" : "#77848c" }} />{label}
     </button>;
@@ -226,6 +256,7 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
       <button className={control + " " + inactive} disabled={!loaded} onClick={() => input.current?.click()}>Import</button>
       <input ref={input} type="file" accept=".json,application/json" hidden onChange={e => void importRoom(e.target.files?.[0])} />
     </header>
+    {importError && <div role="alert" className="flex shrink-0 items-center justify-between gap-2 bg-red-950 px-3 py-2 text-sm text-red-100">{importError}<button className={control} onClick={() => setImportError("")}>Dismiss</button></div>}
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <section className="relative min-h-0 min-w-0 flex-1 bg-slate-900">
         <div ref={host} className="absolute inset-0 overflow-hidden" aria-hidden="true"/>
@@ -257,14 +288,14 @@ export function MapStudio({ accountId, exit }: { accountId: string; exit(): void
           <label>Room name<input className={control + " mt-1 w-full bg-slate-950"} value={name} maxLength={80} disabled={!loaded}
             onChange={e => setName(e.target.value)} onBlur={() => { const n = name.trim(); if (n && n !== draft.name) edit({ ...historyRef.current.current, name: n }); else setName(draft.name); }}/></label>
           <label>Theme<select className={control + " mt-1 w-full bg-slate-950"} value={draft.theme} disabled={!loaded}
-            onChange={e => edit({ ...historyRef.current.current, theme: e.target.value as ThemeId })}>
-            {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].name}</option>)}</select></label>
+            onChange={e => edit({ ...historyRef.current.current, theme: e.target.value as EditorThemeId })}>
+            {THEME_IDS.map(id => <option key={id} value={id}>{THEMES[id].name}</option>)}<option value="industrial" disabled={!pack && draft.theme !== "industrial"}>Industrial (local)</option></select></label>
           <div className="flex items-end gap-2">
             <label className="min-w-0 flex-1">Width<input type="number" min={MIN_SIZE} max={MAX_SIZE} className={control + " mt-1 w-full bg-slate-950"} value={width} onChange={e => setWidth(e.target.value)}/></label>
             <label className="min-w-0 flex-1">Height<input type="number" min={MIN_SIZE} max={MAX_SIZE} className={control + " mt-1 w-full bg-slate-950"} value={height} onChange={e => setHeight(e.target.value)}/></label>
             <button disabled={!loaded} className={control + " " + inactive} onClick={applySize}>Resize</button>
           </div>
-          <p className="text-xs text-slate-400">64px tiles · solid border · erase removes floor. Drag to paint; two fingers to pan and pinch.</p>
+          <p className="text-xs text-slate-400">64px tiles · solid border · erase removes floor. Drag to paint; two fingers to pan and pinch. Import accepts room or Industrial tileset JSON.</p>
           {warning && <p role="status" className="text-xs text-amber-300">{warning}</p>}
           <p role="status" className="text-xs text-slate-300">{status}</p>
         </div>
