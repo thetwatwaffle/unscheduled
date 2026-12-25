@@ -1,0 +1,5 @@
+# Written by phaser-ae 0.8.1
+interface:
+  display_name: "Phaser AE"
+  short_description: "Make, build and publish Phaser AE games with your phaser.io account"
+  default_prompt: "Make me a Phaser AE game where "
