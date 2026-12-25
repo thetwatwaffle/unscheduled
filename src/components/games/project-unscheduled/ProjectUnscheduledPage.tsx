@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { myAccountOptions } from "@/lib/account-queries";
 import { MapStudio } from "./MapStudio";
+import { PrototypeRoom } from "./PrototypeRoom";
 import { useEffect, useRef, useState } from "react";
 import { GAME_TITLE, isDevMode } from "@/games/project-unscheduled/config";
 import { DevPanel } from "./DevPanel";
@@ -12,9 +13,12 @@ import { loadGameAssetUrls } from "./game-assets";
 export function ProjectUnscheduledPage() {
   const { data: account } = useQuery(myAccountOptions);
   const [editing, setEditing] = useState(false);
+  const [prototype, setPrototype] = useState(false);
   // This is a local authoring UI only. The existing authenticated route and account
   // query control its entry; no privilege is granted by a query string.
-  if (editing && account?.isAdmin) return <MapStudio key={account.id} accountId={account.id} exit={() => setEditing(false)} />;
+  if (editing && account?.isAdmin) return prototype
+    ? <PrototypeRoom key={account.id} accountId={account.id} exit={() => setPrototype(false)} />
+    : <MapStudio key={account.id} accountId={account.id} exit={() => setEditing(false)} openPrototype={() => setPrototype(true)} />;
   return <GamePage openEditor={account?.isAdmin ? () => setEditing(true) : undefined} />;
 }
 
