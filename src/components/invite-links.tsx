@@ -8,7 +8,7 @@ import { cancelInviteLink, createInviteLink, getInviteLinks } from "@/lib/invite
 import { INVITE_TTL_HOURS } from "@/lib/invite-rules";
 
 const statusLabel = { open: "Unused", used: "Used", expired: "Expired", cancelled: "Cancelled" } as const;
-const multiStatusLabel = { open: "Active 24-hour link", used: "Used", expired: "24-hour link ended", cancelled: "24-hour link shut down" } as const;
+const multiStatusLabel = { open: "Active 24-hour link", used: "24-hour link full", expired: "24-hour link ended", cancelled: "24-hour link shut down" } as const;
 
 export function InviteLinks() {
   const queryClient = useQueryClient();
@@ -43,7 +43,9 @@ export function InviteLinks() {
   }
   return <section className="mt-12 border-t border-border pt-8">
     <h2 className="font-display text-2xl">Invite links</h2>
-    <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">Each one-time link creates one account, then stops working. Unused links expire after {INVITE_TTL_HOURS} hours.{data && data.maxOpen !== null ? ` You can have ${data.maxOpen} unused links at a time.` : ""}</p>
+    <p className="mt-3 max-w-lg text-sm leading-relaxed text-muted-foreground">{data && data.linkJoins !== null ? `Each link works for ${INVITE_TTL_HOURS} hours and lets up to ${data.linkJoins} people create an account. Make as many links as you need, and shut one down below if it gets shared where it shouldn't.`
+      : <>Each one-time link creates one account, then stops working. Unused links expire after {INVITE_TTL_HOURS} hours.{data && data.maxOpen !== null ? ` You can have ${data.maxOpen} unused links at a time.` : ""}</>}</p>
+    {data?.grantStore && <p className="mt-2 max-w-lg break-words text-sm leading-relaxed text-muted-foreground">{data.grantStore} gave you invite access and can take it back at any time, which also cancels your unused links. People who join with your links are connected to {data.grantStore}.</p>}
     {data && data.vendorChoices.length > 0 && <label className="mt-5 block max-w-lg text-sm">
       <span className="font-medium">Vendor for this new member (optional)</span>
       <select value={vendorId} onChange={(e) => setVendorId(e.target.value)} className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">
@@ -70,7 +72,7 @@ export function InviteLinks() {
     {data && data.invites.length > 0 && <ul className="mt-6 divide-y divide-border">
       {data.invites.map((invite) => <li key={invite.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 text-sm">
         <div className="min-w-0">
-          <p><span className={invite.status === "open" ? "text-primary" : "text-muted-foreground"}>{(invite.multiUse ? multiStatusLabel : statusLabel)[invite.status]}</span>{invite.multiUse ? <> · {invite.joined.length} joined{invite.joined.length > 0 && <> · <button type="button" className="underline underline-offset-2" aria-expanded={openList === invite.id} onClick={() => setOpenList(openList === invite.id ? "" : invite.id)}>{openList === invite.id ? "Hide names" : "Show names"}</button></>}</> : null}{invite.status === "used" && invite.usedBy ? <> by <span className="break-words font-medium">{invite.usedBy}</span></> : null}</p>
+          <p><span className={invite.status === "open" ? "text-primary" : "text-muted-foreground"}>{(invite.multiUse ? multiStatusLabel : statusLabel)[invite.status]}</span>{invite.multiUse ? <> · {invite.joined.length}{invite.maxUses !== null ? ` of ${invite.maxUses}` : ""} joined{invite.joined.length > 0 && <> · <button type="button" className="underline underline-offset-2" aria-expanded={openList === invite.id} onClick={() => setOpenList(openList === invite.id ? "" : invite.id)}>{openList === invite.id ? "Hide names" : "Show names"}</button></>}</> : null}{invite.status === "used" && invite.usedBy ? <> by <span className="break-words font-medium">{invite.usedBy}</span></> : null}</p>
           <p className="mt-1 break-words text-xs text-muted-foreground">Created {new Date(invite.createdAt).toLocaleString()} by {invite.createdBy}{invite.vendor ? ` · vendor: ${invite.vendor}` : ""}{invite.status === "open" ? ` · expires ${new Date(invite.expiresAt).toLocaleString()}` : ""}</p>
           {invite.multiUse && openList === invite.id && <p className="mt-1 break-words text-xs">{invite.joined.join(", ")}</p>}
         </div>

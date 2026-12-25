@@ -10,25 +10,28 @@ import { INVITE_TTL_HOURS, canCreateMultiUseInvite, checkInviteSchema, createInv
 const invalidLink = "This invite link is no longer valid. Ask for a new one.";
 
 async function inviteActor(supabase: SupabaseClient<Database>, userId: string) {
-  const [active, owner, roles, permission] = await Promise.all([
+  const [active, owner, roles, permission, grant] = await Promise.all([
     supabase.rpc("member_session_active"),
     supabase.rpc("is_site_owner"),
     supabase.from("user_roles").select("role").eq("user_id", userId),
     supabase.rpc("has_account_invite_permission"),
+    supabase.rpc("my_vendor_invite_store"),
   ]);
-  if (active.error || owner.error || roles.error || permission.error) throw new Error("Account access unavailable.");
+  if (active.error || owner.error || roles.error || permission.error || grant.error) throw new Error("Account access unavailable.");
   if (!active.data) throw new Error("An active member session is required.");
   const isOwner = Boolean(owner.data);
-  return { isOwner, allowance: inviteAllowance(isOwner, resolveSecurityLevel((roles.data ?? []).map((r) => r.role)), undefined, Boolean(permission.data)) };
+  // The store that gave this member invite access, if any; only its name is ever shown to them.
+  const grantStore = typeof grant.data === "string" ? grant.data : null;
+  return { isOwner, grantStore, allowance: inviteAllowance(isOwner, resolveSecurityLevel((roles.data ?? []).map((r) => r.role)), undefined, Boolean(permission.data), Boolean(grant.data)) };
 }
 
 export const getInviteLinks = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { setResponseHeader } = await import("@tanstack/react-start/server");
   setResponseHeader("Cache-Control", "no-store");
-  const { isOwner, allowance } = await inviteActor(context.supabase, context.userId);
+  const { isOwner, allowance, grantStore } = await inviteActor(context.supabase, context.userId);
   if (!allowance.allowed) throw new Error("Invite links are not available for this account.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at,vendor_id,multi_use").order("created_at", { ascending: false }).limit(50);
+  let query = supabaseAdmin.from("account_invites").select("id,created_by,created_at,expires_at,used_at,used_by,revoked_at,vendor_id,multi_use,customer_grant,max_uses").order("created_at", { ascending: false }).limit(50);
   // Owners review every link; other staff only ever see their own.
   if (!isOwner) query = query.eq("created_by", context.userId);
   const { data: rows, error } = await query;
@@ -50,10 +53,11 @@ export const getInviteLinks = createServerFn({ method: "POST" }).middleware([req
   const invites = rows.map((row) => ({
     vendor: row.vendor_id ? vendors.find((v) => v.id === row.vendor_id)?.name ?? null : null,
     id: row.id, createdBy: nameOf(row.created_by) ?? "Removed account", mine: row.created_by === context.userId,
-    createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: nameOf(row.used_by), status: inviteStatus(row, now),
-    multiUse: row.multi_use, joined: joins.filter((j) => j.invite_id === row.id).map((j) => nameOf(j.user_id) ?? "Removed account"),
+    createdAt: row.created_at, expiresAt: row.expires_at, usedAt: row.used_at, usedBy: nameOf(row.used_by), status: inviteStatus(row, now, joins.filter((j) => j.invite_id === row.id).length),
+    multiUse: row.multi_use, maxUses: row.max_uses, joined: joins.filter((j) => j.invite_id === row.id).map((j) => nameOf(j.user_id) ?? "Removed account"),
   }));
-  return { canMultiUse: canCreateMultiUseInvite(allowance), vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && !i.multiUse && i.status === "open").length, invites };
+  const linkJoins = allowance.linkJoins ?? null;
+  return { linkJoins, grantStore: linkJoins === null ? null : grantStore, canMultiUse: canCreateMultiUseInvite(allowance), vendorChoices: isOwner ? vendors : [], maxOpen: allowance.maxOpen, openCount: invites.filter((i) => i.mine && !i.multiUse && i.status === "open").length, invites };
 });
 
 export const createInviteLink = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(createInviteSchema).handler(async ({ context, data }) => {
@@ -66,6 +70,14 @@ export const createInviteLink = createServerFn({ method: "POST" }).middleware([r
   if (vendorId && !isOwner) throw new Error("Only owners can choose a vendor for an invite link.");
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const token = newInviteToken();
+  if (allowance.linkJoins !== undefined) {
+    // A vendor's customer: every link is capped at a few people and ties them to the vendor who gave the access; never the uncapped link.
+    const { error: customerError } = await supabaseAdmin.rpc("create_customer_invite_link", {
+      _actor: context.userId, _token_hash: await hashInviteToken(token), _max_uses: allowance.linkJoins, _ttl_hours: INVITE_TTL_HOURS,
+    });
+    if (customerError) return { success: false as const, message: "The link could not be created. Please try again." };
+    return { success: true as const, token };
+  }
   if (data?.multiUse) {
     // A link many people can join with for 24 hours; open to everyone who may generate invite links.
     if (!canCreateMultiUseInvite(allowance)) throw new Error("Invite links are not available for this account.");

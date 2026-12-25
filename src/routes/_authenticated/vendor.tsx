@@ -1,4 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { StoreInviteAccess } from "@/components/market/store-invite-access";
+import { StoreOwnersForm } from "@/components/market/store-owners";
 import { StoreEventsForm } from "@/components/market/store-events";
 import { StoreReferralsForm } from "@/components/market/store-referrals";
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -46,9 +48,11 @@ function VendorPage() {
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-4xl font-semibold">My store</h1>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/vendor-orders"><ClipboardList /> Orders</Link></Button><Button asChild variant="outline"><Link to="/vendor-premium"><Sparkles /> Premium features</Link></Button><Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div></div>
       <Suspense fallback={<p className="mt-8" role="status">Loading store draft…</p>}><StoreForm store={store} /></Suspense>
+      <StoreOwnersForm vendorId={store.id} owners={store.owners} />
       <Suspense fallback={<p className="mt-8" role="status">Loading policy draft…</p>}><StorePoliciesForm vendorId={store.id} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.user_id} /></Suspense>
       <Suspense fallback={<p className="mt-8" role="status">Loading referrals…</p>}><StoreReferralsForm vendorId={store.id} userId={store.user_id} /></Suspense>
+      <StoreInviteAccess vendorId={store.id} />
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>

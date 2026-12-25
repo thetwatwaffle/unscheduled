@@ -68,8 +68,10 @@ export type Database = {
           claimed_at: string | null
           created_at: string
           created_by: string
+          customer_grant: boolean
           expires_at: string
           id: string
+          max_uses: number | null
           multi_use: boolean
           revoked_at: string | null
           revoked_by: string | null
@@ -84,8 +86,10 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           created_by: string
+          customer_grant?: boolean
           expires_at: string
           id?: string
+          max_uses?: number | null
           multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
@@ -99,8 +103,10 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           created_by?: string
+          customer_grant?: boolean
           expires_at?: string
           id?: string
+          max_uses?: number | null
           multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
@@ -3224,6 +3230,73 @@ export type Database = {
           },
         ]
       }
+      vendor_invite_grants: {
+        Row: {
+          granted_at: string
+          user_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          granted_at?: string
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_invite_grants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_invite_grants_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_owners: {
+        Row: {
+          image_path: string | null
+          owner_name: string
+          position: number
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          image_path?: string | null
+          owner_name?: string
+          position: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          image_path?: string | null
+          owner_name?: string
+          position?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_owners_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_raffle_tickets: {
         Row: {
           added_by: string | null
@@ -3828,6 +3901,15 @@ export type Database = {
         }
         Returns: string
       }
+      create_customer_invite_link: {
+        Args: {
+          _actor: string
+          _max_uses: number
+          _token_hash: string
+          _ttl_hours: number
+        }
+        Returns: string
+      }
       create_mainnet_transfer_intent: {
         Args: {
           _destination_address: string
@@ -3853,6 +3935,10 @@ export type Database = {
       }
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      customer_invite_issuer_allowed: {
+        Args: { _user_id: string; _vendor_id: string }
         Returns: boolean
       }
       dismiss_setup_reminder: {
@@ -3958,6 +4044,10 @@ export type Database = {
         Args: { _session_id: string; _user_id: string }
         Returns: undefined
       }
+      grant_vendor_invite_access: {
+        Args: { _username: string; _vendor_id: string }
+        Returns: undefined
+      }
       has_account_invite_permission: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4040,6 +4130,10 @@ export type Database = {
         }[]
       }
       my_push_devices: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_vendor_invite_store: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       online_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4338,6 +4432,10 @@ export type Database = {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
       }
+      revoke_vendor_invite_access: {
+        Args: { _user_id: string; _vendor_id: string }
+        Returns: undefined
+      }
       run_event_draw: { Args: { _vendor_id: string }; Returns: string }
       save_vendor_store_policies: {
         Args: {
@@ -4438,6 +4536,15 @@ export type Database = {
       try_emergency_pin_lock: {
         Args: { _ip: unknown; _pin: string; _user_id: string }
         Returns: undefined
+      }
+      vendor_invite_grants_list: {
+        Args: { _vendor_id: string }
+        Returns: {
+          display_name: string
+          granted_at: string
+          joined: number
+          user_id: string
+        }[]
       }
       vendor_raffle_ticket_count: {
         Args: { _vendor_id: string }
