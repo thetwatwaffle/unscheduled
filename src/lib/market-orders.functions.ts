@@ -1,3 +1,4 @@
+import { assertEscrowOffered } from "./escrow-availability";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -23,6 +24,7 @@ export const placeTestXmrOrder = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data, context }) => {
+    assertEscrowOffered();
     setResponseHeader("Cache-Control", "no-store");
     const { data: active, error: activeError } = await context.supabase.rpc("member_session_active");
     if (activeError || !active) throw new Error("An active member session is required.");

@@ -1,3 +1,4 @@
+import { XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -38,7 +39,7 @@ export function StoreSecondOwner({ vendorId, storeName }: { vendorId: string; st
           <Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" maxLength={64} autoCapitalize="none" autoCorrect="off" aria-label={`Username of the second owner for ${storeName}`} className="h-9" />
           <Button type="submit" size="sm" variant="outline" disabled={busy}>Add</Button>
         </form>}
-    <p className="mt-1 text-xs text-muted-foreground">Same powers as the vendor. Escrow payouts still go to the vendor's balance.</p>
+    <p className="mt-1 text-xs text-muted-foreground">Same powers as the vendor.{XMR_ESCROW_OFFERED && " Escrow payouts still go to the vendor's balance."}</p>
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }
@@ -48,5 +49,5 @@ export function StoreSharedNote({ vendorId, viewerId }: { vendorId: string; view
   const { data: owners } = useQuery(storeOwnerAccountsOptions(vendorId));
   const other = owners ? sharedWith(owners, viewerId) : null;
   if (!other) return null;
-  return <p className="mt-4 rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">You share this store with <span className="font-medium text-foreground">{other}</span>. You can both change everything here and handle its orders. Escrow payouts go to {owners?.find((o) => o.isFirstOwner)?.userId === viewerId ? "your" : `${other}'s`} balance. Only an admin can add or remove an owner.</p>;
+  return <p className="mt-4 rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">You share this store with <span className="font-medium text-foreground">{other}</span>. You can both change everything here and handle its orders.{XMR_ESCROW_OFFERED && <> Escrow payouts go to {owners?.find((o) => o.isFirstOwner)?.userId === viewerId ? "your" : `${other}'s`} balance.</>} Only an admin can add or remove an owner.</p>;
 }

@@ -1,3 +1,4 @@
+import { assertEscrowOffered } from "./escrow-availability";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -39,6 +40,7 @@ export const quoteMainnetXmrOrder = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { vendorId: string }) => ({ vendorId: orderId(input.vendorId) }))
   .handler(async ({ data, context }) => {
+    assertEscrowOffered();
     setResponseHeader("Cache-Control", "no-store");
     await requireRealXmrAccess(context);
     return currentQuote(context, data.vendorId);
@@ -54,6 +56,7 @@ export const placeMainnetXmrOrder = createServerFn({ method: "POST" })
     return input;
   })
   .handler(async ({ data, context }) => {
+    assertEscrowOffered();
     setResponseHeader("Cache-Control", "no-store");
     await requireRealXmrAccess(context);
     const [rateData, rawFee, vendor] = await Promise.all([

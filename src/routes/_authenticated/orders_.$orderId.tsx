@@ -1,3 +1,4 @@
+import { XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { FileCheck2, ShieldCheck } from "lucide-react";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/_authenticated/orders_/$orderId")({
     { title: "Order Details — TRS Markets" },
     { name: "description", content: "Private TRS market order products, totals, status, deadlines and history." },
     { property: "og:title", content: "TRS Market Order Details" },
-    { property: "og:description", content: "Members-only order details and escrow status." },
+    { property: "og:description", content: "Members-only order details and status." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   loader: async ({ context, params }) => {
@@ -100,7 +101,7 @@ function OrderDetailPage() {
 
     {(order.recipient_name || order.shipping_address || order.personal_info_erased_at) && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">Delivery information</h2>{order.personal_info_erased_at ? <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground"><ShieldCheck aria-hidden className="mt-0.5 size-4 text-primary" />Personal information was permanently erased on {new Date(order.personal_info_erased_at).toLocaleDateString()}.</p> : <dl className="mt-4 space-y-3 text-sm">{order.recipient_name && <div><dt className="text-muted-foreground">Name</dt><dd className="mt-1 break-words">{order.recipient_name}</dd></div>}<div><dt className="text-muted-foreground">Shipping address</dt><dd className="mt-1 whitespace-pre-line break-words">{order.shipping_address}</dd></div><p className="text-xs text-muted-foreground">Permanently erased {ORDER_PERSONAL_INFO_DAYS} days after submission.</p></dl>}</section>}
 
-    {order.manual_acknowledgement_at && <p className="mt-8 border-t border-border pt-6 text-sm leading-6 text-muted-foreground">Buyer acknowledged on {new Date(order.manual_acknowledgement_at).toLocaleString()} that this manual-payment order has no escrow and that an admin can help settle a dispute but cannot hold, return or refund money.</p>}
+    {order.manual_acknowledgement_at && <p className="mt-8 border-t border-border pt-6 text-sm leading-6 text-muted-foreground">Buyer acknowledged on {new Date(order.manual_acknowledgement_at).toLocaleString()} that {XMR_ESCROW_OFFERED ? "this manual-payment order has no escrow and that " : ""}an admin can help settle a dispute but cannot hold, return or refund money.</p>}
 
     {order.dispute_reason && <section className="mt-8 border-t border-border pt-6"><h2 className="font-display text-2xl">Buyer dispute</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6">{order.dispute_reason}</p>{order.dispute_winner && <p className="mt-4 text-sm text-primary">Awarded to the {order.dispute_winner}. {order.close_reason}</p>}{!order.dispute_winner && order.dispute_resolved_at && order.close_reason && <p className="mt-4 break-words text-sm text-primary">{order.close_reason}</p>}</section>}
 
