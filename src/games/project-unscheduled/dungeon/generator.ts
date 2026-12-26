@@ -1,8 +1,11 @@
 /**
  * Procedural map: up to 9 rectangular rooms on a 3x3 grid of cells, joined by
  * straight 2-tile-wide corridors, then dressed with doors, ponds, farm plots
- * and props. Every cell is wall, floor (plain or crop) or water. No Phaser here.
+ * and props. Combat rooms take a tile-grid template (see templates.ts) instead
+ * of random corner clusters. Every cell is wall, floor (plain or crop) or water.
+ * No Phaser here.
  */
+import { planCombatTemplates, stampTemplate, templateById, type RoomTemplateId } from "./templates";
 
 /** "shop" and "boss" are reserved for later steps; a map has one start, one chest, one exit and combat rooms. */
 export type RoomType = "start" | "combat" | "chest" | "shop" | "exit" | "boss";
@@ -23,6 +26,8 @@ export interface Room {
   cx: number; cy: number;
   /** Ids of rooms joined to this one by a corridor. */
   links: number[];
+  /** Combat rooms only: which tile-grid template dressed this room. */
+  templateId?: RoomTemplateId;
 }
 
 /** One cell of a room gate. "h" sits in a horizontal wall, "v" in a vertical wall. */
@@ -110,17 +115,36 @@ function quadrants(r: Room): Rect[] {
   return out;
 }
 
-/** Shapes of a cover cluster, as cell offsets: a pair, a row of three, an L and a 2x2 block. */
-const CLUSTERS: readonly (readonly [number, number][])[] = [
-  [[0, 0], [1, 0]],
-  [[0, 0], [1, 0], [2, 0]],
-  [[0, 0], [0, 1], [1, 1]],
-  [[0, 0], [1, 0], [0, 1], [1, 1]],
-];
-
 /** True on the lanes kept clear through a room's centre (they lead to its gates). */
 function inLane(r: Room, x: number, y: number): boolean {
   return (x >= r.cx - LANE && x <= r.cx + LANE - 1) || (y >= r.cy - LANE && y <= r.cy + LANE - 1);
+}
+
+/** How many tiles inside a gate stay free of cover, water and crops. */
+export const ENTRY_DEPTH = 3;
+
+/**
+ * Floor just inside each of a room's gates. Cover stops short of these cells so a
+ * door never opens onto a wall, a pond or a crop, and the first steps in are clear.
+ */
+export function entryLaneCells(room: Room, doors: readonly DoorCell[]): Set<string> {
+  const lane = new Set<string>();
+  const inside = (x: number, y: number) => x >= room.x && y >= room.y && x < room.x + room.w && y < room.y + room.h;
+  for (const door of doors) {
+    if (door.roomId !== room.id) continue;
+    const vertical = door.orient === "v";
+    const inward = vertical
+      ? (door.x >= room.x + room.w ? -1 : 1)
+      : (door.y >= room.y + room.h ? -1 : 1);
+    for (let depth = 1; depth <= ENTRY_DEPTH; depth++) {
+      for (const side of [-1, 0, 1]) {
+        const x = vertical ? door.x + inward * depth : door.x + side;
+        const y = vertical ? door.y + side : door.y + inward * depth;
+        if (inside(x, y)) lane.add(`${x},${y}`);
+      }
+    }
+  }
+  return lane;
 }
 
 /** True when every open cell of the room can be walked to from its centre (4 directions, as enemies path). */
@@ -249,8 +273,15 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     if (room) room.type = type;
   }
 
-  // 4) Dress the rooms. Everything stays inside the corner areas, so the ring
-  //    along the walls and the lanes through the centre always stay walkable.
+  // 4) Dress the rooms. Combat rooms follow a shuffled template. The tiles just
+  //    inside each gate stay open, and roomConnected refuses any prop that would
+  //    strand a tile. Start, chest and exit rooms are not combat templates.
+  const combatRooms = rooms.filter((r) => r.type === "combat");
+  const templatePlan = planCombatTemplates(rng, combatRooms.length);
+  combatRooms.forEach((room, index) => {
+    const id = templatePlan[index];
+    if (id) room.templateId = id;
+  });
   const props: PropSpawn[] = [];
   const taken = new Set<string>();
   const key = (x: number, y: number) => `${x},${y}`;
@@ -265,6 +296,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   const blockedCells = new Set<string>();
   const cover = layout.scatter.filter((s) => s.solid !== false && s.w === 1 && s.h === 1 && s.weight > 0);
   const single = layout.scatter.filter((s) => s.w === 1 && s.h === 1 && s.weight > 0);
+  let lane = new Set<string>();
   /**
    * Places a prop if its cells are free floor, and takes it back if it would cut any open cell of the room off
    * from the middle (an enemy could otherwise arrive somewhere nobody can reach).
@@ -278,6 +310,7 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
     const solid = s.solid !== false;
     // Only the bottom row of the footprint is solid, as in the game.
     const base = solid ? Array.from({ length: s.w }, (_, i) => key(x + i, y)) : [];
+    if (solid && base.some((k) => lane.has(k))) return false;
     for (const k of base) blockedCells.add(k);
     if (solid && !roomConnected(room, cells, blockedCells)) {
       for (const k of base) blockedCells.delete(k);
@@ -289,53 +322,43 @@ export function generateDungeon(seed: number, roomRange: [number, number] = [5, 
   };
 
   for (const room of rooms) {
+    lane = entryLaneCells(room, doors);
     const quads = quadrants(room);
-    const freeQuads = [...quads];
-    const takeQuad = () => freeQuads.splice(Math.floor(rng() * freeQuads.length), 1)[0];
 
-    if (room.type === "combat") {
-      // Ponds: one or two corners become water, with a strip of land left around them.
-      if (layout.water && rng() < 0.6) {
-        for (let n = int(1, 2); n > 0; n--) {
-          const q = takeQuad();
-          if (!q || q.x1 - q.x0 < 3 || q.y1 - q.y0 < 3) continue;
-          for (let y = q.y0 + 1; y <= q.y1 - 1; y++) for (let x = q.x0 + 1; x <= q.x1 - 1; x++) {
-            set(x, y, Cell.Water);
-            taken.add(key(x, y));
-            const decor = layout.waterDecor[0];
-            if (decor && rng() < 0.2) props.push({ name: pick(layout.waterDecor), x, y, layer: "ground", roomId: room.id });
-          }
+    if (room.type === "combat" && room.templateId) {
+      const stamp = stampTemplate(templateById(room.templateId), room.w, room.h);
+      if (layout.water) {
+        for (const [lx, ly] of stamp.water) {
+          const x = room.x + lx, y = room.y + ly, k = key(x, y);
+          if (lane.has(k) || cells[y]?.[x] !== Cell.Floor || taken.has(k)) continue;
+          set(x, y, Cell.Water);
+          if (!roomConnected(room, cells, blockedCells)) { set(x, y, Cell.Floor); continue; }
+          taken.add(k);
+          if (layout.waterDecor.length > 0 && rng() < 0.2) props.push({ name: pick(layout.waterDecor), x, y, layer: "ground", roomId: room.id });
         }
       }
-      // Farm plot: crop rows, planted on every other row so the rows between stay walkable.
-      if (layout.farmPlants.length > 0 && rng() < 0.6) {
-        const q = takeQuad();
-        if (q) {
-          for (let y = q.y0; y <= q.y1; y++) for (let x = q.x0; x <= q.x1; x++) {
-            set(x, y, Cell.Crop);
-            taken.add(key(x, y));
-            if ((y - q.y0) % 2 === 0) {
-              props.push({ name: pick(layout.farmPlants), x, y, layer: "object", roomId: room.id });
-              blockedCells.add(key(x, y));
-            }
+      // Crop tiles stay walkable. A plant on every other mark blocks, and only while the room stays connected.
+      if (layout.farmPlants.length > 0) {
+        let plant = 0;
+        for (const [lx, ly] of stamp.crop) {
+          const x = room.x + lx, y = room.y + ly, k = key(x, y);
+          if (lane.has(k) || cells[y]?.[x] !== Cell.Floor || taken.has(k)) continue;
+          set(x, y, Cell.Crop);
+          taken.add(k);
+          if (plant % 2 === 0) {
+            blockedCells.add(k);
+            if (!roomConnected(room, cells, blockedCells)) blockedCells.delete(k);
+            else props.push({ name: pick(layout.farmPlants), x, y, layer: "object", roomId: room.id });
           }
+          plant++;
         }
       }
-    }
-
-    // Cover clusters: combat rooms get two or three tight groups of solid props to fight around.
-    if (room.type === "combat" && cover.length > 0) {
-      for (let n = Math.min(freeQuads.length, int(2, 3)); n > 0; n--) {
-        const q = takeQuad();
-        if (!q) break;
-        const shape = pick(CLUSTERS);
-        const sw = Math.max(...shape.map(([dx]) => dx)) + 1, sh = Math.max(...shape.map(([, dy]) => dy)) + 1;
-        if (q.x1 - q.x0 + 1 < sw || q.y1 - q.y0 + 1 < sh) continue;
-        const ox = int(q.x0, q.x1 - sw + 1), oy = int(q.y0, q.y1 - sh + 1);
-        const spots = shape.map(([dx, dy]) => ({ x: ox + dx, y: oy + dy }));
-        // A clear cell all round the group, so it never joins up with a pond, a farm or another group.
-        if (spots.some((c) => { for (let yy = c.y - 1; yy <= c.y + 1; yy++) for (let xx = c.x - 1; xx <= c.x + 1; xx++) if (taken.has(key(xx, yy))) return true; return false; })) continue;
-        for (const c of spots) put(room, pick(cover), c.x, c.y);
+      if (cover.length > 0) {
+        for (const [lx, ly] of stamp.cover) {
+          const x = room.x + lx, y = room.y + ly;
+          if (lane.has(key(x, y))) continue;
+          put(room, pick(cover), x, y);
+        }
       }
     }
 
