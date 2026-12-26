@@ -1,6 +1,6 @@
-# Phaser skills for Unscheduled
+# Agent skills for Unscheduled
 
-This directory contains the Phaser skills found in the local Codex skill locations on 2026-12-25. Use the matching SKILL.md when a task calls for it. Skill instructions remain subordinate to the repository's AGENTS.md and the user's request.
+This directory contains Phaser skills found locally and the official Retro Diffusion pixel-art skill. Use the matching SKILL.md when a task calls for it. Skill instructions remain subordinate to the repository's AGENTS.md and the user's request.
 
 ## phaser-gamedev
 
@@ -30,3 +30,11 @@ This directory contains the Phaser skills found in the local Codex skill locatio
 ## Using these skills
 
 Agents that discover project skills can read each folder's SKILL.md directly. Other agents can open the same files explicitly. Keep the supporting files alongside each skill so relative links continue to work. These are documentation exports and do not install dependencies, configure accounts or grant service access.
+
+## pixel-art (Retro Diffusion)
+
+- Location: pixel-art/SKILL.md
+- Purpose: Guide pixel-art sprites, tilesets, animation, visual QA and related Design Studio workflows.
+- Dependencies: Retro Diffusion MCP tools and an authorized account for service operations. Some generation operations cost credits. No MCP configuration or credentials are included.
+- Usage: Read SKILL.md for the workflow. Confirm the available tools and current prices before paid generation, obtain authorization for spending, and review the resulting assets before adding them to the game. The server supplies additional rd:// guides when connected.
+- Provenance: No local Retro Diffusion skill was found. Exported the vendor's [pixel-art skill](https://github.com/Retro-Diffusion/retro-diffusion-mcp/blob/master/plugins/pixel-art/skills/pixel-art/SKILL.md) and MIT LICENSE. Skill Git blob 87aa30473c5454c3c511445f397c9011c060319f. The upstream skill has no additional files in its directory.
