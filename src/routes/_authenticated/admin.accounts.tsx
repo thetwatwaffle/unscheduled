@@ -2,6 +2,8 @@ import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { vendorCustomerLocksOptions, vendorsOptions } from "@/lib/market-queries";
+import { secondOwnersOptions } from "@/lib/store-co-owners";
+import { StoreSecondOwner } from "@/components/market/store-second-owner";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil, Link2 } from "lucide-react";
@@ -128,6 +130,8 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const vendor = vendors?.find((v) => v.user_id === userId);
+  const { data: seconds } = useQuery(secondOwnersOptions);
+  const coOwned = seconds?.find((s) => s.userId === userId);
   async function toggle(on: boolean) {
     if (!on && !window.confirm(`Remove ${name}'s vendor store? Their listings and reviews will be deleted.`)) return;
     setBusy(true); setError("");
@@ -150,11 +154,13 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   }
   return <div>
     <label className="flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm">
-      <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
+      <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors || Boolean(coOwned)} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
     </label>
     {vendor && <label className="mt-2 flex min-h-10 items-center gap-2 rounded-md border border-border px-3 py-2 text-sm" title="Members who joined with this vendor's invite link see only this vendor's shop, products and chat room.">
       <input type="checkbox" checked={Boolean(locks?.includes(vendor.id))} disabled={busy || !locks} onChange={(e) => toggleLock(e.target.checked)} aria-label={`Keep ${name}'s invited members to this shop only`} /> Invited members see this shop only
     </label>}
+    {vendor && <StoreSecondOwner vendorId={vendor.id} storeName={vendor.name} />}
+    {coOwned && <p className="mt-2 text-xs text-muted-foreground">Second owner of {vendors?.find((v) => v.id === coOwned.vendorId)?.name ?? "a store"}.</p>}
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }

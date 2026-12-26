@@ -21,6 +21,7 @@ import { validateVendorSlogan, VENDOR_SLOGAN_LIMIT } from "@/lib/vendor-card";
 import { storePoliciesOptions } from "@/lib/store-policies";
 import { MarketSelect } from "@/components/market/market-select";
 import { validCategoryPair } from "@/lib/market-search";
+import { StoreSharedNote } from "@/components/market/store-second-owner";
 import { categoriesOptions, contactTypeChoices, myStoreOptions, paymentAddressChoices, paymentMethodChoices, uploadMarketImage, toContacts, type Contact } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/vendor")({
@@ -47,16 +48,17 @@ function VendorPage() {
       <p className="font-mono text-xs uppercase text-primary">TRS Markets · Vendor</p>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3"><h1 className="font-display text-4xl font-semibold">My store</h1>
         <div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/vendor-orders"><ClipboardList /> Orders</Link></Button><Button asChild variant="outline"><Link to="/vendor-premium"><Sparkles /> Premium features</Link></Button><Button asChild variant="outline"><Link to="/market/$vendorId" params={{ vendorId: store.id }}><Store /> View my store</Link></Button></div></div>
+      <StoreSharedNote vendorId={store.id} viewerId={store.viewerId} />
       <Suspense fallback={<p className="mt-8" role="status">Loading store draft…</p>}><StoreForm store={store} /></Suspense>
       <StoreOwnersForm vendorId={store.id} owners={store.owners} />
       <Suspense fallback={<p className="mt-8" role="status">Loading policy draft…</p>}><StorePoliciesForm vendorId={store.id} /></Suspense>
-      <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.user_id} /></Suspense>
-      <Suspense fallback={<p className="mt-8" role="status">Loading referrals…</p>}><StoreReferralsForm vendorId={store.id} userId={store.user_id} /></Suspense>
+      <Suspense fallback={<p className="mt-8" role="status">Loading events…</p>}><StoreEventsForm vendorId={store.id} userId={store.viewerId} /></Suspense>
+      <Suspense fallback={<p className="mt-8" role="status">Loading referrals…</p>}><StoreReferralsForm vendorId={store.id} userId={store.viewerId} /></Suspense>
       <StoreInviteAccess vendorId={store.id} />
       <section className="mt-12 border-t border-border pt-8">
         <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-2xl">Listings <span className="text-muted-foreground">/ {store.products.length}</span></h2>
           {editing === null && <Button onClick={() => setEditing("new")}><Plus /> New listing</Button>}</div>
-        {editing !== null && <Suspense fallback={<p role="status">Loading listing draft…</p>}><ProductForm key={editing === "new" ? "new" : editing.id} userId={store.user_id} vendorId={store.id} product={editing === "new" ? null : editing} onDone={() => setEditing(null)} /></Suspense>}
+        {editing !== null && <Suspense fallback={<p role="status">Loading listing draft…</p>}><ProductForm key={editing === "new" ? "new" : editing.id} userId={store.viewerId} vendorId={store.id} product={editing === "new" ? null : editing} onDone={() => setEditing(null)} /></Suspense>}
         <ul className="mt-6 divide-y divide-border">
           {store.products.map((p) => <ProductRow key={p.id} product={p} onEdit={() => setEditing(p)} />)}
         </ul>
@@ -68,7 +70,7 @@ function VendorPage() {
 function StoreForm({ store }: { store: MyStore }) {
   const queryClient = useQueryClient();
   const formKey = `store:${store.id}`;
-  const { data: draft } = useSuspenseQuery(formDraftOptions(store.user_id, formKey));
+  const { data: draft } = useSuspenseQuery(formDraftOptions(store.viewerId, formKey));
   const [methods, setMethods] = useState<string[]>(store.payment_methods);
   const [customMethod, setCustomMethod] = useState(draftText(draft, "customMethod", ""));
   const [slogan, setSlogan] = useState(draftText(draft, "slogan", store.slogan));
@@ -81,7 +83,7 @@ function StoreForm({ store }: { store: MyStore }) {
   const allMethods = [...new Set([...paymentMethodChoices, ...methods])];
 
   const autosave = useFieldAutosave(async (key, value) => {
-    await writeFormDraft(store.user_id, formKey, key, value, queryClient);
+    await writeFormDraft(store.viewerId, formKey, key, value, queryClient);
     if (key === "customMethod") return;
     let patch: { name?: string; bio?: string; slogan?: string; shipping_cents?: number; contacts?: Contact[] } = {};
     if (key === "name" && typeof value === "string") {
@@ -97,8 +99,8 @@ function StoreForm({ store }: { store: MyStore }) {
     else return;
     const { data, error } = await supabase.from("vendors").update(patch).eq("id", store.id).select("id").single();
     if (error || !data) throw new Error("Your draft is saved, but the store update failed. Leave the field again or use Save store to retry.");
-    await clearFormDraft(store.user_id, formKey, key);
-    queryClient.setQueryData<Record<string, unknown>>(formDraftOptions(store.user_id, formKey).queryKey, previous => { const next = { ...previous }; delete next[key]; return next; });
+    await clearFormDraft(store.viewerId, formKey, key);
+    queryClient.setQueryData<Record<string, unknown>>(formDraftOptions(store.viewerId, formKey).queryKey, previous => { const next = { ...previous }; delete next[key]; return next; });
     await queryClient.invalidateQueries({ queryKey: ["market", "my-store"] });
     await queryClient.invalidateQueries({ queryKey: ["market", "vendors"] });
     await queryClient.invalidateQueries({ queryKey: ["market", "store", store.id] });
@@ -130,8 +132,8 @@ function StoreForm({ store }: { store: MyStore }) {
       if (file instanceof File && file.size > 0) update.avatar_url = await uploadMarketImage(file);
       const { error: saveError } = await supabase.from("vendors").update(update).eq("id", store.id);
       if (saveError) throw new Error("Your store could not be saved.");
-      await clearFormDraft(store.user_id, formKey);
-      await queryClient.invalidateQueries({ queryKey: formDraftOptions(store.user_id, formKey).queryKey });
+      await clearFormDraft(store.viewerId, formKey);
+      await queryClient.invalidateQueries({ queryKey: formDraftOptions(store.viewerId, formKey).queryKey });
       await queryClient.invalidateQueries({ queryKey: ["market"] });
       setStatus("Store saved.");
     } catch (e) { setError(e instanceof Error ? e.message : "Your store could not be saved."); }

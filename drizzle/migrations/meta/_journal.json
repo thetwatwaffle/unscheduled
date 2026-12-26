@@ -1051,6 +1051,13 @@
       "when": 1798321627963,
       "tag": "0149_stock_counts_down_with_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798323126357,
+      "tag": "0150_store_co_owners",
+      "breakpoints": true
     }
   ]
 }

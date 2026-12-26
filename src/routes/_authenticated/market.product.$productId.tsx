@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Pencil, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { useAccountSession } from "@/components/account-session";
 import { myAccountOptions } from "@/lib/account-queries";
 import { isSoldOut } from "@/lib/product-stock";
 import { formatUsd } from "@/lib/market-math";
-import { canReviewOptions, productOptions, reviewsOptions } from "@/lib/market-queries";
+import { canReviewOptions, myStoreOptions, productOptions, reviewsOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/market/product/$productId")({
   head: () => ({ meta: [
@@ -40,6 +40,8 @@ function ProductPage() {
   const { data: product } = useSuspenseQuery(productOptions(productId));
   const queryClient = useQueryClient();
   const user = useAccountSession();
+  // Either owner of the store may set the stock.
+  const { data: myStore } = useQuery(myStoreOptions);
   const navigate = useNavigate();
   const [optionId, setOptionId] = useState(product?.options[0]?.id ?? "");
   const [adding, setAdding] = useState(false);
@@ -81,7 +83,7 @@ function ProductPage() {
           <ProductStockLine quantity={product.stock_quantity} />
           <p className="mt-2 text-sm text-muted-foreground">Shipping: {product.vendors?.shipping_cents ? `${formatUsd(product.vendors.shipping_cents)} per order from this vendor` : "Free"}</p>
           <Button className="mt-6" size="lg" onClick={addToCart} disabled={!option || adding || soldOut}><ShoppingCart /> {adding ? "Adding…" : soldOut ? "Out of stock" : "Add to cart"}</Button>
-          {user && product.vendors?.user_id === user.id && <ProductStockEditor productId={product.id} quantity={product.stock_quantity} />}
+          {user && myStore?.id === product.vendor_id && <ProductStockEditor productId={product.id} quantity={product.stock_quantity} />}
         </div>
       </div>
       <Reviews productId={productId} />

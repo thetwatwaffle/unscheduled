@@ -174,11 +174,15 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    // The database says which store this member runs, as its first owner or its second owner.
+    const mine = await supabase.rpc("my_store_id");
+    if (mine.error) throw new Error("Your store could not be loaded.");
+    if (!mine.data) return null;
+    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("id", mine.data).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.avatar_url, ...data.vendor_owners.map((o) => o.image_path), ...data.products.map((p) => p.image_url)]);
-    return { ...data, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    return { ...data, viewerId: auth.user.id, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, options: [...p.product_options].sort((a, b) => a.sort_order - b.sort_order), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });

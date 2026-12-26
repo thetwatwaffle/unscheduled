@@ -3120,6 +3120,50 @@ export type Database = {
         }
         Relationships: []
       }
+      vendor_co_owners: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          user_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_co_owners_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_co_owners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_co_owners_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       vendor_customer_locks: {
         Row: {
           enabled_at: string
@@ -3779,6 +3823,14 @@ export type Database = {
         Returns: number
       }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
+      admin_store_co_owners: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          user_id: string
+          username: string
+          vendor_id: string
+        }[]
+      }
       advance_manual_order: {
         Args: { _action: string; _note?: string; _order_id: string }
         Returns: string
@@ -4097,6 +4149,10 @@ export type Database = {
         Returns: boolean
       }
       is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_store_owner: {
+        Args: { _user_id: string; _vendor_id: string }
+        Returns: boolean
+      }
       is_view_as_session: { Args: { _session_id: string }; Returns: boolean }
       lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       lock_privacy_session: {
@@ -4167,6 +4223,7 @@ export type Database = {
         }[]
       }
       my_push_devices: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_store_id: { Args: Record<PropertyKey, never>; Returns: string }
       my_vendor_invite_store: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4405,6 +4462,10 @@ export type Database = {
       register_push_device: { Args: { _token: string }; Returns: undefined }
       remove_event_entry: { Args: { _ticket_id: string }; Returns: undefined }
       remove_push_device: { Args: { _token: string }; Returns: undefined }
+      remove_store_co_owner: {
+        Args: { _vendor_id: string }
+        Returns: undefined
+      }
       remove_unlock_passkeys: {
         Args: { _claims: Json; _rp_id: string }
         Returns: undefined
@@ -4521,12 +4582,25 @@ export type Database = {
       }
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
       set_site_lockdown: { Args: { _locked: boolean }; Returns: boolean }
+      set_store_co_owner: {
+        Args: { _username: string; _vendor_id: string }
+        Returns: undefined
+      }
       set_waffle_dash_outfit_pack: {
         Args: { _character_id: string; _enabled: boolean; _user_id: string }
         Returns: Json
       }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
+      store_co_owner: {
+        Args: { _vendor_id: string }
+        Returns: {
+          is_first_owner: boolean
+          user_id: string
+          username: string
+        }[]
+      }
+      store_id_of: { Args: { _user_id: string }; Returns: string }
       store_policy_notes: {
         Args: { _vendor_id?: string }
         Returns: {
