@@ -129,7 +129,7 @@ export const productOptions = (productId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "product", productId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("products").select("id,name,description,image_url,vendor_id,vendors(id,name,shipping_cents),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
+    const { data, error } = await supabase.from("products").select("id,name,description,image_url,vendor_id,stock_quantity,vendors(id,name,user_id,shipping_cents),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
     if (error) throw new Error("This listing could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.image_url]);

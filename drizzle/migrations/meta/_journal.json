@@ -1037,6 +1037,20 @@
       "when": 1798230101155,
       "tag": "0147_customer_invite_links_five_people",
       "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798321513868,
+      "tag": "0148_product_stock_quantity",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1798321627963,
+      "tag": "0149_stock_counts_down_with_orders",
+      "breakpoints": true
     }
   ]
 }

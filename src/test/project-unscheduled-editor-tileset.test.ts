@@ -41,7 +41,7 @@ describe("Local Industrial tilesets", () => {
       let room = {...newDraft(19,19,"industrial"),seed};
       for (let y=2;y<17;y++) for(let x=2;x<17;x++) if ((x*13+y*17+seed*7)%19<5)
         room = paintLine(room,{x,y},{x,y},Cell.Wall);
-      const layers = buildTileLayers(previewDungeon(room),ids,tileset.floorVariants,seed,{mixable:tileset.mixableFloors});
+      const layers = buildTileLayers(previewDungeon(room),ids,tileset.floorVariants,seed,tileset.mixableFloors ? {mixable:tileset.mixableFloors} : {});
       for (let y=0;y<room.height;y++) for(let x=0;x<room.width;x++) {
         expect(layers.solid.includes(layers.base[y]![x]!)).toBe(room.cells[y]![x]===Cell.Wall);
       }

@@ -1181,6 +1181,40 @@ export type Database = {
           },
         ]
       }
+      market_order_stock: {
+        Row: {
+          order_id: string
+          product_id: string
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          order_id: string
+          product_id: string
+          quantity: number
+        }
+        Update: {
+          order_id?: string
+          product_id?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_order_stock_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "market_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_order_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_orders: {
         Row: {
           accept_deadline: string | null
@@ -2848,6 +2882,7 @@ export type Database = {
           image_url: string | null
           name: string
           shipping_cents: number
+          stock_quantity: number | null
           subcategory_id: string | null
           vendor_id: string
         }
@@ -2860,6 +2895,7 @@ export type Database = {
           image_url?: string | null
           name: string
           shipping_cents?: number
+          stock_quantity?: number | null
           subcategory_id?: string | null
           vendor_id: string
         }
@@ -2871,6 +2907,7 @@ export type Database = {
           image_url?: string | null
           name?: string
           shipping_cents?: number
+          stock_quantity?: number | null
           subcategory_id?: string | null
           vendor_id?: string
         }
