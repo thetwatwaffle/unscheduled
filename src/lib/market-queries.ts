@@ -1,4 +1,5 @@
 import { listOwners } from "@/lib/store-owners";
+import { preparePicture } from "@/lib/picture-shrink";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
@@ -36,12 +37,12 @@ async function signImages(paths: (string | null | undefined)[]) {
 }
 
 export async function uploadMarketImage(file: File) {
+  const ready = await preparePicture(file);
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error("Please sign in again.");
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("market").upload(path, file, { contentType: file.type });
-  if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF under 5 MB.");
+  const path = `${auth.user.id}/${crypto.randomUUID()}.${ready.extension}`;
+  const { error } = await supabase.storage.from("market").upload(path, ready.blob, { contentType: ready.type });
+  if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF picture.");
   const { error: registerError } = await supabase.rpc("register_market_image", { _path: path });
   if (registerError) throw new Error("The picture was uploaded but could not be registered. Please try again.");
   return path;
