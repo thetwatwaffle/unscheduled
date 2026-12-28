@@ -164,10 +164,9 @@ function VaultPage() {
         {account.level === "member" && <Link to="/account" className={`${quickLinkClass} vault-glow vault-glow-red vault-wide`}><VaultCardContent title="Account settings" /></Link>}
       </nav>
 
-      {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
-        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed} />)}
+      {sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed} />)}
 
-      <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
+      <p className="mt-10 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground"><span className="block italic">Curating the finest,</span><span className="block font-bold text-primary">The Reference Standard</span></p>
     </main>
   </AccountFrame>;
 }
