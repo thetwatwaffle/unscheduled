@@ -68,6 +68,7 @@ import { Route as AuthenticatedGamesOutfitShopRouteImport } from './routes/_auth
 import { Route as AuthenticatedGamesProjectUnscheduledRouteImport } from './routes/_authenticated/games.project-unscheduled'
 import { Route as AuthenticatedGamesTopScoresRouteImport } from './routes/_authenticated/games.top-scores'
 import { Route as AuthenticatedGamesWaffleDashRouteImport } from './routes/_authenticated/games.waffle-dash'
+import { Route as AuthenticatedGamesWaffleDashTournamentRouteImport } from './routes/_authenticated/games.waffle-dash-tournament'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
 import { Route as AuthenticatedMarketReferralsRouteImport } from './routes/_authenticated/market.referrals'
@@ -407,6 +408,12 @@ const AuthenticatedGamesWaffleDashRoute =
     path: '/games/waffle-dash',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedGamesWaffleDashTournamentRoute =
+  AuthenticatedGamesWaffleDashTournamentRouteImport.update({
+    id: '/games/waffle-dash-tournament',
+    path: '/games/waffle-dash-tournament',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedMarketIndexRoute =
   AuthenticatedMarketIndexRouteImport.update({
     id: '/market/',
@@ -559,6 +566,7 @@ export interface FileRoutesByFullPath {
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -635,6 +643,7 @@ export interface FileRoutesByTo {
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -713,6 +722,7 @@ export interface FileRoutesById {
   '/_authenticated/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/_authenticated/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/_authenticated/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/_authenticated/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/_authenticated/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -791,6 +801,7 @@ export interface FileRouteTypes {
     | '/games/project-unscheduled'
     | '/games/top-scores'
     | '/games/waffle-dash'
+    | '/games/waffle-dash-tournament'
     | '/market/$vendorId'
     | '/market/referrals'
     | '/members/$userId'
@@ -867,6 +878,7 @@ export interface FileRouteTypes {
     | '/games/project-unscheduled'
     | '/games/top-scores'
     | '/games/waffle-dash'
+    | '/games/waffle-dash-tournament'
     | '/market/$vendorId'
     | '/market/referrals'
     | '/members/$userId'
@@ -944,6 +956,7 @@ export interface FileRouteTypes {
     | '/_authenticated/games/project-unscheduled'
     | '/_authenticated/games/top-scores'
     | '/_authenticated/games/waffle-dash'
+    | '/_authenticated/games/waffle-dash-tournament'
     | '/_authenticated/market/$vendorId'
     | '/_authenticated/market/referrals'
     | '/_authenticated/members/$userId'
@@ -1405,6 +1418,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedGamesWaffleDashRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/games/waffle-dash-tournament': {
+      id: '/_authenticated/games/waffle-dash-tournament'
+      path: '/games/waffle-dash-tournament'
+      fullPath: '/games/waffle-dash-tournament'
+      preLoaderRoute: typeof AuthenticatedGamesWaffleDashTournamentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/market/': {
       id: '/_authenticated/market/'
       path: '/market'
@@ -1563,6 +1583,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedGamesProjectUnscheduledRoute: typeof AuthenticatedGamesProjectUnscheduledRoute
   AuthenticatedGamesTopScoresRoute: typeof AuthenticatedGamesTopScoresRoute
   AuthenticatedGamesWaffleDashRoute: typeof AuthenticatedGamesWaffleDashRoute
+  AuthenticatedGamesWaffleDashTournamentRoute: typeof AuthenticatedGamesWaffleDashTournamentRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
   AuthenticatedMarketReferralsRoute: typeof AuthenticatedMarketReferralsRoute
   AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
@@ -1622,6 +1643,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedGamesProjectUnscheduledRoute,
   AuthenticatedGamesTopScoresRoute: AuthenticatedGamesTopScoresRoute,
   AuthenticatedGamesWaffleDashRoute: AuthenticatedGamesWaffleDashRoute,
+  AuthenticatedGamesWaffleDashTournamentRoute:
+    AuthenticatedGamesWaffleDashTournamentRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
   AuthenticatedMarketReferralsRoute: AuthenticatedMarketReferralsRoute,
   AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,

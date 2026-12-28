@@ -42,6 +42,21 @@ export class RunLog {
     return fromBytes(steer, slow, flags);
   }
 
+  /** How many live steps have been recorded so far. */
+  get length(): number {
+    return this.steps;
+  }
+
+  /** Steps `from` up to `to` as text, for passing a race in progress on to watchers. Empty when there are none. */
+  encodeRange(from: number, to: number = this.steps): string {
+    const start = Math.max(0, Math.min(from, this.steps));
+    const end = Math.max(start, Math.min(to, this.steps));
+    const part = this.bytes.subarray(start * BYTES_PER_STEP, end * BYTES_PER_STEP);
+    let binary = "";
+    for (let i = 0; i < part.length; i += 8190) binary += String.fromCharCode(...part.subarray(i, i + 8190));
+    return btoa(binary);
+  }
+
   /** The run as text, or null when it could not be recorded in full. */
   encode(): string | null {
     if (this.overflow || this.steps === 0) return null;
@@ -92,4 +107,55 @@ export function replayRun(trackId: string, log: string): ReplayResult | null {
     if (done !== null) return i === count - 1 ? { timeMs: done, steps: count } : null;
   }
   return null;
+}
+
+/**
+ * A race still being run, as a watcher receives it: pieces of the racer's recording arrive in order and the
+ * watcher's own engine plays them. Looks only; times always come from the site's own replay.
+ */
+export class StepStream {
+  private readonly bytes = new Uint8Array(MAX_LOG_STEPS * BYTES_PER_STEP);
+  private steps = 0;
+
+  /** Steps known so far, without gaps from the start. */
+  get length(): number {
+    return this.steps;
+  }
+
+  /**
+   * Adds a piece that starts at step `from`. "gap" means earlier steps are missing, so the piece was not
+   * used and the whole race so far must be asked for; "bad" means the piece is not a recording.
+   */
+  accept(from: number, text: string): "ok" | "gap" | "bad" {
+    if (!Number.isInteger(from) || from < 0 || typeof text !== "string" || text.length > MAX_LOG_CHARS || !/^[A-Za-z0-9+/]*={0,2}$/.test(text)) return "bad";
+    let binary: string;
+    try {
+      binary = atob(text);
+    } catch {
+      return "bad";
+    }
+    if (binary.length % BYTES_PER_STEP !== 0) return "bad";
+    const count = binary.length / BYTES_PER_STEP;
+    if (from + count > MAX_LOG_STEPS) return "bad";
+    if (from > this.steps) return "gap";
+    for (let i = this.steps - from; i < count; i++) {
+      const at = i * BYTES_PER_STEP;
+      const steer = binary.charCodeAt(at);
+      const brake = binary.charCodeAt(at + 1);
+      const flags = binary.charCodeAt(at + 2);
+      if (steer > 200 || brake > 100 || flags > (BOOST | BACON)) return "bad";
+      const to = this.steps * BYTES_PER_STEP;
+      this.bytes[to] = steer;
+      this.bytes[to + 1] = brake;
+      this.bytes[to + 2] = flags;
+      this.steps++;
+    }
+    return "ok";
+  }
+
+  /** The buttons held at one known step. */
+  inputAt(index: number): Input {
+    const at = index * BYTES_PER_STEP;
+    return fromBytes(this.bytes[at] ?? 100, this.bytes[at + 1] ?? 0, this.bytes[at + 2] ?? 0);
+  }
 }

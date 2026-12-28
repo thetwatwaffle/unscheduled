@@ -1058,6 +1058,20 @@
       "when": 1798323126357,
       "tag": "0150_store_co_owners",
       "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798465766727,
+      "tag": "0151_waffle_dash_tournaments",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1798465787834,
+      "tag": "0152_waffle_dash_tournaments_any_member_hosts",
+      "breakpoints": true
     }
   ]
 }

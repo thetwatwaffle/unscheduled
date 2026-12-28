@@ -35,6 +35,12 @@ interface Props {
   /** `log` is the race as recorded step by step (see replay.ts), for the site to play back. */
   onFinish: (timeMs: number, log: string | null) => void;
   onQuit: () => void;
+  /** Hands over each fresh race's recording as it starts, so a tournament can pass it on to watchers. */
+  onLog?: ((log: RunLog) => void) | undefined;
+  /** A tournament race cannot be restarted: every started race counts. */
+  noRestart?: boolean | undefined;
+  /** Wording for the pause menu's leave button. */
+  quitLabel?: string | undefined;
 }
 
 interface Hud {
@@ -73,7 +79,7 @@ const CHIP =
 /** Brief freeze on impact so a hit lands with weight. The race clock counts steps, so it pauses too. */
 const HIT_STOP = { fork: 0.09, butter: 0.05, smash: 0.05 } as const;
 
-export function GameScreen({ playerName, characterId, trackId, turnLabel, soundOn, onToggleSound, onRaceStart, onFinish, onQuit }: Props) {
+export function GameScreen({ playerName, characterId, trackId, turnLabel, soundOn, onToggleSound, onRaceStart, onFinish, onQuit, onLog, noRestart, quitLabel }: Props) {
   const labels = getTrackDef(trackId).hud;
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -94,6 +100,8 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
   onFinishRef.current = onFinish;
   const onRaceStartRef = useRef(onRaceStart);
   onRaceStartRef.current = onRaceStart;
+  const onLogRef = useRef(onLog);
+  onLogRef.current = onLog;
 
   const [paused, setPausedState] = useState(false);
   const [hud, setHud] = useState<Hud>(HUD0);
@@ -170,6 +178,7 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
     const log = new RunLog();
     // The countdown that follows gives the site time to note the start before the race clock runs.
     onRaceStartRef.current?.();
+    onLogRef.current?.(log);
     const renderer = new Renderer(ctx, characterId, trackId);
     const cue = getTrackDef(trackId).fx;
     const fx = new Fx();
@@ -740,8 +749,9 @@ export function GameScreen({ playerName, characterId, trackId, turnLabel, soundO
             sfx.click();
             setPaused(false);
           }}
-          onRestart={restart}
+          onRestart={noRestart ? undefined : restart}
           onQuit={onQuit}
+          quitLabel={quitLabel}
         />
       )}
     </div>
@@ -753,11 +763,13 @@ function PauseMenu({
   onResume,
   onRestart,
   onQuit,
+  quitLabel = "Quit run",
 }: {
   playerName: string;
   onResume: () => void;
-  onRestart: () => void;
+  onRestart?: (() => void) | undefined;
   onQuit: () => void;
+  quitLabel?: string | undefined;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   // Esc and P are handled by the race's own key listener, so the hook only looks after focus.
@@ -788,11 +800,13 @@ function PauseMenu({
           <ArcadeButton variant="primary" size="lg" data-autofocus onClick={onResume}>
             Resume
           </ArcadeButton>
-          <ArcadeButton variant="butter" size="lg" onClick={onRestart}>
-            Restart run
-          </ArcadeButton>
+          {onRestart && (
+            <ArcadeButton variant="butter" size="lg" onClick={onRestart}>
+              Restart run
+            </ArcadeButton>
+          )}
           <ArcadeButton size="lg" onClick={onQuit}>
-            Quit run
+            {quitLabel}
           </ArcadeButton>
         </div>
       </div>

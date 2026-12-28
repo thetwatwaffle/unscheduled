@@ -3804,6 +3804,97 @@ export type Database = {
           },
         ]
       }
+      waffle_dash_tournament_entrants: {
+        Row: {
+          best_at: string | null
+          best_time_ms: number | null
+          character_id: string | null
+          done: boolean
+          joined_at: string
+          position: number
+          race_id: string | null
+          race_started_at: string | null
+          races_used: number
+          times_ms: number[]
+          tournament_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_at?: string | null
+          best_time_ms?: number | null
+          character_id?: string | null
+          done?: boolean
+          joined_at?: string
+          position: number
+          race_id?: string | null
+          race_started_at?: string | null
+          races_used?: number
+          times_ms?: number[]
+          tournament_id: string
+          user_id: string
+        }
+        Update: {
+          best_at?: string | null
+          best_time_ms?: number | null
+          character_id?: string | null
+          done?: boolean
+          joined_at?: string
+          position?: number
+          race_id?: string | null
+          race_started_at?: string | null
+          races_used?: number
+          times_ms?: number[]
+          tournament_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_tournament_entrants_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "waffle_dash_tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waffle_dash_tournaments: {
+        Row: {
+          created_at: string
+          current_user_id: string | null
+          finished_at: string | null
+          host_id: string
+          id: string
+          started_at: string | null
+          status: string
+          title: string
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_user_id?: string | null
+          finished_at?: string | null
+          host_id: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          title: string
+          track_id: string
+        }
+        Update: {
+          created_at?: string
+          current_user_id?: string | null
+          finished_at?: string | null
+          host_id?: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          title?: string
+          track_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -3969,6 +4060,10 @@ export type Database = {
         }[]
       }
       clear_panic_lock: { Args: { _id: string }; Returns: undefined }
+      close_waffle_dash_tournament_race: {
+        Args: { _forfeit: boolean; _id: string }
+        Returns: Json
+      }
       confirm_mainnet_transfer: {
         Args: {
           _confirmations: number
@@ -4022,6 +4117,10 @@ export type Database = {
         }
         Returns: string
       }
+      create_waffle_dash_tournament: {
+        Args: { _title: string; _track_id: string }
+        Returns: string
+      }
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4034,6 +4133,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      end_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
       enqueue_announcement_push: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -4154,6 +4254,11 @@ export type Database = {
         Returns: boolean
       }
       is_view_as_session: { Args: { _session_id: string }; Returns: boolean }
+      join_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
+      leave_waffle_dash_tournament: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       lock_privacy_session: {
         Args: Record<PropertyKey, never>
@@ -4364,6 +4469,10 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      push_waffle_dash_tournament_steps: {
+        Args: { _data: string; _from: number; _id: string }
+        Returns: undefined
+      }
       quote_mainnet_xmr_order: {
         Args: {
           _fee_cap_atomic: string
@@ -4470,7 +4579,15 @@ export type Database = {
         Args: { _claims: Json; _rp_id: string }
         Returns: undefined
       }
+      remove_waffle_dash_tournament_entrant: {
+        Args: { _id: string; _position: number }
+        Returns: undefined
+      }
       renew_privacy_session: { Args: Record<PropertyKey, never>; Returns: Json }
+      request_waffle_dash_tournament_sync: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       resolve_mainnet_xmr_dispute: {
         Args: {
           _admin_id: string
@@ -4534,6 +4651,7 @@ export type Database = {
         Args: { _user_id: string; _vendor_id: string }
         Returns: undefined
       }
+      ring_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
       run_event_draw: { Args: { _vendor_id: string }; Returns: string }
       save_vendor_store_policies: {
         Args: {
@@ -4591,7 +4709,19 @@ export type Database = {
         Returns: Json
       }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
+      skip_waffle_dash_tournament_turn: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
+      start_waffle_dash_tournament: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      start_waffle_dash_tournament_race: {
+        Args: { _character_id: string; _id: string }
+        Returns: Json
+      }
       store_co_owner: {
         Args: { _vendor_id: string }
         Returns: {
@@ -4679,6 +4809,10 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      waffle_dash_can_host: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       waffle_dash_min_time_ms: { Args: { _track_id: string }; Returns: number }
       waffle_dash_top_scores: {
         Args: { _track_id: string }
@@ -4689,6 +4823,23 @@ export type Database = {
           display_name: string
           rank: number
         }[]
+      }
+      waffle_dash_tournament_advance: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      waffle_dash_tournament_caller: {
+        Args: { _write: boolean }
+        Returns: string
+      }
+      waffle_dash_tournament_can_watch: {
+        Args: { _id: string }
+        Returns: boolean
+      }
+      waffle_dash_tournament_state: { Args: { _id: string }; Returns: Json }
+      waffle_dash_tournaments_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
     }
     Enums: {
