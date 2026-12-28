@@ -166,7 +166,7 @@ function VaultPage() {
 
       {sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed} />)}
 
-      <p className="mt-10 text-center font-mono text-[10px] uppercase tracking-widest text-muted-foreground"><span className="block italic">Curating the finest,</span><span className="block font-bold text-primary">The Reference Standard</span></p>
+      <p className="mt-10 text-center font-mono text-sm uppercase tracking-widest text-muted-foreground"><span className="block italic">Curating the finest,</span><span className="block font-bold text-primary">The Reference Standard</span></p>
     </main>
   </AccountFrame>;
 }
