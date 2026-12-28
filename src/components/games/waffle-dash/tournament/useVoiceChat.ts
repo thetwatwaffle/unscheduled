@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { DailyCall, DailyParticipant } from "@daily-co/daily-js";
-import { sortVoicePeople, type VoicePerson } from "@/lib/waffle-dash-voice";
+import { sortVoicePeople, type VoicePass, type VoicePerson } from "@/lib/waffle-dash-voice";
 import { joinTournamentVoice } from "@/lib/waffle-dash-voice.functions";
 
 export type VoiceStatus = "off" | "joining" | "on";
@@ -26,8 +26,9 @@ const isMuted = (p: DailyParticipant): boolean => p.tracks.audio.state === "off"
  * going while the page swaps between the race and the lobby; the sound plays through elements made here,
  * not through anything on screen. Voice only: no camera or screen is ever asked for.
  */
-export function useVoiceChat(tournamentId: string): VoiceChat {
-  const ask = useServerFn(joinTournamentVoice);
+/** `getPass` replaces the site's own pass request; only checks use it. */
+export function useVoiceChat(tournamentId: string, getPass?: () => Promise<VoicePass>): VoiceChat {
+  const askSite = useServerFn(joinTournamentVoice);
   const call = useRef<DailyCall | null>(null);
   const players = useRef(new Map<string, HTMLAudioElement>());
   const busy = useRef(false);
@@ -69,7 +70,7 @@ export function useVoiceChat(tournamentId: string): VoiceChat {
     setStatus("joining");
     void (async () => {
       try {
-        const pass = await ask({ data: { id: tournamentId } });
+        const pass = getPass ? await getPass() : await askSite({ data: { id: tournamentId } });
         if (pass.status !== "ready") {
           setStatus("off");
           setError(pass.status === "closed" ? "Voice chat is open only while the tournament is open or running." : "Voice chat is not available right now.");
@@ -122,7 +123,7 @@ export function useVoiceChat(tournamentId: string): VoiceChat {
         busy.current = false;
       }
     })();
-  }, [ask, tournamentId, hangUp, silence]);
+  }, [askSite, getPass, tournamentId, hangUp, silence]);
 
   const toggleMute = useCallback(() => {
     const current = call.current;
