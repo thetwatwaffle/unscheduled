@@ -461,6 +461,11 @@
 .vault-name {
   text-shadow: 0 0 6px #e85bff, 0 0 14px #e85bff, 0 0 28px color-mix(in oklab, #e85bff 70%, transparent);
 }
+/* Vault motto (owner, 28 Dec 2026): glows neon pink. */
+.vault-motto {
+  color: #ffd9f6;
+  text-shadow: 0 0 6px var(--neon-pink), 0 0 14px var(--neon-pink), 0 0 28px color-mix(in oklab, var(--neon-pink) 70%, transparent);
+}
 .games-title {
   color: var(--gold);
   text-shadow: 0 0 18px var(--gold-glow), 0 0 48px var(--gold-glow);
