@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { markVoiceCall } from "@/lib/voice-in-call";
 import type { DailyCall, DailyParticipant, DailyTrackState } from "@daily-co/daily-js";
 import { sortVoicePeople, type VoicePass, type VoicePerson } from "@/lib/waffle-dash-voice";
 import { CAPTION_LINES_SHOWN, CAPTIONS_OFF, cleanCaption, type CaptionLine, type CaptionState, type VoiceCaptionSource } from "@/lib/voice-captions";
@@ -125,10 +126,12 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     shared.current = null;
   }, []);
 
+  const callToken = useRef({});
   const hangUp = useCallback(async () => {
     const ending = call.current;
     call.current = null;
     if (current === hangUpRef.current) current = null;
+    markVoiceCall(callToken.current, false);
     silence();
     dropShare();
     if (priorityTimer.current !== null) window.clearInterval(priorityTimer.current);
@@ -340,6 +343,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         });
         await fresh.join({ url: pass.url, token: pass.token, startVideoOff: true, startAudioOff: false });
         if (call.current !== fresh) return;
+        markVoiceCall(callToken.current, true);
         setStatus("on");
         sync();
         void loadCaptions();

@@ -8,6 +8,8 @@ export const LOCKDOWN_EXEMPT_USER_ID = "0a1b5453-9ad7-4d9c-8785-905a71ca118f";
 export const PRIVACY_LOCK_AFTER_MS = 20 * 60_000;
 /** While a member is using TRS, the server's unlock is extended at most this often. */
 export const PRIVACY_RENEW_EVERY_MS = 60_000;
+/** Owner (28 Dec 2026): being in a voice chat counts as using TRS, so the unlock is kept alive this often for as long as the call lasts. */
+export const PRIVACY_VOICE_RENEW_EVERY_MS = 5 * 60_000;
 export const PIN_PATTERN = /^[0-9]{4,8}$/;
 export const EMERGENCY_PIN_PATTERN = /^[0-9]{6,8}$/;
 

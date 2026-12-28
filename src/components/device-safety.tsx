@@ -6,7 +6,8 @@ import { deviceUnlockOptions, renewDeviceUnlock, type DeviceUnlockStatus } from 
 import { Button } from "@/components/ui/button";
 import { PasskeySettings, PasskeyUnlock } from "@/components/unlock-passkeys";
 import { Input } from "@/components/ui/input";
-import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_AFTER_MS, PRIVACY_RENEW_EVERY_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
+import { useInVoiceCall } from "@/lib/voice-in-call";
+import { EMERGENCY_PIN_PATTERN, PIN_PATTERN, PRIVACY_LOCK_AFTER_MS, PRIVACY_RENEW_EVERY_MS, PRIVACY_VOICE_RENEW_EVERY_MS, SESSION_MAX_HOURS } from "@/lib/device-safety";
 
 const PrivacyUnlockContext = createContext<() => Promise<void>>(async () => {});
 const pinStatusOptions = { queryKey: ["privacy-pin-status"], queryFn: async () => {
@@ -20,6 +21,7 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
   const client = useQueryClient();
   const status = useQuery(deviceUnlockOptions);
   const [locked, setLocked] = useState(false);
+  const inVoice = useInVoiceCall();
   const hiddenAt = useRef<number | null>(null);
   const locking = useRef(false);
   const lastRenew = useRef(0);
@@ -63,6 +65,14 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
   }, [client]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
+    // A voice chat is use of TRS: nothing counts as idle or away until the call ends, and the server's unlock is kept alive.
+    if (inVoice) {
+      void renew();
+      const keep = window.setInterval(() => { void renew(); }, PRIVACY_VOICE_RENEW_EVERY_MS);
+      return () => window.clearInterval(keep);
+    }
+    // After a call (or at the start), time away is counted from now if the page is already off screen.
+    hiddenAt.current = document.hidden ? Date.now() : null;
     let idle = window.setTimeout(() => { void lock(); }, PRIVACY_LOCK_AFTER_MS);
     let trailingRenew: number | undefined;
     function activity() {
@@ -93,7 +103,7 @@ export function PrivacyLock({ children }: { children: ReactNode }) {
     events.forEach(e => window.addEventListener(e, activity, { passive: true }));
     document.addEventListener("visibilitychange", visibility);
     return () => { window.clearTimeout(idle); window.clearTimeout(trailingRenew); events.forEach(e => window.removeEventListener(e, activity)); document.removeEventListener("visibilitychange", visibility); };
-  }, [status.data?.hasPin, status.data?.unlocked, locked, lock, renew]);
+  }, [status.data?.hasPin, status.data?.unlocked, locked, inVoice, lock, renew]);
   useEffect(() => {
     if (!status.data?.hasPin || !status.data.unlocked || locked) return;
     // Polls may update the remaining lifetime but must never reset the idle timer.
