@@ -26,6 +26,8 @@ import { ArcadeButton, Confetti, ConfirmDialog } from "../ui";
 import { Leaderboard } from "./Leaderboard";
 import { SpectatorView } from "./SpectatorView";
 import { useTournament } from "./useTournament";
+import { useVoiceChat } from "./useVoiceChat";
+import { VoicePanel } from "./VoicePanel";
 
 const SOUND_KEY = "waffle-dash:sound";
 const NO_PACKS: ReadonlySet<string> = new Set();
@@ -218,6 +220,8 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
   const [raceError, setRaceError] = useState<string | null>(null);
   const [soundOn, setSoundOn] = useState(true);
   const [copied, setCopied] = useState(false);
+  // Voice lives here, above the race/lobby switch, so a racer stays connected while racing.
+  const voice = useVoiceChat(id);
   useEffect(() => {
     try {
       const on = window.localStorage.getItem(SOUND_KEY) !== "off";
@@ -438,6 +442,7 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
               </div>
             </section>
           )}
+          <VoicePanel voice={voice} canJoin={t.status === "open" || t.status === "running"} />
         </div>
         <Leaderboard entrants={t.entrants} status={t.status} />
       </div>

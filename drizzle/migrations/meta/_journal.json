@@ -1079,6 +1079,13 @@
       "when": 1798467217984,
       "tag": "0153_waffle_dash_tournament_outfits_open_watching",
       "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1798468278081,
+      "tag": "0154_waffle_dash_tournament_voice_access",
+      "breakpoints": true
     }
   ]
 }

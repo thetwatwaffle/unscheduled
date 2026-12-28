@@ -4844,6 +4844,10 @@ export type Database = {
         Returns: boolean
       }
       waffle_dash_tournament_state: { Args: { _id: string }; Returns: Json }
+      waffle_dash_tournament_voice_access: {
+        Args: { _id: string }
+        Returns: Json
+      }
       waffle_dash_tournaments_list: {
         Args: Record<PropertyKey, never>
         Returns: Json
