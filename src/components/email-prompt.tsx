@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { LogOut, Mail } from "lucide-react";
 import { useAccountSession } from "./account-session";
+import { ResendEmailConfirmation } from "./resend-email-confirmation";
 import { SetupReminder } from "./setup-reminder";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -72,6 +73,7 @@ function Prompt({ userId }: { userId: string }) {
         <Dialog.Title className="mt-2 font-display text-2xl font-semibold">Confirm your email address</Dialog.Title>
         <Dialog.Description id="email-prompt-description" className="mt-4 text-sm leading-6 text-muted-foreground">We sent a confirmation link to <span className="break-all text-foreground">{account.data.pendingEmail}</span>. Open it to finish. Until you do, “Forgot password” cannot reach you. Check your spam folder if it has not arrived.</Dialog.Description>
         <Button type="button" className="mt-6 w-full" onClick={dismissReminder}>Continue to TRS</Button>
+        {account.data.pendingEmail && <ResendEmailConfirmation pendingEmail={account.data.pendingEmail} className="mt-3" />}
         <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => { setChanging(true); setError(""); }}>Use a different email address</Button>
       </> : <form onSubmit={submit} noValidate>
         <Dialog.Title className="mt-2 font-display text-2xl font-semibold">Add your email address</Dialog.Title>

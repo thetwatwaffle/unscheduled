@@ -1,3 +1,4 @@
+import { ResendEmailConfirmation } from "@/components/resend-email-confirmation";
 import { XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
@@ -134,6 +135,7 @@ function AccountPage() {
         <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>
         <p className="mt-3 break-all text-sm text-muted-foreground">{isRealEmail(account.email) ? account.email : "No email address linked."}</p>
         {account.pendingEmail && <p className="mt-2 break-all text-sm text-primary">Awaiting confirmation: {account.pendingEmail}</p>}
+        {account.pendingEmail && <ResendEmailConfirmation pendingEmail={account.pendingEmail} className="mt-3 max-w-lg" />}
         <form onSubmit={updateEmail} onBlur={autosave.onBlur} onChange={autosave.onChange} className="mt-5 max-w-lg space-y-4">
           <label htmlFor="email" className="block text-sm">{isRealEmail(account.email) ? "New email address" : "Add your email address"}</label>
           <Input defaultValue={draftText(draft, "email", "")} id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="h-12" />
