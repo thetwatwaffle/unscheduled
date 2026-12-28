@@ -3,10 +3,10 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
-import { CaptionLogList } from "@/components/voice/voice-captions";
+import { CaptionLogList, CaptionWordDownload } from "@/components/voice/voice-captions";
 import { myAccountOptions } from "@/lib/account-queries";
 import { CAPTION_DAYS } from "@/lib/voice-captions";
-import { captionLogOptions, captionRoomsOptions } from "@/lib/voice-captions-queries";
+import { captionLogOptions, captionRoomsOptions, loadWholeCaptionLog } from "@/lib/voice-captions-queries";
 
 export const Route = createFileRoute("/_authenticated/admin/voice-text")({
   head: () => ({ meta: [
@@ -42,15 +42,16 @@ function VoiceTextPage() {
     <main className="mx-auto max-w-4xl px-5 py-12 md:py-20">
       <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Voice chat text.</h1>
-      <p className="mt-4 text-sm leading-6 text-muted-foreground">What was said in voice while captions were on. Only site owners can read this, and each line is removed {CAPTION_DAYS} days after it was said. Captions are switched on and off from inside a voice room.</p>
+      <p className="mt-4 text-sm leading-6 text-muted-foreground">What was said in voice while captions were on. Only site owners can read this, and each line is removed {CAPTION_DAYS} days after it was said. Captions are switched on and off from inside a voice room. A Word document you download stays on your device and is not removed with the rest.</p>
       {rooms.length ? <ul className="mt-8 grid gap-3">
         {rooms.map((room) => <li key={room.room} className="min-w-0 rounded-lg border border-border p-4">
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
             <div className="min-w-0">
               <h2 className="truncate font-semibold">{room.label}</h2>
               <p className="text-xs text-muted-foreground">{room.lines} {room.lines === 1 ? "line" : "lines"} · last {day(room.last)}</p>
             </div>
             <Button variant="outline" size="sm" className="shrink-0" aria-expanded={open === room.room} onClick={() => setOpen(open === room.room ? null : room.room)}>{open === room.room ? "Close" : "Read"}</Button>
+            <div className="col-span-full grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 sm:col-span-1 sm:block"><CaptionWordDownload label={room.label} load={() => loadWholeCaptionLog(room.room)} /></div>
           </div>
           {open === room.room ? <div className="mt-4 border-t border-border pt-4">
             {log.isPending ? <p className="text-sm text-muted-foreground" role="status">Loading…</p> : log.isError ? <p className="text-sm text-destructive" role="alert">The saved text could not be loaded.</p> : <>

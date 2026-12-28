@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Captions, CaptionsOff, ScrollText } from "lucide-react";
+import { Captions, CaptionsOff, Download, FileText, ScrollText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { deliverFile } from "@/lib/file-download";
+import { captionDocument, captionFileName } from "@/lib/voice-caption-export";
 import { CAPTION_DAYS, CAPTION_NOTICE, type CaptionLine } from "@/lib/voice-captions";
 import type { VoiceChat } from "./useVoiceChat";
 
@@ -20,6 +22,26 @@ export function CaptionLogList({ lines }: { lines: readonly CaptionLine[] }) {
       <p className="break-words">{line.text}</p>
     </li>)}
   </ol>;
+}
+
+type WordFile = { state: "idle" } | { state: "making" } | { state: "failed" } | { state: "ready"; blob: Blob; name: string };
+
+/** A room's saved text as a Word document. Two taps on purpose: the file is made first, so the download starts the instant the owner taps it (phones refuse a late one). */
+export function CaptionWordDownload({ label, load }: { label: string; load: () => Promise<CaptionLine[]> }) {
+  const [file, setFile] = useState<WordFile>({ state: "idle" });
+  const make = async () => {
+    setFile({ state: "making" });
+    try {
+      const now = new Date();
+      const blob = await captionDocument(label, await load(), now);
+      setFile({ state: "ready", blob, name: captionFileName(label, now) });
+    } catch { setFile({ state: "failed" }); }
+  };
+  if (file.state === "ready") return <Button size="sm" className="shrink-0" onClick={() => void deliverFile(file.blob, file.name)}><Download aria-hidden />Download</Button>;
+  return <>
+    <Button variant="outline" size="sm" className="shrink-0" disabled={file.state === "making"} onClick={() => void make()}><FileText aria-hidden />{file.state === "making" ? "Preparing…" : "Word document"}</Button>
+    {file.state === "failed" ? <p className="text-xs text-destructive" role="alert">The Word document could not be made. Please try again.</p> : null}
+  </>;
 }
 
 /** The captions part of a voice call: the notice everyone sees, the latest lines, and the owner's switch and saved text. */

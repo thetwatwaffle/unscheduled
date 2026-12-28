@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { CAPTIONS_OFF, readCaptionState, type CaptionLine, type VoiceCaptionSource } from "./voice-captions";
+import { CAPTION_EXPORT_PAGE, collectCaptionLog } from "./voice-caption-export";
 import { startVoiceCaptions } from "./voice-captions.functions";
 
 /** Saved lines of one room, oldest first. The database refuses anyone but a site owner. */
@@ -9,6 +10,13 @@ export async function loadCaptionLog(room: string): Promise<CaptionLine[]> {
   if (error) throw new Error("The saved text could not be loaded.");
   return (data ?? []).map((row) => ({ id: row.id, name: row.speaker_name, text: row.body, at: row.said_at })).reverse();
 }
+
+/** Every saved line of one room, oldest first, for the owner's download. The database refuses anyone but a site owner. */
+export const loadWholeCaptionLog = (room: string): Promise<CaptionLine[]> => collectCaptionLog(async (before) => {
+  const { data, error } = await supabase.rpc("voice_caption_log", { _room: room, _limit: CAPTION_EXPORT_PAGE, ...(before ? { _before: before } : {}) });
+  if (error) throw new Error("The saved text could not be loaded.");
+  return (data ?? []).map((row) => ({ id: row.id, name: row.speaker_name, text: row.body, at: row.said_at }));
+});
 
 /** Captions for one voice room, straight from the database, which decides who may switch them and who may be captioned. */
 export function voiceCaptionSource(room: () => string | null): VoiceCaptionSource {
