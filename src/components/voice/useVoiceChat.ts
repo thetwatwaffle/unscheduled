@@ -155,6 +155,27 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     try { await ending.leave(); } catch { /* already gone */ }
     try { await ending.destroy(); } catch { /* already gone */ }
   }, [silence, dropShare]);
+  // Phones take the microphone and sometimes the sound away from a page that is not on screen, and a page
+  // cannot stop that. Coming back puts both right again instead of leaving a silent call.
+  useEffect(() => {
+    const back = () => {
+      const live = call.current;
+      if (document.hidden || !live) return;
+      for (const el of players.current.values()) { if (el.paused) void el.play().catch(() => undefined); }
+      const mine = live.participants().local?.tracks.audio.persistentTrack;
+      if (!live.localAudio() || !mine || (mine.readyState === "live" && !mine.muted)) return;
+      // Give a paused microphone a moment to wake by itself before asking the phone for it again.
+      window.setTimeout(() => {
+        if (call.current !== live || document.hidden || !live.localAudio()) return;
+        const now = live.participants().local?.tracks.audio.persistentTrack;
+        if (now && now.readyState === "live" && !now.muted) return;
+        live.setLocalAudio(false, { forceDiscardTrack: true });
+        live.setLocalAudio(true);
+      }, 1500);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, []);
   const hangUpRef = useRef<() => void>(() => undefined);
   useEffect(() => { hangUpRef.current = () => { void hangUp(); }; }, [hangUp]);
 

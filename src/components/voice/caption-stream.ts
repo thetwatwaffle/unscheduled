@@ -13,8 +13,11 @@ export class CaptionStream {
   private stopped = false;
   private failures = 0;
   private retryAt = 0;
+  private module: Promise<boolean> | null = null;
 
-  constructor(private readonly open: (sampleRate: number) => Promise<string | null>, private readonly onText: (text: string) => void) {}
+  constructor(private readonly open: (sampleRate: number) => Promise<string | null>, private readonly onText: (text: string) => void) {
+    document.addEventListener("visibilitychange", this.wake);
+  }
 
   /** Call whenever something changes: `track` is my microphone, `sending` is "captions on and I am unmuted". */
   feed(track: MediaStreamTrack | null, sending: boolean) {
@@ -27,6 +30,7 @@ export class CaptionStream {
 
   stop() {
     this.stopped = true;
+    document.removeEventListener("visibilitychange", this.wake);
     this.wanted = false;
     this.closeSocket();
     this.dropGraph();
@@ -40,21 +44,49 @@ export class CaptionStream {
       const ctx = this.ctx;
       void ctx.resume().catch(() => undefined);
       const source = ctx.createMediaStreamSource(new MediaStream([track]));
-      // The older sound tap: it needs no extra script file, which the site's security rules would have to allow.
-      const tap = ctx.createScriptProcessor(4096, 1, 1);
-      const quiet = ctx.createGain();
-      quiet.gain.value = 0;
-      tap.onaudioprocess = (event) => {
+      const graph = { track, nodes: [source] as AudioNode[] };
+      this.graph = graph;
+      const send = (samples: Float32Array) => {
         const live = this.socket;
         if (!this.wanted || !live || live.readyState !== WebSocket.OPEN) return;
-        live.send(toPcm16(event.inputBuffer.getChannelData(0)).buffer as ArrayBuffer);
+        live.send(toPcm16(samples).buffer as ArrayBuffer);
       };
-      source.connect(tap);
-      tap.connect(quiet);
-      quiet.connect(ctx.destination);
-      this.graph = { track, nodes: [source, tap, quiet] };
+      void this.soundThread(ctx).then((ready) => {
+        if (this.graph !== graph || this.stopped) return;
+        const quiet = ctx.createGain();
+        quiet.gain.value = 0;
+        let tap: AudioNode;
+        if (ready) {
+          // Collected on the browser's sound thread, so a hidden or busy page does not drop words.
+          const node = new AudioWorkletNode(ctx, "caption-tap");
+          node.port.onmessage = (event: MessageEvent<Float32Array>) => { send(event.data); };
+          tap = node;
+        } else {
+          // Older browsers: the page itself collects the sound.
+          const old = ctx.createScriptProcessor(4096, 1, 1);
+          old.onaudioprocess = (event) => { send(event.inputBuffer.getChannelData(0)); };
+          tap = old;
+        }
+        source.connect(tap);
+        tap.connect(quiet);
+        quiet.connect(ctx.destination);
+        graph.nodes.push(tap, quiet);
+      }).catch(() => { if (this.graph === graph) this.graph = null; });
     } catch { this.graph = null; }
   }
+
+  private soundThread(ctx: AudioContext): Promise<boolean> {
+    if (!("audioWorklet" in ctx) || typeof AudioWorkletNode === "undefined") return Promise.resolve(false);
+    this.module ??= ctx.audioWorklet.addModule("/caption-tap.js").then(() => true, () => false);
+    return this.module;
+  }
+
+  /** Back on screen: some phones pause sound capture or drop the connection while the page is hidden. */
+  private readonly wake = () => {
+    if (document.hidden || this.stopped) return;
+    void this.ctx?.resume().catch(() => undefined);
+    if (this.wanted) this.connect();
+  };
 
   private dropGraph() {
     for (const node of this.graph?.nodes ?? []) { try { node.disconnect(); } catch { /* already apart */ } }
