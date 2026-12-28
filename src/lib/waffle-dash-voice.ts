@@ -10,7 +10,7 @@ export const VOICE_ROOM_HOURS = 6;
 export const VOICE_PASS_HOURS = 3;
 export const VOICE_ROOM_MAX_PEOPLE = 25;
 
-/** Voice only: nobody can send a camera or a screen, and nobody gets in without a pass from the site. */
+/** Voice and optional camera, never a screen share, and nobody gets in without a pass from the site. */
 export function voiceRoomSettings(nowSeconds: number) {
   return {
     privacy: "private" as const,
@@ -21,12 +21,12 @@ export function voiceRoomSettings(nowSeconds: number) {
       start_video_off: true,
       enable_chat: false,
       enable_screenshare: false,
-      permissions: { canSend: ["audio"] },
+      permissions: { canSend: ["audio", "video"] },
     },
   };
 }
 
-/** A member's pass into one room, under the username the site looked up itself. Starts muted. */
+/** A member's pass into one room, under the username the site looked up itself. The microphone starts on (owner: "like Discord"); the camera starts off. */
 export function voicePassSettings(roomName: string, userName: string, nowSeconds: number) {
   return {
     properties: {
@@ -36,16 +36,16 @@ export function voicePassSettings(roomName: string, userName: string, nowSeconds
       eject_at_token_exp: true,
       is_owner: false,
       start_video_off: true,
-      start_audio_off: true,
+      start_audio_off: false,
       enable_screenshare: false,
-      permissions: { canSend: ["audio"] },
+      permissions: { canSend: ["audio", "video"] },
     },
   };
 }
 
 export type VoicePass = { status: "ready"; url: string; token: string } | { status: "closed" } | { status: "unavailable" };
 
-export interface VoicePerson { id: string; name: string; me: boolean; muted: boolean }
+export interface VoicePerson { id: string; name: string; me: boolean; muted: boolean; camera: boolean }
 
 /** Who is in voice, me first, then by name. */
 export const sortVoicePeople = (people: readonly VoicePerson[]): VoicePerson[] =>
