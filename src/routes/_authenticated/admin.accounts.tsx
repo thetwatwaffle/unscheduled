@@ -12,6 +12,7 @@ import { AccountFrame } from "@/components/account-frame";
 import { PgpKeyReset } from "@/components/pgp-key-reset";
 import { SecurityOfficerPicker } from "@/components/security-officer-picker";
 import { inviteAllowance } from "@/lib/invite-rules";
+import { invitePermissionsOptions, setInvitePermission } from "@/lib/invite-permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
@@ -88,6 +89,7 @@ function ManageAccountsPage() {
               {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
               <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />
               <VendorToggle userId={member.id} name={member.display_name} />
+              {me?.isOwner && <InviteAccessToggle userId={member.id} name={member.display_name} />}
             </div>
             <RenameMember userId={member.id} displayName={member.display_name} username={member.username} />
             <PgpKeyReset userId={member.id} name={member.display_name} isSelf={member.isSelf} />
@@ -161,6 +163,27 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
     </label>}
     {vendor && <StoreSecondOwner vendorId={vendor.id} storeName={vendor.name} />}
     {coOwned && <p className="mt-2 text-xs text-muted-foreground">Second owner of {vendors?.find((v) => v.id === coOwned.vendorId)?.name ?? "a store"}.</p>}
+    {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+  </div>;
+}
+
+/** Owners only: lets this member generate invite links, both the one-time link and the 24-hour link. */
+function InviteAccessToggle({ userId, name }: { userId: string; name: string }) {
+  const queryClient = useQueryClient();
+  const { data: allowed } = useQuery(invitePermissionsOptions);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function toggle(on: boolean) {
+    setBusy(true); setError("");
+    try { await setInvitePermission(userId, on); }
+    catch { setError("Could not change invite access."); }
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["invite-permissions"] }), queryClient.invalidateQueries({ queryKey: ["my-account"] })]);
+    setBusy(false);
+  }
+  return <div>
+    <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-3 py-2 text-sm" title="Lets this member generate one-time invite links and 24-hour invite links, up to 3 unused at a time.">
+      <input type="checkbox" checked={Boolean(allowed?.includes(userId))} disabled={busy || !allowed} onChange={(e) => toggle(e.target.checked)} aria-label={`Invite links for ${name}`} /> Can make invite links
+    </label>
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }

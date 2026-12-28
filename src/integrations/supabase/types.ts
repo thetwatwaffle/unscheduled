@@ -3996,6 +3996,10 @@ export type Database = {
         Args: { _username: string; _vendor_id: string }
         Returns: number
       }
+      admin_account_invite_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
       admin_store_co_owners: {
         Args: Record<PropertyKey, never>
@@ -4771,6 +4775,10 @@ export type Database = {
           vendor_id: string
           vendor_name: string
         }[]
+      }
+      set_account_invite_permission: {
+        Args: { _on: boolean; _user_id: string }
+        Returns: boolean
       }
       set_email_notifications: { Args: { _enabled: boolean }; Returns: boolean }
       set_member_discord_link: {

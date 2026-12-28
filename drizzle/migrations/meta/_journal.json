@@ -1128,6 +1128,13 @@
       "when": 1798488547884,
       "tag": "0160_clear_voice_caption_log",
       "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1798490939956,
+      "tag": "0161_owner_sets_account_invite_permission",
+      "breakpoints": true
     }
   ]
 }
