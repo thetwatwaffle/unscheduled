@@ -23,10 +23,10 @@ async function daily(method: "GET" | "POST" | "DELETE", path: string, body?: unk
 }
 
 /**
- * Makes sure the voice-only room exists (keeping it alive a few more hours) and issues one member's pass into it.
+ * Makes sure the room exists (keeping it alive a few more hours) and issues one member's pass into it.
  * Null when the voice service refuses or cannot be reached.
  */
-export async function openVoiceRoom(roomName: string, userName: string): Promise<{ url: string; token: string } | null> {
+export async function openVoiceRoom(roomName: string, userName: string, userId: string): Promise<{ url: string; token: string } | null> {
   const now = Date.now() / 1000;
   const settings = voiceRoomSettings(now);
   const path = `/rooms/${encodeURIComponent(roomName)}`;
@@ -38,7 +38,7 @@ export async function openVoiceRoom(roomName: string, userName: string): Promise
   }
   const url = room.status < 300 ? room.data?.["url"] : null;
   if (typeof url !== "string" || !url.startsWith("https://")) return null;
-  const pass = await daily("POST", "/meeting-tokens", voicePassSettings(roomName, userName, now));
+  const pass = await daily("POST", "/meeting-tokens", voicePassSettings(roomName, userName, userId, now));
   const token = pass.status < 300 ? pass.data?.["token"] : null;
   return typeof token === "string" && token ? { url, token } : null;
 }

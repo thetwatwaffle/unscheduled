@@ -1093,6 +1093,13 @@
       "when": 1798470308851,
       "tag": "0155_chat_voice_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1798475527303,
+      "tag": "0156_voice_priority_speaker",
+      "breakpoints": true
     }
   ]
 }

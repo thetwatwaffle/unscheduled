@@ -238,7 +238,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
             <SelectTrigger aria-labelledby="chat-kind-label" className="mt-1"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="text">Text channel</SelectItem><SelectItem value="voice">Voice channel</SelectItem></SelectContent>
           </Select>
-          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera if they choose. It has no written messages and cannot be changed to text later." : "Members write messages here."}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera or a shared screen if they choose. It has no written messages and cannot be changed to text later." : "Members write messages here."}</p>
         </div> : null}
         {!isCategory ? <label className="text-sm">Description (optional)
           <Input className="mt-1" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
@@ -289,7 +289,7 @@ function VoiceRoomView({ room, here, onBack }: { room: ChatChannel; here: string
     </header>
     <div className="min-h-0 flex-1 overflow-y-auto p-4">
       {joined ? <VoiceCallControls voice={site.voice} /> : <>
-        <p className="text-sm text-muted-foreground">Talk with other members here. Your microphone is on as soon as you join; your camera stays off unless you turn it on. Voice stays on while you use the rest of the site, until you leave.</p>
+        <p className="text-sm text-muted-foreground">Talk with other members here. Your microphone is on as soon as you join; your camera stays off unless you turn it on, and from a computer you can share one window or tab. Voice stays on while you use the rest of the site, until you leave.</p>
         <Button className="mt-4" disabled={site.voice.status === "joining"} onClick={() => site.joinRoom({ id: room.id, name: room.name })}>{joining ? <Loader2 className="animate-spin" aria-hidden /> : <Volume2 aria-hidden />}{joining ? "Joining…" : "Join voice"}</Button>
         {site.voice.status === "on" && !mine ? <p className="mt-2 text-xs text-muted-foreground">Joining here takes you out of {site.room?.name ?? "your other voice channel"}.</p> : null}
         <h2 className="mt-6 text-sm font-semibold">{here.length ? "In voice now" : "Nobody is in voice right now."}</h2>

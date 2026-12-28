@@ -72,7 +72,7 @@ const securityHeadersMiddleware = createMiddleware().server(async ({ next }) => 
   // Stripe origins serve only the embedded card form on the outfit shop; nothing else may be framed.
   headers.set("Content-Security-Policy", `default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://js.stripe.com ${DAILY_HTTP}; frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: ${backend.http} https://*.stripe.com; media-src 'self' blob: ${backend.http}; connect-src 'self' blob: ${backend.http} ${backend.ws} https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com https://api.stripe.com ${DAILY_HTTP} ${DAILY_WS} https://prod-ks.pluot.blue; worker-src 'self' blob:; manifest-src 'self'`);
   headers.set("X-Frame-Options", "DENY");
-  headers.set("Permissions-Policy", "camera=(self), microphone=(self), geolocation=(self), payment=(), usb=()");
+  headers.set("Permissions-Policy", "camera=(self), microphone=(self), display-capture=(self), geolocation=(self), payment=(), usb=()");
   const outgoingResponse = new Response(response.body, {
     status: response.status,
     statusText: response.statusText,

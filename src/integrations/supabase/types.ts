@@ -3624,6 +3624,36 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_priority_speakers: {
+        Row: {
+          room: string
+          set_at: string
+          set_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          room: string
+          set_at?: string
+          set_by: string
+          user_id: string
+        }
+        Update: {
+          room?: string
+          set_at?: string
+          set_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_priority_speakers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_outfit_packs: {
         Row: {
           character_id: string
@@ -4711,6 +4741,10 @@ export type Database = {
         Args: { _username: string; _vendor_id: string }
         Returns: undefined
       }
+      set_voice_priority_speaker: {
+        Args: { _room: string; _user_id: string }
+        Returns: Json
+      }
       set_waffle_dash_outfit_pack: {
         Args: { _character_id: string; _enabled: boolean; _user_id: string }
         Returns: Json
@@ -4816,6 +4850,8 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      voice_priority_speaker: { Args: { _room: string }; Returns: Json }
+      voice_room_open_to_me: { Args: { _room: string }; Returns: boolean }
       waffle_dash_can_host: {
         Args: Record<PropertyKey, never>
         Returns: boolean

@@ -20,7 +20,7 @@ export const joinTournamentVoice = createServerFn({ method: "POST" })
     if (answer?.status !== "open" || typeof answer.name !== "string" || !answer.name) return { status: "closed" };
     const { openVoiceRoom } = await import("./daily.server");
     try {
-      const room = await openVoiceRoom(voiceRoomName(data.id), answer.name);
+      const room = await openVoiceRoom(voiceRoomName(data.id), answer.name, context.userId);
       return room ? { status: "ready", ...room } : { status: "unavailable" };
     } catch (error) {
       console.error("Voice chat could not be opened:", error instanceof Error ? error.message : "unknown error");

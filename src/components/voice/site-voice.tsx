@@ -2,12 +2,13 @@ import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, 
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Mic, MicOff, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { Loader2, Megaphone, Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
-import { aloneTooLong, VOICE_ALONE_MINUTES, type ChatVoicePresence } from "@/lib/chat-voice";
+import { aloneTooLong, chatVoiceRoomName, VOICE_ALONE_MINUTES, type ChatVoicePresence } from "@/lib/chat-voice";
+import { voicePrioritySource } from "@/lib/voice-priority-queries";
 import { chatVoicePresence, joinChatVoice } from "@/lib/chat-voice.functions";
 import type { VoicePass } from "@/lib/waffle-dash-voice";
 import { useVoiceChat, type VoiceChat } from "./useVoiceChat";
@@ -55,7 +56,8 @@ export function SiteVoiceProvider({ children, testPass }: { children: ReactNode;
     if (!wanted) return { status: "closed" };
     return testPass ? testPass(wanted.id) : ask({ data: { roomId: wanted.id } });
   }, [ask, testPass]);
-  const voice = useVoiceChat(getPass, "You can't join this voice channel right now.");
+  const priority = useMemo(() => voicePrioritySource(() => roomRef.current ? chatVoiceRoomName(roomRef.current.id) : null), []);
+  const voice = useVoiceChat(getPass, "You can't join this voice channel right now.", testPass ? undefined : priority);
   const { status, join, leave, error } = voice;
 
   const joinRoom = useCallback((next: VoiceRoom) => {
@@ -109,18 +111,24 @@ export function SiteVoiceProvider({ children, testPass }: { children: ReactNode;
   </SiteVoiceContext>;
 }
 
-/** Mute, camera and leave, the camera pictures and who is here. Shown in the voice channel and in the floating controls. */
+/** Mute, camera, screen share and leave, the pictures and who is here. Shown in the voice channel and in the floating controls. */
 export function VoiceCallControls({ voice }: { voice: VoiceChat }) {
-  const shown = voice.people.filter((p) => voice.pictures.has(p.id));
+  const cameras = voice.people.filter((p) => voice.pictures.has(p.id));
+  const screens = voice.people.filter((p) => voice.screens.has(p.id));
   return <div className="min-w-0">
     <div className="flex flex-wrap gap-2">
       <Button variant={voice.muted ? "default" : "secondary"} aria-pressed={!voice.muted} onClick={voice.toggleMute}>{voice.muted ? <MicOff aria-hidden /> : <Mic aria-hidden />}{voice.muted ? "Unmute" : "Mute"}</Button>
       <Button variant={voice.cameraOn ? "default" : "secondary"} aria-pressed={voice.cameraOn} onClick={voice.toggleCamera}>{voice.cameraOn ? <Video aria-hidden /> : <VideoOff aria-hidden />}{voice.cameraOn ? "Camera off" : "Camera on"}</Button>
+      {voice.canShareScreen ? <Button variant={voice.sharingScreen ? "default" : "secondary"} aria-pressed={voice.sharingScreen} onClick={voice.toggleScreen}>{voice.sharingScreen ? <MonitorOff aria-hidden /> : <MonitorUp aria-hidden />}{voice.sharingScreen ? "Stop sharing" : "Share screen"}</Button> : null}
       <Button variant="destructive" onClick={voice.leave}><PhoneOff aria-hidden />Leave voice</Button>
     </div>
-    <p className="mt-2 text-xs text-muted-foreground" role="status">{voice.muted ? "You are muted. Others cannot hear you." : "Your microphone is on."}{voice.cameraOn ? " Your camera is on." : ""}</p>
-    {shown.length ? <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Cameras">
-      {shown.map((p) => {
+    <p className="mt-2 text-xs text-muted-foreground" role="status">{voice.muted ? "You are muted. Others cannot hear you." : "Your microphone is on."}{voice.cameraOn ? " Your camera is on." : ""}{voice.sharingScreen ? " You are sharing a window or tab." : ""}{voice.quietened ? " Others are turned down while the priority speaker talks." : ""}</p>
+    {screens.length || cameras.length ? <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Screens and cameras">
+      {screens.map((p) => {
+        const track = voice.screens.get(p.id);
+        return track ? <VoicePicture key={`screen-${p.id}`} screen track={track} name={p.name} me={p.me} className="rounded-lg border border-border bg-black" labelClassName="bg-black/70 text-white" /> : null;
+      })}
+      {cameras.map((p) => {
         const track = voice.pictures.get(p.id);
         return track ? <VoicePicture key={p.id} track={track} name={p.name} me={p.me} className="rounded-lg border border-border bg-black" labelClassName="bg-black/70 text-white" /> : null;
       })}
@@ -128,10 +136,18 @@ export function VoiceCallControls({ voice }: { voice: VoiceChat }) {
     <ul className="mt-3 grid gap-1.5" aria-label="In voice chat">
       {voice.people.map((p) => {
         const talking = voice.talkingId === p.id && !p.muted;
+        const priority = voice.prioritySpeakerId !== null && p.userId === voice.prioritySpeakerId;
         return <li key={p.id} data-testid="voice-person" className="grid min-h-9 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm">
           <span aria-hidden className={cn("size-3 rounded-full border border-muted-foreground", talking && "border-primary bg-primary")} />
           <span className="min-w-0 truncate">{p.name}{p.me ? " (you)" : ""}{talking ? <span className="sr-only"> is talking</span> : null}</span>
-          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">{p.camera ? <Video className="size-3.5" aria-label="Camera on" /> : null}{p.muted ? "Muted" : ""}</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
+            {priority ? <span className="inline-flex items-center gap-1 font-semibold text-primary"><Megaphone className="size-3.5" aria-hidden />Priority</span> : null}
+            {p.screen ? <MonitorUp className="size-3.5" aria-label="Sharing a screen" /> : null}
+            {p.camera ? <Video className="size-3.5" aria-label="Camera on" /> : null}
+            {p.muted ? "Muted" : ""}
+            {voice.canGivePriority && !priority ? <Button variant="outline" size="sm" aria-label={`Make ${p.name} the priority speaker`} onClick={() => voice.givePriority(p.userId)}>Give priority</Button> : null}
+            {voice.canGivePriority && priority && !p.me ? <Button variant="outline" size="sm" aria-label={`Take priority speaker back from ${p.name}`} onClick={() => voice.givePriority(null)}>Take back</Button> : null}
+          </span>
         </li>;
       })}
     </ul>
