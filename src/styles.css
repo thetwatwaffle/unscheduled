@@ -426,7 +426,8 @@
 .vault-links > a.vault-glow-red { --vault-glow: #ff2a2a; }
 .vault-links > a.vault-glow-yellow { --vault-glow: #ffe614; }
 .vault-links > a.vault-glow-purple { --vault-glow: #9d1cff; }
-.vault-links > a.vault-glow-black { --vault-glow: #000000; }
+.vault-links > a.vault-glow-lime { --vault-glow: #c8ff1a; }
+.vault-links > a.vault-glow-silver { --vault-glow: #9fb4c7; }
 @media (max-width: 767px) {
   .vault-links > a.vault-glow {
     padding: 16px;

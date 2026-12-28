@@ -114,7 +114,7 @@ function VaultPage() {
       <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
       <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
-        <Link to="/market" className={`${quickLinkClass} vault-glow vault-glow-black`}><VaultCardContent title="Marketplace" /></Link>
+        <Link to="/market" className={`${quickLinkClass} vault-glow vault-glow-lime`}><VaultCardContent title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/orders" className={`${quickLinkClass} vault-glow vault-glow-blue`}><VaultCardContent title="My Orders" /></Link>
         <span aria-hidden className="text-border">¦</span>
@@ -145,7 +145,7 @@ function VaultPage() {
         </>}
         {account.level === "member" && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/account" className={quickLinkClass}><VaultCardContent title="Account settings" /></Link>
+          <Link to="/account" className={`${quickLinkClass} vault-glow vault-glow-silver`}><VaultCardContent title="Account settings" /></Link>
         </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
