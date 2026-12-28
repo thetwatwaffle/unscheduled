@@ -145,7 +145,7 @@ function VaultPage() {
         </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-apply" className={quickLinkClass}><VaultCardContent title="Apply for Vendor Account" /></Link>
+          <Link to="/vendor-apply" className={`${quickLinkClass} vault-glow vault-glow-amber`}><VaultCardContent title="Apply for Vendor Account" /></Link>
         </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>
