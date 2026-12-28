@@ -3624,6 +3624,53 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_caption_lines: {
+        Row: {
+          body: string
+          id: string
+          room: string
+          said_at: string
+          speaker_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          room: string
+          said_at?: string
+          speaker_name: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          room?: string
+          said_at?: string
+          speaker_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voice_caption_rooms: {
+        Row: {
+          room: string
+          started_at: string
+          started_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          room: string
+          started_at?: string
+          started_by: string
+        }
+        Update: {
+          room?: string
+          started_at?: string
+          started_by?: string
+        }
+        Relationships: []
+      }
       voice_priority_speakers: {
         Row: {
           room: string
@@ -4699,6 +4746,10 @@ export type Database = {
         }
         Returns: string
       }
+      save_voice_caption: {
+        Args: { _room: string; _text: string }
+        Returns: boolean
+      }
       search_market_products: {
         Args: {
           minimum_rating?: number
@@ -4740,6 +4791,10 @@ export type Database = {
       set_store_co_owner: {
         Args: { _username: string; _vendor_id: string }
         Returns: undefined
+      }
+      set_voice_captions: {
+        Args: { _on: boolean; _room: string }
+        Returns: Json
       }
       set_voice_priority_speaker: {
         Args: { _room: string; _user_id: string }
@@ -4850,6 +4905,16 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      voice_caption_log: {
+        Args: { _before?: string; _limit?: number; _room: string }
+        Returns: {
+          body: string
+          id: string
+          said_at: string
+          speaker_name: string
+        }[]
+      }
+      voice_captions_state: { Args: { _room: string }; Returns: Json }
       voice_priority_speaker: { Args: { _room: string }; Returns: Json }
       voice_room_open_to_me: { Args: { _room: string }; Returns: boolean }
       waffle_dash_can_host: {
