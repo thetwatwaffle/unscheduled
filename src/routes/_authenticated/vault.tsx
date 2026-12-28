@@ -130,7 +130,7 @@ function VaultPage() {
         <span aria-hidden className="text-border">¦</span>
         <Link to="/chat" className={`${quickLinkClass} vault-glow vault-glow-purple`}><VaultCardContent title="Group Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/pgp-messages" className={`${quickLinkClass} vault-glow vault-glow-yellow`}><VaultCardContent title="PGP Chat" /></Link>
+        <Link to="/pgp-messages" className={`${quickLinkClass} vault-glow vault-glow-yellow`}><VaultCardContent title="Secure Messaging" /></Link>
         <span aria-hidden className="text-border">¦</span>
         {showReferralButton(referralStores, store?.id ?? null) && <>
           <Link to="/market/referrals" className={quickLinkClass}><VaultCardContent title="Referrals" /></Link>
@@ -153,7 +153,7 @@ function VaultPage() {
         </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-apply" className={`${quickLinkClass} vault-glow vault-glow-amber`}><VaultCardContent title="Apply for Vendor Account" /></Link>
+          <Link to="/vendor-apply" className={`${quickLinkClass} vault-glow vault-glow-amber`}><VaultCardContent title="Become a Vendor" /></Link>
         </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>

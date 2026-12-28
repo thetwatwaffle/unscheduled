@@ -18,14 +18,14 @@ async function openMenu(showAccountSettings: boolean, showVendorApplication: boo
 describe("member More menu navigation", () => {
   it("opens the vendor application from More for a non-vendor member", async () => {
     await openMenu(false, true);
-    fireEvent.click(await screen.findByRole("link", { name: "Apply for Vendor Account" }));
+    fireEvent.click(await screen.findByRole("link", { name: "Become a Vendor" }));
     expect(await screen.findByRole("heading", { name: "Vendor application" })).toBeVisible();
   });
 
   it("does not offer an application to an existing member vendor", async () => {
     await openMenu(false, false);
     await screen.findByRole("heading", { name: "Your TRS" });
-    expect(screen.queryByRole("link", { name: "Apply for Vendor Account" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Become a Vendor" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Account settings" })).toBeNull();
   });
 

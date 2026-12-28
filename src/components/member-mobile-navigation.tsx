@@ -19,7 +19,7 @@ const moreDestinations = [
   { to: "/orders", label: "My orders", icon: ClipboardList, feature: "orders" },
   { to: "/membership", label: "Membership", icon: Crown, feature: null },
   { to: "/account", label: "Account settings", icon: Settings, feature: null },
-  { to: "/vendor-apply", label: "Apply for Vendor Account", icon: ClipboardList, feature: null },
+  { to: "/vendor-apply", label: "Become a Vendor", icon: ClipboardList, feature: null },
   { to: "/support", label: "Contact Us", icon: Contact, feature: null },
 ] as const;
 

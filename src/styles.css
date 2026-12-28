@@ -409,14 +409,17 @@
   width: 1.5rem;
   height: 1.5rem;
 }
-/* Glowing Vault buttons (owner, 28 Dec 2026): the same square as the other Vault buttons, with a purple outer
-   border and a coloured line touching it that glows inward. Pink (Invite links) unless a colour class is added. */
+/* Glowing Vault buttons (owner, 28 Dec 2026): each button's own neon colour is its border (no purple outer
+   border), with a soft inward glow and the icon in the same colour. Pink (Invite links) unless a colour class is added. */
 .vault-links > a.vault-glow {
   --vault-glow: var(--neon-pink);
   padding: 6px 12px;
-  border: 2px solid var(--primary);
+  border: 2px solid var(--vault-glow);
   border-radius: 8px;
-  box-shadow: inset 0 0 0 2px var(--vault-glow), inset 0 0 16px 3px color-mix(in oklab, var(--vault-glow) 65%, transparent);
+  box-shadow: inset 0 0 14px 2px color-mix(in oklab, var(--vault-glow) 42%, transparent);
+}
+.vault-links > a.vault-glow svg {
+  color: var(--vault-glow);
 }
 .vault-links > a.vault-glow-blue { --vault-glow: #2b8cff; }
 .vault-links > a.vault-glow-green { --vault-glow: #39ff14; }
@@ -438,10 +441,25 @@
 .vault-links > a.vault-wide {
   flex: 1 0 100%;
   grid-column: 1 / -1;
-  min-height: 72px;
   padding: 16px 20px;
   font-size: 16px;
   font-weight: 600;
+}
+/* All Vault buttons (owner, 28 Dec 2026): one consistent height. */
+.vault-links {
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+.vault-links > span {
+  align-self: center;
+}
+@media (min-width: 768px) {
+  .vault-links > a {
+    min-height: 60px;
+  }
+  .vault-links > a.vault-wide {
+    padding: 6px 20px;
+  }
 }
 /* All Vault buttons (owner, 28 Dec 2026): icon and words sit in the middle of the button. */
 .vault-links > a {
