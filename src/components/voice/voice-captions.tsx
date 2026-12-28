@@ -45,7 +45,7 @@ export function CaptionWordDownload({ label, load }: { label: string; load: () =
 }
 
 /** The captions part of a voice call: the notice everyone sees, the latest lines, and the owner's switch and saved text. */
-export function VoiceCaptions({ voice }: { voice: VoiceChat }) {
+export function VoiceCaptions({ voice, label = "Voice chat" }: { voice: VoiceChat; label?: string }) {
   const [reading, setReading] = useState(false);
   const log = useQuery({ queryKey: ["voice-caption-log", "in-call"], queryFn: voice.captionLog, enabled: reading && voice.canSwitchCaptions, staleTime: 0, gcTime: 0 });
   if (!voice.captionsOn && !voice.canSwitchCaptions) return null;
@@ -66,7 +66,10 @@ export function VoiceCaptions({ voice }: { voice: VoiceChat }) {
           <DialogTitle>Saved text</DialogTitle>
           <DialogDescription>What was said in this room while captions were on. Only site owners can read this; it is removed after {CAPTION_DAYS} days.</DialogDescription>
         </DialogHeader>
-        {log.isPending ? <p className="text-sm text-muted-foreground" role="status">Loading…</p> : log.isError ? <p className="text-sm text-destructive" role="alert">The saved text could not be loaded.</p> : <CaptionLogList lines={log.data} />}
+        {log.isPending ? <p className="text-sm text-muted-foreground" role="status">Loading…</p> : log.isError ? <p className="text-sm text-destructive" role="alert">The saved text could not be loaded.</p> : <>
+          {log.data.length ? <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2"><CaptionWordDownload label={label} load={voice.captionLogWhole} /></div> : null}
+          <CaptionLogList lines={log.data} />
+        </>}
       </DialogContent>
     </Dialog>
   </div>;

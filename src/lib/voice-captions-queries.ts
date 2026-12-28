@@ -47,6 +47,10 @@ export function voiceCaptionSource(room: () => string | null): VoiceCaptionSourc
       const name = room();
       return name ? loadCaptionLog(name) : [];
     },
+    wholeLog: async () => {
+      const name = room();
+      return name ? loadWholeCaptionLog(name) : [];
+    },
   };
 }
 

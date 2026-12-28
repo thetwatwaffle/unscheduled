@@ -23,6 +23,8 @@ export interface VoiceCaptionSource {
   open: (sampleRate: number) => Promise<string | null>;
   save: (text: string) => Promise<void>;
   log: () => Promise<CaptionLine[]>;
+  /** Every saved line of the room, for the owner's download. */
+  wholeLog: () => Promise<CaptionLine[]>;
 }
 
 /** The site's answer, read defensively. */
