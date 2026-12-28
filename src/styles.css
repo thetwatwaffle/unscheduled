@@ -422,6 +422,11 @@
 .vault-links > a.vault-glow-green { --vault-glow: #39ff14; }
 .vault-links > a.vault-glow-orange { --vault-glow: #ff8a1f; }
 .vault-links > a.vault-glow-teal { --vault-glow: #14e0c8; }
+.vault-links > a.vault-glow-white { --vault-glow: #ffffff; }
+.vault-links > a.vault-glow-red { --vault-glow: #ff2a2a; }
+.vault-links > a.vault-glow-yellow { --vault-glow: #ffe614; }
+.vault-links > a.vault-glow-purple { --vault-glow: #9d1cff; }
+.vault-links > a.vault-glow-black { --vault-glow: #000000; }
 @media (max-width: 767px) {
   .vault-links > a.vault-glow {
     padding: 16px;

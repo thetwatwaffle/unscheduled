@@ -114,23 +114,23 @@ function VaultPage() {
       <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
       <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
-        <Link to="/market" className={quickLinkClass}><VaultCardContent title="Marketplace" /></Link>
+        <Link to="/market" className={`${quickLinkClass} vault-glow vault-glow-black`}><VaultCardContent title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/orders" className={`${quickLinkClass} vault-glow vault-glow-blue`}><VaultCardContent title="My Orders" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/profile" className={`${quickLinkClass} vault-glow vault-glow-teal`}><VaultCardContent title="Your Profile" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/chat" className={quickLinkClass}><VaultCardContent title="Group Chat" /></Link>
+        <Link to="/chat" className={`${quickLinkClass} vault-glow vault-glow-purple`}><VaultCardContent title="Group Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/pgp-messages" className={quickLinkClass}><VaultCardContent title="PGP Chat" /></Link>
+        <Link to="/pgp-messages" className={`${quickLinkClass} vault-glow vault-glow-yellow`}><VaultCardContent title="PGP Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
         {showReferralButton(referralStores, store?.id ?? null) && <>
           <Link to="/market/referrals" className={quickLinkClass}><VaultCardContent title="Referrals" /></Link>
           <span aria-hidden className="text-border">¦</span>
         </>}
-        <Link to="/membership" className={quickLinkClass}><VaultCardContent title="Membership" /></Link>
+        <Link to="/membership" className={`${quickLinkClass} vault-glow vault-glow-white`}><VaultCardContent title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/support" className={quickLinkClass}><VaultCardContent title="Contact Us" /></Link>
+        <Link to="/support" className={`${quickLinkClass} vault-glow vault-glow-red`}><VaultCardContent title="Contact Us" /></Link>
         {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/invites" className={`${quickLinkClass} vault-glow`}><VaultCardContent title="Invite links" /></Link>
