@@ -106,7 +106,7 @@ function VaultPage() {
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
       <img src={emblem.url} alt="TRS" className="mb-5 h-20 w-28 object-contain md:hidden" />
-      <p className="break-words font-mono text-sm text-muted-foreground">Welcome back, <span className="font-semibold text-foreground">{account.profile.display_name}</span></p>
+      <p className="break-words font-mono text-sm text-muted-foreground">Welcome back, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
       <h1 className="mt-3 font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
       <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">The most exclusive corner of the clear net.</p>
       <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground md:text-xs">Private members access · The Reference Standard</p>

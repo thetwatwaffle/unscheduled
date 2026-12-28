@@ -457,6 +457,10 @@
 .vault-links > a > span {
   align-items: center;
 }
+/* Vault greeting (owner, 28 Dec 2026): the member's name glows pinkish purple. */
+.vault-name {
+  text-shadow: 0 0 6px #e85bff, 0 0 14px #e85bff, 0 0 28px color-mix(in oklab, #e85bff 70%, transparent);
+}
 .games-title {
   color: var(--gold);
   text-shadow: 0 0 18px var(--gold-glow), 0 0 48px var(--gold-glow);
