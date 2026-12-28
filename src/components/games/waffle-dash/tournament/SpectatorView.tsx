@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { resolveCharacterId } from "@/games/waffle-dash/characters";
 import { createGame, isSlipping, step, STEP, type GameState, type Input } from "@/games/waffle-dash/engine";
 import { formatTime } from "@/games/waffle-dash/party";
 import { Fx, Renderer, viewScale } from "@/games/waffle-dash/render";
 import { StepStream } from "@/games/waffle-dash/replay";
-import { RACES_EACH, type Entrant } from "@/games/waffle-dash/tournament";
+import { entrantLook, RACES_EACH, type Entrant } from "@/games/waffle-dash/tournament";
 import { LAPS } from "@/games/waffle-dash/track";
 import { requestTournamentSync } from "@/lib/waffle-dash-tournaments";
 import { prefersReducedMotion } from "../ui";
@@ -60,7 +59,8 @@ export function SpectatorView({ tournamentId, trackId, racer, connect = liveFeed
 
   const racing = racer.racing;
   const raceNo = racer.racesUsed;
-  const look = resolveCharacterId(racer.characterId);
+  // The racer's paid outfit shows too: the page fetches its picture while the tournament runs.
+  const look = entrantLook(racer);
   useEffect(() => {
     if (!racing) return;
     const canvas = canvasRef.current;

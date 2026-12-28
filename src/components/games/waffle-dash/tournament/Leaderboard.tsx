@@ -1,6 +1,5 @@
-import { DEFAULT_CHARACTER_ID, resolveCharacterId } from "@/games/waffle-dash/characters";
 import { formatTime } from "@/games/waffle-dash/party";
-import { RACES_EACH, standings, type Entrant, type TournamentStatus } from "@/games/waffle-dash/tournament";
+import { entrantLook, RACES_EACH, standings, type Entrant, type TournamentStatus } from "@/games/waffle-dash/tournament";
 import { cn } from "@/lib/utils";
 import { CharacterAvatar } from "../ui";
 
@@ -31,7 +30,7 @@ export function Leaderboard({ entrants, status }: { entrants: readonly Entrant[]
               className={cn("grid grid-cols-[2rem_auto_minmax(0,1fr)_auto] items-center gap-2.5 px-4 py-2.5", e.me && "bg-secondary/35", e.current && "outline-3 -outline-offset-3 outline-primary")}
             >
               <span className="font-display text-xl tabular-nums" aria-label={place === null ? "No place yet" : `Place ${place}`}>{place ?? "–"}</span>
-              <CharacterAvatar characterId={e.characterId ? resolveCharacterId(e.characterId) : DEFAULT_CHARACTER_ID} size={34} />
+              <CharacterAvatar characterId={entrantLook(e)} size={34} />
               <span className="min-w-0">
                 <span className="block truncate font-display text-base leading-tight">{e.name}{e.me ? " (you)" : ""}</span>
                 <span className="block truncate text-xs text-muted-foreground">{note(e, status)}</span>

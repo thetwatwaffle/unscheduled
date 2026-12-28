@@ -7,17 +7,18 @@ import { supabase } from "@/integrations/supabase/client";
 import { markWaffleAssetsUnavailable, setWaffleAssetUrls, WAFFLE_DASH_FILES } from "@/games/waffle-dash/assetUrls";
 import { sfx } from "@/games/waffle-dash/audio";
 import { DEFAULT_CHARACTER_ID } from "@/games/waffle-dash/characters";
-import { outfitSheetFilesFor } from "@/games/waffle-dash/outfit-atlases";
+import { outfitSheetFile, outfitSheetFilesFor } from "@/games/waffle-dash/outfit-atlases";
 import { characterIdOf, enforceOutfits, formatTime, lookIdOf, parseParty, STORAGE_KEY } from "@/games/waffle-dash/party";
 import type { RunLog } from "@/games/waffle-dash/replay";
-import { currentRacer, MAX_TITLE_LENGTH, nextRacer, RACES_EACH, standings, type Entrant, type Tournament } from "@/games/waffle-dash/tournament";
+import { currentRacer, MAX_TITLE_LENGTH, nextRacer, outfitsOnShow, RACES_EACH, standings, type Entrant, type Tournament } from "@/games/waffle-dash/tournament";
 import { DEFAULT_TRACK_ID, getTrackDef, TRACKS } from "@/games/waffle-dash/tracks";
+import { parseLookId } from "@/games/waffle-dash/outfits";
 import { myAccountOptions } from "@/lib/account-queries";
 import { submitWaffleDashRun } from "@/lib/waffle-dash-records";
 import { outfitPacksOptions } from "@/lib/waffle-dash-outfits";
 import {
   closeTournamentRace, createTournament, endTournament, joinTournament, leaveTournament, pushTournamentSteps, removeTournamentRacer,
-  skipTournamentTurn, startTournament, startTournamentRace, waffleDashTournamentKey, waffleDashTournamentsOptions,
+  skipTournamentTurn, startTournament, startTournamentRace, waffleDashTournamentKey, waffleDashTournamentOptions, waffleDashTournamentsOptions,
 } from "@/lib/waffle-dash-tournaments";
 import { cn } from "@/lib/utils";
 import { GameScreen } from "../GameScreen";
@@ -54,8 +55,14 @@ export function TournamentPage({ id }: { id: string | undefined }) {
     [packs.isPending, packs.data, account.id],
   );
   const ownedKey = ownedPacks ? [...ownedPacks].sort().join(" ") : "";
-  // Pictures are members-only: fetched with this member's session. Outfit sheets only for packs they own.
-  const fileList = useMemo(() => [...WAFFLE_DASH_FILES, ...outfitSheetFilesFor(ownedKey ? ownedKey.split(" ") : [])], [ownedKey]);
+  // Outfits the racers of a running tournament wear: the site lets every watcher fetch those pictures meanwhile.
+  const shown = useQuery({ ...waffleDashTournamentOptions(id ?? ""), enabled: Boolean(id) });
+  const shownKey = outfitsOnShow(shown.data).map((o) => outfitSheetFile(o.characterId, o.outfitId)).sort().join(" ");
+  // Pictures are members-only: fetched with this member's session. Outfit sheets for packs they own, plus the ones on show.
+  const fileList = useMemo(
+    () => [...new Set([...WAFFLE_DASH_FILES, ...outfitSheetFilesFor(ownedKey ? ownedKey.split(" ") : []), ...(shownKey ? shownKey.split(" ") : [])])],
+    [ownedKey, shownKey],
+  );
   const files = usePrivateGameFiles("waffle-dash/", fileList);
   useEffect(() => {
     if (files) setWaffleAssetUrls(files);
@@ -120,12 +127,12 @@ function TournamentList() {
       <header className="mt-5 text-center">
         <h1 className="arcade-title text-5xl leading-none text-secondary uppercase sm:text-6xl">Tournaments</h1>
         <p className="mx-auto mt-3 max-w-xl text-sm">
-          Every racer gets {RACES_EACH} races, one racer at a time, while everyone else watches. The fastest single race wins.
+          Every racer gets {RACES_EACH} races, one racer at a time. Any member can watch live, racing or not. The fastest single race wins.
         </p>
       </header>
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] lg:items-start">
         <section aria-labelledby="wd-t-list" className="min-w-0">
-          <h2 id="wd-t-list" className="font-display text-2xl uppercase">Join a tournament</h2>
+          <h2 id="wd-t-list" className="font-display text-2xl uppercase">Join or watch</h2>
           {list.length === 0 ? (
             <p className={cn(CARD, "mt-3 text-sm")}>No tournaments right now. Host one to get things going.</p>
           ) : (
@@ -294,7 +301,7 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
     setPhase({ kind: "starting" });
     try {
       sfx.unlock();
-      const reply = await startTournamentRace(id, look.characterId);
+      const reply = await startTournamentRace(id, look.characterId, parseLookId(look.lookId).outfitId);
       refresh();
       if (reply.status === "done") {
         setPhase({ kind: "idle" });
@@ -348,7 +355,7 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
       <section className={CARD} aria-label="Before the start">
         <p className="font-display text-xl uppercase">Waiting for the host to start</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {t.entrants.length} {t.entrants.length === 1 ? "racer has" : "racers have"} joined. Racers go in the order they joined, {RACES_EACH} races each.
+          {t.entrants.length} {t.entrants.length === 1 ? "racer has" : "racers have"} joined. Racers go in the order they joined, {RACES_EACH} races each.{me ? "" : " You can also just watch: stay on this page and the races show here."}
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           {me
@@ -388,9 +395,8 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
   } else if (t.status === "running" && myTurn && me) {
     stage = <MyTurn me={me} phase={phase} error={raceError} onStart={() => void startRace()} onGiveUp={() => void giveUp()} onRetry={() => { if (phase.kind === "unsaved") void handIn(phase.raceId, phase.log, phase.timeMs); }} />;
   } else if (t.status === "running" && now) {
-    stage = t.canWatch
-      ? <SpectatorView tournamentId={id} trackId={t.trackId} racer={now} />
-      : <p className={cn(CARD, "text-sm")}><span className="font-display text-xl uppercase">{now.name} is racing</span><br />Only this tournament's racers and host can watch the races live. The leaderboard updates as times come in.</p>;
+    // Every member may watch, racing or not.
+    stage = <SpectatorView tournamentId={id} trackId={t.trackId} racer={now} />;
   } else if (t.status === "finished") {
     stage = (
       <section className={cn(CARD, "relative overflow-hidden text-center")} aria-label="Result">

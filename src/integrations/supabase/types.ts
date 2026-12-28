@@ -3811,6 +3811,7 @@ export type Database = {
           character_id: string | null
           done: boolean
           joined_at: string
+          outfit_id: string | null
           position: number
           race_id: string | null
           race_started_at: string | null
@@ -3826,6 +3827,7 @@ export type Database = {
           character_id?: string | null
           done?: boolean
           joined_at?: string
+          outfit_id?: string | null
           position: number
           race_id?: string | null
           race_started_at?: string | null
@@ -3840,6 +3842,7 @@ export type Database = {
           character_id?: string | null
           done?: boolean
           joined_at?: string
+          outfit_id?: string | null
           position?: number
           race_id?: string | null
           race_started_at?: string | null
@@ -4719,7 +4722,7 @@ export type Database = {
         Returns: undefined
       }
       start_waffle_dash_tournament_race: {
-        Args: { _character_id: string; _id: string }
+        Args: { _character_id: string; _id: string; _outfit_id?: string }
         Returns: Json
       }
       store_co_owner: {
@@ -4814,6 +4817,10 @@ export type Database = {
         Returns: boolean
       }
       waffle_dash_min_time_ms: { Args: { _track_id: string }; Returns: number }
+      waffle_dash_outfit_on_show: {
+        Args: { _character: string; _outfit: string }
+        Returns: boolean
+      }
       waffle_dash_top_scores: {
         Args: { _track_id: string }
         Returns: {

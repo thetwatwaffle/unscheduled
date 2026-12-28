@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { createGame, step, STEPS_PER_SEC } from "@/games/waffle-dash/engine";
 import { replayRun, RunLog, StepStream } from "@/games/waffle-dash/replay";
-import { nextRacer, parseTournament, RACES_EACH, racesLeft, standings, type Entrant } from "@/games/waffle-dash/tournament";
+import { entrantLook, nextRacer, outfitsOnShow, parseTournament, RACES_EACH, racesLeft, standings, type Entrant } from "@/games/waffle-dash/tournament";
 
 const racer = (position: number, over: Partial<Entrant> = {}): Entrant => ({
-  position, name: `Racer ${position}`, characterId: null, racesUsed: 0, timesMs: [], bestMs: null, bestAt: null, done: false, racing: false, current: false, me: false, ...over,
+  position, name: `Racer ${position}`, characterId: null, outfitId: null, racesUsed: 0, timesMs: [], bestMs: null, bestAt: null, done: false, racing: false, current: false, me: false, ...over,
 });
 
 describe("tournament leaderboard", () => {
@@ -113,5 +113,20 @@ describe("live race feed", () => {
     expect(watcher.status).toBe("finished");
     expect(watcher.finishMs).toBe(racer.finishMs);
     expect(replayRun("breakfast-table", log.encode() ?? "")?.timeMs).toBe(racer.finishMs);
+  });
+});
+
+describe("paid outfits in a tournament", () => {
+  it("shows a racer in the outfit the site recorded for them", () => {
+    expect(entrantLook(racer(1, { characterId: "kryptic", outfitId: "xmas" }))).toBe("kryptic@xmas");
+    expect(entrantLook(racer(1, { characterId: "kryptic" }))).toBe("kryptic");
+    expect(entrantLook(racer(1, { characterId: "kryptic", outfitId: "not-an-outfit" }))).toBe("kryptic");
+  });
+
+  it("asks for other racers' outfit pictures only while the tournament runs", () => {
+    const entrants = [racer(1, { characterId: "kryptic", outfitId: "xmas" }), racer(2, { characterId: "kryptic", outfitId: "xmas" }), racer(3, { characterId: "syrup" })];
+    expect(outfitsOnShow({ status: "running", entrants })).toEqual([{ characterId: "kryptic", outfitId: "xmas" }]);
+    expect(outfitsOnShow({ status: "finished", entrants })).toEqual([]);
+    expect(outfitsOnShow({ status: "open", entrants })).toEqual([]);
   });
 });

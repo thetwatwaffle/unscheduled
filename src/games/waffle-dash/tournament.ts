@@ -1,5 +1,7 @@
 // Hosted tournaments: every racer gets three races, one racer at a time, and the fastest single race wins.
 // Pure helpers; the site keeps the running order, the turns and the times.
+import { DEFAULT_CHARACTER_ID, resolveCharacterId } from "./characters";
+import { canWearOutfit, lookId } from "./outfits";
 import { isTrackId } from "./tracks";
 
 export const RACES_EACH = 3;
@@ -12,6 +14,8 @@ export interface Entrant {
   position: number;
   name: string;
   characterId: string | null;
+  /** The paid outfit the racer wore in their latest race; the site keeps it only for a pack they own. */
+  outfitId: string | null;
   racesUsed: number;
   timesMs: number[];
   bestMs: number | null;
@@ -63,6 +67,23 @@ export function standings(entrants: readonly Entrant[]): Standing[] {
   return [...timed.map((entrant, i) => ({ place: i + 1, entrant })), ...untimed.map((entrant) => ({ place: null, entrant }))];
 }
 
+/** What to draw for a racer: their character, in the outfit the site recorded for them. Looks only. */
+export function entrantLook(entrant: Pick<Entrant, "characterId" | "outfitId">): string {
+  const characterId = entrant.characterId ? resolveCharacterId(entrant.characterId) : DEFAULT_CHARACTER_ID;
+  return canWearOutfit(characterId, entrant.outfitId) ? lookId(characterId, entrant.outfitId) : characterId;
+}
+
+/** The outfit pictures a tournament's watchers need: one per outfit worn by a racer while it runs. */
+export function outfitsOnShow(t: Pick<Tournament, "status" | "entrants"> | null | undefined): { characterId: string; outfitId: string }[] {
+  if (!t || t.status !== "running") return [];
+  const seen = new Map<string, { characterId: string; outfitId: string }>();
+  for (const e of t.entrants) {
+    const characterId = e.characterId ? resolveCharacterId(e.characterId) : DEFAULT_CHARACTER_ID;
+    if (canWearOutfit(characterId, e.outfitId)) seen.set(`${characterId}@${e.outfitId}`, { characterId, outfitId: e.outfitId });
+  }
+  return [...seen.values()];
+}
+
 export const racesLeft = (entrant: Entrant): number => (entrant.done ? 0 : Math.max(0, RACES_EACH - entrant.racesUsed));
 
 /** Whose turn it is, if anyone's. */
@@ -89,6 +110,7 @@ function parseEntrant(v: unknown): Entrant | null {
     position,
     name: text(v["name"], "Member"),
     characterId: typeof v["character_id"] === "string" ? v["character_id"] : null,
+    outfitId: typeof v["outfit_id"] === "string" ? v["outfit_id"] : null,
     racesUsed: Math.min(RACES_EACH, whole(v["races_used"]) ?? 0),
     timesMs: times.slice(0, RACES_EACH),
     bestMs: whole(v["best_time_ms"]),

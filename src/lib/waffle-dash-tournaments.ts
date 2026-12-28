@@ -2,7 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { parseRaceClose, parseRaceStart, parseTournament, parseTournamentList, type RaceClose, type RaceStart, type Tournament, type TournamentSummary } from "@/games/waffle-dash/tournament";
 
-/** Open, running and recently finished tournaments; any active member may read the list. */
+/** Open, running and recently finished tournaments; any active member may read the list and watch. */
 export const waffleDashTournamentsOptions = queryOptions({
   queryKey: ["waffle-dash-tournaments"],
   queryFn: async (): Promise<TournamentSummary[]> => {
@@ -51,8 +51,9 @@ export const startTournament = (id: string) => act(() => supabase.rpc("start_waf
 export const endTournament = (id: string) => act(() => supabase.rpc("end_waffle_dash_tournament", { _id: id }), "Could not end the tournament.");
 export const skipTournamentTurn = (id: string) => act(() => supabase.rpc("skip_waffle_dash_tournament_turn", { _id: id }), "Could not skip that racer.");
 
-export async function startTournamentRace(id: string, characterId: string): Promise<RaceStart> {
-  const { data, error } = await supabase.rpc("start_waffle_dash_tournament_race", { _id: id, _character_id: characterId });
+/** `outfitId` is what the racer wears; the site keeps it only when they own that character's pack. */
+export async function startTournamentRace(id: string, characterId: string, outfitId?: string): Promise<RaceStart> {
+  const { data, error } = await supabase.rpc("start_waffle_dash_tournament_race", { _id: id, _character_id: characterId, ...(outfitId ? { _outfit_id: outfitId } : {}) });
   const reply = error ? null : parseRaceStart(data);
   if (!reply) throw new Error(reason(error, "The race could not be started."));
   return reply;
