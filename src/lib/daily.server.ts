@@ -47,3 +47,10 @@ export async function openVoiceRoom(roomName: string, userName: string): Promise
 export async function closeVoiceRoom(roomName: string): Promise<boolean> {
   return (await daily("DELETE", `/rooms/${encodeURIComponent(roomName)}`)).status < 300;
 }
+
+/** Usernames of the people in a room right now. Empty when nobody is there, the room does not exist yet, or the service cannot be reached. */
+export async function voiceRoomPeople(roomName: string): Promise<string[]> {
+  const { voiceNames } = await import("./chat-voice");
+  const answer = await daily("GET", `/rooms/${encodeURIComponent(roomName)}/presence`);
+  return answer.status < 300 ? voiceNames(answer.data?.["data"]) : [];
+}

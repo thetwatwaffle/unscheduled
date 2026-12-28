@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import type { DailyCall, DailyParticipant } from "@daily-co/daily-js";
 import { sortVoicePeople, type VoicePass, type VoicePerson } from "@/lib/waffle-dash-voice";
-import { joinTournamentVoice } from "@/lib/waffle-dash-voice.functions";
 
 export type VoiceStatus = "off" | "joining" | "on";
 
@@ -27,14 +25,16 @@ export interface VoiceChat {
 const hasCamera = (p: DailyParticipant): boolean => p.tracks.video.state === "playable" || p.tracks.video.state === "loading" || p.tracks.video.state === "interrupted";
 const isMuted = (p: DailyParticipant): boolean => p.tracks.audio.state === "off" || p.tracks.audio.state === "blocked";
 
+/** The call this browser tab is in. Joining another one hangs this up first, so nobody sits in two rooms and echoes. */
+let current: (() => void) | null = null;
+
 /**
- * Voice chat for one tournament, through the voice service (Daily). Lives in the tournament room so it keeps
- * going while the page swaps between the race and the lobby; the sound plays through elements made here,
- * not through anything on screen. The camera is asked for only when the member turns it on; screens are never shared.
+ * One voice call through the voice service (Daily). It lives wherever the hook is mounted, not in the controls
+ * that show it, so it keeps going while the page under it changes; the sound plays through elements made here.
+ * The camera is asked for only when the member turns it on; screens are never shared.
+ * `getPass` asks the site for a pass into the room; `closedMessage` is shown when the site refuses.
  */
-/** `getPass` replaces the site's own pass request; only checks use it. */
-export function useVoiceChat(tournamentId: string, getPass?: () => Promise<VoicePass>): VoiceChat {
-  const askSite = useServerFn(joinTournamentVoice);
+export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: string): VoiceChat {
   const call = useRef<DailyCall | null>(null);
   const players = useRef(new Map<string, HTMLAudioElement>());
   const busy = useRef(false);
@@ -56,8 +56,9 @@ export function useVoiceChat(tournamentId: string, getPass?: () => Promise<Voice
   }, []);
 
   const hangUp = useCallback(async () => {
-    const current = call.current;
+    const ending = call.current;
     call.current = null;
+    if (current === hangUpRef.current) current = null;
     silence();
     setStatus("off");
     setMuted(true);
@@ -65,25 +66,30 @@ export function useVoiceChat(tournamentId: string, getPass?: () => Promise<Voice
     setPictures(new Map());
     setPeople([]);
     setTalkingId(null);
-    if (!current) return;
-    try { await current.leave(); } catch { /* already gone */ }
-    try { await current.destroy(); } catch { /* already gone */ }
+    if (!ending) return;
+    try { await ending.leave(); } catch { /* already gone */ }
+    try { await ending.destroy(); } catch { /* already gone */ }
   }, [silence]);
+  const hangUpRef = useRef<() => void>(() => undefined);
+  useEffect(() => { hangUpRef.current = () => { void hangUp(); }; }, [hangUp]);
 
-  // Leaving the tournament page always leaves voice.
+  // Unmounting the place the call lives in always leaves voice.
   useEffect(() => () => { void hangUp(); }, [hangUp]);
 
   const join = useCallback(() => {
     if (busy.current || call.current) return;
     busy.current = true;
+    if (current && current !== hangUpRef.current) current();
+    current = hangUpRef.current;
     setError(null);
     setStatus("joining");
     void (async () => {
       try {
-        const pass = getPass ? await getPass() : await askSite({ data: { id: tournamentId } });
+        const pass = await getPass();
         if (pass.status !== "ready") {
           setStatus("off");
-          setError(pass.status === "closed" ? "Voice chat is open only while the tournament is open or running." : "Voice chat is not available right now.");
+          if (current === hangUpRef.current) current = null;
+          setError(pass.status === "closed" ? closedMessage : "Voice chat is not available right now.");
           return;
         }
         const { default: Daily } = await import("@daily-co/daily-js");
@@ -150,23 +156,23 @@ export function useVoiceChat(tournamentId: string, getPass?: () => Promise<Voice
         busy.current = false;
       }
     })();
-  }, [askSite, getPass, tournamentId, hangUp, silence]);
+  }, [getPass, closedMessage, hangUp, silence]);
 
   const toggleMute = useCallback(() => {
-    const current = call.current;
-    if (!current) return;
-    const on = !current.localAudio();
+    const live = call.current;
+    if (!live) return;
+    const on = !live.localAudio();
     setError(null);
-    current.setLocalAudio(on);
+    live.setLocalAudio(on);
     setMuted(!on);
   }, []);
 
   const toggleCamera = useCallback(() => {
-    const current = call.current;
-    if (!current) return;
-    const on = !current.localVideo();
+    const live = call.current;
+    if (!live) return;
+    const on = !live.localVideo();
     setError(null);
-    current.setLocalVideo(on);
+    live.setLocalVideo(on);
     setCameraOn(on);
   }, []);
 

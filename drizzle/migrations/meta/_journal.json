@@ -1086,6 +1086,13 @@
       "when": 1798468278081,
       "tag": "0154_waffle_dash_tournament_voice_access",
       "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1798470308851,
+      "tag": "0155_chat_voice_rooms",
+      "breakpoints": true
     }
   ]
 }

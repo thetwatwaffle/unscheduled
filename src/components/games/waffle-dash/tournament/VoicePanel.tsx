@@ -1,26 +1,8 @@
 import { Mic, MicOff, Video, VideoOff } from "lucide-react";
-import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { ArcadeButton } from "../ui";
-import type { VoiceChat } from "./useVoiceChat";
-
-/** One person's camera picture. My own is mirrored, like a selfie. */
-function Picture({ track, name, me }: { track: MediaStreamTrack; name: string; me: boolean }) {
-  const ref = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.srcObject = new MediaStream([track]);
-    void el.play().catch(() => { /* shows once the member touches the page */ });
-    return () => { el.srcObject = null; };
-  }, [track]);
-  return (
-    <li data-testid="voice-picture" className="relative aspect-[4/3] overflow-hidden rounded-xl border-[3px] border-foreground bg-foreground">
-      <video ref={ref} muted playsInline autoPlay aria-label={`${name}'s camera`} className={cn("size-full object-cover", me && "-scale-x-100")} />
-      <span className="absolute inset-x-1 bottom-1 truncate rounded-full bg-foreground/70 px-2 py-0.5 text-center font-display text-xs text-card">{name}{me ? " (you)" : ""}</span>
-    </li>
-  );
-}
+import type { VoiceChat } from "@/components/voice/useVoiceChat";
+import { VoicePicture } from "@/components/voice/voice-picture";
 
 /** The voice chat controls on the tournament page. The call itself lives in `useVoiceChat`, so it carries on during a race. */
 export function VoicePanel({ voice, canJoin }: { voice: VoiceChat; canJoin: boolean }) {
@@ -50,7 +32,7 @@ export function VoicePanel({ voice, canJoin }: { voice: VoiceChat; canJoin: bool
             <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Cameras">
               {shown.map((p) => {
                 const track = voice.pictures.get(p.id);
-                return track ? <Picture key={p.id} track={track} name={p.name} me={p.me} /> : null;
+                return track ? <VoicePicture key={p.id} track={track} name={p.name} me={p.me} className="rounded-xl border-[3px] border-foreground bg-foreground" labelClassName="bg-foreground/70 font-display text-card" /> : null;
               })}
             </ul>
           )}

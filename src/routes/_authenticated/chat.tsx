@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
 import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
+import { chatVoicePresenceOptions, useSiteVoice, VoiceCallControls } from "@/components/voice/site-voice";
 
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({ meta: [
@@ -67,7 +68,12 @@ function ChatPage() {
   useEffect(() => { if (linkedRoom) { setSelectedId(linkedRoom); setOpenRoom(true); } }, [linkedRoom]);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editor, setEditor] = useState<Editor | null>(null);
-  const room = tree.rooms.find((r) => r.id === selectedId) ?? tree.rooms.find((r) => !r.parent_id) ?? tree.rooms[0];
+  const room = tree.rooms.find((r) => r.id === selectedId) ?? tree.rooms.find((r) => !r.parent_id && r.kind === "text") ?? tree.rooms[0];
+  const site = useSiteVoice();
+  const hasVoice = tree.rooms.some((r) => r.kind === "voice");
+  const { data: presence = {} } = useQuery({ ...chatVoicePresenceOptions, enabled: hasVoice });
+  /** Who is in a voice channel: the live call when I am in it, otherwise the latest look the site took. */
+  const inVoice = (id: string): string[] => site.voice.status === "on" && site.room?.id === id ? site.voice.people.map((p) => p.name) : presence[id] ?? [];
   const parent = room?.parent_id ? tree.rooms.find((r) => r.id === room.parent_id) : undefined;
 
   const groups = useMemo(() => {
@@ -112,7 +118,10 @@ function ChatPage() {
                   const threads = tree.rooms.filter((r) => r.parent_id === channel.id);
                   return <li key={channel.id}>
                     <RoomRow room={channel} locked={isChatRoomLocked(channel, tree.rooms, tree.categories)} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
-                      onEdit={() => setEditor({ kind: "edit-room", room: channel })} onAddThread={() => setEditor({ kind: "new-thread", parent: channel })} />
+                      onEdit={() => setEditor({ kind: "edit-room", room: channel })} {...(channel.kind === "voice" ? {} : { onAddThread: () => setEditor({ kind: "new-thread", parent: channel }) })} />
+                    {channel.kind === "voice" && inVoice(channel.id).length ? <ul aria-label={`In ${channel.name}`} className="mb-1 ml-9 flex flex-col text-sm text-muted-foreground">
+                      {inVoice(channel.id).map((name, i) => <li key={`${name}-${i}`} className="truncate py-0.5">{name}</li>)}
+                    </ul> : null}
                     {threads.length ? <ul className="ml-5 flex flex-col gap-0.5 border-l border-border pl-1">
                       {threads.map((t) => <li key={t.id}><RoomRow room={t} thread locked={isChatRoomLocked(t, tree.rooms, tree.categories)} active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
                     </ul> : null}
@@ -128,7 +137,8 @@ function ChatPage() {
         </div>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
-        {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
+        {room?.kind === "voice" ? <VoiceRoomView key={room.id} room={room} here={inVoice(room.id)} onBack={() => setOpenRoom(false)} />
+          : room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
           : <p className="p-6 text-muted-foreground">No channels yet.</p>}
       </main>
     </div>
@@ -150,9 +160,9 @@ function RoomRow({ room, active, locked, thread = false, isAdmin, onPick, onEdit
   return <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md ${active ? "bg-primary/25 text-foreground" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"}`}>
     <button type="button" onClick={() => onPick(room.id)} aria-current={active ? "page" : undefined}
       className={`flex min-h-11 min-w-0 items-center gap-3 px-2 py-2 text-left text-[17px] md:min-h-9 md:gap-2 md:py-1.5 md:text-[15px] ${active ? "font-medium" : ""}`}>
-      {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}
+      {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : room.kind === "voice" ? <><Volume2 className="h-5 w-5 shrink-0 opacity-80 md:h-4 md:w-4" aria-hidden /><span className="sr-only">Voice channel{locked ? ", restricted" : ""}: </span></> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}
       <span className="truncate">{room.name}</span>
-      {thread && locked ? <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Restricted" /> : null}
+      {(thread || room.kind === "voice") && locked ? <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Restricted" /> : null}
     </button>
     {isAdmin ? <div className="flex pr-1">
       {onAddThread ? <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`New thread in ${room.name}`} onClick={onAddThread}><Plus className="h-3.5 w-3.5" aria-hidden /></Button> : null}
@@ -172,7 +182,8 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   const [confirmDelete, setConfirmDelete] = useState(false);
   const isCategory = editor.kind === "new-category" || editor.kind === "edit-category";
   const isThread = editor.kind === "new-thread" || (editor.kind === "edit-room" && !!editor.room.parent_id);
-  const canLinkVendor = !isCategory && !isThread;
+  const [voiceKind, setVoiceKind] = useState(editor.kind === "edit-room" && editor.room.kind === "voice");
+  const canLinkVendor = !isCategory && !isThread && !voiceKind;
   const [vendorId, setVendorId] = useState(editor.kind === "edit-room" ? editor.room.vendor_id ?? "" : "");
   const { data: vendors = [] } = useQuery({ ...chatVendorChoicesOptions, enabled: canLinkVendor });
   const [level, setLevel] = useState<ChatStaffLevel>(editor.kind === "edit-category" ? editor.category.minimum_role : editor.kind === "edit-room" ? editor.room.minimum_role : "member");
@@ -199,7 +210,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     switch (editor.kind) {
       case "new-category": return run(() => supabase.from("chat_categories").insert({ name: trimmed, minimum_role: level, position: Date.now() % 2_000_000_000 }));
       case "edit-category": return run(() => supabase.from("chat_categories").update({ name: trimmed, minimum_role: level }).eq("id", editor.category.id));
-      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, vendor_id: vendorId || null, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
+      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, kind: voiceKind ? "voice" : "text", vendor_id: voiceKind ? null : vendorId || null, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
       case "new-thread": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), parent_id: editor.parent.id, category_id: editor.parent.category_id, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
       case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc, minimum_role: level, ...(canLinkVendor ? { vendor_id: vendorId || null } : {}) }).eq("id", editor.room.id));
     }
@@ -222,6 +233,13 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
         <label className="text-sm">Name
           <Input className="mt-1" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
+        {editor.kind === "new-channel" ? <div className="text-sm"><span id="chat-kind-label">Type</span>
+          <Select value={voiceKind ? "voice" : "text"} onValueChange={(v) => setVoiceKind(v === "voice")}>
+            <SelectTrigger aria-labelledby="chat-kind-label" className="mt-1"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="text">Text channel</SelectItem><SelectItem value="voice">Voice channel</SelectItem></SelectContent>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera if they choose. It has no written messages and cannot be changed to text later." : "Members write messages here."}</p>
+        </div> : null}
         {!isCategory ? <label className="text-sm">Description (optional)
           <Input className="mt-1" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
         </label> : null}
@@ -252,6 +270,33 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
       </form>
     </DialogContent>
   </Dialog>;
+}
+
+/** A voice channel: who is in it, and the way in. The call itself lives above the page, so leaving this screen keeps it going. */
+function VoiceRoomView({ room, here, onBack }: { room: ChatChannel; here: string[]; onBack: () => void }) {
+  const site = useSiteVoice();
+  const mine = site.room?.id === room.id;
+  const joined = mine && site.voice.status === "on";
+  const joining = mine && site.voice.status === "joining";
+  return <section className="flex min-h-0 flex-1 flex-col bg-chat-surface">
+    <header className="flex min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4">
+      <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
+      <Volume2 className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+      <div className="min-w-0">
+        <h1 className="truncate text-[17px] leading-tight font-bold">{room.name}</h1>
+        {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
+      </div>
+    </header>
+    <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      {joined ? <VoiceCallControls voice={site.voice} /> : <>
+        <p className="text-sm text-muted-foreground">Talk with other members here. Your microphone is on as soon as you join; your camera stays off unless you turn it on. Voice stays on while you use the rest of the site, until you leave.</p>
+        <Button className="mt-4" disabled={site.voice.status === "joining"} onClick={() => site.joinRoom({ id: room.id, name: room.name })}>{joining ? <Loader2 className="animate-spin" aria-hidden /> : <Volume2 aria-hidden />}{joining ? "Joining…" : "Join voice"}</Button>
+        {site.voice.status === "on" && !mine ? <p className="mt-2 text-xs text-muted-foreground">Joining here takes you out of {site.room?.name ?? "your other voice channel"}.</p> : null}
+        <h2 className="mt-6 text-sm font-semibold">{here.length ? "In voice now" : "Nobody is in voice right now."}</h2>
+        {here.length ? <ul className="mt-2 grid gap-1 text-sm" aria-label="In voice now">{here.map((name, i) => <li key={`${name}-${i}`} className="truncate">{name}</li>)}</ul> : null}
+      </>}
+    </div>
+  </section>;
 }
 
 /** A send failure whose wording is safe to show as it is. */

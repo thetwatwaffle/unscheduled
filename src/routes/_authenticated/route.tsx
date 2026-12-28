@@ -9,6 +9,7 @@ import { deviceUnlockOptions, openDeviceForNavigation } from "@/lib/device-unloc
 import { PrivacyLock } from "@/components/device-safety";
 import { ViewAsBanner } from "@/components/view-as-banner";
 import { PgpSessionProvider } from "@/components/pgp-session";
+import { SiteVoiceProvider } from "@/components/voice/site-voice";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { AGREEMENT_PATH, MEMBER_AGREEMENT_VERSION } from "@/lib/member-agreement";
@@ -41,5 +42,5 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><MemberTimeTracker /><AppNotificationsDefault userId={user?.id ?? null} /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><SiteVoiceProvider><MemberTimeTracker /><AppNotificationsDefault userId={user?.id ?? null} /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></SiteVoiceProvider></PgpSessionProvider></PrivacyLock>;
 }

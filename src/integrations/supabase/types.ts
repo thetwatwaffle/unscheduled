@@ -557,6 +557,7 @@ export type Database = {
           created_by: string | null
           description: string
           id: string
+          kind: string
           minimum_role: Database["public"]["Enums"]["app_role"]
           minimum_tier: Database["public"]["Enums"]["membership_tier"]
           name: string
@@ -572,6 +573,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          kind?: string
           minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name: string
@@ -586,6 +588,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          kind?: string
           minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name?: string
@@ -4026,6 +4029,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number
       }
+      chat_voice_room_access: { Args: { _room_id: string }; Returns: Json }
       claim_account_invite: {
         Args: { _claim_id: string; _token_hash: string }
         Returns: {

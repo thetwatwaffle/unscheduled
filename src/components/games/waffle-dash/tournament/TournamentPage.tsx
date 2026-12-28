@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { usePrivateGameFiles } from "@/components/games/use-private-game-files";
@@ -26,7 +27,8 @@ import { ArcadeButton, Confetti, ConfirmDialog } from "../ui";
 import { Leaderboard } from "./Leaderboard";
 import { SpectatorView } from "./SpectatorView";
 import { useTournament } from "./useTournament";
-import { useVoiceChat } from "./useVoiceChat";
+import { useVoiceChat } from "@/components/voice/useVoiceChat";
+import { joinTournamentVoice } from "@/lib/waffle-dash-voice.functions";
 import { VoicePanel } from "./VoicePanel";
 
 const SOUND_KEY = "waffle-dash:sound";
@@ -221,7 +223,8 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
   const [soundOn, setSoundOn] = useState(true);
   const [copied, setCopied] = useState(false);
   // Voice lives here, above the race/lobby switch, so a racer stays connected while racing.
-  const voice = useVoiceChat(id);
+  const askVoice = useServerFn(joinTournamentVoice);
+  const voice = useVoiceChat(useCallback(() => askVoice({ data: { id } }), [askVoice, id]), "Voice chat is open only while the tournament is open or running.");
   useEffect(() => {
     try {
       const on = window.localStorage.getItem(SOUND_KEY) !== "off";

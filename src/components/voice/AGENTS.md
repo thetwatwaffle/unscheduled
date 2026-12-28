@@ -1,0 +1,3 @@
+# src/components/voice
+
+- Group-chat voice channels are `chat_rooms` rows with `kind = 'voice'` (admin-created, type fixed, no threads or messages, same "who can open it" rules). `SiteVoiceProvider` in the authenticated layout, inside the device lock, holds the one call so it survives navigation and ends on lock or sign-out; `joinChatVoice` issues a pass for `chat-<room id>` only after `chat_voice_room_access` (active unlocked session, never view-as, `can_access_chat_room`) and takes the username from the database; `chatVoicePresence` looks only into channels the caller's own RLS returns. Why: voice follows the member across the portal, and nothing a browser sends may choose the room, the name or who is listed.
