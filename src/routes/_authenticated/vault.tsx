@@ -143,10 +143,6 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/voice-text" className={quickLinkClass}><VaultCardContent title="Voice chat text" /></Link>
         </>}
-        {account.level === "member" && <>
-          <span aria-hidden className="text-border">¦</span>
-          <Link to="/account" className={`${quickLinkClass} vault-glow vault-glow-silver`}><VaultCardContent title="Account settings" /></Link>
-        </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-apply" className={quickLinkClass}><VaultCardContent title="Apply for Vendor Account" /></Link>
@@ -157,6 +153,7 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/vendor-orders" className={`${quickLinkClass} vault-glow vault-glow-orange`}><VaultCardContent title="Store Orders" /></Link>
         </>}
+        {account.level === "member" && <Link to="/account" className={`${quickLinkClass} vault-glow vault-glow-silver vault-wide`}><VaultCardContent title="Account settings" /></Link>}
       </nav>
 
       {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
