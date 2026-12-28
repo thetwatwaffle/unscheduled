@@ -409,40 +409,18 @@
   width: 1.5rem;
   height: 1.5rem;
 }
-/* Vault invite button (owner, 28 Dec 2026): purple outer border with a neon pink line touching it that glows inward. */
-.invite-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  min-height: 3.75rem;
-  padding: 0 1.75rem;
+/* Vault invite button (owner, 28 Dec 2026): the same square as the other Vault buttons, with a purple outer
+   border and a neon pink line touching it that glows inward. */
+.vault-links > a.vault-invite {
+  padding: 6px 12px;
   border: 2px solid var(--primary);
   border-radius: 8px;
-  background: var(--card);
-  color: var(--foreground);
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   box-shadow: inset 0 0 0 2px var(--neon-pink), inset 0 0 16px 3px color-mix(in oklab, var(--neon-pink) 65%, transparent);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
-.invite-button:hover {
-  box-shadow: inset 0 0 0 2px var(--neon-pink), inset 0 0 24px 6px color-mix(in oklab, var(--neon-pink) 75%, transparent);
-  transform: translateY(-1px);
-}
-.invite-button:active {
-  transform: translateY(1px);
-}
-.invite-button:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 4px;
-}
-.invite-button svg {
-  width: 1.25rem;
-  height: 1.25rem;
+@media (max-width: 767px) {
+  .vault-links > a.vault-invite {
+    padding: 16px;
+  }
 }
 .games-title {
   color: var(--gold);

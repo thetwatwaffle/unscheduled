@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ArrowUpRight, Gamepad2, Link2 } from "lucide-react";
+import { ArrowUpRight, Gamepad2 } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { VaultCardContent } from "@/components/vault-card-content";
 import { myAccountOptions } from "@/lib/account-queries";
@@ -111,10 +111,7 @@ function VaultPage() {
       <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">The most exclusive corner of the clear net.</p>
       <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground md:text-xs">Private members access · The Reference Standard</p>
 
-      <div className="mt-8 flex flex-wrap items-center gap-4">
-        <Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link>
-        {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <Link to="/admin/invites" className="invite-button"><Link2 aria-hidden />Invite links</Link>}
-      </div>
+      <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
       <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
         <Link to="/market" className={quickLinkClass}><VaultCardContent title="Marketplace" /></Link>
@@ -134,6 +131,10 @@ function VaultPage() {
         <Link to="/membership" className={quickLinkClass}><VaultCardContent title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/support" className={quickLinkClass}><VaultCardContent title="Contact Us" /></Link>
+        {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/admin/invites" className={`${quickLinkClass} vault-invite`}><VaultCardContent title="Invite links" /></Link>
+        </>}
         {(viewAs.data?.canUse || viewAs.data?.isOwner) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/view-as" className={quickLinkClass}><VaultCardContent title="View as member" /></Link>
