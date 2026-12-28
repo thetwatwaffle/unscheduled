@@ -446,14 +446,14 @@
   font-size: 16px;
   font-weight: 600;
 }
-/* Contact Us (owner, 28 Dec 2026): icon and words sit in the middle of the button. */
-.vault-links > a.vault-centered {
+/* All Vault buttons (owner, 28 Dec 2026): icon and words sit in the middle of the button. */
+.vault-links > a {
   align-items: center;
   justify-content: center;
   gap: 8px;
   text-align: center;
 }
-.vault-links > a.vault-centered > span {
+.vault-links > a > span {
   align-items: center;
 }
 .games-title {
