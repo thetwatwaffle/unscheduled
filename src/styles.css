@@ -423,11 +423,7 @@
 .vault-links > a.vault-glow-orange { --vault-glow: #ff8a1f; }
 .vault-links > a.vault-glow-teal { --vault-glow: #14e0c8; }
 .vault-links > a.vault-glow-white { --vault-glow: #ffffff; }
-/* Red (Account settings): the owner asked for a much brighter glow than the other colours. */
-.vault-links > a.vault-glow-red {
-  --vault-glow: #ff1f1f;
-  box-shadow: inset 0 0 0 2px var(--vault-glow), inset 0 0 14px 4px var(--vault-glow), inset 0 0 44px 12px color-mix(in oklab, var(--vault-glow) 75%, transparent);
-}
+.vault-links > a.vault-glow-red { --vault-glow: #ff2a2a; }
 .vault-links > a.vault-glow-yellow { --vault-glow: #ffe614; }
 .vault-links > a.vault-glow-purple { --vault-glow: #9d1cff; }
 .vault-links > a.vault-glow-lime { --vault-glow: #c8ff1a; }
