@@ -42,6 +42,14 @@ export const Route = createFileRoute("/_authenticated/vault")({
 
 const quickLinkClass = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
 
+/** Greeting for the member's own clock: morning before noon, afternoon until 6pm, evening after. */
+function timeOfDayGreeting(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const label = vaultToolLabels[tool].label;
   const className = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
@@ -106,7 +114,7 @@ function VaultPage() {
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 pb-14 pt-0 md:py-20">
       <img src={emblem.url} alt="TRS" className="mx-auto -mt-4 mb-0 h-32 w-44 object-contain md:hidden" />
-      <p className="break-words text-center font-mono text-sm text-muted-foreground">Welcome back, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
+      <p className="break-words text-center font-mono text-sm text-muted-foreground">{timeOfDayGreeting()}, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
       <h1 className="mt-1 text-center font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
       <p className="mt-2 text-center font-mono text-sm uppercase tracking-widest text-primary md:mt-4 md:text-base">Welcome to the most exclusive corner of the clear web.</p>
       <p className="vault-motto mt-2 text-center md:mt-4 font-mono text-base font-semibold uppercase tracking-widest md:text-xl"><span className="block">Privacy by Design.</span><span className="block">Security by Default.</span></p>
