@@ -106,10 +106,10 @@ function VaultPage() {
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 pb-14 pt-0 md:py-20">
       <img src={emblem.url} alt="TRS" className="mx-auto mb-3 h-32 w-44 object-contain md:hidden" />
-      <p className="break-words font-mono text-sm text-muted-foreground">Welcome back, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
-      <h1 className="mt-3 font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
-      <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">Welcome to the most exclusive corner of the clear web.</p>
-      <p className="vault-motto mt-3 font-mono text-[10px] uppercase tracking-widest md:text-xs">Privacy by Design. Security by Default.</p>
+      <p className="break-words text-center font-mono text-sm text-muted-foreground">Welcome back, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
+      <h1 className="mt-3 text-center font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
+      <p className="mt-4 text-center font-mono text-sm uppercase tracking-widest text-primary md:text-base">Welcome to the most exclusive corner of the clear web.</p>
+      <p className="vault-motto mt-4 text-center font-mono text-base font-semibold uppercase tracking-widest md:text-xl"><span className="block md:inline">Privacy by Design.</span> <span className="block md:inline">Security by Default.</span></p>
 
       <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
