@@ -25,6 +25,8 @@ export interface VoiceCaptionSource {
   log: () => Promise<CaptionLine[]>;
   /** Every saved line of the room, for the owner's download. */
   wholeLog: () => Promise<CaptionLine[]>;
+  /** Removes every saved line of the room for good. Owners only; the database refuses everyone else. */
+  clearLog: () => Promise<void>;
 }
 
 /** The site's answer, read defensively. */

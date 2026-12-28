@@ -1121,6 +1121,13 @@
       "when": 1798482959379,
       "tag": "0159_voice_captions_no_browser_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798488547884,
+      "tag": "0160_clear_voice_caption_log",
+      "breakpoints": true
     }
   ]
 }

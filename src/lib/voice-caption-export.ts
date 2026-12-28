@@ -44,6 +44,12 @@ export function captionDays(lines: readonly CaptionLine[], timeZone?: string): C
   return days;
 }
 
+/** The same saved text as plain words, for pasting into notes when a device will not save a file. */
+export function captionText(label: string, lines: readonly CaptionLine[], timeZone?: string): string {
+  const days = captionDays(lines, timeZone).map((day) => [day.day, ...day.lines.map((line) => `${line.time}  ${line.name}: ${line.text}`)].join("\n"));
+  return [label, ...days].join("\n\n");
+}
+
 /** A file name any device accepts: the room's name without odd characters, and the day it was downloaded. */
 export function captionFileName(label: string, on: Date): string {
   const name = label.normalize("NFKD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "voice-chat";

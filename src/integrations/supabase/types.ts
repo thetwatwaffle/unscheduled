@@ -4144,6 +4144,7 @@ export type Database = {
         }[]
       }
       clear_panic_lock: { Args: { _id: string }; Returns: undefined }
+      clear_voice_caption_log: { Args: { _room: string }; Returns: number }
       close_waffle_dash_tournament_race: {
         Args: { _forfeit: boolean; _id: string }
         Returns: Json

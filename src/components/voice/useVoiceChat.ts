@@ -53,6 +53,8 @@ export interface VoiceChat {
   captionLog: () => Promise<CaptionLine[]>;
   /** Every saved line of this room, for the owner's download. */
   captionLogWhole: () => Promise<CaptionLine[]>;
+  /** Removes this room's saved text for good (owners only). */
+  captionLogClear: () => Promise<void>;
 }
 
 const sending = (track: DailyTrackState): boolean => track.state === "playable" || track.state === "loading" || track.state === "interrupted";
@@ -418,11 +420,12 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
   }, []);
 
   const captionLog = useCallback(async (): Promise<CaptionLine[]> => captionSource.current ? captionSource.current.log() : [], []);
+  const captionLogClear = useCallback(async (): Promise<void> => { await captionSource.current?.clearLog(); }, []);
   const captionLogWhole = useCallback(async (): Promise<CaptionLine[]> => captionSource.current ? captionSource.current.wholeLog() : [], []);
 
   const leave = useCallback(() => { void hangUp(); }, [hangUp]);
 
-  return { status, muted, cameraOn, sharingScreen, canShareScreen, pictures, screens, people, talkingId, prioritySpeakerId: rank.speakerId, canGivePriority: rank.canGive, quietened, captionsOn: captionRule.on, canSwitchCaptions: captionRule.canSwitch, captionLines, error, join, leave, toggleMute, toggleCamera, toggleScreen, givePriority, toggleCaptions, captionLog, captionLogWhole };
+  return { status, muted, cameraOn, sharingScreen, canShareScreen, pictures, screens, people, talkingId, prioritySpeakerId: rank.speakerId, canGivePriority: rank.canGive, quietened, captionsOn: captionRule.on, canSwitchCaptions: captionRule.canSwitch, captionLines, error, join, leave, toggleMute, toggleCamera, toggleScreen, givePriority, toggleCaptions, captionLog, captionLogWhole, captionLogClear };
 }
 
 const isMutedById = (p: DailyParticipant | undefined): boolean => !p || isMuted(p);

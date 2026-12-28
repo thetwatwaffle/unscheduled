@@ -18,6 +18,12 @@ export const loadWholeCaptionLog = (room: string): Promise<CaptionLine[]> => col
   return (data ?? []).map((row) => ({ id: row.id, name: row.speaker_name, text: row.body, at: row.said_at }));
 });
 
+/** Removes every saved line of one room for good. The database refuses anyone but a site owner. */
+export async function clearCaptionLog(room: string): Promise<void> {
+  const { error } = await supabase.rpc("clear_voice_caption_log", { _room: room });
+  if (error) throw new Error("The saved text could not be cleared.");
+}
+
 /** Captions for one voice room, straight from the database, which decides who may switch them and who may be captioned. */
 export function voiceCaptionSource(room: () => string | null): VoiceCaptionSource {
   return {
@@ -46,6 +52,10 @@ export function voiceCaptionSource(room: () => string | null): VoiceCaptionSourc
     log: async () => {
       const name = room();
       return name ? loadCaptionLog(name) : [];
+    },
+    clearLog: async () => {
+      const name = room();
+      if (name) await clearCaptionLog(name);
     },
     wholeLog: async () => {
       const name = room();

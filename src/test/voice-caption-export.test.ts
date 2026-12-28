@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPTION_EXPORT_PAGE, captionDays, captionDocument, captionFileName, collectCaptionLog, WORD_TYPE } from "@/lib/voice-caption-export";
+import { CAPTION_EXPORT_PAGE, captionDays, captionDocument, captionFileName, captionText, collectCaptionLog, WORD_TYPE } from "@/lib/voice-caption-export";
 import type { CaptionLine } from "@/lib/voice-captions";
 
 const line = (n: number): CaptionLine => ({ id: `id-${String(n).padStart(5, "0")}`, name: n % 2 ? "Alice" : "Zed", text: `idea ${n}`, at: new Date(Date.UTC(2026, 11, 28, 18, 0, n)).toISOString() });
@@ -47,5 +47,13 @@ describe("voice chat text download", () => {
     const blob = await captionDocument("Voice Chat", [line(1), line(2)], new Date(2026, 11, 28));
     expect(blob.type).toBe(WORD_TYPE);
     expect(blob.size).toBeGreaterThan(1000);
+  });
+
+  it("gives the same lines as plain text for pasting when a device will not save a file", () => {
+    const text = captionText("Voice Chat", [line(1), line(2)], "UTC");
+    expect(text.split("\n")[0]).toBe("Voice Chat");
+    expect(text).toContain("Monday, December 28, 2026");
+    expect(text).toContain("6:00 PM  Alice: idea 1");
+    expect(text).toContain("6:00 PM  Zed: idea 2");
   });
 });
