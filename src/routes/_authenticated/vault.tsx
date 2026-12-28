@@ -130,7 +130,7 @@ function VaultPage() {
         </>}
         <Link to="/membership" className={`${quickLinkClass} vault-glow vault-glow-white`}><VaultCardContent title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/support" className={`${quickLinkClass} vault-glow vault-glow-silver`}><VaultCardContent title="Contact Us" /></Link>
+        <Link to="/support" className={`${quickLinkClass} vault-glow vault-glow-silver vault-centered`}><VaultCardContent title="Contact Us" /></Link>
         {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/invites" className={`${quickLinkClass} vault-glow`}><VaultCardContent title="Invite links" /></Link>
