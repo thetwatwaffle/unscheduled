@@ -155,12 +155,16 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     try { await ending.leave(); } catch { /* already gone */ }
     try { await ending.destroy(); } catch { /* already gone */ }
   }, [silence, dropShare]);
+  const droppedAway = useRef(false);
+  const joinRef = useRef<() => void>(() => undefined);
   // Phones take the microphone and sometimes the sound away from a page that is not on screen, and a page
   // cannot stop that. Coming back puts both right again instead of leaving a silent call.
   useEffect(() => {
     const back = () => {
       const live = call.current;
-      if (document.hidden || !live) return;
+      if (document.hidden) return;
+      // The phone cut the whole call while the page was away: come back in, with a fresh pass from the site.
+      if (!live) { if (droppedAway.current) { droppedAway.current = false; joinRef.current(); } return; }
       for (const el of players.current.values()) { if (el.paused) void el.play().catch(() => undefined); }
       const mine = live.participants().local?.tracks.audio.persistentTrack;
       if (!live.localAudio() || !mine || (mine.readyState === "live" && !mine.muted)) return;
@@ -185,6 +189,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
   const join = useCallback(() => {
     if (busy.current || call.current) return;
     busy.current = true;
+    droppedAway.current = false;
     if (current && current !== hangUpRef.current) current();
     current = hangUpRef.current;
     setError(null);
@@ -330,7 +335,8 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         fresh.on("error", () => {
           if (call.current !== fresh) return;
           void hangUp();
-          setError("Voice chat was disconnected. Press Join voice to come back.");
+          if (document.hidden) droppedAway.current = true;
+          else setError("Voice chat was disconnected. Press Join voice to come back.");
         });
         await fresh.join({ url: pass.url, token: pass.token, startVideoOff: true, startAudioOff: false });
         if (call.current !== fresh) return;
@@ -350,6 +356,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
       }
     })();
   }, [getPass, closedMessage, hangUp, silence]);
+  useEffect(() => { joinRef.current = join; }, [join]);
 
   const toggleMute = useCallback(() => {
     const live = call.current;
@@ -444,7 +451,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
   const captionLogClear = useCallback(async (): Promise<void> => { await captionSource.current?.clearLog(); }, []);
   const captionLogWhole = useCallback(async (): Promise<CaptionLine[]> => captionSource.current ? captionSource.current.wholeLog() : [], []);
 
-  const leave = useCallback(() => { void hangUp(); }, [hangUp]);
+  const leave = useCallback(() => { droppedAway.current = false; void hangUp(); }, [hangUp]);
 
   return { status, muted, cameraOn, sharingScreen, canShareScreen, pictures, screens, people, talkingId, prioritySpeakerId: rank.speakerId, canGivePriority: rank.canGive, quietened, captionsOn: captionRule.on, canSwitchCaptions: captionRule.canSwitch, captionLines, error, join, leave, toggleMute, toggleCamera, toggleScreen, givePriority, toggleCaptions, captionLog, captionLogWhole, captionLogClear };
 }
