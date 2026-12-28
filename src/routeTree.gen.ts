@@ -63,6 +63,7 @@ import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authenticated/admin.shipping'
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedAdminViewAsRouteImport } from './routes/_authenticated/admin.view-as'
+import { Route as AuthenticatedAdminVoiceTextRouteImport } from './routes/_authenticated/admin.voice-text'
 import { Route as AuthenticatedGamesIndexRouteImport } from './routes/_authenticated/games.index'
 import { Route as AuthenticatedGamesOutfitShopRouteImport } from './routes/_authenticated/games.outfit-shop'
 import { Route as AuthenticatedGamesProjectUnscheduledRouteImport } from './routes/_authenticated/games.project-unscheduled'
@@ -379,6 +380,12 @@ const AuthenticatedAdminViewAsRoute =
     path: '/admin/view-as',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminVoiceTextRoute =
+  AuthenticatedAdminVoiceTextRouteImport.update({
+    id: '/admin/voice-text',
+    path: '/admin/voice-text',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGamesIndexRoute = AuthenticatedGamesIndexRouteImport.update({
   id: '/games/',
   path: '/games/',
@@ -562,6 +569,7 @@ export interface FileRoutesByFullPath {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
   '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
@@ -639,6 +647,7 @@ export interface FileRoutesByTo {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
   '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
@@ -718,6 +727,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/_authenticated/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
   '/_authenticated/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/_authenticated/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/_authenticated/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
@@ -797,6 +807,7 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/admin/voice-text'
     | '/games/outfit-shop'
     | '/games/project-unscheduled'
     | '/games/top-scores'
@@ -874,6 +885,7 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/admin/voice-text'
     | '/games/outfit-shop'
     | '/games/project-unscheduled'
     | '/games/top-scores'
@@ -952,6 +964,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/shipping'
     | '/_authenticated/admin/testnet'
     | '/_authenticated/admin/view-as'
+    | '/_authenticated/admin/voice-text'
     | '/_authenticated/games/outfit-shop'
     | '/_authenticated/games/project-unscheduled'
     | '/_authenticated/games/top-scores'
@@ -1383,6 +1396,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminViewAsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/voice-text': {
+      id: '/_authenticated/admin/voice-text'
+      path: '/admin/voice-text'
+      fullPath: '/admin/voice-text'
+      preLoaderRoute: typeof AuthenticatedAdminVoiceTextRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/games/': {
       id: '/_authenticated/games/'
       path: '/games'
@@ -1579,6 +1599,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedAdminViewAsRoute: typeof AuthenticatedAdminViewAsRoute
+  AuthenticatedAdminVoiceTextRoute: typeof AuthenticatedAdminVoiceTextRoute
   AuthenticatedGamesOutfitShopRoute: typeof AuthenticatedGamesOutfitShopRoute
   AuthenticatedGamesProjectUnscheduledRoute: typeof AuthenticatedGamesProjectUnscheduledRoute
   AuthenticatedGamesTopScoresRoute: typeof AuthenticatedGamesTopScoresRoute
@@ -1638,6 +1659,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminShippingRoute: AuthenticatedAdminShippingRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,
   AuthenticatedAdminViewAsRoute: AuthenticatedAdminViewAsRoute,
+  AuthenticatedAdminVoiceTextRoute: AuthenticatedAdminVoiceTextRoute,
   AuthenticatedGamesOutfitShopRoute: AuthenticatedGamesOutfitShopRoute,
   AuthenticatedGamesProjectUnscheduledRoute:
     AuthenticatedGamesProjectUnscheduledRoute,

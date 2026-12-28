@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { ArcadeButton } from "../ui";
 import type { VoiceChat } from "@/components/voice/useVoiceChat";
 import { VoicePicture } from "@/components/voice/voice-picture";
+import { VoiceCaptions } from "@/components/voice/voice-captions";
 
 /** The voice chat controls on the tournament page. The call itself lives in `useVoiceChat`, so it carries on during a race. */
 export function VoicePanel({ voice, canJoin }: { voice: VoiceChat; canJoin: boolean }) {
@@ -36,6 +37,7 @@ export function VoicePanel({ voice, canJoin }: { voice: VoiceChat; canJoin: bool
             {voice.cameraOn ? " Your camera is on." : ""}{voice.sharingScreen ? " You are sharing a window or tab." : ""} Voice stays connected while you race.
             {voice.quietened ? " Others are turned down while the priority speaker talks." : ""}
           </p>
+          <VoiceCaptions voice={voice} />
           {(screens.length > 0 || cameras.length > 0) && (
             <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Screens and cameras">
               {screens.map((p) => {

@@ -1107,6 +1107,20 @@
       "when": 1798482364324,
       "tag": "0157_voice_captions",
       "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1798482712397,
+      "tag": "0158_voice_caption_rooms_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798482959379,
+      "tag": "0159_voice_captions_no_browser_grants",
+      "breakpoints": true
     }
   ]
 }

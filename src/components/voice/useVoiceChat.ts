@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import type { DailyCall, DailyParticipant, DailyTrackState } from "@daily-co/daily-js";
 import { sortVoicePeople, type VoicePass, type VoicePerson } from "@/lib/waffle-dash-voice";
+import { CAPTION_LINES_SHOWN, CAPTIONS_OFF, cleanCaption, type CaptionLine, type CaptionState, type VoiceCaptionSource } from "@/lib/voice-captions";
+import { CaptionStream } from "./caption-stream";
 import { listenVolume, NO_PRIORITY, PRIORITY_TALK_LEVEL, priorityTalking, screenShareRequest, type VoicePriority, type VoicePrioritySource } from "@/lib/voice-priority";
 
 export type VoiceStatus = "off" | "joining" | "on";
+
+/** One caption on screen. `key` only tells lines apart. */
+export interface ShownCaption { key: string; name: string; text: string; me: boolean }
 
 export interface VoiceChat {
   status: VoiceStatus;
@@ -28,6 +33,12 @@ export interface VoiceChat {
   canGivePriority: boolean;
   /** Everyone else is turned down for me right now because the priority speaker is talking. */
   quietened: boolean;
+  /** A site owner has switched captions on in this room: everyone's voice is turned into text and saved. */
+  captionsOn: boolean;
+  /** I may switch captions for the room. The site decides this, not the browser. */
+  canSwitchCaptions: boolean;
+  /** The latest captions, oldest first. */
+  captionLines: ShownCaption[];
   error: string | null;
   join: () => void;
   leave: () => void;
@@ -36,6 +47,10 @@ export interface VoiceChat {
   toggleScreen: () => void;
   /** Hands priority speaker to a member, or back to the default speaker with null. */
   givePriority: (userId: string | null) => void;
+  /** Switches captions for the whole room. Only works for a site owner. */
+  toggleCaptions: () => void;
+  /** The room's saved text. The site refuses anyone but a site owner. */
+  captionLog: () => Promise<CaptionLine[]>;
 }
 
 const sending = (track: DailyTrackState): boolean => track.state === "playable" || track.state === "loading" || track.state === "interrupted";
@@ -58,17 +73,23 @@ function setLoudness(el: HTMLAudioElement, volume: number) {
  * `getPass` asks the site for a pass into the room; `closedMessage` is shown when the site refuses;
  * `priority` says who the site's priority speaker is, so this browser can turn the others down while they talk.
  */
-export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: string, priority?: VoicePrioritySource): VoiceChat {
+export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: string, priority?: VoicePrioritySource, captions?: VoiceCaptionSource): VoiceChat {
   const call = useRef<DailyCall | null>(null);
   const players = useRef(new Map<string, HTMLAudioElement>());
   const busy = useRef(false);
   const source = useRef(priority);
   useEffect(() => { source.current = priority; }, [priority]);
+  const captionSource = useRef(captions);
+  useEffect(() => { captionSource.current = captions; }, [captions]);
+  const captionState = useRef<CaptionState>(CAPTIONS_OFF);
+  const stream = useRef<CaptionStream | null>(null);
+  const lineCount = useRef(0);
   const speaker = useRef<string | null>(null);
   const lastLoud = useRef<number | null>(null);
   const quiet = useRef(false);
   const priorityTimer = useRef<number | null>(null);
   const shared = useRef<MediaStream | null>(null);
+  const applyRef = useRef<(next: CaptionState) => void>(() => undefined);
   const [status, setStatus] = useState<VoiceStatus>("off");
   const [muted, setMuted] = useState(true);
   const [cameraOn, setCameraOn] = useState(false);
@@ -80,6 +101,8 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
   const [talkingId, setTalkingId] = useState<string | null>(null);
   const [rank, setRank] = useState<VoicePriority>(NO_PRIORITY);
   const [quietened, setQuietened] = useState(false);
+  const [captionRule, setCaptionRule] = useState<CaptionState>(CAPTIONS_OFF);
+  const [captionLines, setCaptionLines] = useState<ShownCaption[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => { setCanShareScreen(typeof navigator.mediaDevices?.getDisplayMedia === "function"); }, []);
@@ -106,6 +129,11 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     dropShare();
     if (priorityTimer.current !== null) window.clearInterval(priorityTimer.current);
     priorityTimer.current = null;
+    stream.current?.stop();
+    stream.current = null;
+    captionState.current = CAPTIONS_OFF;
+    setCaptionRule(CAPTIONS_OFF);
+    setCaptionLines([]);
     speaker.current = null;
     lastLoud.current = null;
     quiet.current = false;
@@ -148,8 +176,41 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         const { default: Daily } = await import("@daily-co/daily-js");
         const fresh = Daily.createCallObject({ videoSource: true, audioSource: true, dailyConfig: { avoidEval: true } });
         call.current = fresh;
+        const addLine = (name: string, text: string, me: boolean) => setCaptionLines((now) => [...now, { key: String(lineCount.current += 1), name, text, me }].slice(-CAPTION_LINES_SHOWN));
+        /** Keeps my voice going to the captioning service only while captions are on and I am unmuted. */
+        const pump = () => {
+          if (call.current !== fresh || !stream.current) return;
+          const mine = fresh.participants().local?.tracks.audio.persistentTrack ?? null;
+          stream.current.feed(mine, captionState.current.on && fresh.localAudio());
+        };
+        const applyCaptions = (next: CaptionState) => {
+          if (captionState.current.on && !next.on) setCaptionLines([]);
+          captionState.current = next;
+          setCaptionRule(next);
+          pump();
+        };
+        applyRef.current = applyCaptions;
+        const loadCaptions = async () => {
+          const from = captionSource.current;
+          if (!from) return;
+          try {
+            const next = await from.load();
+            if (call.current === fresh) applyCaptions(next);
+          } catch { /* keeps the last answer */ }
+        };
+        const from = captionSource.current;
+        if (from) {
+          stream.current = new CaptionStream((rate) => from.open(rate), (text) => {
+            if (call.current !== fresh || !captionState.current.on) return;
+            addLine(fresh.participants().local?.user_name || "Member", text, true);
+            fresh.sendAppMessage({ t: "cc", text }, "*");
+            // The site saves it under my own name; it refuses when captions are off.
+            void from.save(text).catch(() => undefined);
+          });
+        }
         const sync = () => {
           if (call.current !== fresh) return;
+          pump();
           const all = Object.values(fresh.participants());
           setPeople(sortVoicePeople(all.map((p) => ({ id: p.session_id, userId: p.user_id, name: p.user_name || "Member", me: p.local, muted: isMuted(p), camera: sending(p.tracks.video), screen: sending(p.tracks.screenVideo) }))));
           setMuted(!fresh.localAudio());
@@ -227,7 +288,17 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         // Someone says the priority speaker changed: ask the site, never take their word for who it is.
         fresh.on("app-message", (event) => {
           const note: unknown = event.data;
-          if (typeof note === "object" && note !== null && (note as Record<string, unknown>)["t"] === "priority") void loadPriority();
+          if (typeof note !== "object" || note === null) return;
+          const kind = (note as Record<string, unknown>)["t"];
+          if (kind === "priority") void loadPriority();
+          // Someone says captions were switched: ask the site, never take their word for it.
+          else if (kind === "captions") void loadCaptions();
+          else if (kind === "cc" && captionState.current.on) {
+            // The voice service says who sent it; the name is the one the site put in their pass.
+            const who = fresh.participants()[event.fromId];
+            const text = cleanCaption((note as Record<string, unknown>)["text"]);
+            if (who && !who.local && text) addLine(who.user_name || "Member", text, false);
+          }
         });
         fresh.on("camera-error", () => setError("Your microphone or camera could not be used. Allow it in your browser, then try again. You can still listen."));
         fresh.on("left-meeting", () => { if (call.current === fresh) void hangUp(); });
@@ -240,9 +311,10 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         if (call.current !== fresh) return;
         setStatus("on");
         sync();
+        void loadCaptions();
+        priorityTimer.current = window.setInterval(() => { void loadPriority(); void loadCaptions(); }, 60_000);
         if (source.current) {
           void loadPriority();
-          priorityTimer.current = window.setInterval(() => { void loadPriority(); }, 60_000);
           void fresh.startRemoteParticipantsAudioLevelObserver(200).catch(() => { /* no priority quietening in this browser */ });
         }
       } catch {
@@ -325,9 +397,29 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     })();
   }, []);
 
+  const toggleCaptions = useCallback(() => {
+    const live = call.current;
+    const from = captionSource.current;
+    if (!live || !from) return;
+    setError(null);
+    void (async () => {
+      try {
+        const next = await from.set(!captionState.current.on);
+        if (call.current !== live) return;
+        applyRef.current(next);
+        // Tells the others to ask the site again; the message itself decides nothing.
+        live.sendAppMessage({ t: "captions" }, "*");
+      } catch {
+        setError("Captions could not be switched.");
+      }
+    })();
+  }, []);
+
+  const captionLog = useCallback(async (): Promise<CaptionLine[]> => captionSource.current ? captionSource.current.log() : [], []);
+
   const leave = useCallback(() => { void hangUp(); }, [hangUp]);
 
-  return { status, muted, cameraOn, sharingScreen, canShareScreen, pictures, screens, people, talkingId, prioritySpeakerId: rank.speakerId, canGivePriority: rank.canGive, quietened, error, join, leave, toggleMute, toggleCamera, toggleScreen, givePriority };
+  return { status, muted, cameraOn, sharingScreen, canShareScreen, pictures, screens, people, talkingId, prioritySpeakerId: rank.speakerId, canGivePriority: rank.canGive, quietened, captionsOn: captionRule.on, canSwitchCaptions: captionRule.canSwitch, captionLines, error, join, leave, toggleMute, toggleCamera, toggleScreen, givePriority, toggleCaptions, captionLog };
 }
 
 const isMutedById = (p: DailyParticipant | undefined): boolean => !p || isMuted(p);

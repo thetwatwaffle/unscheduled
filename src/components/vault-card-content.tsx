@@ -1,4 +1,4 @@
-import { ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, Settings, ShoppingBag, Store, User, UserPlus, type LucideIcon } from "lucide-react";
+import { Captions, ClipboardList, Contact, Crown, Eye, MessageCircle, MessageSquare, Settings, ShoppingBag, Store, User, UserPlus, type LucideIcon } from "lucide-react";
 
 const cards = {
   Marketplace: { icon: ShoppingBag, detail: "Browse verified vendors" },
@@ -12,6 +12,7 @@ const cards = {
   "Account settings": { icon: Settings, detail: "Privacy, security & preferences" },
   "Invite links": { icon: ClipboardList, detail: "Invite someone to TRS" },
   "View as member": { icon: Eye, detail: "Preview the member experience" },
+  "Voice chat text": { icon: Captions, detail: "Saved captions from voice" },
   "Apply for Vendor Account": { icon: ClipboardList, detail: "Start your vendor application" },
   "My Store": { icon: Store, detail: "Manage your shop & listings" },
   "Store Orders": { icon: ClipboardList, detail: "Manage your customer orders" },

@@ -31,6 +31,7 @@ import { useVoiceChat } from "@/components/voice/useVoiceChat";
 import { joinTournamentVoice } from "@/lib/waffle-dash-voice.functions";
 import { voiceRoomName } from "@/lib/waffle-dash-voice";
 import { voicePrioritySource } from "@/lib/voice-priority-queries";
+import { voiceCaptionSource } from "@/lib/voice-captions-queries";
 import { VoicePanel } from "./VoicePanel";
 
 const SOUND_KEY = "waffle-dash:sound";
@@ -227,7 +228,8 @@ function TournamentRoom({ id, memberName, look }: { id: string; memberName: stri
   // Voice lives here, above the race/lobby switch, so a racer stays connected while racing.
   const askVoice = useServerFn(joinTournamentVoice);
   const voicePriority = useMemo(() => voicePrioritySource(() => voiceRoomName(id)), [id]);
-  const voice = useVoiceChat(useCallback(() => askVoice({ data: { id } }), [askVoice, id]), "Voice chat is open only while the tournament is open or running.", voicePriority);
+  const voiceCaptions = useMemo(() => voiceCaptionSource(() => voiceRoomName(id)), [id]);
+  const voice = useVoiceChat(useCallback(() => askVoice({ data: { id } }), [askVoice, id]), "Voice chat is open only while the tournament is open or running.", voicePriority, voiceCaptions);
   useEffect(() => {
     try {
       const on = window.localStorage.getItem(SOUND_KEY) !== "off";

@@ -139,6 +139,10 @@ function VaultPage() {
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/view-as" className={quickLinkClass}><VaultCardContent title="View as member" /></Link>
         </>}
+        {account.isOwner && <>
+          <span aria-hidden className="text-border">¦</span>
+          <Link to="/admin/voice-text" className={quickLinkClass}><VaultCardContent title="Voice chat text" /></Link>
+        </>}
         {account.level === "member" && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/account" className={quickLinkClass}><VaultCardContent title="Account settings" /></Link>

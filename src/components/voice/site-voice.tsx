@@ -9,10 +9,12 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { aloneTooLong, chatVoiceRoomName, VOICE_ALONE_MINUTES, type ChatVoicePresence } from "@/lib/chat-voice";
 import { voicePrioritySource } from "@/lib/voice-priority-queries";
+import { voiceCaptionSource } from "@/lib/voice-captions-queries";
 import { chatVoicePresence, joinChatVoice } from "@/lib/chat-voice.functions";
 import type { VoicePass } from "@/lib/waffle-dash-voice";
 import { useVoiceChat, type VoiceChat } from "./useVoiceChat";
 import { VoicePicture } from "./voice-picture";
+import { VoiceCaptions } from "./voice-captions";
 
 export interface VoiceRoom { id: string; name: string }
 
@@ -57,7 +59,8 @@ export function SiteVoiceProvider({ children, testPass }: { children: ReactNode;
     return testPass ? testPass(wanted.id) : ask({ data: { roomId: wanted.id } });
   }, [ask, testPass]);
   const priority = useMemo(() => voicePrioritySource(() => roomRef.current ? chatVoiceRoomName(roomRef.current.id) : null), []);
-  const voice = useVoiceChat(getPass, "You can't join this voice channel right now.", testPass ? undefined : priority);
+  const captions = useMemo(() => voiceCaptionSource(() => roomRef.current ? chatVoiceRoomName(roomRef.current.id) : null), []);
+  const voice = useVoiceChat(getPass, "You can't join this voice channel right now.", testPass ? undefined : priority, testPass ? undefined : captions);
   const { status, join, leave, error } = voice;
 
   const joinRoom = useCallback((next: VoiceRoom) => {
@@ -123,6 +126,7 @@ export function VoiceCallControls({ voice }: { voice: VoiceChat }) {
       <Button variant="destructive" onClick={voice.leave}><PhoneOff aria-hidden />Leave voice</Button>
     </div>
     <p className="mt-2 text-xs text-muted-foreground" role="status">{voice.muted ? "You are muted. Others cannot hear you." : "Your microphone is on."}{voice.cameraOn ? " Your camera is on." : ""}{voice.sharingScreen ? " You are sharing a window or tab." : ""}{voice.quietened ? " Others are turned down while the priority speaker talks." : ""}</p>
+    <VoiceCaptions voice={voice} />
     {screens.length || cameras.length ? <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Screens and cameras">
       {screens.map((p) => {
         const track = voice.screens.get(p.id);

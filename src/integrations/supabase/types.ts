@@ -4914,6 +4914,15 @@ export type Database = {
           speaker_name: string
         }[]
       }
+      voice_caption_rooms_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          label: string
+          last_said: string
+          line_count: number
+          room: string
+        }[]
+      }
       voice_captions_state: { Args: { _room: string }; Returns: Json }
       voice_priority_speaker: { Args: { _room: string }; Returns: Json }
       voice_room_open_to_me: { Args: { _room: string }; Returns: boolean }
