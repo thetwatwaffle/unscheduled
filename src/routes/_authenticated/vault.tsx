@@ -116,7 +116,7 @@ function VaultPage() {
       <img src={emblem.url} alt="TRS" className="mx-auto -mt-4 mb-0 h-32 w-44 object-contain md:hidden" />
       <p className="break-words text-center font-mono text-sm text-muted-foreground">{timeOfDayGreeting()}, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
       <h1 className="mt-1 text-center font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
-      <p className="mt-2 text-center font-mono text-sm uppercase tracking-widest text-primary md:mt-4 md:text-base">Welcome To The Clear Web&apos;s Best-Kept Secret.</p>
+      <p className="mt-2 text-center font-mono text-sm uppercase tracking-widest text-primary md:mt-4 md:text-base"><span className="block">Welcome To The Clear Web&apos;s</span><span className="block">Best-Kept Secret.</span></p>
       <p className="vault-motto mt-2 text-center md:mt-4 font-mono text-base font-semibold uppercase tracking-widest md:text-xl"><span className="block">Privacy by Design.</span><span className="block">Security by Default.</span></p>
 
       <div className="mt-5 md:mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
