@@ -409,16 +409,21 @@
   width: 1.5rem;
   height: 1.5rem;
 }
-/* Vault invite button (owner, 28 Dec 2026): the same square as the other Vault buttons, with a purple outer
-   border and a neon pink line touching it that glows inward. */
-.vault-links > a.vault-invite {
+/* Glowing Vault buttons (owner, 28 Dec 2026): the same square as the other Vault buttons, with a purple outer
+   border and a coloured line touching it that glows inward. Pink (Invite links) unless a colour class is added. */
+.vault-links > a.vault-glow {
+  --vault-glow: var(--neon-pink);
   padding: 6px 12px;
   border: 2px solid var(--primary);
   border-radius: 8px;
-  box-shadow: inset 0 0 0 2px var(--neon-pink), inset 0 0 16px 3px color-mix(in oklab, var(--neon-pink) 65%, transparent);
+  box-shadow: inset 0 0 0 2px var(--vault-glow), inset 0 0 16px 3px color-mix(in oklab, var(--vault-glow) 65%, transparent);
 }
+.vault-links > a.vault-glow-blue { --vault-glow: #2b8cff; }
+.vault-links > a.vault-glow-green { --vault-glow: #39ff14; }
+.vault-links > a.vault-glow-orange { --vault-glow: #ff8a1f; }
+.vault-links > a.vault-glow-teal { --vault-glow: #14e0c8; }
 @media (max-width: 767px) {
-  .vault-links > a.vault-invite {
+  .vault-links > a.vault-glow {
     padding: 16px;
   }
 }

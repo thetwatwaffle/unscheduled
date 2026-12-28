@@ -116,9 +116,9 @@ function VaultPage() {
       <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
         <Link to="/market" className={quickLinkClass}><VaultCardContent title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/orders" className={quickLinkClass}><VaultCardContent title="My Orders" /></Link>
+        <Link to="/orders" className={`${quickLinkClass} vault-glow vault-glow-blue`}><VaultCardContent title="My Orders" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/profile" className={quickLinkClass}><VaultCardContent title="Your Profile" /></Link>
+        <Link to="/profile" className={`${quickLinkClass} vault-glow vault-glow-teal`}><VaultCardContent title="Your Profile" /></Link>
         <span aria-hidden className="text-border">¦</span>
         <Link to="/chat" className={quickLinkClass}><VaultCardContent title="Group Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
@@ -133,7 +133,7 @@ function VaultPage() {
         <Link to="/support" className={quickLinkClass}><VaultCardContent title="Contact Us" /></Link>
         {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/admin/invites" className={`${quickLinkClass} vault-invite`}><VaultCardContent title="Invite links" /></Link>
+          <Link to="/admin/invites" className={`${quickLinkClass} vault-glow`}><VaultCardContent title="Invite links" /></Link>
         </>}
         {(viewAs.data?.canUse || viewAs.data?.isOwner) && <>
           <span aria-hidden className="text-border">¦</span>
@@ -153,9 +153,9 @@ function VaultPage() {
         </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor" className={quickLinkClass}><VaultCardContent title="My Store" /></Link>
+          <Link to="/vendor" className={`${quickLinkClass} vault-glow vault-glow-green`}><VaultCardContent title="My Store" /></Link>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-orders" className={quickLinkClass}><VaultCardContent title="Store Orders" /></Link>
+          <Link to="/vendor-orders" className={`${quickLinkClass} vault-glow vault-glow-orange`}><VaultCardContent title="Store Orders" /></Link>
         </>}
       </nav>
 
