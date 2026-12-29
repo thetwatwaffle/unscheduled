@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { groupBadgesByCategory, resolveBadgeCategory, badgeRequirement, BADGE_RULES, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
+import { badgesStillToEarn, groupBadgesByCategory, resolveBadgeCategory, badgeRequirement, BADGE_RULES, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
 import { vaultSectionTools } from "@/lib/vault-tools";
 
 const sql = readdirSync("drizzle/migrations").filter((file) => /^01(6[6-9]|7\d)_.*badge/.test(file)).sort()
