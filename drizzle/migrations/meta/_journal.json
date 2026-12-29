@@ -1212,6 +1212,20 @@
       "when": 1798579469720,
       "tag": "0172_voice_channel_text_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798581223665,
+      "tag": "0173_landing_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1798581311733,
+      "tag": "0174_landing_visits_30_days",
+      "breakpoints": true
     }
   ]
 }

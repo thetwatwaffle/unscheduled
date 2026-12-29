@@ -846,6 +846,34 @@ export type Database = {
           },
         ]
       }
+      landing_visits: {
+        Row: {
+          details: NonNullable<Json>
+          device: string
+          id: string
+          ip: unknown
+          seen_at: string
+          user_agent: string
+        }
+        ComputedFields: never
+        Insert: {
+          details?: NonNullable<Json>
+          device: string
+          id?: string
+          ip: unknown
+          seen_at?: string
+          user_agent?: string
+        }
+        Update: {
+          details?: NonNullable<Json>
+          device?: string
+          id?: string
+          ip?: unknown
+          seen_at?: string
+          user_agent?: string
+        }
+        Relationships: []
+      }
       location_check_passes: {
         Row: {
           passed_at: string
@@ -4825,6 +4853,15 @@ export type Database = {
       record_account_invite_join: {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
+      }
+      record_landing_visit: {
+        Args: {
+          _details: Json
+          _device: string
+          _ip: unknown
+          _user_agent: string
+        }
+        Returns: undefined
       }
       record_location_check_pass: {
         Args: { _session_id: string; _user_id: string }

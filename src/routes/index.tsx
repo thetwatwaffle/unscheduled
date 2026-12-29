@@ -5,6 +5,7 @@ import emblem from "@/assets/trs-emblem.png.asset.json";
 import vaultBanner from "@/assets/trs-vault-banner.png.asset.json";
 import { useAccountSession } from "@/components/account-session";
 import { LoginNoticeLink } from "@/components/login-notice-link";
+import { LandingVisitBeacon } from "@/components/landing-visit-beacon";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -88,6 +89,7 @@ function Index() {
   const user = useAccountSession();
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <LandingVisitBeacon />
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 font-mono text-xs uppercase md:px-6">
         <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
         <div className="flex flex-wrap items-center gap-2">
