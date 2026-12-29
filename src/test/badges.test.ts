@@ -67,3 +67,19 @@ describe("badge categories", () => {
     expect(resolveBadgeCategory("Seasonal", ["Chat"])).toBe("Seasonal");
   });
 });
+
+describe("still to earn", () => {
+  const place = (id: string, threshold: number, detail = "the-internet") => ({ id, rule: "waffle_dash_place", threshold, detail });
+  const chat = (id: string, threshold: number) => ({ id, rule: "chat_messages", threshold, detail: null });
+  const gift = { id: "gift", rule: null, threshold: null, detail: null };
+  const list = [place("first", 1), place("second", 2), place("third", 3), place("other-third", 3, "breakfast-table"), chat("c1", 1), chat("c100", 100), chat("c1000", 1000), gift];
+  const ids = (held: string[]) => badgesStillToEarn(list, new Set(held)).map((badge) => badge.id);
+  it("hides 3rd place from a member holding 2nd place and shows only 1st", () => {
+    expect(ids(["second"])).toEqual(["first", "other-third", "c1", "gift"]);
+  });
+  it("shows only the next badge in line", () => {
+    expect(ids([])).toEqual(["third", "other-third", "c1", "gift"]);
+    expect(ids(["third", "c1"])).toEqual(["second", "other-third", "c100", "gift"]);
+    expect(ids(["first", "c1", "c100", "c1000"])).toEqual(["other-third", "gift"]);
+  });
+});

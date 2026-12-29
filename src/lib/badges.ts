@@ -91,3 +91,28 @@ export function groupBadgesByCategory<T extends { category: string }>(badges: re
   return [...groups.entries()].map(([category, list]) => ({ category, badges: list })).sort((a, b) =>
     Number(a.category === DEFAULT_BADGE_CATEGORY) - Number(b.category === DEFAULT_BADGE_CATEGORY) || a.category.localeCompare(b.category, "en", { sensitivity: "base" }));
 }
+
+/**
+ * "Still to earn" list: one badge per kind, the next in line. Count badges show the smallest number not yet reached
+ * (never one below a badge already held); place badges show the place just above the member's own, or the lowest place
+ * when they hold none. Hand-out badges have no line and all stay listed.
+ */
+export function badgesStillToEarn<T extends { id: string; rule: string | null; threshold: number | null; detail: string | null }>(badges: readonly T[], heldIds: ReadonlySet<string>): T[] {
+  const next = new Set<string>();
+  const lines = new Map<string, T[]>();
+  for (const badge of badges) {
+    if (badge.rule === null || badge.threshold === null) continue;
+    const key = `${badge.rule}|${badge.detail ?? ""}`;
+    lines.set(key, [...(lines.get(key) ?? []), badge]);
+  }
+  for (const line of lines.values()) {
+    // Easiest first: small counts for count badges, 3rd before 2nd before 1st for places.
+    const direction = isPlaceRule(line[0]?.rule ?? null) ? -1 : 1;
+    const ordered = [...line].sort((a, b) => direction * ((a.threshold ?? 0) - (b.threshold ?? 0)));
+    let best = -1;
+    ordered.forEach((badge, i) => { if (heldIds.has(badge.id)) best = i; });
+    const upcoming = ordered[best + 1];
+    if (upcoming) next.add(upcoming.id);
+  }
+  return badges.filter((badge) => !heldIds.has(badge.id) && (badge.rule === null || badge.threshold === null || next.has(badge.id)));
+}

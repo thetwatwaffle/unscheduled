@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { badgesOptions, memberBadgesOptions, myBadgeProgressOptions, type Badge } from "@/lib/badge-queries";
-import { badgeRequirement, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
+import { badgeRequirement, badgesStillToEarn, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
 
 export const Route = createFileRoute("/_authenticated/badges")({
   head: () => ({ meta: [
@@ -45,7 +45,7 @@ function BadgesPage() {
   const [busy, setBusy] = useState(false);
   const earned = held.map((row) => byId.get(row.badge_id)).filter((badge): badge is Badge => Boolean(badge));
   const heldIds = new Set(held.map((row) => row.badge_id));
-  const toEarn = badges.filter((badge) => !heldIds.has(badge.id));
+  const toEarn = badgesStillToEarn(badges, heldIds);
 
   async function tap(badgeId: string) {
     if (busy) return;
@@ -95,6 +95,7 @@ function BadgesPage() {
 
       <section aria-labelledby="to-earn-heading" className="mt-8">
         <h2 id="to-earn-heading" className="text-sm font-bold tracking-wide uppercase">Still to earn</h2>
+        <p className="mt-2 text-sm text-muted-foreground">The next badge in line for each kind. Earn it and the one after appears here.</p>
         {toEarn.length ? <ul className="mt-4 overflow-hidden rounded-2xl bg-card">
           {toEarn.map((badge, i) => {
             const reached = badge.rule && !isPlaceRule(badge.rule) ? progress[badge.rule] ?? 0 : null;
@@ -107,7 +108,7 @@ function BadgesPage() {
               </div>
             </li>;
           })}
-        </ul> : <p className="mt-4 rounded-2xl bg-card p-6 text-sm text-muted-foreground">You have earned every badge there is.</p>}
+        </ul> : <p className="mt-4 rounded-2xl bg-card p-6 text-sm text-muted-foreground">Nothing left to earn right now.</p>}
       </section>
     </main>
   </AccountFrame>;
