@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { markVoiceCall } from "@/lib/voice-in-call";
+import { CallNotice } from "./call-notice";
 import type { DailyCall, DailyParticipant, DailyTrackState } from "@daily-co/daily-js";
 import { sortVoicePeople, type VoicePass, type VoicePerson } from "@/lib/waffle-dash-voice";
 import { CAPTION_LINES_SHOWN, CAPTIONS_OFF, cleanCaption, type CaptionLine, type CaptionState, type VoiceCaptionSource } from "@/lib/voice-captions";
@@ -130,11 +131,13 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
   }, []);
 
   const callToken = useRef({});
+  const notice = useRef(new CallNotice());
   const hangUp = useCallback(async () => {
     const ending = call.current;
     call.current = null;
     if (current === hangUpRef.current) current = null;
     markVoiceCall(callToken.current, false);
+    notice.current.stop();
     silence();
     dropShare();
     if (priorityTimer.current !== null) window.clearInterval(priorityTimer.current);
@@ -174,6 +177,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
       if (document.hidden) return;
       // The phone cut the whole call while the page was away: come back in, with a fresh pass from the site.
       if (!live) { if (droppedAway.current) { droppedAway.current = false; joinRef.current(); } return; }
+      notice.current.wake();
       for (const el of players.current.values()) { if (el.paused) void el.play().catch(() => undefined); }
       const mine = live.participants().local?.tracks.audio.persistentTrack;
       if (!live.localAudio() || !mine || (mine.readyState === "live" && !mine.muted)) return;
@@ -253,6 +257,7 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
           const all = Object.values(fresh.participants());
           setPeople(sortVoicePeople(all.map((p) => ({ id: p.session_id, userId: p.user_id, name: p.user_name || "Member", me: p.local, muted: isMuted(p), camera: sending(p.tracks.video), screen: sending(p.tracks.screenVideo) }))));
           setMuted(!fresh.localAudio());
+          notice.current.update(!fresh.localAudio());
           setCameraOn(fresh.localVideo());
           setSharingScreen(shared.current !== null);
         };
@@ -353,6 +358,10 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
         await fresh.join({ url: pass.url, token: pass.token, startVideoOff: true, startAudioOff: false });
         if (call.current !== fresh) return;
         markVoiceCall(callToken.current, true);
+        notice.current.start(!fresh.localAudio(), {
+          toggleMute: () => { if (call.current === fresh) fresh.setLocalAudio(!fresh.localAudio()); },
+          hangUp: () => { droppedAway.current = false; void hangUp(); },
+        });
         setStatus("on");
         sync();
         void loadCaptions();
