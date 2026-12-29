@@ -300,6 +300,46 @@ export type Database = {
         }
         Relationships: []
       }
+      badges: {
+        Row: {
+          audience: string
+          created_at: string
+          created_by: string | null
+          description: string
+          detail: string | null
+          id: string
+          image_path: string | null
+          name: string
+          rule: string | null
+          threshold: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          detail?: string | null
+          id?: string
+          image_path?: string | null
+          name: string
+          rule?: string | null
+          threshold?: number | null
+        }
+        Update: {
+          audience?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          detail?: string | null
+          id?: string
+          image_path?: string | null
+          name?: string
+          rule?: string | null
+          threshold?: number | null
+        }
+        Relationships: []
+      }
       cart_items: {
         Row: {
           created_at: string
@@ -1537,6 +1577,46 @@ export type Database = {
           },
         ]
       }
+      member_badges: {
+        Row: {
+          awarded_by: string | null
+          badge_id: string
+          earned_at: string
+          shown_position: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_by?: string | null
+          badge_id: string
+          earned_at?: string
+          shown_position?: number | null
+          user_id: string
+        }
+        Update: {
+          awarded_by?: string | null
+          badge_id?: string
+          earned_at?: string
+          shown_position?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_device_unlocks: {
         Row: {
           expires_at: string
@@ -2229,6 +2309,33 @@ export type Database = {
           target_id?: string
         }
         Relationships: []
+      }
+      member_voice_time: {
+        Row: {
+          last_beat_at: string
+          seconds: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_beat_at?: string
+          seconds?: number
+          user_id: string
+        }
+        Update: {
+          last_beat_at?: string
+          seconds?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_voice_time_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       member_welcome_emails: {
         Row: {
@@ -4058,6 +4165,14 @@ export type Database = {
         }
         Returns: Json
       }
+      award_badge: {
+        Args: { _badge: string; _user: string }
+        Returns: undefined
+      }
+      badge_progress: {
+        Args: { _rule: string; _user: string }
+        Returns: number
+      }
       begin_passkey_unlock: {
         Args: {
           _challenge: string
@@ -4434,6 +4549,13 @@ export type Database = {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
       }
+      my_badge_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          reached: number
+          rule: string
+        }[]
+      }
       my_chat_role_rank: { Args: Record<PropertyKey, never>; Returns: number }
       my_event_entries: {
         Args: Record<PropertyKey, never>
@@ -4477,6 +4599,13 @@ export type Database = {
       panic_lock_account: {
         Args: { _ip: unknown; _user_id: string }
         Returns: undefined
+      }
+      place_badge_holders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_id: string
+          user_id: string
+        }[]
       }
       place_mainnet_xmr_order: {
         Args: {
@@ -4672,6 +4801,13 @@ export type Database = {
             }
             Returns: Json
           }
+      refresh_my_badges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_id: string
+          name: string
+        }[]
+      }
       refund_waffle_dash_outfit_pack: {
         Args: { _checkout_session_id: string; _environment: string }
         Returns: Json
@@ -4825,6 +4961,7 @@ export type Database = {
         Returns: undefined
       }
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
+      set_shown_badges: { Args: { _badges: string[] }; Returns: undefined }
       set_site_lockdown: { Args: { _locked: boolean }; Returns: boolean }
       set_store_co_owner: {
         Args: { _username: string; _vendor_id: string }
@@ -4900,6 +5037,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      take_badge: {
+        Args: { _badge: string; _user: string }
+        Returns: undefined
+      }
       toggle_site_lockdown: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4964,6 +5105,7 @@ export type Database = {
       voice_captions_state: { Args: { _room: string }; Returns: Json }
       voice_priority_speaker: { Args: { _room: string }; Returns: Json }
       voice_room_open_to_me: { Args: { _room: string }; Returns: boolean }
+      voice_time_beat: { Args: Record<PropertyKey, never>; Returns: undefined }
       waffle_dash_can_host: {
         Args: Record<PropertyKey, never>
         Returns: boolean

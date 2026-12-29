@@ -74,6 +74,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/featured-vendors" className={className}>{inner}</Link>;
     case "outfit-packs":
       return <Link to="/admin/outfit-packs" className={className}>{inner}</Link>;
+    case "badges":
+      return <Link to="/admin/badges" className={className}>{inner}</Link>;
     case "discord":
       return <Link to="/admin/discord" className={className}>{inner}</Link>;
     case "node-diagnostics":

@@ -18,6 +18,7 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { chatPlainText } from "@/lib/chat-format";
 import { applyMention, decodeMentions, encodeMentions, mentionMatches, mentionQuery, mentionsMember } from "@/lib/chat-mentions";
 import { ChatHelp } from "@/components/chat-help";
+import { MemberBadges } from "@/components/member-badges";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
@@ -530,7 +531,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
               {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
-                <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}</span>
+                <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}<MemberBadges userId={message.author_id} /></span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
               {message.body ? <ChatBody body={message.body} nameOf={nameOf} emojis={emojis} /> : null}

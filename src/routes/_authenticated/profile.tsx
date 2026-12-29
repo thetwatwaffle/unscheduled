@@ -3,7 +3,7 @@ import {useSuspenseQuery,useQueryClient} from "@tanstack/react-query";
 import {useState,type FormEvent} from "react";
 import {useFieldAutosave} from "@/hooks/use-field-autosave";
 import {AutosaveStatus} from "@/components/autosave-status";
-import {Save,Eye} from "lucide-react";
+import {Save,Eye,Award} from "lucide-react";
 import {AccountFrame} from "@/components/account-frame";
 import {MemberAvatar} from "@/components/member-profiles";
 import {Button} from "@/components/ui/button";
@@ -33,7 +33,7 @@ async function save(e:FormEvent<HTMLFormElement>){e.preventDefault();const eleme
  await client.invalidateQueries({queryKey:["member-profiles"]});setStatus("Profile saved.");
 }catch{if(uploaded.length)await supabase.storage.from("member-profiles").remove(uploaded);setError("Your profile could not be saved. Check the photos and try again.");}finally{setBusy(false);}}
 if(!profile)return <AccountFrame signedIn><p className="p-10">Your profile could not be found.</p></AccountFrame>;
-return <AccountFrame signedIn><main className="mx-auto max-w-3xl px-5 py-12"><div className="flex flex-wrap items-center justify-between gap-4"><h1 className="font-display text-4xl font-semibold">My profile.</h1><Button asChild variant="outline"><Link to="/members/$userId" params={{userId:profile.user_id}}><Eye/>View profile</Link></Button></div>
+return <AccountFrame signedIn><main className="mx-auto max-w-3xl px-5 py-12"><div className="flex flex-wrap items-center justify-between gap-4"><h1 className="font-display text-4xl font-semibold">My profile.</h1><div className="flex flex-wrap gap-2"><Button asChild variant="outline"><Link to="/badges"><Award/>Badges</Link></Button><Button asChild variant="outline"><Link to="/members/$userId" params={{userId:profile.user_id}}><Eye/>View profile</Link></Button></div></div>
 <form onSubmit={save} onBlur={autosave.onBlur} onChange={autosave.onChange} className="mt-8 space-y-7"><div className="h-40 overflow-hidden rounded-md bg-muted">{profile.bannerUrl&&<img src={profile.bannerUrl} alt="Your banner" className="h-full w-full object-cover"/>}</div><MemberAvatar profile={profile}/>
 <div><label htmlFor="profileAvatar" className="text-sm">Profile picture</label><Input id="profileAvatar" name="avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-2"/>{profile.avatar_path&&<label className="mt-2 flex items-center gap-2 text-sm"><input name="removeAvatar" type="checkbox"/>Remove picture</label>}</div>
 <div><label htmlFor="profileBanner" className="text-sm">Profile banner</label><Input id="profileBanner" name="banner" type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="mt-2"/>{profile.banner_path&&<label className="mt-2 flex items-center gap-2 text-sm"><input name="removeBanner" type="checkbox"/>Remove banner</label>}</div>

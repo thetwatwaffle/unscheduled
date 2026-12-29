@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/member-badges";
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { queryOptions, useQueryClient } from "@tanstack/react-query";
@@ -143,7 +144,7 @@ export function VoiceCallControls({ voice }: { voice: VoiceChat }) {
         const priority = voice.prioritySpeakerId !== null && p.userId === voice.prioritySpeakerId;
         return <li key={p.id} data-testid="voice-person" className="grid min-h-9 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm">
           <span aria-hidden className={cn("size-3 rounded-full border border-muted-foreground", talking && "border-primary bg-primary")} />
-          <span className="min-w-0 truncate">{p.name}{p.me ? " (you)" : ""}{talking ? <span className="sr-only"> is talking</span> : null}</span>
+          <span className="min-w-0 truncate">{p.name}<MemberBadges userId={p.userId} />{p.me ? " (you)" : ""}{talking ? <span className="sr-only"> is talking</span> : null}</span>
           <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
             {priority ? <span className="inline-flex items-center gap-1 font-semibold text-primary"><Megaphone className="size-3.5" aria-hidden />Priority</span> : null}
             {p.screen ? <MonitorUp className="size-3.5" aria-label="Sharing a screen" /> : null}

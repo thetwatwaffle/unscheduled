@@ -16,6 +16,7 @@ export const vaultToolKeys = [
   "market-categories",
   "featured-vendors",
   "outfit-packs",
+  "badges",
   "discord",
   "node-diagnostics",
   "all-orders",
@@ -39,6 +40,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
   "market-categories": { label: "Market categories", detail: "Add and rename categories and subcategories." },
   "featured-vendors": { label: "Featured vendors", detail: "Choose the three monthly promoted store positions." },
   "outfit-packs": { label: "Outfit packs", detail: "Switch a Waffle Dash outfit pack on for a member who has paid." },
+  "badges": { label: "Badges", detail: "Add badges, upload their pictures and hand them to members." },
   "discord": { label: "Discord", detail: "Send announcements and check linked server members." },
   "node-diagnostics": { label: "Node diagnostics", detail: "Explain pasted testnet probe output." },
   "all-orders": { label: "All market orders", detail: "Oversee every ongoing order and decide disputes." },
@@ -52,7 +54,7 @@ export const vaultToolLabels: Record<VaultToolKey, { label: string; detail: stri
 
 /** The tools listed under each heading. */
 export const vaultSectionTools: Record<VaultToolSection, VaultToolKey[]> = {
-  admin: ["inbox", "applications", "manage-accounts", "invite-links", "security-levels", "member-access", "page-text", "market-categories", "featured-vendors", "outfit-packs", "discord", "node-diagnostics", "all-orders", "shipping-review", "ip-bans", "login-security", "location-matches"],
+  admin: ["inbox", "applications", "manage-accounts", "invite-links", "security-levels", "member-access", "page-text", "market-categories", "featured-vendors", "outfit-packs", "badges", "discord", "node-diagnostics", "all-orders", "shipping-review", "ip-bans", "login-security", "location-matches"],
   mod: ["shipping-review", "mute-members", "ban-members"],
   staff: ["mute-members"],
 };

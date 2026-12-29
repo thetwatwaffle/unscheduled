@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/member-badges";
 import { Megaphone, Mic, MicOff, MonitorOff, MonitorUp, Video, VideoOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArcadeButton } from "../ui";
@@ -56,7 +57,7 @@ export function VoicePanel({ voice, canJoin }: { voice: VoiceChat; canJoin: bool
               return (
                 <li key={p.id} data-testid="voice-person" className="grid min-h-9 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 text-sm">
                   <span aria-hidden className={cn("size-3 rounded-full border-2 border-foreground", voice.talkingId === p.id && !p.muted ? "bg-primary" : "bg-card")} />
-                  <span className="min-w-0 truncate">{p.name}{p.me ? " (you)" : ""}{voice.talkingId === p.id && !p.muted ? <span className="sr-only"> is talking</span> : null}</span>
+                  <span className="min-w-0 truncate">{p.name}<MemberBadges userId={p.userId} />{p.me ? " (you)" : ""}{voice.talkingId === p.id && !p.muted ? <span className="sr-only"> is talking</span> : null}</span>
                   <span className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
                     {priority && <span className="inline-flex items-center gap-1 font-bold text-foreground"><Megaphone aria-hidden className="size-3.5" />Priority</span>}
                     {p.screen && <MonitorUp className="size-3.5" aria-label="Sharing a screen" />}

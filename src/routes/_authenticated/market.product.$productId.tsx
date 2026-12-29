@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/member-badges";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -148,7 +149,7 @@ function Reviews({ productId }: { productId: string }) {
     </form>}
     <ul className="mt-8 divide-y divide-border">
       {reviews.map((r) => <li key={r.id} className="py-5">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}<MemberBadges userId={r.user_id} /></p>
           <div className="flex items-center gap-2"><time className="font-mono text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}{r.edit_count > 0 && " · edited"}</time>
             {r.user_id === user?.id && r.edit_count === 0 && editing?.id !== r.id && <Button variant="ghost" size="icon" aria-label="Edit my review" onClick={() => { setEditError(""); setEditing({ id: r.id, rating: r.rating, comment: r.comment ?? "" }); }}><Pencil /></Button>}
             {canRemove && <Button variant="ghost" size="icon" aria-label="Remove this review" onClick={() => remove(r.id)}><Trash2 /></Button>}</div></div>

@@ -23,6 +23,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAccessDeniedRouteImport } from './routes/_authenticated/access-denied'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAgreementRouteImport } from './routes/_authenticated/agreement'
+import { Route as AuthenticatedBadgesRouteImport } from './routes/_authenticated/badges'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedChatEmojisRouteImport } from './routes/_authenticated/chat-emojis'
@@ -48,6 +49,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenticated/admin.access'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
+import { Route as AuthenticatedAdminBadgesRouteImport } from './routes/_authenticated/admin.badges'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
 import { Route as AuthenticatedAdminDiscordRouteImport } from './routes/_authenticated/admin.discord'
 import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/_authenticated/admin.featured-vendors'
@@ -156,6 +158,11 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
 const AuthenticatedAgreementRoute = AuthenticatedAgreementRouteImport.update({
   id: '/agreement',
   path: '/agreement',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBadgesRoute = AuthenticatedBadgesRouteImport.update({
+  id: '/badges',
+  path: '/badges',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
@@ -289,6 +296,12 @@ const AuthenticatedAdminApplicationsRoute =
   AuthenticatedAdminApplicationsRouteImport.update({
     id: '/admin/applications',
     path: '/admin/applications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminBadgesRoute =
+  AuthenticatedAdminBadgesRouteImport.update({
+    id: '/admin/badges',
+    path: '/admin/badges',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminContentRoute =
@@ -529,6 +542,7 @@ export interface FileRoutesByFullPath {
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
+  '/badges': typeof AuthenticatedBadgesRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -554,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -607,6 +622,7 @@ export interface FileRoutesByTo {
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
+  '/badges': typeof AuthenticatedBadgesRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -632,6 +648,7 @@ export interface FileRoutesByTo {
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -687,6 +704,7 @@ export interface FileRoutesById {
   '/_authenticated/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/agreement': typeof AuthenticatedAgreementRoute
+  '/_authenticated/badges': typeof AuthenticatedBadgesRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -712,6 +730,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/_authenticated/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/_authenticated/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -767,6 +786,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/account'
     | '/agreement'
+    | '/badges'
     | '/cart'
     | '/chat'
     | '/chat-emojis'
@@ -792,6 +812,7 @@ export interface FileRouteTypes {
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
+    | '/admin/badges'
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
@@ -845,6 +866,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/account'
     | '/agreement'
+    | '/badges'
     | '/cart'
     | '/chat'
     | '/chat-emojis'
@@ -870,6 +892,7 @@ export interface FileRouteTypes {
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
+    | '/admin/badges'
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
@@ -924,6 +947,7 @@ export interface FileRouteTypes {
     | '/_authenticated/access-denied'
     | '/_authenticated/account'
     | '/_authenticated/agreement'
+    | '/_authenticated/badges'
     | '/_authenticated/cart'
     | '/_authenticated/chat'
     | '/_authenticated/chat-emojis'
@@ -949,6 +973,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
+    | '/_authenticated/admin/badges'
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/discord'
     | '/_authenticated/admin/featured-vendors'
@@ -1114,6 +1139,13 @@ declare module '@tanstack/react-router' {
       path: '/agreement'
       fullPath: '/agreement'
       preLoaderRoute: typeof AuthenticatedAgreementRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/badges': {
+      id: '/_authenticated/badges'
+      path: '/badges'
+      fullPath: '/badges'
+      preLoaderRoute: typeof AuthenticatedBadgesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cart': {
@@ -1289,6 +1321,13 @@ declare module '@tanstack/react-router' {
       path: '/admin/applications'
       fullPath: '/admin/applications'
       preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/badges': {
+      id: '/_authenticated/admin/badges'
+      path: '/admin/badges'
+      fullPath: '/admin/badges'
+      preLoaderRoute: typeof AuthenticatedAdminBadgesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/admin/content': {
@@ -1564,6 +1603,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccessDeniedRoute: typeof AuthenticatedAccessDeniedRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAgreementRoute: typeof AuthenticatedAgreementRoute
+  AuthenticatedBadgesRoute: typeof AuthenticatedBadgesRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedChatEmojisRoute: typeof AuthenticatedChatEmojisRoute
@@ -1584,6 +1624,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
+  AuthenticatedAdminBadgesRoute: typeof AuthenticatedAdminBadgesRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminDiscordRoute: typeof AuthenticatedAdminDiscordRoute
   AuthenticatedAdminFeaturedVendorsRoute: typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -1620,6 +1661,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccessDeniedRoute: AuthenticatedAccessDeniedRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAgreementRoute: AuthenticatedAgreementRoute,
+  AuthenticatedBadgesRoute: AuthenticatedBadgesRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedChatEmojisRoute: AuthenticatedChatEmojisRoute,
@@ -1640,6 +1682,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminAccessRoute: AuthenticatedAdminAccessRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
+  AuthenticatedAdminBadgesRoute: AuthenticatedAdminBadgesRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
   AuthenticatedAdminDiscordRoute: AuthenticatedAdminDiscordRoute,
   AuthenticatedAdminFeaturedVendorsRoute:
