@@ -80,10 +80,10 @@ export function Signature() {
   return <>
     <Text style={{ ...reset, margin: '0 0 10px', color: theme.text, fontFamily: theme.font, fontSize: '14px', lineHeight: '22px', fontStyle: 'italic' }}>Stay safe. Stay private. Stay Waffley.</Text>
     <table role="presentation" cellPadding={0} cellSpacing={0} style={{ borderCollapse: 'collapse' }}><tbody><tr>
-      <td style={{ verticalAlign: 'middle', paddingRight: '8px' }}><Img src={asset(waffleAsset)} alt="Waving waffle" width={34} height={34} style={{ display: 'block', border: '0' }} /></td>
       <td style={{ verticalAlign: 'middle' }}>
         <Text style={{ ...reset, color: theme.silver, fontFamily: theme.font, fontSize: '22px', lineHeight: '26px', fontWeight: 700 }}>TheTwatWaffler™</Text>
       </td>
+      <td style={{ verticalAlign: 'middle', paddingLeft: '8px' }}><Img src={asset(waffleAsset)} alt="Waving waffle" width={34} height={34} style={{ display: 'block', border: '0' }} /></td>
     </tr></tbody></table>
     <Text style={{ ...reset, margin: '4px 0 0', color: theme.muted, fontFamily: theme.font, fontSize: '13px', lineHeight: '20px' }}>The Reference Standard</Text>
   </>
