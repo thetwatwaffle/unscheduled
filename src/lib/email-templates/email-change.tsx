@@ -14,7 +14,7 @@ interface EmailChangeEmailProps {
 
 export const EmailChangeEmail = ({ siteName, oldEmail, newEmail, confirmationUrl }: EmailChangeEmailProps) => (
   <EmailShell preview={`Confirm your email change for ${siteName}`} heading="Confirm your email change" icon="lock">
-    <Paragraph>You asked to change the email address on your {siteName} account.</Paragraph>
+    <Paragraph>You asked to change the email address on your TRS Hub Marketplace account.</Paragraph>
     <DetailsTable rows={[
       ...(oldEmail ? [{ label: 'Current address', value: oldEmail }] : []),
       ...(newEmail ? [{ label: 'New address', value: newEmail }] : []),
