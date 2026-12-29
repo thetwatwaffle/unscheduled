@@ -1,16 +1,4 @@
-import * as React from 'react'
-
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Link,
-  Preview,
-  Text,
-} from '@react-email/components'
+import { DetailsTable, EmailShell, Paragraph, PrimaryButton, SecurityNotice } from './kit'
 
 interface EmailChangeEmailProps {
   siteName: string
@@ -24,80 +12,17 @@ interface EmailChangeEmailProps {
   confirmationUrl: string
 }
 
-export const EmailChangeEmail = ({
-  siteName,
-  oldEmail,
-  newEmail,
-  confirmationUrl,
-}: EmailChangeEmailProps) => (
-  <Html lang="en" dir="ltr">
-    <Head>
-      <style>{darkModeCss}</style>
-    </Head>
-    <Preview>Confirm your email change for {siteName}</Preview>
-    <Body style={main}>
-      <Container style={container}>
-        <Text style={brand}>THE REFERENCE STANDARD</Text>
-        <Heading style={h1}>Confirm your email change</Heading>
-        <Text style={text}>
-          You requested to change your email address for {siteName} from{' '}
-          <Link href={`mailto:${oldEmail}`} style={link}>
-            {oldEmail}
-          </Link>{' '}
-          to{' '}
-          <Link href={`mailto:${newEmail}`} style={link}>
-            {newEmail}
-          </Link>
-          .
-        </Text>
-        <Text style={text}>
-          Click the button below to confirm this change:
-        </Text>
-        <Button className="dm-btn" style={button} href={confirmationUrl}>
-          Confirm Email Change
-        </Button>
-        <Text style={footer}>
-          If you didn't request this change, please secure your account
-          immediately.
-        </Text>
-      </Container>
-    </Body>
-  </Html>
+export const EmailChangeEmail = ({ siteName, oldEmail, newEmail, confirmationUrl }: EmailChangeEmailProps) => (
+  <EmailShell preview={`Confirm your email change for ${siteName}`} heading="Confirm your email change" icon="lock">
+    <Paragraph>You asked to change the email address on your {siteName} account.</Paragraph>
+    <DetailsTable rows={[
+      ...(oldEmail ? [{ label: 'Current address', value: oldEmail }] : []),
+      ...(newEmail ? [{ label: 'New address', value: newEmail }] : []),
+    ]} />
+    <Paragraph>Use the button below to confirm this change.</Paragraph>
+    <PrimaryButton href={confirmationUrl}>Confirm Email Change</PrimaryButton>
+    <SecurityNotice>If you didn't request this change, please secure your account immediately.</SecurityNotice>
+  </EmailShell>
 )
 
 export default EmailChangeEmail
-
-const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }
-const container = { padding: '32px 24px', maxWidth: '600px', borderTop: '4px solid #74409a' }
-const brand = { color: '#74409a', fontSize: '12px', fontWeight: 'bold' as const, letterSpacing: '2px', margin: '0 0 24px' }
-const h1 = {
-  fontSize: '22px',
-  fontWeight: 'bold' as const,
-  color: '#17141b',
-  margin: '0 0 20px',
-}
-const text = {
-  fontSize: '14px',
-  color: '#55575d',
-  lineHeight: '1.5',
-  margin: '0 0 25px',
-}
-const link = { color: '#74409a', textDecoration: 'underline' }
-const button = {
-  backgroundColor: '#74409a',
-  color: '#ffffff',
-  fontSize: '14px',
-  border: '1px solid #74409a',
-  borderRadius: '8px',
-  padding: '12px 20px',
-  textDecoration: 'none',
-}
-const footer = { fontSize: '12px', color: '#66616c', margin: '30px 0 0' }
-// Rendered as a text child, which React may HTML-escape: keep this CSS free of >, &, and quotes.
-const darkModeCss = `
-  @media (prefers-color-scheme: dark) {
-    .dm-btn { background-color: #74409a !important; color: #ffffff !important; }
-  }
-  [data-ogsc] .dm-btn { background-color: #74409a !important; color: #ffffff !important; }
-  [data-ogsb] .dm-btn { background-color: #74409a !important; color: #ffffff !important; }
-`
