@@ -78,6 +78,9 @@ function setLoudness(el: HTMLAudioElement, volume: number) {
  * `getPass` asks the site for a pass into the room; `closedMessage` is shown when the site refuses;
  * `priority` says who the site's priority speaker is, so this browser can turn the others down while they talk.
  */
+/** A call lost this soon after the page went away or came back is rejoined without asking. */
+const VOICE_RETURN_MS = 30_000;
+
 export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: string, priority?: VoicePrioritySource, captions?: VoiceCaptionSource): VoiceChat {
   const call = useRef<DailyCall | null>(null);
   const players = useRef(new Map<string, HTMLAudioElement>());
@@ -159,12 +162,15 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
     try { await ending.destroy(); } catch { /* already gone */ }
   }, [silence, dropShare]);
   const droppedAway = useRef(false);
+  /** When the page last went off screen or came back. A phone often reports the lost call only just after the return. */
+  const awayAt = useRef(0);
   const joinRef = useRef<() => void>(() => undefined);
   // Phones take the microphone and sometimes the sound away from a page that is not on screen, and a page
   // cannot stop that. Coming back puts both right again instead of leaving a silent call.
   useEffect(() => {
     const back = () => {
       const live = call.current;
+      awayAt.current = Date.now();
       if (document.hidden) return;
       // The phone cut the whole call while the page was away: come back in, with a fresh pass from the site.
       if (!live) { if (droppedAway.current) { droppedAway.current = false; joinRef.current(); } return; }
@@ -334,13 +340,16 @@ export function useVoiceChat(getPass: () => Promise<VoicePass>, closedMessage: s
           }
         });
         fresh.on("camera-error", () => setError("Your microphone or camera could not be used. Allow it in your browser, then try again. You can still listen."));
-        fresh.on("left-meeting", () => { if (call.current === fresh) void hangUp(); });
-        fresh.on("error", () => {
+        // The call ended without me leaving. Away from the page, or just back on it, that is the phone's doing: come back in by myself.
+        const lost = (message: string | null) => {
           if (call.current !== fresh) return;
-          void hangUp();
+          const ended = hangUp();
           if (document.hidden) droppedAway.current = true;
-          else setError("Voice chat was disconnected. Press Join voice to come back.");
-        });
+          else if (Date.now() - awayAt.current < VOICE_RETURN_MS) void ended.then(() => { joinRef.current(); });
+          else if (message) setError(message);
+        };
+        fresh.on("left-meeting", () => { lost(null); });
+        fresh.on("error", () => { lost("Voice chat was disconnected. Press Join voice to come back."); });
         await fresh.join({ url: pass.url, token: pass.token, startVideoOff: true, startAudioOff: false });
         if (call.current !== fresh) return;
         markVoiceCall(callToken.current, true);

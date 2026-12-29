@@ -40,7 +40,7 @@ const SAMPLE_RATES = [8000, 16000, 32000, 44100, 48000] as const;
 /** The captioning service takes only these sound rates; anything else cannot be captioned from this browser. */
 export const captionSampleRate = (rate: number): number | null => (SAMPLE_RATES as readonly number[]).includes(rate) ? rate : null;
 
-/** One member's captioning session: plain 16-bit sound in, only finished sentences back. */
+/** One member's captioning session: plain 16-bit sound in, finished sentences back, plus receipts for the sound already turned into text. */
 export function captionSessionRequest(sampleRate: number, room: string) {
   return {
     encoding: "wav/pcm" as const,
@@ -48,7 +48,7 @@ export function captionSessionRequest(sampleRate: number, room: string) {
     sample_rate: sampleRate,
     channels: 1,
     language_config: { languages: ["en"] },
-    messages_config: { receive_partial_transcripts: false, receive_final_transcripts: true, receive_speech_events: false, receive_acknowledgments: false, receive_lifecycle_events: false },
+    messages_config: { receive_partial_transcripts: false, receive_final_transcripts: true, receive_speech_events: false, receive_acknowledgments: true, receive_lifecycle_events: false },
     custom_metadata: { room },
   };
 }
@@ -86,4 +86,74 @@ export function toPcm16(samples: Float32Array): Int16Array {
     out[i] = s < 0 ? Math.round(s * 0x8000) : Math.round(s * 0x7fff);
   }
   return out;
+}
+
+/** How much unconfirmed sound is kept for resending after a dropped connection. */
+export const CAPTION_BACKLOG_SECONDS = 60;
+/** The captioning service keeps a dropped session open this long; after that a new one is started. */
+export const CAPTION_RESUME_MS = 4.5 * 60_000;
+
+/** How many bytes of sound the captioning service has turned into text so far in this session, or null for any other message. */
+export function readCaptionAck(raw: unknown): number | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const message: unknown = JSON.parse(raw);
+    if (typeof message !== "object" || message === null) return null;
+    const m = message as Record<string, unknown>;
+    if (m["type"] !== "audio_chunk" || m["acknowledged"] !== true || typeof m["data"] !== "object" || m["data"] === null) return null;
+    const range = (m["data"] as Record<string, unknown>)["byte_range"];
+    const end: unknown = Array.isArray(range) ? range[1] : null;
+    return typeof end === "number" && Number.isInteger(end) && end >= 0 ? end : null;
+  } catch { return null; }
+}
+
+/**
+ * The sound sent in one captioning session that the service has not confirmed yet. After a dropped connection
+ * it is sent again from the confirmed point, so no words go missing and none are captioned twice.
+ */
+export class CaptionBacklog {
+  private chunks: ArrayBuffer[] = [];
+  /** Where the first kept block sits, counted in bytes from the start of the session. */
+  private start = 0;
+  private confirmed = 0;
+  private size = 0;
+  /** Sound had to be thrown away, so this session cannot be picked up without a hole; a new one is needed. */
+  lost = false;
+
+  constructor(private readonly maxBytes: number) {}
+
+  add(bytes: ArrayBuffer) {
+    this.chunks.push(bytes);
+    this.size += bytes.byteLength;
+    while (this.size > this.maxBytes && this.chunks.length > 1) {
+      const old = this.chunks.shift();
+      if (!old) break;
+      this.start += old.byteLength;
+      this.size -= old.byteLength;
+      this.lost = true;
+    }
+  }
+
+  confirm(upTo: number) {
+    if (upTo <= this.confirmed) return;
+    this.confirmed = upTo;
+    for (let first = this.chunks[0]; first && this.start + first.byteLength <= upTo; first = this.chunks[0]) {
+      this.chunks.shift();
+      this.start += first.byteLength;
+      this.size -= first.byteLength;
+    }
+  }
+
+  /** Everything still to send again, beginning exactly where the service's last receipt ended. */
+  pending(): ArrayBuffer[] {
+    const [first, ...rest] = this.chunks;
+    if (!first) return [];
+    const skip = Math.max(0, this.confirmed - this.start);
+    return skip === 0 ? [first, ...rest] : [first.slice(skip - (skip % 2)), ...rest];
+  }
+
+  /** The kept sound becomes the beginning of a new session. */
+  restart() { this.start = 0; this.confirmed = 0; this.lost = false; }
+  clear() { this.chunks = []; this.size = 0; this.restart(); }
+  get bytes() { return this.size; }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CAPTION_DAYS, CAPTION_MAX_CHARS, CAPTION_NOTICE, CAPTION_WS_ORIGIN, captionSampleRate, captionSessionRequest, cleanCaption, readCaptionSessionUrl, readCaptionState, readCaptionText, toPcm16 } from "@/lib/voice-captions";
+import { CAPTION_DAYS, CAPTION_MAX_CHARS, CAPTION_NOTICE, CAPTION_WS_ORIGIN, captionSampleRate, captionSessionRequest, cleanCaption, readCaptionSessionUrl, readCaptionState, readCaptionText, toPcm16, CaptionBacklog, readCaptionAck } from "@/lib/voice-captions";
 
 describe("voice captions", () => {
   it("keeps saved text for 30 days and tells everyone in the room so", () => {
@@ -41,5 +41,34 @@ describe("voice captions", () => {
 
   it("turns browser sound into 16-bit numbers without overflowing", () => {
     expect(Array.from(toPcm16(new Float32Array([0, 1, -1, 2, -2, 0.5])))).toEqual([0, 32767, -32768, 32767, -32768, 16384]);
+  });
+
+  it("asks for receipts and resends only the sound the service has not confirmed after a drop", () => {
+    expect(captionSessionRequest(48000, "chat-x").messages_config.receive_acknowledgments).toBe(true);
+    expect(readCaptionAck(JSON.stringify({ type: "audio_chunk", acknowledged: true, data: { byte_range: [0, 6] } }))).toBe(6);
+    expect(readCaptionAck(JSON.stringify({ type: "audio_chunk", acknowledged: false, data: { byte_range: [0, 6] } }))).toBeNull();
+    expect(readCaptionAck(JSON.stringify({ type: "transcript", data: {} }))).toBeNull();
+    const block = (...n: number[]) => new Uint8Array(n).buffer;
+    const sizes = (log: CaptionBacklog) => log.pending().map((b) => Array.from(new Uint8Array(b)));
+    const log = new CaptionBacklog(100);
+    log.add(block(1, 2, 3, 4)); log.add(block(5, 6, 7, 8)); log.add(block(9, 10));
+    log.confirm(6);
+    expect(sizes(log)).toEqual([[7, 8], [9, 10]]);
+    log.confirm(4);
+    expect(sizes(log)).toEqual([[7, 8], [9, 10]]);
+    log.confirm(10);
+    expect(sizes(log)).toEqual([]);
+    expect(log.lost).toBe(false);
+  });
+
+  it("starts a new session, keeping the latest sound, once too much is waiting to pick the old one up", () => {
+    const log = new CaptionBacklog(6);
+    log.add(new Uint8Array([1, 2, 3, 4]).buffer); log.add(new Uint8Array([5, 6, 7, 8]).buffer);
+    expect(log.lost).toBe(true);
+    log.restart();
+    expect(log.lost).toBe(false);
+    expect(log.pending().map((b) => Array.from(new Uint8Array(b)))).toEqual([[5, 6, 7, 8]]);
+    log.clear();
+    expect(log.bytes).toBe(0);
   });
 });
