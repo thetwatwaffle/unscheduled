@@ -92,7 +92,16 @@ export const getMyAccount = createServerFn({ method: "POST" }).middleware([requi
   if (error || !profile) throw new Error("Your account could not be loaded.");
   if (roleError || invitePermission.error || inviteGrant.error) throw new Error("Account access unavailable.");
   const level = resolveSecurityLevel((roles ?? []).map((r) => r.role));
-  return { id: context.userId, profile, email: auth.user.email ?? "", pendingEmail: auth.user.new_email ?? "", isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), canReviewSecurity: Boolean(canReviewSecurity), isOwner: Boolean(isOwner), canGenerateInvites: Boolean(invitePermission.data), vendorInviteAccess: Boolean(inviteGrant.data), level, canModerate: level !== "member" };
+  let email = auth.user.email ?? "";
+  let pendingEmail = auth.user.new_email ?? "";
+  // A member who opened the link sent to their own address is confirmed now, not after a second link nobody can receive.
+  if (email.toLowerCase().endsWith(".invalid") && pendingEmail && !pendingEmail.toLowerCase().endsWith(".invalid")) {
+    const { finishConfirmedEmails } = await import("./email-confirmation.server");
+    const done = (await finishConfirmedEmails(context.userId))[0];
+    if (done) { email = done.email; pendingEmail = ""; }
+  }
+  if (pendingEmail.toLowerCase() === email.toLowerCase()) pendingEmail = "";
+  return { id: context.userId, profile, email, pendingEmail, isAdmin: Boolean(isAdmin), canEditContent: Boolean(canEditContent), canReviewSecurity: Boolean(canReviewSecurity), isOwner: Boolean(isOwner), canGenerateInvites: Boolean(invitePermission.data), vendorInviteAccess: Boolean(inviteGrant.data), level, canModerate: level !== "member" };
 });
 
 export const changeMyUsername = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth]).inputValidator(changeUsernameSchema).handler(async ({ context, data }) => {

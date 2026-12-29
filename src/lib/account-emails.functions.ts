@@ -43,3 +43,14 @@ export const sendWelcomeEmailIfDue = createServerFn({ method: "POST" }).middlewa
   if (!result.sent && result.reason === "failed") await supabaseAdmin.from("member_welcome_emails").delete().eq("user_id", context.userId);
   return { sent: result.sent };
 });
+
+/**
+ * Called by the login page when a confirmation link lands there, and before a password reset is requested:
+ * the person may not be signed in on that device, so it takes no input and finishes every confirmation that is ready.
+ * It tells the caller only whether one was finished just now, never whose.
+ */
+export const finishEmailConfirmations = createServerFn({ method: "POST" }).handler(async () => {
+  await noStore();
+  const { finishConfirmedEmails } = await import("./email-confirmation.server");
+  return { confirmed: (await finishConfirmedEmails()).length > 0 };
+});

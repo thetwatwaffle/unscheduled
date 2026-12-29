@@ -4183,6 +4183,13 @@ export type Database = {
         }
         Returns: undefined
       }
+      confirmed_placeholder_email_changes: {
+        Args: { _user?: string }
+        Returns: {
+          new_email: string
+          user_id: string
+        }[]
+      }
       consume_passkey_unlock: {
         Args: { _claims: Json; _id: string; _origin: string; _purpose: string }
         Returns: Json

@@ -1156,6 +1156,13 @@
       "when": 1798517588917,
       "tag": "0164_vendor_application_not_approved",
       "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798518118738,
+      "tag": "0165_confirmed_placeholder_email_changes",
+      "breakpoints": true
     }
   ]
 }

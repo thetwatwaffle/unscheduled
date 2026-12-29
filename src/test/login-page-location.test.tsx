@@ -13,6 +13,7 @@ vi.mock("@tanstack/react-start", () => ({ useServerFn: (fn: unknown) => fn }));
 vi.mock("@/components/account-frame", () => ({ AccountFrame: ({ children }: { children: ReactNode }) => <div>{children}</div> }));
 vi.mock("@/components/account-session", () => ({ useAccountSession: () => null }));
 vi.mock("@/lib/accounts.functions", () => ({ verifyMemberCredentials: verify, loginMember: login }));
+vi.mock("@/lib/account-emails.functions", () => ({ finishEmailConfirmations: vi.fn(async () => ({ confirmed: false })) }));
 vi.mock("@/lib/device-unlock", () => ({ rememberPasswordLogin: remember }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: { setSession } } }));
 
