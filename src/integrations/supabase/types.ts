@@ -2230,6 +2230,22 @@ export type Database = {
         }
         Relationships: []
       }
+      member_welcome_emails: {
+        Row: {
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       membership_applications: {
         Row: {
           age: number | null

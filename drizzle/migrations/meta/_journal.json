@@ -1142,6 +1142,13 @@
       "when": 1798513892502,
       "tag": "0162_order_accepted_notification",
       "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1798514649413,
+      "tag": "0163_more_member_emails",
+      "breakpoints": true
     }
   ]
 }
