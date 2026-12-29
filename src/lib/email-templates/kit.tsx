@@ -49,9 +49,9 @@ function Table({ children, style }: Children & { style?: React.CSSProperties }) 
 }
 
 /** Thin purple line with a small diamond in the middle. */
-export function Divider({ diamond = true }: { diamond?: boolean }) {
+export function Divider({ diamond = true, margin = '26px 0' }: { diamond?: boolean; margin?: string }) {
   const line = <td style={{ verticalAlign: 'middle' }}><div style={{ height: '1px', lineHeight: '1px', fontSize: '1px', backgroundColor: theme.purpleDeep }}>&nbsp;</div></td>
-  return <Table style={{ margin: '26px 0' }}><tr>
+  return <Table style={{ margin }}><tr>
     {line}
     {diamond ? <td width={30} style={{ width: '30px', textAlign: 'center', color: theme.purple, fontSize: '11px', lineHeight: '11px', textShadow: `0 0 6px ${theme.purple}` }}>◆</td> : null}
     {diamond ? line : null}
@@ -64,7 +64,7 @@ function BrandHeader() {
     <Text style={{ ...reset, margin: '10px 0 0', textAlign: 'center', color: theme.purple, fontFamily: theme.font, fontSize: '12px', lineHeight: '20px', fontWeight: 700, letterSpacing: '3px', textShadow: `0 0 8px ${theme.purple}` }}>
       PRIVACY BY DESIGN.<br />SECURITY BY DEFAULT.
     </Text>
-    <Divider diamond={false} />
+    <Divider />
   </>
 }
 
@@ -237,7 +237,8 @@ export function StatusBadge({ tone = 'neutral', children }: Children & { tone?: 
 export function DetailsTable({ rows }: { rows: { label: string; value: React.ReactNode }[] }) {
   if (rows.length === 0) return null
   return <Table style={{ margin: '0 0 18px' }}>
-    {rows.map((row, index) => <tr key={index}><td style={{ padding: '12px 0', borderTop: '1px solid #2c2c33' }}>
+    {rows.map((row, index) => <tr key={index}><td style={{ padding: '0 0 12px' }}>
+      <Divider margin="0 0 12px" />
       <Text style={{ ...reset, margin: '0 0 4px', color: theme.purple, fontFamily: theme.font, fontSize: '12px', lineHeight: '18px', fontWeight: 700 }}>{row.label}</Text>
       <Text style={{ ...reset, color: theme.silver, fontFamily: theme.font, fontSize: '14px', lineHeight: '22px', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', wordBreak: 'break-word' }}>{row.value}</Text>
     </td></tr>)}
