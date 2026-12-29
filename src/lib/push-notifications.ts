@@ -125,13 +125,14 @@ export async function autoEnableAppPush(userId: string, save: (token: string) =>
   return "on";
 }
 
-export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention";
+export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention" | "order_accepted";
 
 /** Fixed wording per event. Nothing here may name a member, message, product, price or address. */
 export const PUSH_EVENT_MESSAGES: Record<PushKind, { title: string; body: string; path: string }> = {
   announcement: { title: "New announcement", body: "TRS staff posted a new announcement.", path: "/vault" },
   private_message: { title: "New private message", body: "You have a new encrypted message.", path: "/pgp-messages" },
   order_buyer: { title: "Order update", body: "One of your orders has been updated.", path: "/orders" },
+  order_accepted: { title: "Your order has been accepted", body: "A vendor accepted one of your orders.", path: "/orders" },
   order_vendor: { title: "Order update", body: "One of your store's orders has been updated.", path: "/vendor-orders" },
   chat: { title: "Group chat", body: "There is new activity in a conversation you joined.", path: "/chat" },
   mention: { title: "You were mentioned", body: "Someone tagged you in group chat.", path: "/chat" },

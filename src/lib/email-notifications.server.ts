@@ -8,9 +8,10 @@ type ClaimedEmail = { user_id: string; kind: string; email: string; queued_at: s
 type EmailOutboxClient = {
   rpc: (fn: "claim_email_outbox", args: { _limit: number }) => PromiseLike<{ data: ClaimedEmail[] | null; error: unknown }>;
 };
-type SendEmail = (to: string, data: { title: string; body: string; url: string }, idempotencyKey: string) => Promise<boolean>;
+type EmailData = { title: string; body: string; url: string; icon?: "success" };
+type SendEmail = (to: string, data: EmailData, idempotencyKey: string) => Promise<boolean>;
 
-async function sendNotificationEmail(to: string, data: { title: string; body: string; url: string }, idempotencyKey: string) {
+async function sendNotificationEmail(to: string, data: EmailData, idempotencyKey: string) {
   const { sendTemplateEmail } = await import("./email-templates/send-email");
   return (await sendTemplateEmail("member-notification", to, { templateData: data, idempotencyKey })).sent;
 }
@@ -25,7 +26,7 @@ export async function deliverQueuedEmails(admin: EmailOutboxClient, send: SendEm
     if (!message) continue;
     const key = `member-notification:${row.user_id}:${row.kind}:${row.queued_at}`;
     // Never log the address or the reason text: a failed email is simply counted.
-    const ok = await send(row.email, { title: message.title, body: message.body, url: `${SITE_URL}${message.path}` }, key).catch(() => false);
+    const ok = await send(row.email, { title: message.title, body: message.body, url: `${SITE_URL}${message.path}`, ...(row.kind === "order_accepted" ? { icon: "success" as const } : {}) }, key).catch(() => false);
     if (ok) sent += 1; else failed += 1;
   }
   return { sent, failed };

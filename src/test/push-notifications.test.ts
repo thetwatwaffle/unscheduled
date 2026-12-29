@@ -19,7 +19,7 @@ describe("notification setup", () => {
 
 describe("notification events", () => {
   it("covers every event the owner chose and ignores unknown kinds", () => {
-    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "favorite_product", "lockdown", "mention", "new_vendor", "order_buyer", "order_vendor", "private_message"]);
+    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "favorite_product", "lockdown", "mention", "new_vendor", "order_accepted", "order_buyer", "order_vendor", "private_message"]);
     expect(pushEventMessage("constructor")).toBeNull();
   });
   it("sends each claimed alert once and forgets dead devices", async () => {
@@ -33,5 +33,14 @@ describe("notification events", () => {
     expect(calls).toEqual(["live-device:New private message", "dead-device:Group chat"]);
     expect(result).toEqual({ sent: 1, failed: 0, removed: 1 });
     expect(removed).toEqual([["dead-device"]]);
+  });
+});
+
+describe("Order accepted notice", () => {
+  it("tells the buyer their order has been accepted, and only for a vendor's acceptance", async () => {
+    const { readFileSync } = await import("node:fs");
+    expect(pushEventMessage("order_accepted")?.title).toBe("Your order has been accepted");
+    const sql = readFileSync("drizzle/migrations/0162_order_accepted_notification.sql", "utf8");
+    expect(sql).toContain("CASE WHEN NEW.kind = 'vendor_accepted' AND NEW.to_status = 'accepted' THEN 'order_accepted' ELSE 'order_buyer' END");
   });
 });

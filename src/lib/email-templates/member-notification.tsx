@@ -1,9 +1,9 @@
 import type { TemplateEntry } from './registry'
-import { EmailShell, Paragraph, PrimaryButton } from './kit'
+import { type EmailIcon, EmailShell, Paragraph, PrimaryButton } from './kit'
 
 /** Fixed wording only: never who sent something, what it says, or any order or member detail. */
-function MemberNotification({ title = 'TRS notification', body = 'Something needs your attention on TRS.', url = 'https://trshub.info' }: { title?: string; body?: string; url?: string }) {
-  return <EmailShell preview={body} heading={title}>
+function MemberNotification({ title = 'TRS notification', body = 'Something needs your attention on TRS.', url = 'https://trshub.info', icon }: { title?: string; body?: string; url?: string; icon?: EmailIcon }) {
+  return <EmailShell preview={body} heading={title} {...(icon ? { icon } : {})}>
     <Paragraph>{body}</Paragraph>
     <PrimaryButton href={url}>Open TRS</PrimaryButton>
     <Paragraph muted>You get these emails because you turned on email notifications in your TRS account. Log in and open My account to turn them off.</Paragraph>
