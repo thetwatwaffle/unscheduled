@@ -6,7 +6,7 @@ function MemberNotification({ title = 'TRS notification', body = 'Something need
   return <EmailShell preview={body} heading={title} {...(icon ? { icon } : {})}>
     <Paragraph>{body}</Paragraph>
     <PrimaryButton href={url}>Open TRS</PrimaryButton>
-    <Paragraph muted>You get these emails because you turned on email notifications in your TRS account. Log in and open My account to turn them off.</Paragraph>
+    <Paragraph muted>You get these emails because you turned on email notifications in your TRS Hub Marketplace account. Log in and open My account to turn them off.</Paragraph>
   </EmailShell>
 }
 

@@ -1,4 +1,4 @@
-import { DetailsTable, EmailShell, Paragraph, PrimaryButton, SecurityNotice } from './kit'
+import { DetailsTable, EmailShell, Paragraph, PrimaryButton, TamperNotice } from './kit'
 
 interface EmailChangeEmailProps {
   siteName: string
@@ -21,7 +21,7 @@ export const EmailChangeEmail = ({ siteName, oldEmail, newEmail, confirmationUrl
     ]} />
     <Paragraph>Use the button below to confirm this change.</Paragraph>
     <PrimaryButton href={confirmationUrl}>Confirm Email Change</PrimaryButton>
-    <SecurityNotice>If you didn't request this change, please secure your account immediately.</SecurityNotice>
+    <TamperNotice lead="If you didn't request this change:" />
   </EmailShell>
 )
 

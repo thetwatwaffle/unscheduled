@@ -258,6 +258,14 @@ export function SecurityNotice({ children }: Children) {
   </Panel>
 }
 
+/** Owner's wording (29 Dec 2026) for every email about an existing account: staff match the reported time against sign-in records. */
+export const TAMPER_STEPS = 'Please change your password immediately and immediately notify staff that your account has been tampered with. Please include the date and time this email was received when notifying staff so they can investigate.'
+
+/** The security notice for emails about an existing account: a short "if this wasn't you" lead, then the owner's fixed steps. */
+export function TamperNotice({ lead }: { lead: string }) {
+  return <SecurityNotice>{lead} {TAMPER_STEPS}</SecurityNotice>
+}
+
 /** Help lives behind the login; the email only points there. */
 export function SupportBlock() {
   return <Paragraph muted>Need help? Log in to TRS and open <TextLink href={SUPPORT_URL}>Contact Us</TextLink>. For your safety, TRS staff never ask for your password or codes by email.</Paragraph>
