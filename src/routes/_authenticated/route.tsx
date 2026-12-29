@@ -3,6 +3,7 @@ import { LocationMatchAlert } from "@/components/location-match-alert";
 import { MemberTextManager } from "@/components/member-text-editor";
 import { WeeklyFeedback } from "@/components/weekly-feedback";
 import { EmailPrompt } from "@/components/email-prompt";
+import { WhatsNew } from "@/components/whats-new";
 import { MemberTimeTracker } from "@/components/member-time-tracker";
 import { AppNotificationsDefault } from "@/components/app-notifications-default";
 import { deviceUnlockOptions, openDeviceForNavigation } from "@/lib/device-unlock";
@@ -44,5 +45,5 @@ export const Route = createFileRoute("/_authenticated")({
 
 function AuthenticatedLayout() {
   const user = useAccountSession();
-  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><SiteVoiceProvider><MemberTimeTracker /><BadgeRefresh userId={user?.id ?? null} /><VoiceTimeTracker /><AppNotificationsDefault userId={user?.id ?? null} /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><MemberTextManager /></SiteVoiceProvider></PgpSessionProvider></PrivacyLock>;
+  return <PrivacyLock><ViewAsBanner /><PgpSessionProvider userId={user?.id ?? null}><SiteVoiceProvider><MemberTimeTracker /><BadgeRefresh userId={user?.id ?? null} /><VoiceTimeTracker /><AppNotificationsDefault userId={user?.id ?? null} /><Outlet /><WeeklyFeedback /><LocationMatchAlert /><EmailPrompt /><WhatsNew /><MemberTextManager /></SiteVoiceProvider></PgpSessionProvider></PrivacyLock>;
 }

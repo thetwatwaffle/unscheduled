@@ -1198,6 +1198,13 @@
       "when": 1798547703761,
       "tag": "0170_badge_categories",
       "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798549557438,
+      "tag": "0171_whats_new_popup",
+      "breakpoints": true
     }
   ]
 }

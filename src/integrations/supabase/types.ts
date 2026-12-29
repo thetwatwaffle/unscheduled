@@ -4110,6 +4110,71 @@ export type Database = {
         }
         Relationships: []
       }
+      whats_new_posts: {
+        Row: {
+          badge_ids: string[]
+          created_at: string
+          id: string
+          intro: string
+          items: NonNullable<Json>
+          show_from: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_ids?: string[]
+          created_at?: string
+          id?: string
+          intro?: string
+          items?: NonNullable<Json>
+          show_from?: string
+          title: string
+        }
+        Update: {
+          badge_ids?: string[]
+          created_at?: string
+          id?: string
+          intro?: string
+          items?: NonNullable<Json>
+          show_from?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      whats_new_seen: {
+        Row: {
+          post_id: string
+          seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          post_id?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whats_new_seen_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "whats_new_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whats_new_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
