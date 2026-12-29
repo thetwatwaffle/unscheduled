@@ -1,11 +1,12 @@
 import * as React from 'react'
 import { Body, Button, Container, Head, Heading, Html, Img, Link, Preview, Text } from '@react-email/components'
-import logoAsset from '@/assets/email/email-logo.jpg.asset.json'
+// Pictures have see-through backgrounds. The older black-backed files stay on the CDN (unused pointers beside these) because emails already delivered still load them.
+import logoAsset from '@/assets/email/email-logo-clear.png.asset.json'
 import waffleAsset from '@/assets/email/email-waffle.gif.asset.json'
-import lockAsset from '@/assets/email/email-lock.gif.asset.json'
-import successAsset from '@/assets/email/email-success.gif.asset.json'
-import warningAsset from '@/assets/email/email-warning.gif.asset.json'
-import criticalAsset from '@/assets/email/email-critical.gif.asset.json'
+import lockAsset from '@/assets/email/email-lock-clear.gif.asset.json'
+import successAsset from '@/assets/email/email-success-clear.gif.asset.json'
+import warningAsset from '@/assets/email/email-warning-clear.gif.asset.json'
+import criticalAsset from '@/assets/email/email-critical-clear.gif.asset.json'
 
 /**
  * The TRS master email kit: every email is assembled from these blocks, so a change here
@@ -126,7 +127,7 @@ export function EmailShell({ preview, heading, icon, greeting = true, name, sign
             <BrandHeader />
             <table role="presentation" width="100%" cellPadding={0} cellSpacing={0} bgcolor={theme.panel} style={{ ...table, borderCollapse: 'separate', backgroundColor: theme.panel, border: `1px solid ${theme.purpleDeep}`, borderRadius: theme.radius, boxShadow: `0 0 18px rgba(155,77,255,0.35)` }}><tbody><tr>
               <td style={{ padding: '28px 24px' }}>
-                {picture ? <Img src={asset(picture.src)} alt={picture.alt} width={72} height={72} style={{ display: 'block', margin: '0 auto 14px', border: '0', borderRadius: '10px' }} /> : null}
+                {picture ? <Img src={asset(picture.src)} alt={picture.alt} width={72} height={72} style={{ display: 'block', margin: '0 auto 14px', border: '0' }} /> : null}
                 <Heading as="h1" style={{ ...reset, margin: '0 0 20px', textAlign: 'center', color: theme.silver, fontFamily: theme.font, fontSize: '24px', lineHeight: '32px', fontWeight: 700 }}>{heading}</Heading>
                 {greeting ? <Paragraph>{name ? `Hello ${name},` : 'Hello,'}</Paragraph> : null}
                 {children}
