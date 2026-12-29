@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
 import { adminRenameMember, createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
+import { sendVendorApprovedEmail } from "@/lib/vendor-approval-email.functions";
 import { adminRenameMemberSchema, createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
@@ -131,6 +132,8 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   const { data: locks } = useQuery(vendorCustomerLocksOptions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const sendApproved = useServerFn(sendVendorApprovedEmail);
   const vendor = vendors?.find((v) => v.user_id === userId);
   const { data: seconds } = useQuery(secondOwnersOptions);
   const coOwned = seconds?.find((s) => s.userId === userId);
@@ -139,6 +142,13 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
     setBusy(true); setError("");
     const { error: e } = on ? await supabase.from("vendors").insert({ user_id: userId, name }) : await supabase.from("vendors").delete().eq("user_id", userId);
     if (e) setError("Could not change vendor status.");
+    else if (on) {
+      const result = await sendApproved({ data: { userId } }).catch(() => ({ sent: false as const, reason: "failed" as const }));
+      setNote(result.sent ? "Congratulations email sent."
+        : result.reason === "no-email" ? "No congratulations email sent: this member has no confirmed email address."
+        : result.reason === "unsubscribed" ? "No congratulations email sent: this member unsubscribed from TRS emails."
+        : "The congratulations email could not be sent.");
+    } else setNote("");
     await queryClient.invalidateQueries({ queryKey: ["market"] });
     setBusy(false);
   }
@@ -164,6 +174,7 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
     {vendor && <StoreSecondOwner vendorId={vendor.id} storeName={vendor.name} />}
     {coOwned && <p className="mt-2 text-xs text-muted-foreground">Second owner of {vendors?.find((v) => v.id === coOwned.vendorId)?.name ?? "a store"}.</p>}
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+    {note && <p role="status" className="mt-1 text-xs text-muted-foreground">{note}</p>}
   </div>;
 }
 
