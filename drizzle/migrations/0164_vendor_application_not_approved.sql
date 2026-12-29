@@ -1,0 +1,1 @@
+ALTER TABLE public.vendor_applications ADD COLUMN declined_at timestamptz, ADD COLUMN declined_by uuid;

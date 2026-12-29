@@ -19,7 +19,7 @@ describe("notification setup", () => {
 
 describe("notification events", () => {
   it("covers every event the owner chose and ignores unknown kinds", () => {
-    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "favorite_product", "lockdown", "mention", "new_vendor", "order_accepted", "order_buyer", "order_vendor", "private_message"]);
+    expect(Object.keys(PUSH_EVENT_MESSAGES).sort()).toEqual(["announcement", "chat", "dispute_opened", "dispute_settled_buyer", "dispute_settled_vendor", "favorite_product", "invite_access", "lockdown", "mention", "new_vendor", "order_accepted", "order_buyer", "order_cancelled", "order_declined", "order_new", "order_shipped", "order_vendor", "private_message", "raffle_winner"]);
     expect(pushEventMessage("constructor")).toBeNull();
   });
   it("sends each claimed alert once and forgets dead devices", async () => {
@@ -42,5 +42,25 @@ describe("Order accepted notice", () => {
     expect(pushEventMessage("order_accepted")?.title).toBe("Your order has been accepted");
     const sql = readFileSync("drizzle/migrations/0162_order_accepted_notification.sql", "utf8");
     expect(sql).toContain("CASE WHEN NEW.kind = 'vendor_accepted' AND NEW.to_status = 'accepted' THEN 'order_accepted' ELSE 'order_buyer' END");
+  });
+});
+
+describe("Step-specific order, invite and raffle notices", () => {
+  it("gives each main step its own wording and keeps raffle wins back until the ball lands", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("drizzle/migrations/0163_more_member_emails.sql", "utf8");
+    expect(pushEventMessage("order_shipped")?.title).toBe("Your order has shipped");
+    expect(pushEventMessage("order_new")?.path).toBe("/vendor-orders");
+    for (const rule of [
+      "WHEN NEW.to_status = 'shipped' THEN 'order_shipped'",
+      "WHEN NEW.to_status = 'rejected' THEN 'order_declined'",
+      "WHEN NEW.to_status = 'cancelled' THEN 'order_cancelled'",
+      "WHEN NEW.kind = 'manual_order_placed' THEN 'order_new'",
+      "WHEN NEW.to_status = 'disputed' THEN 'dispute_opened'",
+      "'raffle_winner', NEW.reveal_at",
+      "IF NEW.official AND NEW.winner_id IS NOT NULL THEN",
+    ]) expect(sql).toContain(rule);
+    // Both queues leave a notice alone until its time has come.
+    expect(sql.match(/WHERE o\.created_at <= now\(\)/g)?.length).toBe(2);
   });
 });

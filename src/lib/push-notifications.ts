@@ -125,7 +125,8 @@ export async function autoEnableAppPush(userId: string, save: (token: string) =>
   return "on";
 }
 
-export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention" | "order_accepted";
+export type PushKind = "announcement" | "private_message" | "order_buyer" | "order_vendor" | "chat" | "lockdown" | "new_vendor" | "favorite_product" | "mention" | "order_accepted"
+  | "order_shipped" | "order_declined" | "order_cancelled" | "order_new" | "dispute_opened" | "dispute_settled_buyer" | "dispute_settled_vendor" | "invite_access" | "raffle_winner";
 
 /** Fixed wording per event. Nothing here may name a member, message, product, price or address. */
 export const PUSH_EVENT_MESSAGES: Record<PushKind, { title: string; body: string; path: string }> = {
@@ -133,6 +134,15 @@ export const PUSH_EVENT_MESSAGES: Record<PushKind, { title: string; body: string
   private_message: { title: "New private message", body: "You have a new encrypted message.", path: "/pgp-messages" },
   order_buyer: { title: "Order update", body: "One of your orders has been updated.", path: "/orders" },
   order_accepted: { title: "Your order has been accepted", body: "A vendor accepted one of your orders.", path: "/orders" },
+  order_shipped: { title: "Your order has shipped", body: "A vendor marked one of your orders as shipped.", path: "/orders" },
+  order_declined: { title: "Your order was declined", body: "A vendor declined one of your orders.", path: "/orders" },
+  order_cancelled: { title: "Your order was cancelled", body: "One of your orders has been cancelled.", path: "/orders" },
+  dispute_settled_buyer: { title: "Dispute settled", body: "The dispute on one of your orders has been settled.", path: "/orders" },
+  order_new: { title: "New order received", body: "Your store has a new order waiting for you.", path: "/vendor-orders" },
+  dispute_opened: { title: "Dispute opened", body: "A buyer opened a dispute on one of your store's orders.", path: "/vendor-orders" },
+  dispute_settled_vendor: { title: "Dispute settled", body: "The dispute on one of your store's orders has been settled.", path: "/vendor-orders" },
+  invite_access: { title: "You can now make invite links", body: "You've been given the ability to invite people to TRS.", path: "/admin/invites" },
+  raffle_winner: { title: "You won a raffle!", body: "One of your tickets was drawn. Log in to see the details.", path: "/market" },
   order_vendor: { title: "Order update", body: "One of your store's orders has been updated.", path: "/vendor-orders" },
   chat: { title: "Group chat", body: "There is new activity in a conversation you joined.", path: "/chat" },
   mention: { title: "You were mentioned", body: "Someone tagged you in group chat.", path: "/chat" },

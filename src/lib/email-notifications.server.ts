@@ -8,7 +8,12 @@ type ClaimedEmail = { user_id: string; kind: string; email: string; queued_at: s
 type EmailOutboxClient = {
   rpc: (fn: "claim_email_outbox", args: { _limit: number }) => PromiseLike<{ data: ClaimedEmail[] | null; error: unknown }>;
 };
-type EmailData = { title: string; body: string; url: string; icon?: "success" };
+type EmailData = { title: string; body: string; url: string; icon?: "success" | "warning" };
+/** Which animated picture a queued email carries; the rest have none. */
+const EMAIL_ICONS: Record<string, "success" | "warning"> = {
+  order_accepted: "success", order_shipped: "success", raffle_winner: "success", invite_access: "success",
+  order_declined: "warning", order_cancelled: "warning", dispute_opened: "warning",
+};
 type SendEmail = (to: string, data: EmailData, idempotencyKey: string) => Promise<boolean>;
 
 async function sendNotificationEmail(to: string, data: EmailData, idempotencyKey: string) {
@@ -26,7 +31,7 @@ export async function deliverQueuedEmails(admin: EmailOutboxClient, send: SendEm
     if (!message) continue;
     const key = `member-notification:${row.user_id}:${row.kind}:${row.queued_at}`;
     // Never log the address or the reason text: a failed email is simply counted.
-    const ok = await send(row.email, { title: message.title, body: message.body, url: `${SITE_URL}${message.path}`, ...(row.kind === "order_accepted" ? { icon: "success" as const } : {}) }, key).catch(() => false);
+    const ok = await send(row.email, { title: message.title, body: message.body, url: `${SITE_URL}${message.path}`, ...(EMAIL_ICONS[row.kind] ? { icon: EMAIL_ICONS[row.kind]! } : {}) }, key).catch(() => false);
     if (ok) sent += 1; else failed += 1;
   }
   return { sent, failed };

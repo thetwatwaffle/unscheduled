@@ -1,4 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { sendWelcomeEmailIfDue } from "@/lib/account-emails.functions";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
@@ -23,6 +25,17 @@ export function EmailPrompt() {
   return <Prompt key={user.id} userId={user.id} />;
 }
 
+/** Asks the server once per browser session whether the welcome email is still owed; the server sends it at most once ever. */
+function WelcomeEmailOnce({ userId }: { userId: string }) {
+  const send = useServerFn(sendWelcomeEmailIfDue);
+  useEffect(() => {
+    const key = `trs-welcome-checked:${userId}`;
+    try { if (sessionStorage.getItem(key) === "1") return; sessionStorage.setItem(key, "1"); } catch { /* asks again; the server still sends only once */ }
+    void send().catch(() => undefined);
+  }, [send, userId]);
+  return null;
+}
+
 function reminderKey(userId: string) { return `trs-email-reminder-seen:${userId}`; }
 
 function Prompt({ userId }: { userId: string }) {
@@ -40,7 +53,7 @@ function Prompt({ userId }: { userId: string }) {
   // Never block a member because their account details could not be loaded.
   if (!account.data || account.data.id !== userId || viewing.isPending || viewing.data?.active === true) return null;
   const state = emailPromptState(account.data.email, account.data.pendingEmail);
-  if (state === "done") return <SetupReminder userId={userId} />;
+  if (state === "done") return <><WelcomeEmailOnce userId={userId} /><SetupReminder userId={userId} /></>;
   const awaiting = state === "awaiting" && !changing;
   if (awaiting && reminded) return <SetupReminder userId={userId} />;
 

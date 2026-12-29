@@ -1149,6 +1149,13 @@
       "when": 1798514649413,
       "tag": "0163_more_member_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1798517588917,
+      "tag": "0164_vendor_application_not_approved",
+      "breakpoints": true
     }
   ]
 }

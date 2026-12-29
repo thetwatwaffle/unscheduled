@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { myAccountOptions } from "@/lib/account-queries";
 import { changePasswordSchema, changeUsernameSchema, isRealEmail, remainingUsernameChanges, USERNAME_CHANGE_LIMIT } from "@/lib/account-schema";
 import { changeMyUsername } from "@/lib/accounts.functions";
+import { notifyEmailChangeRequested, notifyPasswordChanged } from "@/lib/account-emails.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { myDisputeLossesOptions } from "@/lib/market-order-queries";
 import { DISPUTE_LOSS_BAN_THRESHOLD } from "@/lib/market-orders";
@@ -52,6 +53,9 @@ function AccountPage() {
   const [usernameError, setUsernameError] = useState("");
   const [usernameStatus, setUsernameStatus] = useState("");
   const changeUsername = useServerFn(changeMyUsername);
+  // Safety emails are a courtesy: a failure to send must never undo or hide the change itself.
+  const warnEmailChange = useServerFn(notifyEmailChangeRequested);
+  const warnPasswordChange = useServerFn(notifyPasswordChanged);
   const usernameChangesLeft = remainingUsernameChanges(account.profile.username_change_count);
   async function updateUsername(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const element = event.currentTarget; await autosave.flush(); setUsernameError(""); setUsernameStatus("");
@@ -75,6 +79,7 @@ function AccountPage() {
     try {
       const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth` });
       if (error) { setEmailError("The email change could not be sent. Please try again or contact the admin team."); return; }
+      void warnEmailChange().catch(() => undefined);
       await clearFormDraft(account.id, "account", "email");
       await queryClient.invalidateQueries({ queryKey: formDraftOptions(account.id, "account").queryKey });
       setEmailStatus("Check your new email for a confirmation link. Your email is not changed until confirmed.");
@@ -92,6 +97,7 @@ function AccountPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password: parsed.data.password, current_password: parsed.data.currentPassword });
       if (error) { setPasswordError("Password could not be changed. Check your current password and choose a strong new password."); return; }
+      void warnPasswordChange().catch(() => undefined);
       formElement.reset(); setPasswordStatus("Your password has been changed.");
     } catch { setPasswordError("Password update failed. Please try again."); }
     finally { setPasswordBusy(false); }

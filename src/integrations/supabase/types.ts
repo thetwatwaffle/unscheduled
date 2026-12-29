@@ -3116,6 +3116,8 @@ export type Database = {
           answers: NonNullable<Json>
           applicant_username: string
           created_at: string
+          declined_at: string | null
+          declined_by: string | null
           evidence_paths: string[]
           id: string
           user_id: string
@@ -3125,6 +3127,8 @@ export type Database = {
           answers: NonNullable<Json>
           applicant_username: string
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           evidence_paths: string[]
           id: string
           user_id: string
@@ -3133,6 +3137,8 @@ export type Database = {
           answers?: NonNullable<Json>
           applicant_username?: string
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           evidence_paths?: string[]
           id?: string
           user_id?: string

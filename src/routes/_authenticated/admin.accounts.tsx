@@ -17,7 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
 import { adminRenameMember, createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
-import { sendVendorApprovedEmail } from "@/lib/vendor-approval-email.functions";
+import { sendVendorApprovedEmail, sendVendorRemovedEmail } from "@/lib/vendor-approval-email.functions";
 import { adminRenameMemberSchema, createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
@@ -134,6 +134,7 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const sendApproved = useServerFn(sendVendorApprovedEmail);
+  const sendRemoved = useServerFn(sendVendorRemovedEmail);
   const vendor = vendors?.find((v) => v.user_id === userId);
   const { data: seconds } = useQuery(secondOwnersOptions);
   const coOwned = seconds?.find((s) => s.userId === userId);
@@ -148,7 +149,10 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
         : result.reason === "no-email" ? "No congratulations email sent: this member has no confirmed email address."
         : result.reason === "unsubscribed" ? "No congratulations email sent: this member unsubscribed from TRS emails."
         : "The congratulations email could not be sent.");
-    } else setNote("");
+    } else {
+      const result = await sendRemoved({ data: { userId } }).catch(() => ({ sent: false as const, reason: "failed" as const }));
+      setNote(result.sent ? "The member was emailed that their store was removed." : result.reason === "no-email" ? "No email sent: this member has no confirmed email address." : "The removal email was not sent.");
+    }
     await queryClient.invalidateQueries({ queryKey: ["market"] });
     setBusy(false);
   }

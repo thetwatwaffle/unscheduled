@@ -4,6 +4,7 @@ import { render } from '@react-email/render';
 import { template as application } from '@/lib/email-templates/application-received';
 import { template as notification } from '@/lib/email-templates/member-notification';
 import { template as vendorApproved } from '@/lib/email-templates/vendor-approved';
+import { TEMPLATES } from '@/lib/email-templates/registry';
 import SignupEmail from '@/lib/email-templates/signup';
 import RecoveryEmail from '@/lib/email-templates/recovery';
 
@@ -25,5 +26,22 @@ describe('Emails render with the forced domutils version', () => {
     expect(html).toContain('<html');
     expect(text).toContain(expected);
     expect(text).not.toMatch(/<\/?(html|body|div|table|td|p|a)\b/i);
+  });
+});
+
+describe('Every registered email', () => {
+  it.each(Object.entries(TEMPLATES))('%s renders in the shared TRS design with a plain-text copy', async (_name, entry) => {
+    const element = createElement(entry.component, entry.previewData ?? {});
+    const html = await render(element);
+    const text = await render(element, { plainText: true });
+    expect(html).toContain('PRIVACY BY DESIGN.');
+    expect(html).toContain('Privacy is not a privilege.');
+    expect(text.length).toBeGreaterThan(80);
+  });
+  it('security alerts use fixed wording and never echo what the caller sent', async () => {
+    const entry = TEMPLATES['security-alert']!;
+    const text = await render(createElement(entry.component, { alert: 'made-up <b>text</b> 203.0.113.9' }), { plainText: true });
+    expect(text).not.toContain('203.0.113.9');
+    expect(text).toContain('New sign-in to your account'.toUpperCase());
   });
 });
