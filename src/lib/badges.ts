@@ -73,3 +73,21 @@ export function toggleShownBadge(shown: readonly string[], badgeId: string): { s
   if (shown.length >= MAX_SHOWN_BADGES) return { shown: [...shown], refused: true };
   return { shown: [...shown, badgeId], refused: false };
 }
+
+/** Admin page grouping. A badge sits in one owner-named category; names differing only in capitals count as the same one. */
+export const DEFAULT_BADGE_CATEGORY = "Other";
+export const MAX_CATEGORY_LENGTH = 40;
+
+/** Reuses the existing spelling of a category so "chat" does not start a second "Chat" group. */
+export function resolveBadgeCategory(typed: string, existing: readonly string[]): string {
+  const name = typed.trim().replace(/\s+/g, " ");
+  return existing.find((category) => category.toLowerCase() === name.toLowerCase()) ?? name;
+}
+
+/** Categories in A to Z order with "Other" last; badges keep the order they arrived in. */
+export function groupBadgesByCategory<T extends { category: string }>(badges: readonly T[]): { category: string; badges: T[] }[] {
+  const groups = new Map<string, T[]>();
+  for (const badge of badges) groups.set(badge.category, [...(groups.get(badge.category) ?? []), badge]);
+  return [...groups.entries()].map(([category, list]) => ({ category, badges: list })).sort((a, b) =>
+    Number(a.category === DEFAULT_BADGE_CATEGORY) - Number(b.category === DEFAULT_BADGE_CATEGORY) || a.category.localeCompare(b.category, "en", { sensitivity: "base" }));
+}

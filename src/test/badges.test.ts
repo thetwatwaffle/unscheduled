@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { badgeRequirement, BADGE_RULES, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
+import { groupBadgesByCategory, resolveBadgeCategory, badgeRequirement, BADGE_RULES, isPlaceRule, MAX_SHOWN_BADGES, toggleShownBadge } from "@/lib/badges";
 import { vaultSectionTools } from "@/lib/vault-tools";
 
 const sql = readdirSync("drizzle/migrations").filter((file) => /^01(6[6-9]|7\d)_.*badge/.test(file)).sort()
@@ -52,5 +52,18 @@ describe("earning badges", () => {
   it("lists the badge tool for admins only", () => {
     expect(vaultSectionTools.admin).toContain("badges");
     expect(vaultSectionTools.mod).not.toContain("badges");
+  });
+});
+
+describe("badge categories", () => {
+  it("groups badges by category with Other last", () => {
+    const groups = groupBadgesByCategory([{ id: "a", category: "Voice Chat" }, { id: "b", category: "Other" }, { id: "c", category: "Chat" }, { id: "d", category: "Voice Chat" }]);
+    expect(groups.map((group) => group.category)).toEqual(["Chat", "Voice Chat", "Other"]);
+    expect(groups[1]?.badges.map((badge) => badge.id)).toEqual(["a", "d"]);
+  });
+
+  it("adds a badge to an existing category instead of a near-duplicate", () => {
+    expect(resolveBadgeCategory("  voice   chat ", ["Chat", "Voice Chat"])).toBe("Voice Chat");
+    expect(resolveBadgeCategory("Seasonal", ["Chat"])).toBe("Seasonal");
   });
 });

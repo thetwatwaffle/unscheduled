@@ -1,11 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Badge = { id: string; name: string; description: string; audience: string; rule: string | null; threshold: number | null; detail: string | null; image_path: string | null };
+export type Badge = { id: string; name: string; description: string; audience: string; category: string; rule: string | null; threshold: number | null; detail: string | null; image_path: string | null };
 export type ShownBadge = Pick<Badge, "id" | "name" | "description" | "image_path">;
 export type HeldBadge = { user_id: string; badge_id: string; earned_at: string; awarded_by: string | null; shown_position: number | null };
 
-const BADGE_COLUMNS = "id,name,description,audience,rule,threshold,detail,image_path";
+const BADGE_COLUMNS = "id,name,description,audience,category,rule,threshold,detail,image_path";
 
 /** Every badge that exists, the same list for every member. */
 export const badgesOptions = queryOptions({

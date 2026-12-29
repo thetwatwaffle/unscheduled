@@ -303,6 +303,7 @@ export type Database = {
       badges: {
         Row: {
           audience: string
+          category: string
           created_at: string
           created_by: string | null
           description: string
@@ -316,6 +317,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           audience?: string
+          category?: string
           created_at?: string
           created_by?: string | null
           description?: string
@@ -328,6 +330,7 @@ export type Database = {
         }
         Update: {
           audience?: string
+          category?: string
           created_at?: string
           created_by?: string | null
           description?: string
