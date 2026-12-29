@@ -1205,6 +1205,13 @@
       "when": 1798549557438,
       "tag": "0171_whats_new_popup",
       "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798579469720,
+      "tag": "0172_voice_channel_text_chat",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import { CHAT_PAGE_SIZE, CHAT_STAFF_LEVELS, chatMessagesOptions, chatRoomSlug, c
 import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
-import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
+import { chatFontSize, clampVoiceShare, DEFAULT_VOICE_SHARE, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
 import { chatVoicePresenceOptions, useSiteVoice, VoiceCallControls } from "@/components/voice/site-voice";
 
 export const Route = createFileRoute("/_authenticated/chat")({
@@ -138,8 +138,7 @@ function ChatPage() {
         </div>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
-        {room?.kind === "voice" ? <VoiceRoomView key={room.id} room={room} here={inVoice(room.id)} onBack={() => setOpenRoom(false)} />
-          : room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
+        {room ? <RoomView key={room.id} room={room} parent={parent} {...(room.kind === "voice" ? { voice: <VoicePanel room={room} here={inVoice(room.id)} /> } : {})} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
           : <p className="p-6 text-muted-foreground">No channels yet.</p>}
       </main>
     </div>
@@ -239,7 +238,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
             <SelectTrigger aria-labelledby="chat-kind-label" className="mt-1"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="text">Text channel</SelectItem><SelectItem value="voice">Voice channel</SelectItem></SelectContent>
           </Select>
-          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera or a shared screen if they choose. It has no written messages and cannot be changed to text later." : "Members write messages here."}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera or a shared screen if they choose. It has its own written chat under the voice window, and cannot be changed to text later." : "Members write messages here."}</p>
         </div> : null}
         {!isCategory ? <label className="text-sm">Description (optional)
           <Input className="mt-1" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
@@ -274,30 +273,53 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
 }
 
 /** A voice channel: who is in it, and the way in. The call itself lives above the page, so leaving this screen keeps it going. */
-function VoiceRoomView({ room, here, onBack }: { room: ChatChannel; here: string[]; onBack: () => void }) {
+/** The voice part of a voice channel: the join button and who is here, or the call's buttons and captions. It sits above the channel's chat. */
+function VoicePanel({ room, here }: { room: ChatChannel; here: string[] }) {
   const site = useSiteVoice();
   const mine = site.room?.id === room.id;
   const joined = mine && site.voice.status === "on";
   const joining = mine && site.voice.status === "joining";
-  return <section className="flex min-h-0 flex-1 flex-col bg-chat-surface">
-    <header className="flex min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4">
-      <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
-      <Volume2 className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
-      <div className="min-w-0">
-        <h1 className="truncate text-[17px] leading-tight font-bold">{room.name}</h1>
-        {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
-      </div>
-    </header>
-    <div className="min-h-0 flex-1 overflow-y-auto p-4">
-      {joined ? <VoiceCallControls voice={site.voice} /> : <>
-        <p className="text-sm text-muted-foreground">Talk with other members here. Your microphone is on as soon as you join; your camera stays off unless you turn it on, and from a computer you can share one window or tab. Voice stays on while you use the rest of the site, until you leave.</p>
-        <Button className="mt-4" disabled={site.voice.status === "joining"} onClick={() => site.joinRoom({ id: room.id, name: room.name })}>{joining ? <Loader2 className="animate-spin" aria-hidden /> : <Volume2 aria-hidden />}{joining ? "Joining…" : "Join voice"}</Button>
-        {site.voice.status === "on" && !mine ? <p className="mt-2 text-xs text-muted-foreground">Joining here takes you out of {site.room?.name ?? "your other voice channel"}.</p> : null}
-        <h2 className="mt-6 text-sm font-semibold">{here.length ? "In voice now" : "Nobody is in voice right now."}</h2>
-        {here.length ? <ul className="mt-2 grid gap-1 text-sm" aria-label="In voice now">{here.map((name, i) => <li key={`${name}-${i}`} className="truncate">{name}</li>)}</ul> : null}
-      </>}
+  if (joined) return <VoiceCallControls voice={site.voice} />;
+  return <>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button disabled={site.voice.status === "joining"} onClick={() => site.joinRoom({ id: room.id, name: room.name })}>{joining ? <Loader2 className="animate-spin" aria-hidden /> : <Volume2 aria-hidden />}{joining ? "Joining…" : "Join voice"}</Button>
+      <h2 className="text-sm font-semibold">{here.length ? "In voice now" : "Nobody is in voice right now."}</h2>
     </div>
-  </section>;
+    {here.length ? <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="In voice now">{here.map((name, i) => <li key={`${name}-${i}`} className="truncate">{name}</li>)}</ul> : null}
+    {site.voice.status === "on" && !mine ? <p className="mt-2 text-xs text-muted-foreground">Joining here takes you out of {site.room?.name ?? "your other voice channel"}.</p> : null}
+    <p className="mt-2 text-xs text-muted-foreground">Your microphone is on as soon as you join; your camera stays off unless you turn it on, and from a computer you can share one window or tab. Voice stays on while you use the rest of the site, until you leave.</p>
+  </>;
+}
+
+/** The voice window above a voice channel's chat, with a bar under it the member drags (or moves with the arrow keys) to resize it. */
+function VoiceWindow({ share, onResize, children }: { share: number; onResize: (share: number) => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
+  const shown = dragged ?? share;
+  /** The share of the room the window would take if its bottom edge sat at this height on the screen. */
+  function shareAt(y: number) {
+    const el = box.current;
+    const room = el?.parentElement;
+    if (!el || !room || !room.clientHeight) return shown;
+    return clampVoiceShare((y - el.getBoundingClientRect().top) / room.clientHeight * 100);
+  }
+  return <>
+    <div ref={box} data-testid="voice-window" className="min-h-0 shrink-0 overflow-y-auto px-3 py-2 md:px-4" style={{ flexBasis: `${shown}%` }}>{children}</div>
+    <div role="separator" tabIndex={0} aria-orientation="horizontal" aria-label="Resize the voice window" aria-valuenow={Math.round(shown)} aria-valuemin={0} aria-valuemax={100}
+      className="flex h-5 shrink-0 cursor-row-resize touch-none items-center justify-center border-y border-border bg-background/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setDragged(shown); }}
+      onPointerMove={(event) => { if (dragged !== null) setDragged(shareAt(event.clientY)); }}
+      onPointerUp={() => { if (dragged !== null) onResize(dragged); setDragged(null); }}
+      onPointerCancel={() => setDragged(null)}
+      onDoubleClick={() => onResize(DEFAULT_VOICE_SHARE)}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        onResize(clampVoiceShare(share + (event.key === "ArrowDown" ? 4 : -4)));
+      }}>
+      <span aria-hidden className="h-1 w-12 rounded-full bg-muted-foreground/60" />
+    </div>
+  </>;
 }
 
 /** A send failure whose wording is safe to show as it is. */
@@ -315,7 +337,7 @@ function SmallAvatar({ profile }: { profile: MemberProfile | undefined }) {
   </div>;
 }
 
-function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { room: ChatChannel; parent: ChatChannel | undefined; locked: boolean; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void }) {
+function RoomView({ room, parent, locked, profiles, canModerate, onBack, voice }: { room: ChatChannel; parent: ChatChannel | undefined; locked: boolean; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void; voice?: ReactNode }) {
   const [limit, setLimit] = useState(CHAT_PAGE_SIZE);
   const options = useMemo(() => chatMessagesOptions(room.id, limit), [room.id, limit]);
   const { data: messages } = useSuspenseQuery(options);
@@ -490,7 +512,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
     <header className={cn("min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4", shopId ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "flex")}>
       <div className="flex min-w-0 items-center gap-1.5">
         <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
-        <ChannelMark locked={locked} className="h-5 w-5 shrink-0 text-muted-foreground" />
+        {room.kind === "voice" ? <Volume2 className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 shrink-0 text-muted-foreground" />}
         <div className="min-w-0">
           <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
           {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
@@ -499,6 +521,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
       {shopId ? <Link to="/market/$vendorId" params={{ vendorId: shopId }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><Store className="h-4 w-4" aria-hidden />Store</Link> : null}
       <div className={shopId ? "flex justify-end" : "contents"}><ChatHelp prefs={prefs} onChange={setPrefs} /></div>
     </header>
+    {voice ? <VoiceWindow share={prefs.voiceShare} onResize={(voiceShare) => setPrefs({ voiceShare })}>{voice}</VoiceWindow> : null}
     <div className="relative flex min-h-0 flex-1 flex-col">
     <div className="absolute top-2 right-3 z-10 flex gap-1.5 md:right-5">
       <Button variant="secondary" size="icon" className="size-9 rounded-full border border-border shadow-md" aria-label="Go to the first message" onClick={goToStart}><ArrowUp aria-hidden /></Button>
