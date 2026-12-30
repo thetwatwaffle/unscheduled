@@ -4380,6 +4380,7 @@ export type Database = {
           path: string
         }[]
       }
+      clear_chat_room: { Args: { _room: string }; Returns: Json }
       clear_panic_lock: { Args: { _id: string }; Returns: undefined }
       clear_voice_caption_log: { Args: { _room: string }; Returns: number }
       close_waffle_dash_tournament_race: {

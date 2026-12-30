@@ -1226,6 +1226,13 @@
       "when": 1798581311733,
       "tag": "0174_landing_visits_30_days",
       "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798599210764,
+      "tag": "0175_clear_chat_room",
+      "breakpoints": true
     }
   ]
 }
