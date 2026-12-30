@@ -1675,6 +1675,36 @@ export type Database = {
           },
         ]
       }
+      member_discord_links: {
+        Row: {
+          discord_user_id: string
+          user_id: string
+          verified_at: string
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          discord_user_id: string
+          user_id: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Update: {
+          discord_user_id?: string
+          user_id?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_discord_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_email_notifications: {
         Row: {
           created_at: string
@@ -4491,6 +4521,10 @@ export type Database = {
         Args: { _order_id: string }
         Returns: undefined
       }
+      finish_account_invite: {
+        Args: { _claim_id: string; _invite_id: string; _user_id: string }
+        Returns: boolean
+      }
       finish_passkey_unlock: {
         Args: {
           _claims: Json
@@ -4618,6 +4652,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      member_discord_id: { Args: { _target: string }; Returns: string }
       member_exclusive_vendor: {
         Args: Record<PropertyKey, never>
         Returns: string

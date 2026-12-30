@@ -187,10 +187,10 @@ export const redeemInvite = createServerFn({ method: "POST" }).inputValidator(re
     }
     return { success: true as const, username };
   }
-  const { data: used, error: useError } = await supabaseAdmin.from("account_invites").update({ used_at: new Date().toISOString(), used_by: userId })
-    .eq("id", invite.id).eq("claim_id", claimId).is("used_at", null).is("revoked_at", null).select("id");
-  if (useError || !used.length) {
-    // The link was cancelled or taken over mid-way: never leave an account behind without a spent link.
+  // The database spends the link only while whoever made it may still invite.
+  const { data: used, error: useError } = await supabaseAdmin.rpc("finish_account_invite", { _invite_id: invite.id, _claim_id: claimId, _user_id: userId });
+  if (useError || !used) {
+    // The link was cancelled, taken over or lost its issuer mid-way: never leave an account behind without a spent link.
     await supabaseAdmin.auth.admin.deleteUser(userId);
     return { success: false as const, message: invalidLink };
   }
