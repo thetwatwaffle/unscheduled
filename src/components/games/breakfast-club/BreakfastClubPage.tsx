@@ -18,8 +18,8 @@ export interface BreakfastClubPageProps {
    * undefined = still downloading, null = could not be downloaded. Missing names get a placeholder.
    */
   files: ReadonlyMap<string, string> | null | undefined;
-  /** Back to the Games page. */
-  onExit: () => void;
+  /** Back to the Games page. Without it, the "Back to games" buttons are left out. */
+  onExit?: () => void;
   /** Called once at the end of every run, won or lost. Nothing is saved by the game itself. */
   onRunFinished?: (result: RunResult) => void;
 }
@@ -263,18 +263,22 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
         <Dialog title="The game could not load">
           <p>Please check your connection and refresh the page.</p>
           <div className="bc-actions">
-            <button type="button" className="bc-big" onClick={onExit}>
-              Back to games
-            </button>
+            {onExit && (
+              <button type="button" className="bc-big" onClick={onExit}>
+                Back to games
+              </button>
+            )}
           </div>
         </Dialog>
       ) : !loaded ? (
         <Dialog title="Breakfast Club">
           <p role="status">Heating up the kitchen…</p>
           <div className="bc-actions">
-            <button type="button" className="bc-second" onClick={onExit}>
-              Back to games
-            </button>
+            {onExit && (
+              <button type="button" className="bc-second" onClick={onExit}>
+                Back to games
+              </button>
+            )}
           </div>
         </Dialog>
       ) : phase === "pick" && !help ? (
@@ -287,9 +291,11 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
             <button type="button" className="bc-second" onClick={() => setHelp(true)}>
               How to play
             </button>
-            <button type="button" className="bc-second" onClick={onExit}>
-              Back to games
-            </button>
+            {onExit && (
+              <button type="button" className="bc-second" onClick={onExit}>
+                Back to games
+              </button>
+            )}
             {soundButton}
           </div>
         </Dialog>
@@ -334,9 +340,11 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
             <button type="button" className="bc-second" onClick={() => go("pick")}>
               Change hero
             </button>
-            <button type="button" className="bc-second" onClick={onExit}>
-              Back to games
-            </button>
+            {onExit && (
+              <button type="button" className="bc-second" onClick={onExit}>
+                Back to games
+              </button>
+            )}
           </div>
         </Dialog>
       ) : phase === "over" && result ? (
@@ -367,9 +375,11 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
             <button type="button" className="bc-second" onClick={() => go("pick")}>
               Change hero
             </button>
-            <button type="button" className="bc-second" onClick={onExit}>
-              Back to games
-            </button>
+            {onExit && (
+              <button type="button" className="bc-second" onClick={onExit}>
+                Back to games
+              </button>
+            )}
           </div>
         </Dialog>
       ) : null}

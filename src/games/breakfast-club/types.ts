@@ -97,20 +97,21 @@ export interface MeleeWeapon extends WeaponBase {
 }
 export type Weapon = LaserWeapon | RailWeapon | GunWeapon | SlamWeapon | MeleeWeapon;
 
-/** Views drawn for a hero: front, back, side, and (Syrup only) the two diagonals. */
-export type View = "S" | "N" | "E" | "a" | "b";
-export interface RigView {
-  neck: Pair;
-  hip: number;
-  side?: number;
-  legs: readonly Pair[];
-  piv: readonly Pair[];
-  arms: readonly Pair[];
-}
+/** One of the hero's own arms: "r" is their right arm, which is on the left of the screen when they face you. */
+export type Arm = "r" | "l";
+export type LegArt = "Sl" | "Sr" | "Nl" | "Nr" | "El";
 export interface Rig {
   /** Part name -> x, y, width, height in the file, then its offset in the 168 x 144 drawing cell. */
   f: Readonly<Record<string, readonly [number, number, number, number, number, number]>>;
-  v: Readonly<Partial<Record<View, RigView>>>;
+  /** Neck joint and hip height for each of the drawings round the circle (0 = facing you, then turning right). */
+  neck: readonly Pair[];
+  hip: readonly number[];
+  /** Wings, staffs or bindles cross this hero's neck, so head and body turn as one piece. */
+  joined: boolean;
+  /** Hip joint of each leg drawing. */
+  legs: Readonly<Record<LegArt, Pair>>;
+  /** Shoulders seen from the front (S), the back (N) and the right side (E). */
+  arms: Readonly<Partial<Record<Arm, Readonly<Record<"S" | "N" | "E", Pair>>>>>;
 }
 export interface FoeArt {
   w: number;

@@ -15,9 +15,14 @@ describe("private files", () => {
     setAssetUrls(new Map([["items.webp", "blob:x"]]));
     expect(assetUrl("items.webp")).toBe("blob:x");
   });
-  it("has front, back and side drawings with arms for every hero", () => {
-    for (const h of HEROES)
-      for (const v of ["S", "N", "E"] as const)
-        expect(RIG[h.id].v[v]?.arms.length).toBeGreaterThan(0);
+  it("has a full circle of drawings and a weapon arm for every hero", () => {
+    for (const h of HEROES) {
+      const rig = RIG[h.id];
+      expect(rig.neck).toHaveLength(20);
+      expect(rig.hip).toHaveLength(20);
+      for (let i = 0; i < 20; i++)
+        for (const part of ["b", "h"]) expect(rig.f[`${part}${i}`]).toBeDefined();
+      expect(rig.arms.r ?? rig.arms.l).toBeDefined();
+    }
   });
 });

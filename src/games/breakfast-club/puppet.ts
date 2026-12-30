@@ -1,12 +1,13 @@
 /**
- * A jointed hero: head, body, two legs and two arms cut from the hero's own art and moved in code on every
- * frame. Nothing here is a flip-book, so motion is as smooth as the screen. Tune the feel with MOVE.
+ * A jointed hero that turns like a solid figure. Head and body each have twenty drawings round the circle,
+ * and hips, feet, shoulders and hands are placed in real depth, so the hero rotates instead of flipping.
+ * Heading 0 faces you, a quarter turn faces right, half a turn faces away. Tune the feel with MOVE.
  */
 import type * as Phaser from "phaser";
 import { heroKey } from "./art";
 import { RIG } from "./frames";
 import { angDiff } from "./rules";
-import type { HeroId, Pair, Rig, RigView, SlamWeapon, View, Weapon } from "./types";
+import type { Arm, HeroId, LegArt, Pair, Rig, SlamWeapon, Weapon } from "./types";
 
 export const HERO_SCALE = 0.245;
 export const MOVE = {
@@ -20,15 +21,9 @@ export const MOVE = {
   bob: 4.5,
   /** How far the hero leans into a run. */
   lean: 0.13,
-  /** How long a turn takes, in ms. */
-  turnMs: 130,
-};
-const VIEW_ANGLE: Readonly<Record<View, number>> = {
-  E: 0,
-  a: Math.PI / 4,
-  S: Math.PI / 2,
-  N: -Math.PI / 2,
-  b: -Math.PI / 4,
+  /** How quickly each part turns. The head leads and the body follows. */
+  headTurn: 19,
+  bodyTurn: 12,
 };
 type Img = Phaser.GameObjects.Image;
 type PartName = "far" | "near" | "body" | "head";
@@ -67,13 +62,16 @@ export class Puppet {
   private readonly key: string;
   private readonly parts: Record<PartName, { rim: Img; img: Img }>;
   private readonly limbs: { arm: Img; hand: Img }[];
-  private view: View = "E";
-  private flip = false;
+  private readonly turned = { head: { yaw: 0, pic: 0 }, body: { yaw: 0, pic: 0 } };
+  private hips = 0;
+  /** 1 = the hero's right arm leads, 0 = the left. */
+  private lead = 1;
+  private leadsRight = true;
+  private started = false;
   private lean = 0;
   private leanV = 0;
   private sq = 0;
   private sqV = 0;
-  private turnT = -1e9;
   private wasRolling = false;
   private wasHurt = Number.NaN;
   private slamFelt = 0;
@@ -105,37 +103,29 @@ export class Puppet {
     this.limbs = [limb(), limb()];
   }
 
-  private get spec(): RigView {
-    const found = this.rig.v[this.view] ?? this.rig.v.E;
-    if (!found) throw new Error("This hero has no side view");
-    return found;
+  /** Ease a heading towards another, the short way round. A full about-turn always comes past the front. */
+  private ease(from: number, to: number, rate: number, s: number): number {
+    let off = angDiff(to, from);
+    if (Math.abs(off) > 2.9) off = Math.abs(off) * (Math.sin(from) > 0 ? -1 : 1);
+    return from + off * (1 - Math.exp(-s * rate));
   }
-
-  /** Pick the drawing for this direction. It must turn a little past the line first, so it never flickers. */
-  private face(a: number, now: number): void {
-    const all: { view: View; flip: boolean; off: number }[] = [];
-    for (const view of Object.keys(this.rig.v) as View[]) {
-      const at = VIEW_ANGLE[view];
-      all.push({ view, flip: false, off: Math.abs(angDiff(at, a)) });
-      if (view !== "S" && view !== "N")
-        all.push({ view, flip: true, off: Math.abs(angDiff(Math.PI - at, a)) });
-    }
-    const best = all.reduce((p, q) => (q.off < p.off ? q : p));
-    const current = all.find((q) => q.view === this.view && q.flip === this.flip);
-    if (current && (best === current || best.off > current.off - 0.3)) return;
-    this.view = best.view;
-    this.flip = best.flip;
-    this.turnT = now;
+  /** The drawing nearest a heading. It holds on a little past the halfway line, so it never flickers. */
+  private picture(part: { yaw: number; pic: number }): number {
+    const count = this.rig.neck.length;
+    const at = (part.yaw / (Math.PI * 2)) * count;
+    const off = ((((at - part.pic) % count) + count * 1.5) % count) - count / 2;
+    if (Math.abs(off) > 0.62) part.pic = ((Math.round(at) % count) + count) % count;
+    return part.pic;
   }
 
   private place(
     name: PartName,
     frame: string,
-    px: number,
-    py: number,
+    joint: Pair,
     x: number,
     y: number,
     rot = 0,
+    sx = 1,
     sy = 1,
     shade = 0xffffff,
   ): void {
@@ -149,12 +139,11 @@ export class Puppet {
         s.setVisible(false);
         continue;
       }
-      s.setVisible(true)
-        .setFrame(f, true, false)
-        .setOrigin((px - q[4]) / q[2], (py - q[5]) / q[3]);
+      s.setVisible(true).setFrame(f, true, false);
+      s.setOrigin((joint[0] - q[4]) / q[2], (joint[1] - q[5]) / q[3]);
       s.setPosition(x - 84, y - 136)
         .setRotation(rot)
-        .setScale(1, sy);
+        .setScale(sx, sy);
     }
     img.setTint(this.tint || shade);
   }
@@ -164,18 +153,41 @@ export class Puppet {
     const rolling = now < p.rollT;
     const dead = p.deadAt > 0;
     const won = p.wonAt > 0;
-    if (!dead) this.face(won ? Math.PI / 2 : p.aim, now);
-    const m = this.spec;
-    const v = this.view;
-    const f = this.flip ? -1 : 1;
-    const side = m.side === 1;
+    const { head, body } = this.turned;
+
+    // Turning. The head snaps to the target first, the body follows, and the legs point where the hero runs.
+    const want = won ? 0 : Math.PI / 2 - p.aim;
+    if (!this.started) {
+      this.started = true;
+      head.yaw = body.yaw = this.hips = want;
+    }
+    let back = 1;
+    if (!dead) {
+      const quick = p.calm < 0.5 ? 1.6 : 1; // turn faster in a fight
+      const bodyTurn = this.rig.joined ? (MOVE.bodyTurn + MOVE.headTurn) / 2 : MOVE.bodyTurn;
+      body.yaw = this.ease(body.yaw, want, bodyTurn * quick, s);
+      head.yaw = this.ease(head.yaw, want, MOVE.headTurn * quick, s);
+      head.yaw = body.yaw + Math.max(-1.1, Math.min(1.1, angDiff(head.yaw, body.yaw)));
+      let hips = body.yaw;
+      if (speed > 20 && !rolling && !won) {
+        hips = Math.PI / 2 - Math.atan2(p.vy, p.vx);
+        // Backing away: keep facing the enemy and run the legs in reverse.
+        if (Math.abs(angDiff(hips, want)) > 1.9) {
+          hips += Math.PI;
+          back = -1;
+        }
+        hips = body.yaw + Math.max(-1, Math.min(1, angDiff(hips, body.yaw)));
+      }
+      this.hips = this.ease(this.hips, hips, 13, s);
+    }
+    const right = Math.sin(body.yaw);
+    const near = Math.cos(body.yaw);
+    const f = right < 0 ? -1 : 1;
     this.tint = now - p.hurtAt < 130 && !dead && !this.reduced ? 0xff7070 : 0;
 
-    // Stride. Legs run backwards when the hero backs away from where they are aiming.
     const run = dead || rolling || won ? 0 : Math.min(1.15, speed / 96);
     this.amp += (run - this.amp) * (1 - Math.exp(-s * 16));
     const A = this.amp;
-    const back = side && p.vx * f < -20 ? -1 : 1;
     const before = this.ph;
     this.ph += s * Math.PI * 2 * MOVE.steps * Math.max(run, A > 0.06 ? 0.35 * A : 0) * back;
     if (run > 0.4 && Math.floor(before / Math.PI) !== Math.floor(this.ph / Math.PI)) {
@@ -184,8 +196,8 @@ export class Puppet {
     }
 
     // Springs: the body leans into speed and overshoots a touch when it stops.
-    const want = (p.vx / 96) * MOVE.lean * (rolling ? 0 : 1);
-    this.leanV += ((want - this.lean) * 230 - this.leanV * 17) * s;
+    const tilt = (p.vx / 96) * MOVE.lean * (rolling ? 0 : 1);
+    this.leanV += ((tilt - this.lean) * 230 - this.leanV * 17) * s;
     this.lean += this.leanV * s;
     this.sqV += (-this.sq * 430 - this.sqV * 19) * s;
     this.sq = Math.max(-0.32, Math.min(0.3, this.sq + this.sqV * s));
@@ -203,8 +215,8 @@ export class Puppet {
     const late = Math.sin(now / 430 - 0.7) * still;
     const bob = -Math.abs(sin) * MOVE.bob * A;
     const headBob = -Math.abs(Math.sin(this.ph - 0.55 * back)) * MOVE.bob * A;
-    let rot = side ? 0.045 * A * Math.sin(this.ph * 2) : 0.06 * A * sin;
-    const sway = side ? 0 : 1.8 * A * sin;
+    let rot = 0.045 * A * Math.sin(this.ph * 2) * right + 0.06 * A * sin * Math.abs(near);
+    const sway = 1.8 * A * sin * Math.abs(near);
     let hop = 0;
 
     // Staff slam: rise with the staff, then drive it down.
@@ -215,80 +227,42 @@ export class Puppet {
           q < 0.72
             ? Math.sin(((q / 0.72) * Math.PI) / 2) * 12
             : 12 * (1 - ((q - 0.72) / 0.28) ** 2);
-        if (side) rot -= 0.12 * Math.sin((Math.min(1, q / 0.72) * Math.PI) / 2);
+        rot -= 0.12 * Math.sin((Math.min(1, q / 0.72) * Math.PI) / 2) * right;
       } else {
         if (this.slamFelt !== p.slam.t) {
           this.slamFelt = p.slam.t;
           this.sqV -= 6;
         }
-        if (side) rot += 0.14 * Math.max(0, 1 - (q - 1) * 1.6);
+        rot += 0.14 * Math.max(0, 1 - (q - 1) * 1.6) * right;
       }
     }
     if (won) hop = Math.abs(Math.sin((now - p.wonAt) / 170)) * 15;
     const tuck = hop > 3 ? Math.min(5, hop * 0.4) : rolling ? 9 : 0;
-    this.body = { rot, sway, by: m.hip + bob, hip: m.hip };
 
-    (["near", "far"] as const).forEach((name, i) => {
-      const a = this.ph + i * Math.PI;
-      const up = Math.max(0, Math.sin(a)) * MOVE.lift * A + tuck;
-      const reach = -Math.cos(a) * MOVE.stride * A;
-      const [px, py] = m.piv[i] ?? ORIGIN;
-      const [lx, ly] = m.legs[i] ?? ORIGIN;
-      const limp = dead ? (i ? 0.35 : -0.2) : 0;
-      const y = ly - up - tuck * 0.6;
-      if (side) {
-        const turn = (-reach * 0.7) / Math.max(17, 136 - ly) + up * 0.035 + limp;
-        this.place(
-          name,
-          `${v}l`,
-          px,
-          py,
-          lx + reach * 0.3,
-          y + bob * 0.4,
-          turn,
-          1,
-          i ? 0xa8a2b4 : 0xffffff,
-        );
-      } else {
-        const x = lx + (rolling ? (i ? -4 : 4) : 0);
-        this.place(
-          name,
-          `${v}${i ? "r" : "l"}`,
-          px,
-          py,
-          x,
-          y + (v === "S" ? -reach : reach) * 0.16,
-          limp,
-          1 - up * 0.012,
-        );
-      }
-    });
+    const bodyPic = this.picture(body);
+    const headPic = this.rig.joined ? bodyPic : this.picture(head);
+    const hip = this.rig.hip[bodyPic] ?? 114;
+    this.body = { rot, sway, by: hip + bob, hip };
+    this.legs(A, tuck, bob, dead);
 
     // Body, then the head a beat behind it.
-    const by = m.hip + bob;
-    const nx = m.neck[0] - 84;
-    const ny = m.neck[1] - m.hip;
+    const neck = this.rig.neck[bodyPic] ?? ORIGIN;
+    const by = hip + bob;
+    const nx = neck[0] - 84;
+    const ny = neck[1] - hip;
     const c = Math.cos(rot);
     const d = Math.sin(rot);
     const tall = 1 + breath * 0.02;
-    this.place("body", `${v}b`, 84, m.hip, 84 + sway, by, rot, tall);
+    this.place("body", `b${bodyPic}`, [84, hip], 84 + sway, by, rot, 1, tall);
     const nod = Math.max(
       -0.11,
-      Math.min(0.11, rot * 0.4 - this.leanV * 0.035 * f - (dead ? 0 : 0.02 * A * sin)),
+      Math.min(0.11, rot * 0.4 - this.leanV * 0.035 - (dead ? 0 : 0.02 * A * sin)),
     );
-    this.place(
-      "head",
-      `${v}h`,
-      m.neck[0],
-      m.neck[1],
-      84 + sway + nx * c - ny * d,
-      by + nx * d + ny * tall * c + (headBob - bob) * 0.8 - late * 0.7,
-      nod,
-    );
+    const headX = 84 + sway + nx * c - ny * d;
+    const headY = by + nx * d + ny * tall * c + (headBob - bob) * 0.8 - late * 0.7;
+    this.place("head", `h${headPic}`, this.rig.neck[headPic] ?? ORIGIN, headX, headY, nod);
 
-    // Whole figure: lean, squash, turn, roll, fall.
-    const t = Math.min(1, (now - this.turnT) / MOVE.turnMs);
-    const wide = 1 - 0.3 * (1 - t) * (1 - t);
+    // Whole figure: lean, squash, roll, fall.
     let ang = this.lean;
     let mid = 0;
     let k = 1;
@@ -316,10 +290,56 @@ export class Puppet {
     const H = 50 * HERO_SCALE * mid;
     this.c.setPosition(p.x - Math.sin(ang) * H, p.y + 2 - hop * HERO_SCALE - H + Math.cos(ang) * H);
     this.c.setRotation(ang).setDepth(p.y);
-    this.c.setScale(
-      HERO_SCALE * f * wide * (1 - this.sq * 0.7) * k,
-      HERO_SCALE * (1 + this.sq + (1 - wide) * 0.12) * k,
-    );
+    this.c.setScale(HERO_SCALE * (1 - this.sq * 0.7) * k, HERO_SCALE * (1 + this.sq) * k);
+  }
+
+  /** Two legs standing either side of the hips, in depth, stepping along the way the hips point. */
+  private legs(A: number, tuck: number, bob: number, dead: boolean): void {
+    const right = Math.sin(this.hips);
+    const near = Math.cos(this.hips);
+    const { Sl, Sr } = this.rig.legs;
+    const apart = Math.abs(Sr[0] - Sl[0]) / 2;
+    const middle = 84 + ((Sl[0] + Sr[0]) / 2 - 84) * Math.max(0, near);
+    // side 1 = the hero's right leg, -1 = the left. The one closer to you is drawn last.
+    for (const side of [1, -1] as const) {
+      const closer = side * right >= 0;
+      const art: LegArt =
+        Math.abs(right) > 0.72
+          ? "El"
+          : near > 0
+            ? side > 0
+              ? "Sl"
+              : "Sr"
+            : side > 0
+              ? "Nr"
+              : "Nl";
+      const joint = this.rig.legs[art];
+      const a = this.ph + (side > 0 ? 0 : Math.PI);
+      const up = Math.max(0, Math.sin(a)) * MOVE.lift * A + tuck;
+      const reach = -Math.cos(a) * MOVE.stride * A;
+      const x = middle - side * apart * near + side * 4 * right + reach * 0.3 * right;
+      const y =
+        joint[1] -
+        up -
+        tuck * 0.6 +
+        bob * 0.4 * Math.abs(right) +
+        side * right * 1.6 +
+        reach * near * 0.16;
+      const limp = dead ? (closer ? -0.2 : 0.35) : 0;
+      const turn =
+        (-reach * 0.7 * right) / Math.max(17, 136 - joint[1]) + up * 0.035 * right + limp;
+      this.place(
+        closer ? "near" : "far",
+        art,
+        joint,
+        x,
+        y,
+        turn,
+        art === "El" && right < 0 ? -1 : 1,
+        1 - up * 0.012 * Math.abs(near),
+        !closer && Math.abs(right) > 0.5 ? 0xa8a2b4 : 0xffffff,
+      );
+    }
   }
 
   /** Where a point drawn on the body is in the level right now. */
@@ -338,100 +358,112 @@ export class Puppet {
     ];
   }
 
-  /** Two real arms. The first holds the weapon. The second steadies it in a fight and swings while running. */
+  /** A shoulder at the body's current heading, carried round between the front, side and back drawings. */
+  private shoulder(arm: Arm): Pair | null {
+    const own = this.rig.arms[arm];
+    if (!own) return null;
+    const right = Math.sin(this.turned.body.yaw);
+    const near = Math.cos(this.turned.body.yaw);
+    const facing = near >= 0 ? own.S : own.N;
+    const other = this.rig.arms[arm === "r" ? "l" : "r"] ?? own;
+    const side: Pair = right >= 0 ? own.E : [168 - other.E[0], other.E[1]];
+    const w = right * right;
+    return [facing[0] + (side[0] - facing[0]) * w, facing[1] + (side[1] - facing[1]) * w];
+  }
+
+  /** Real arms. In a fight both hands hold the weapon; while running, the arm nearer to you swings. */
   arms(p: PuppetPlayer, w: Weapon, gun: Img, now: number, s: number): void {
-    const m = this.spec;
-    const v = this.view;
-    const side = m.side === 1;
+    const yaw = this.turned.body.yaw;
+    const right = Math.sin(yaw);
+    const near = Math.cos(yaw);
     const rolling = now < p.rollT;
     const dead = p.deadAt > 0;
     const won = p.wonAt > 0;
     const free = rolling || dead || won;
     const staff = w.kind === "slam";
     const bow = w.id === "cinnamon_bow";
-    const two = !staff && !free;
     const fight = p.calm < 0.5;
-    this.hold +=
-      ((two && (fight || bow) ? 1 : 0) - this.hold) * (1 - Math.exp(-s * (fight ? 26 : 9)));
-    const e = this.hold * this.hold * (3 - 2 * this.hold);
-    const mix = (a: Pair, b: Pair): Pair => [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
+    const smooth = (t: number): number => {
+      const c = Math.max(0, Math.min(1, t));
+      return c * c * (3 - 2 * c);
+    };
+    const mix = (a: Pair, b: Pair, t: number): Pair => [
+      a[0] + (b[0] - a[0]) * t,
+      a[1] + (b[1] - a[1]) * t,
+    ];
+    this.hold += ((fight || bow ? 1 : 0) - this.hold) * (1 - Math.exp(-s * (fight ? 26 : 9)));
+    const held = smooth(this.hold);
+    // The arm nearer to you leads. The swap happens facing you, with both hands together on the weapon.
+    if (Math.abs(right) > 0.15) this.leadsRight = right > 0;
+    this.lead += ((this.leadsRight ? 1 : 0) - this.lead) * (1 - Math.exp(-s * 16));
 
     // A point on the weapon, measured from its grip in art pixels.
     const g = gun.scaleX;
-    const fy = gun.flipY ? -1 : 1;
     const on = (x: number, y: number): Pair => [
-      gun.x + (x * Math.cos(gun.rotation) - y * fy * Math.sin(gun.rotation)) * g,
-      gun.y + (x * Math.sin(gun.rotation) + y * fy * Math.cos(gun.rotation)) * g,
+      gun.x + x * g * Math.cos(gun.rotation) - y * gun.scaleY * Math.sin(gun.rotation),
+      gun.y + x * g * Math.sin(gun.rotation) + y * gun.scaleY * Math.cos(gun.rotation),
     ];
     // Free hands: swinging opposite the legs, thrown up in a cheer, or loose in a fall.
-    const loose = (at: Pair, i: number): Pair => {
-      const q = Math.sin(this.ph + (side ? Math.PI / 2 : 0) + (i ? 0 : Math.PI)) * this.amp;
-      const out = !side && at[0] < 84 ? -1 : 1;
-      if (won)
-        return this.spot(at[0] + out * (side ? 8 : 15) + Math.sin(now / 90 + i) * 3, at[1] - 34);
-      if (dead) return this.spot(at[0] + (i ? -20 : 18), at[1] + 12);
-      if (rolling) return this.spot(at[0] + (side ? 10 : -out * 8), at[1] + 20);
-      if (side) return this.spot(at[0] + 5 - q * 25, at[1] + 20 - Math.abs(q) * 9);
-      return this.spot(at[0] + out * (8 + this.amp * 2), at[1] + 20 - q * 9);
+    const loose = (arm: Arm, at: Pair): Pair => {
+      const side = arm === "r" ? 1 : -1;
+      const out = -side * near;
+      const swing = Math.cos(this.ph + (arm === "r" ? 0 : Math.PI)) * this.amp;
+      if (won) return this.spot(at[0] + out * 15 + Math.sin(now / 90 + side) * 3, at[1] - 34);
+      if (dead) return this.spot(at[0] + side * 19, at[1] + 12);
+      if (rolling) return this.spot(at[0] + 10 * right - out * 8, at[1] + 20);
+      const x = at[0] + out * (8 + this.amp * 2) + (5 + swing * 25) * right;
+      return this.spot(x, at[1] + 20 - Math.abs(swing) * 8 * Math.abs(right) + swing * 9 * near);
     };
 
-    const first = m.arms[0] ?? ORIGIN;
-    const second = m.arms[1];
-    const north = v === "N" || v === "b";
-    let handA = free || (staff && !gun.visible) ? loose(first, 0) : on(0, 0);
-    let handB = second ? loose(second, 1) : null;
-    let held = false;
-    if (handB && two) {
-      if (bow) {
-        // One hand on the bow, the other draws the string.
-        const pull = p.charge && w.chargeMs ? Math.min(1, (now - p.charge.t) / w.chargeMs) : 0;
-        handB = mix(handB, handA);
-        handA = on(-22 - pull * 34, 0);
-        held = true;
-      } else if (w.kind !== "melee") {
-        const fore = on(
-          Math.min(0.6 * (w.muzzle.x - w.grip.x), 9 / g),
-          (w.muzzle.y - w.grip.y) * 0.8 + 1,
-        );
-        if (side) {
-          // Running side-on, the far hand carries the gun so the near arm swings where you can see it.
-          handB = mix(handA, fore);
-          handA = mix(loose(first, 0), handA);
-        } else handB = mix(handB, fore);
-        held = side || this.hold > 0.5;
+    const grip = on(0, 0);
+    const reach = Math.min(0.6 * (w.muzzle.x - w.grip.x), 9 / g);
+    const fore = on(reach, (w.muzzle.y - w.grip.y) * 0.8 + 1);
+    const pull = p.charge && w.chargeMs ? Math.min(1, (now - p.charge.t) / w.chargeMs) : 0;
+    const string = on(-22 - pull * 34, 0);
+    const sideOn = smooth(Math.abs(right) * 1.6 - 0.5);
+    const away = smooth((-near - 0.45) * 2.4);
+    const single = !this.rig.arms.r || !this.rig.arms.l;
+    (["r", "l"] as const).forEach((arm, i) => {
+      const limb = this.limbs[i];
+      if (!limb) return;
+      const at = this.shoulder(arm);
+      if (!at) {
+        limb.arm.setVisible(false);
+        limb.hand.setVisible(false);
+        return;
       }
-    }
-    // From behind, only the bent elbows show.
-    if (north && two) {
-      handA = this.spot(first[0] + (v === "N" && first[0] < 84 ? -9 : 9), first[1] + 13);
-      if (second && this.hold > 0.5) handB = this.spot(second[0] - 9, second[1] + 13);
-    }
-    const [a, b] = this.limbs;
-    if (a)
-      this.drawLimb(
-        a,
-        this.spot(...first),
-        handA,
-        p.y + (north ? -0.6 : 0.7),
-        p.y + (north ? -0.5 : 1.3),
-        0xffffff,
-      );
-    if (!b) return;
-    if (!second || !handB) {
-      b.arm.setVisible(false);
-      b.hand.setVisible(false);
-      return;
-    }
-    const armDepth = side || north ? -0.7 : 0.6;
-    const handDepth = north ? -0.55 : side && !held ? -0.6 : 1.2;
-    this.drawLimb(
-      b,
-      this.spot(...second),
-      handB,
-      p.y + armDepth,
-      p.y + handDepth,
-      side && !north ? 0xd6d1de : 0xffffff,
-    );
+      const side = arm === "r" ? 1 : -1;
+      const hang = loose(arm, at);
+      let hand = hang;
+      let onWeapon = false;
+      if (!free && !(staff && !gun.visible)) {
+        // What this hand does as the leading hand, and as the helping hand.
+        const leads = single ? 1 : arm === "r" ? this.lead : 1 - this.lead;
+        const first = bow
+          ? string
+          : staff || single || w.kind === "melee"
+            ? grip
+            : mix(mix(grip, hang, sideOn), grip, held);
+        const second = bow
+          ? grip
+          : staff || w.kind === "melee"
+            ? hang
+            : mix(mix(hang, grip, sideOn), fore, held);
+        hand = mix(second, first, leads);
+        onWeapon =
+          bow ||
+          held > 0.5 ||
+          leads > 0.5 !== sideOn > 0.5 ||
+          (leads > 0.5 && (staff || single || w.kind === "melee"));
+        // From behind, only the bent elbows show.
+        if (away > 0) hand = mix(hand, this.spot(at[0] - side * near * 9, at[1] + 13), away);
+      }
+      const front = near * 0.6 + side * right > 0.05;
+      const armDepth = front ? 0.7 : -0.7;
+      const handDepth = away > 0.5 ? -0.55 : onWeapon ? 1.25 : front ? 1.2 : -0.6;
+      const shade = !front && away < 0.5 ? 0xd6d1de : 0xffffff;
+      this.drawLimb(limb, this.spot(at[0], at[1]), hand, p.y + armDepth, p.y + handDepth, shade);
+    });
   }
 
   private drawLimb(

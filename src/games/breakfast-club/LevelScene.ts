@@ -96,7 +96,9 @@ interface Player extends PuppetPlayer {
   /** Cannot be hurt until then. */
   safe: number;
   kick: number;
+  /** Where the weapon points on screen, easing towards the aim, and which side it shows (1 or -1, rolling between). */
   show: number | null;
+  roll: number;
   swing: { t: number; ms: number; half: number; side: number } | null;
   near: WeaponDrop | null;
   trickle: number;
@@ -280,6 +282,7 @@ export class LevelScene extends Phaser.Scene {
       safe: 0,
       kick: 0,
       show: null,
+      roll: 1,
       swing: null,
       near: null,
       trickle: 0,
@@ -1329,10 +1332,13 @@ export class LevelScene extends Phaser.Scene {
     p.calm +=
       ((idle ? 1 : 0) - p.calm) * (1 - Math.exp(-s * (busy || now - p.shotAt < 200 ? 30 : 6)));
     const show = p.show ?? p.aim;
-    p.show = show + angDiff(p.aim, show) * (1 - Math.exp(-s * 38));
+    p.show =
+      show +
+      angDiff(p.aim, show) * (1 - Math.exp(-s * (p.charge || now - p.shotAt < 200 ? 38 : 24)));
 
-    const left = Math.cos(p.aim) < 0;
-    const face = left ? -1 : 1;
+    if (Math.abs(Math.cos(p.show)) > 0.08)
+      p.roll += (Math.sign(Math.cos(p.show)) - p.roll) * (1 - Math.exp(-s * 20));
+    const face = p.roll;
     const staff = w.kind === "slam";
     let a = 0;
     let up = 0;
@@ -1359,24 +1365,20 @@ export class LevelScene extends Phaser.Scene {
     }
     // The Milk Wizard's staff is already drawn in his hand, so it isn't drawn twice.
     G.setVisible(!rolling && !this.over && !(staff && p.def.id === "milk"));
-    G.setFrame(
-      `inhand/${w.id}_${weaponFrame(w, now, p.charge ? p.charge.t : null, p.shotAt)}`,
-    ).setFlipY(left && !staff);
-    G.setOrigin(
-      w.grip.x / G.width,
-      (G.flipY ? G.height - w.grip.y : w.grip.y) / G.height,
-    ).setRotation(a);
+    G.setFrame(`inhand/${w.id}_${weaponFrame(w, now, p.charge ? p.charge.t : null, p.shotAt)}`);
+    G.setOrigin(w.grip.x / G.width, w.grip.y / G.height).setRotation(a);
     if (staff) G.setPosition(p.x + face * 10, p.y - 9 - up - this.puppet.rise * 0.6);
     else
       G.setPosition(
-        p.x + Math.cos(p.aim) * (3 + w.out - p.kick),
-        p.y - HAND + Math.sin(p.aim) * (2 + w.out - p.kick) - this.puppet.rise,
+        p.x + Math.cos(p.show) * (3 + w.out - p.kick),
+        p.y - HAND + Math.sin(p.show) * (2 + w.out - p.kick) - this.puppet.rise,
       );
-    G.setDepth(p.y + (Math.sin(p.aim) < -0.5 ? -1 : 1));
+    G.setDepth(p.y + (Math.sin(p.show) < -0.5 ? -1 : 1));
     const pop = Math.min(1, (now - p.heldAt) / 160);
-    G.setScale(
-      GUN_SCALE * w.size * (pop < 1 ? 0.55 + 0.45 * pop + 0.25 * Math.sin(pop * Math.PI) : 1),
-    );
+    const k =
+      GUN_SCALE * w.size * (pop < 1 ? 0.55 + 0.45 * pop + 0.25 * Math.sin(pop * Math.PI) : 1);
+    // Turning from right to left rolls the weapon over instead of flipping it.
+    G.setScale(k, staff ? k : k * Math.sign(p.roll || 1) * Math.max(0.45, Math.abs(p.roll)));
     this.puppet.arms(p, w, G, now, s);
     this.heroShade
       .setPosition(p.x + 2, p.y)
