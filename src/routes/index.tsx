@@ -3,6 +3,7 @@ import { ArrowUpRight, FlaskConical, Sprout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 import vaultBanner from "@/assets/trs-vault-banner.png.asset.json";
+import shareImage from "@/assets/trs-share-image.png.asset.json";
 import { useAccountSession } from "@/components/account-session";
 import { LoginNoticeLink } from "@/components/login-notice-link";
 import { LandingVisitBeacon } from "@/components/landing-visit-beacon";
@@ -24,10 +25,10 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://trshub.info/" },
-      { property: "og:image", content: "https://trshub.info/icon-512.png" },
+      { property: "og:image", content: `https://trshub.info${shareImage.url}` },
       { property: "og:image:alt", content: "The Reference Standard logo" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:image", content: "https://trshub.info/icon-512.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `https://trshub.info${shareImage.url}` },
     ],
   }),
   component: Index,
