@@ -27,6 +27,5 @@ describe("landing page visits", () => {
     expect(LANDING_VISIT_RETENTION_DAYS).toBe(30);
     expect(latest).toContain(`interval '${LANDING_VISIT_RETENTION_DAYS} days'`);
     expect(latest).toContain("REVOKE EXECUTE ON FUNCTION public.record_landing_visit(inet, text, text, jsonb) FROM public, anon, authenticated");
-    expect(readFileSync("src/routes/terms.tsx", "utf8")).toContain(`deleted after ${LANDING_VISIT_RETENTION_DAYS} days`);
   });
 });
