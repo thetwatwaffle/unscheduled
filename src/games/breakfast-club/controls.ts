@@ -16,7 +16,7 @@ export class Controls {
     if (this.keys.has(code)) return;
     this.keys.add(code);
     if (code === "ShiftLeft" || code === "ShiftRight" || code === "KeyK") this.tap("roll");
-    if (code === "KeyQ") this.tap("swap");
+    if (code === "KeyQ" || code === "KeyE") this.tap("swap");
   }
   keyUp(code: string): void {
     this.keys.delete(code);
@@ -54,6 +54,7 @@ export const GAME_KEYS: ReadonlySet<string> = new Set([
   "KeyS",
   "KeyD",
   "KeyQ",
+  "KeyE",
   "KeyJ",
   "KeyK",
   "Space",

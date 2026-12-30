@@ -5,7 +5,7 @@ export const BREAKFAST_CLUB_CATALOG = {
   title: "Breakfast Club",
   tagline: "Thirteen heroes. One angry kitchen.",
   description:
-    "Pick a breakfast hero, blast through locked kitchen and garden rooms with waffle lasers and bacon blasters, and reach the cereal box.",
+    "Pick a breakfast hero, blast through kitchens and gardens that change every run, and open the cereal box for toys that power up your attacks.",
   players: "1 player · keyboard, mouse or touch",
   themeClass: "breakfast-club",
   cover: {

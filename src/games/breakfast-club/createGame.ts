@@ -9,6 +9,8 @@ import type { GameHost, HeroId, WeaponId } from "./types";
 export interface BreakfastGame {
   /** Starts a fresh run. The weapon only matters for heroes without one of their own. */
   start(hero: HeroId, weapon: WeaponId): void;
+  /** Goes on to the next level with the same hero, health, weapons, coins and toys. */
+  next(): void;
   pause(): void;
   resume(): void;
   destroy(): void;
@@ -57,15 +59,21 @@ export function createGame(parent: HTMLElement, parts: GameParts): BreakfastGame
     game.scene.add("level", LevelScene, false);
     queued?.();
   });
+  let current: LevelData | null = null;
+  const play = (data: LevelData): void => {
+    current = data;
+    const go = (): void => {
+      game.scene.stop("level");
+      game.scene.start("level", data);
+    };
+    if (ready) go();
+    else queued = go;
+  };
   return {
-    start(hero, weapon) {
-      const data: LevelData = { hero, weapon, ...parts };
-      const go = (): void => {
-        game.scene.stop("level");
-        game.scene.start("level", data);
-      };
-      if (ready) go();
-      else queued = go;
+    start: (hero, weapon) => play({ hero, weapon, carry: null, ...parts }),
+    next() {
+      const scene = ready ? game.scene.getScene("level") : null;
+      if (current && scene instanceof LevelScene) play({ ...current, carry: scene.carryOn() });
     },
     pause: () => {
       if (ready && game.scene.isActive("level")) game.scene.pause("level");

@@ -7,11 +7,12 @@ interface DialogProps {
   /** Escape closes the pop-up when this is given. */
   onClose?: () => void;
   wide?: boolean;
+  className?: string;
 }
 const FOCUSABLE = "button:not([disabled]), [href], input, [tabindex]:not([tabindex='-1'])";
 
 /** A pop-up over the game. Tab stays inside it, and focus goes back to where it was when it closes. */
-export function Dialog({ title, children, onClose, wide = false }: DialogProps) {
+export function Dialog({ title, children, onClose, wide = false, className = "" }: DialogProps) {
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -61,7 +62,7 @@ export function Dialog({ title, children, onClose, wide = false }: DialogProps) 
     <div className="bc-cover">
       <div
         ref={box}
-        className={wide ? "bc-dialog bc-wide" : "bc-dialog"}
+        className={`bc-dialog ${wide ? "bc-wide" : ""} ${className}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

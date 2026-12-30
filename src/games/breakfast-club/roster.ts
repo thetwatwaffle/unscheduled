@@ -169,20 +169,42 @@ export const WEAPONS: readonly Weapon[] = [
 ];
 
 export interface StatusRule {
+  /** Walking speed while it lasts. */
   speedMult: number;
+  /** Damage each tick, and how often. 0 = none. */
   dotDamage: number;
   dotEveryMs: number;
-  overlay: string;
+  /** Cannot act at all. */
+  stops: boolean;
+  tint: number;
+  /** Damage number and particle colour. */
   color: number;
+  overlay?: string;
 }
+const status = (rule: Partial<StatusRule> & Pick<StatusRule, "tint" | "color">): StatusRule => ({
+  speedMult: 1,
+  dotDamage: 0,
+  dotEveryMs: 1000,
+  stops: false,
+  ...rule,
+});
 export const STATUSES: Readonly<Record<StatusId, StatusRule>> = {
-  syruped: {
+  // From the Syrup Blaster.
+  syruped: status({
     speedMult: 0.35,
     dotDamage: 1,
     dotEveryMs: 600,
-    overlay: "overlay/sticky",
+    tint: 0xffc46b,
     color: 0xffb02e,
-  },
+    overlay: "overlay/sticky",
+  }),
+  // From the cereal box toys.
+  sticky: status({ speedMult: 0.5, tint: 0xffc46b, color: 0xffb02e, overlay: "overlay/sticky" }),
+  burning: status({ dotDamage: 2, dotEveryMs: 500, tint: 0xff9a5a, color: 0xff7a2b }),
+  frozen: status({ stops: true, speedMult: 0, tint: 0x7fd4ff, color: 0xbfeaff }),
+  poisoned: status({ dotDamage: 1, dotEveryMs: 700, tint: 0x9aea7a, color: 0x6bd65a }),
+  buttered: status({ stops: true, speedMult: 0, tint: 0xfff0a3, color: 0xffd95a }),
+  blinded: status({ tint: 0xf3f7ff, color: 0xffffff }),
 };
 
 export interface FoeRule {

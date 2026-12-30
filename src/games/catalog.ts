@@ -32,7 +32,7 @@ export const gameCatalog = [
     to: "/games/breakfast-club",
     title: "Breakfast Club",
     tagline: "Thirteen heroes. One angry kitchen.",
-    description: "Pick a breakfast hero, blast through locked kitchen and garden rooms with waffle lasers and bacon blasters, and reach the cereal box.",
+    description: "Pick a breakfast hero, blast through kitchens and gardens that change every run, and open the cereal box for toys that power up your attacks.",
     players: "1 player · keyboard, mouse or touch",
     // Not "breakfast-club": that class is the game's own full-screen wrapper, which would stretch the tile over the page once its styles have loaded.
     themeClass: "breakfast-club-tile",

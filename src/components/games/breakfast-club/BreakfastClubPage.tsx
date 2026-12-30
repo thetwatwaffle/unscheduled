@@ -5,11 +5,13 @@ import { Controls, GAME_KEYS } from "@/games/breakfast-club/controls";
 import type { BreakfastGame } from "@/games/breakfast-club/createGame";
 import { DEFAULT_HERO, DEFAULT_WEAPON, heroById } from "@/games/breakfast-club/roster";
 import { Sound } from "@/games/breakfast-club/sound";
+import type { ToyId } from "@/games/breakfast-club/toys";
 import type { HeroId, HudState, RunResult, WeaponId } from "@/games/breakfast-club/types";
 import { Dialog } from "./Dialog";
 import { HeroPicker } from "./HeroPicker";
 import { Hud } from "./Hud";
 import { TouchPad } from "./TouchPad";
+import { ToyBox } from "./ToyBox";
 import "./breakfast-club.css";
 
 export interface BreakfastClubPageProps {
@@ -20,10 +22,13 @@ export interface BreakfastClubPageProps {
   files: ReadonlyMap<string, string> | null | undefined;
   /** Back to the Games page. Without it, the "Back to games" buttons are left out. */
   onExit?: () => void;
-  /** Called once at the end of every run, won or lost. Nothing is saved by the game itself. */
+  /**
+   * Called once at the end of every run: when the hero is beaten, or when the player stops after clearing
+   * a level. Not called between levels. Nothing is saved by the game itself.
+   */
   onRunFinished?: (result: RunResult) => void;
 }
-type Phase = "pick" | "starting" | "playing" | "paused" | "over";
+type Phase = "pick" | "starting" | "playing" | "toy" | "paused" | "over";
 const TIP_MS = 4200;
 const BANNER_MS = 1600;
 
@@ -44,6 +49,7 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
   const [hud, setHud] = useState<HudState | null>(null);
   const [tip, setTip] = useState({ text: "", id: 0 });
   const [banner, setBanner] = useState({ text: "", id: 0 });
+  const [toy, setToy] = useState<ToyId | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const finished = useRef(onRunFinished);
   useEffect(() => {
@@ -98,7 +104,13 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
               controls.reset();
               setResult(run);
               go("over");
-              finished.current?.(run);
+              if (!run.won) finished.current?.(run);
+            },
+            onToy: (id) => {
+              game.current?.pause();
+              controls.reset();
+              setToy(id);
+              go("toy");
             },
           },
         });
@@ -134,6 +146,20 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
     go("starting");
     game.current?.start(hero, weapon);
   }, [sound, controls, go, hero, weapon]);
+
+  const nextLevel = useCallback(() => {
+    sound.unlock();
+    controls.reset();
+    setResult(null);
+    go("starting");
+    game.current?.next();
+  }, [sound, controls, go]);
+  /** Stopping after a cleared level ends the run there. */
+  const stop = (then: () => void) => (): void => {
+    if (result?.won) finished.current?.(result);
+    setResult(null);
+    then();
+  };
 
   // The game never runs unseen.
   useEffect(() => {
@@ -256,7 +282,11 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
         </Hud>
       )}
       {touch && phase === "playing" && (
-        <TouchPad controls={controls} rollReady={hud?.rollReady ?? true} swap={hud?.swap ?? null} />
+        <TouchPad
+          controls={controls}
+          rollReady={hud?.rollReady ?? true}
+          action={hud?.action ?? null}
+        />
       )}
 
       {failed || files === null ? (
@@ -313,9 +343,12 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
               <b>Roll:</b> dodges bullets. Shift or K on a keyboard.
             </li>
             <li>
-              <b>Take or swap weapons:</b> the round weapon button, or Q
+              <b>Take or swap weapons, open the cereal box:</b> the round button, or E
             </li>
-            <li>Clear every room, then find the cereal box in the garden.</li>
+            <li>Clear every room, then head for the purple room on your map.</li>
+            <li>
+              Levels are different every time. A cereal box with a toy waits on every third one.
+            </li>
           </ul>
           <div className="bc-actions">
             <button type="button" className="bc-big" onClick={() => setHelp(false)} data-autofocus>
@@ -327,6 +360,8 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
         <Dialog title="Loading">
           <p role="status">{chosen.name} is getting ready…</p>
         </Dialog>
+      ) : phase === "toy" && toy ? (
+        <ToyBox toy={toy} sound={sound} onDone={resume} />
       ) : phase === "paused" ? (
         <Dialog title="Paused" onClose={resume}>
           <p>Take a breath.</p>
@@ -348,11 +383,11 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
           </div>
         </Dialog>
       ) : phase === "over" && result ? (
-        <Dialog title={result.won ? "Level complete" : "Burnt!"}>
+        <Dialog title={result.won ? `Level ${result.level} complete` : "Burnt!"}>
           <p>
             {result.won
-              ? `${chosen.name} made it to the cereal box.`
-              : "The Feds got you this time."}
+              ? `${chosen.name} made it out. Next one's tougher.`
+              : `The Feds got you on level ${result.level}.`}
           </p>
           <dl className="bc-result">
             <div>
@@ -369,14 +404,20 @@ export function BreakfastClubPage({ files, onExit, onRunFinished }: BreakfastClu
             </div>
           </dl>
           <div className="bc-actions">
-            <button type="button" className="bc-big" onClick={start} data-autofocus>
-              Play again
-            </button>
-            <button type="button" className="bc-second" onClick={() => go("pick")}>
-              Change hero
+            {result.won ? (
+              <button type="button" className="bc-big" onClick={nextLevel} data-autofocus>
+                Next level
+              </button>
+            ) : (
+              <button type="button" className="bc-big" onClick={start} data-autofocus>
+                Play again
+              </button>
+            )}
+            <button type="button" className="bc-second" onClick={stop(() => go("pick"))}>
+              {result.won ? "Stop here" : "Change hero"}
             </button>
             {onExit && (
-              <button type="button" className="bc-second" onClick={onExit}>
+              <button type="button" className="bc-second" onClick={stop(onExit)}>
                 Back to games
               </button>
             )}

@@ -9,11 +9,15 @@ export const heroFile = (id: HeroId): string => `hero_${id}.webp`;
 export const foeFile = (kind: FoeKind): string => `foe_${kind}.webp`;
 export const ITEMS_FILE = "items.webp";
 export const PORTRAITS_FILE = "portraits.webp";
+export const BOX_FILE = "cereal_box.webp";
+export const TOYS_FILE = "toys.webp";
 
 /** Every file the game needs, relative to the private folder "breakfast-club/". There are no sound files. */
 export const BREAKFAST_CLUB_FILES: readonly string[] = [
   PORTRAITS_FILE,
   ITEMS_FILE,
+  BOX_FILE,
+  TOYS_FILE,
   foeFile("grunt"),
   foeFile("shotgun"),
   foeFile("drone"),

@@ -66,10 +66,10 @@ export function weaponFrame(
 export const lootPool = (carried: readonly WeaponId[]): Weapon[] =>
   WEAPONS.filter((w) => !carried.includes(w.id));
 
-/** One point a second under ten minutes, plus coins, defeated enemies and a bonus for finishing. */
-export function scoreRun(run: Omit<RunResult, "score" | "heroId">): number {
-  const pace = run.won ? Math.max(0, 600 - Math.floor(run.timeMs / 1000)) : 0;
-  return run.coins * 10 + run.defeated * 50 + (run.won ? 500 : 0) + pace;
+/** Coins, defeated enemies, and a bonus for every level cleared. */
+export function scoreRun(run: Pick<RunResult, "won" | "level" | "coins" | "defeated">): number {
+  const cleared = run.won ? run.level : run.level - 1;
+  return run.coins * 10 + run.defeated * 50 + cleared * 500;
 }
 /**
  * Camera scroll that lands level pixels exactly on screen pixels. Rounding to whole level pixels

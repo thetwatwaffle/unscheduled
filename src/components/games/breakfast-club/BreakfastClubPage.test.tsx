@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameParts } from "@/games/breakfast-club/createGame";
 import { BreakfastClubPage } from "./BreakfastClubPage";
 
-const game = { start: vi.fn(), pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
+const game = { start: vi.fn(), next: vi.fn(), pause: vi.fn(), resume: vi.fn(), destroy: vi.fn() };
 let parts: GameParts | null = null;
 vi.mock("@/games/breakfast-club/createGame", () => ({
   createGame: (_: HTMLElement, given: GameParts) => {
@@ -65,20 +65,43 @@ describe("Breakfast Club page", () => {
     expect(game.resume).toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
-  it("reports each finished run once and cleans up on leaving", async () => {
-    const { view, onRunFinished } = await playing();
-    const run = {
-      won: true,
-      score: 900,
-      coins: 4,
-      defeated: 3,
-      timeMs: 1000,
-      heroId: "waffler",
-    } as const;
-    parts?.host.onFinished(run);
-    expect(await screen.findByRole("dialog", { name: "Level complete" })).toHaveTextContent("900");
-    expect(onRunFinished).toHaveBeenCalledExactlyOnceWith(run);
+  const run = {
+    level: 1,
+    score: 900,
+    coins: 4,
+    defeated: 3,
+    timeMs: 1000,
+    heroId: "waffler",
+  } as const;
+  it("goes on to the next level, and reports the run once when the player stops", async () => {
+    const { view, onExit, onRunFinished } = await playing();
+    const won = { ...run, won: true };
+    parts?.host.onFinished(won);
+    const done = await screen.findByRole("dialog", { name: "Level 1 complete" });
+    expect(done).toHaveTextContent("900");
+    fireEvent.click(screen.getByRole("button", { name: "Next level" }));
+    expect(game.next).toHaveBeenCalledOnce();
+    expect(onRunFinished).not.toHaveBeenCalled();
+    parts?.host.onFinished({ ...won, level: 2 });
+    fireEvent.click(await screen.findByRole("button", { name: "Back to games" }));
+    expect(onRunFinished).toHaveBeenCalledExactlyOnceWith({ ...won, level: 2 });
+    expect(onExit).toHaveBeenCalledOnce();
     view.unmount();
     expect(game.destroy).toHaveBeenCalled();
+  });
+  it("reports a lost run once", async () => {
+    const { onRunFinished } = await playing();
+    parts?.host.onFinished({ ...run, won: false });
+    fireEvent.click(await screen.findByRole("button", { name: "Change hero" }));
+    expect(onRunFinished).toHaveBeenCalledExactlyOnceWith({ ...run, won: false });
+  });
+  it("stops the game for the cereal box, names the toy, and carries on", async () => {
+    await playing();
+    parts?.host.onToy("double");
+    const box = await screen.findByRole("dialog", { name: "You got the Space Ship Toy!" });
+    expect(box).toHaveTextContent("Double Bullets");
+    expect(game.pause).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Let's go!" }));
+    expect(game.resume).toHaveBeenCalled();
   });
 });

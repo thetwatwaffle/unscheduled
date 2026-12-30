@@ -5,13 +5,15 @@ import { weaponById } from "@/games/breakfast-club/roster";
 import type { HudState } from "@/games/breakfast-club/types";
 import { WeaponIcon } from "./WeaponIcon";
 
+const LABEL = { swap: "Swap", take: "Take" } as const;
+
 interface TouchPadProps {
   controls: Controls;
   rollReady: boolean;
-  swap: HudState["swap"];
+  action: HudState["action"];
 }
 /** On-screen stick and buttons. They write straight to the controls, so moving a thumb never re-renders React. */
-export function TouchPad({ controls, rollReady, swap }: TouchPadProps) {
+export function TouchPad({ controls, rollReady, action }: TouchPadProps) {
   const knob = useRef<HTMLElement>(null);
   const thumb = useRef<number | null>(null);
   useEffect(
@@ -79,15 +81,25 @@ export function TouchPad({ controls, rollReady, swap }: TouchPadProps) {
       >
         Roll
       </button>
-      {swap && (
+      {action && (
         <button
           type="button"
-          className={swap.take ? "bc-pad bc-swap bc-take" : "bc-pad bc-swap"}
-          aria-label={`${swap.take ? "Take" : "Swap to"} ${weaponById(swap.weapon).name}`}
+          className={action.kind === "swap" ? "bc-pad bc-swap" : "bc-pad bc-swap bc-take"}
+          aria-label={
+            action.kind === "open"
+              ? "Open the cereal box"
+              : `${LABEL[action.kind]} ${action.kind === "swap" ? "to " : ""}${weaponById(action.weapon).name}`
+          }
           onPointerDown={() => controls.tap("swap")}
         >
-          <WeaponIcon id={swap.weapon} size={44} />
-          <span>{swap.take ? "Take" : "Swap"}</span>
+          {action.kind === "open" ? (
+            <span className="bc-open">Open</span>
+          ) : (
+            <>
+              <WeaponIcon id={action.weapon} size={44} />
+              <span>{LABEL[action.kind]}</span>
+            </>
+          )}
         </button>
       )}
     </div>

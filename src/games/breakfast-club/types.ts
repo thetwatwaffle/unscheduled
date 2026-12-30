@@ -1,4 +1,6 @@
 /** Shared shapes for Breakfast Club. No React, no Phaser, no DOM. */
+import type { ToyId } from "./toys";
+
 export type HeroId =
   | "waffler"
   | "milk"
@@ -23,7 +25,8 @@ export type WeaponId =
   | "espresso_blaster"
   | "egg_katana";
 export type FoeKind = "grunt" | "shotgun" | "drone";
-export type StatusId = "syruped";
+export type StatusId =
+  "syruped" | "sticky" | "burning" | "frozen" | "poisoned" | "buttered" | "blinded";
 export type Point = { x: number; y: number };
 export type Pair = readonly [number, number];
 /** x, y, width, height inside an art file. */
@@ -131,8 +134,10 @@ export interface HudState {
   maxEnergy: number;
   coins: number;
   rollReady: boolean;
-  /** The weapon on the swap button, and whether tapping it picks up a new one. */
-  swap: { weapon: WeaponId; take: boolean } | null;
+  level: number;
+  toys: readonly ToyId[];
+  /** What the round action button does right now. */
+  action: { kind: "swap" | "take"; weapon: WeaponId } | { kind: "open" } | null;
   rooms: readonly {
     cell: Pair;
     type: "start" | "fight" | "chest" | "exit";
@@ -142,7 +147,10 @@ export interface HudState {
   links: readonly { a: Pair; b: Pair }[];
 }
 export interface RunResult {
+  /** True after clearing a level, false after running out of health. */
   won: boolean;
+  /** The level just cleared or lost. */
+  level: number;
   score: number;
   coins: number;
   defeated: number;
@@ -156,6 +164,8 @@ export interface GameHost {
   onTip(text: string): void;
   onBanner(text: string): void;
   onFinished(result: RunResult): void;
+  /** The cereal box was opened. The page pauses the game and shows the toy. */
+  onToy(toy: ToyId): void;
   /** Called when a level is on screen and ready to play. */
   onReady(): void;
 }

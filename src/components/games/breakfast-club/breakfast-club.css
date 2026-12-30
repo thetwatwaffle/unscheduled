@@ -106,7 +106,7 @@
 }
 .breakfast-club .bc-map {
   display: block;
-  width: 96px;
+  width: 126px;
   height: 78px;
   margin: 8px 0 0 auto;
 }
@@ -213,6 +213,28 @@
 .breakfast-club .bc-take {
   border-color: #6dff8a;
   background: #2c7a3acc;
+}
+
+.breakfast-club .bc-swap .bc-open {
+  position: static;
+  font-size: 17px;
+  font-weight: 800;
+}
+.breakfast-club .bc-toys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 172px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.breakfast-club .bc-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Pop-ups */
@@ -351,7 +373,7 @@
     margin: 0 4px 6px 0;
   }
   .breakfast-club .bc-map {
-    width: 76px;
+    width: 100px;
     height: 62px;
   }
   .breakfast-club .bc-tip {
@@ -359,8 +381,78 @@
     max-width: 80vw;
   }
 }
+/* The cereal box */
+.breakfast-club .bc-box {
+  --bc-box: 256px;
+  position: relative;
+  width: var(--bc-box);
+  height: calc(var(--bc-box) * 1.1875);
+  overflow: hidden;
+}
+.breakfast-club .bc-box-film {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--bc-box);
+  height: calc(var(--bc-box) * 1.1875);
+  background-size: calc(var(--bc-box) * 8) auto;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.breakfast-club .bc-prize {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  display: grid;
+  margin-left: -48px;
+  animation: bc-prize 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  filter: drop-shadow(0 0 14px currentColor);
+}
+.breakfast-club .bc-prize .bc-icon,
+.breakfast-club .bc-toys .bc-icon {
+  image-rendering: pixelated;
+}
+@keyframes bc-prize {
+  from {
+    transform: translateY(90px) scale(0.2);
+  }
+}
+.breakfast-club .bc-toy-text {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.breakfast-club .bc-toy [role="status"] {
+  min-height: 3.6em;
+}
+.breakfast-club .bc-dialog .bc-effect {
+  font-size: 22px;
+  font-weight: 800;
+}
+/* Phone on its side: picture on the left, words on the right. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .breakfast-club .bc-toy {
+    grid-template-columns: auto 1fr;
+    column-gap: 20px;
+    width: min(100%, 640px);
+  }
+  .breakfast-club .bc-toy .bc-box {
+    grid-row: 1 / 3;
+  }
+  .breakfast-club .bc-toy h1 {
+    grid-column: 2;
+    align-self: end;
+  }
+  .breakfast-club .bc-toy .bc-toy-text {
+    grid-column: 2;
+    align-self: start;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .breakfast-club .bc-banner {
+    animation: none;
+  }
+  .breakfast-club .bc-prize {
     animation: none;
   }
   .breakfast-club .bc-bar i {

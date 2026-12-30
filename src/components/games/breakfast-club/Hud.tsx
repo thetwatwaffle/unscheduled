@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { toyById } from "@/games/breakfast-club/toys";
 import type { HudState } from "@/games/breakfast-club/types";
+import { ToyIcon } from "./ToyIcon";
 
 function Bar({
   label,
@@ -35,7 +37,7 @@ const at = (cell: readonly [number, number]): { x: number; y: number } => ({
 
 function RoomMap({ state }: { state: HudState }) {
   return (
-    <svg className="bc-map" viewBox="0 0 48 39" aria-hidden shapeRendering="crispEdges">
+    <svg className="bc-map" viewBox="0 0 63 39" aria-hidden shapeRendering="crispEdges">
       {state.links.map(({ a, b }) => {
         const p = at(a);
         const q = at(b);
@@ -92,10 +94,20 @@ export function Hud({ state, tip, banner, children }: HudProps) {
         <Bar label="Health" value={state.hp} max={state.maxHp} colour="#c93a50" />
         <Bar label="Armor" value={state.armor} max={state.maxArmor} colour="#66717f" />
         <Bar label="Energy" value={state.energy} max={state.maxEnergy} colour="#2a72cc" />
+        {state.toys.length > 0 && (
+          <ul className="bc-toys" aria-label="Toys">
+            {state.toys.map((id) => (
+              <li key={id} title={toyById(id).effect}>
+                <ToyIcon id={id} size={32} />
+                <span className="bc-hidden">{toyById(id).effect}</span>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="bc-right">
         <span className="bc-coins">
-          {state.coins} {state.coins === 1 ? "coin" : "coins"}
+          Level {state.level} · {state.coins} {state.coins === 1 ? "coin" : "coins"}
         </span>
         {children}
         <RoomMap state={state} />

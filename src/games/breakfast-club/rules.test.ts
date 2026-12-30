@@ -101,8 +101,8 @@ describe("maths", () => {
     }
   });
   it("scores a win above the same run lost", () => {
-    const run = { coins: 10, defeated: 20, timeMs: 120_000 };
-    expect(scoreRun({ ...run, won: false })).toBe(1100);
-    expect(scoreRun({ ...run, won: true })).toBe(1100 + 500 + 480);
+    const run = { level: 3, coins: 10, defeated: 20 };
+    expect(scoreRun({ ...run, won: false })).toBe(1100 + 2 * 500);
+    expect(scoreRun({ ...run, won: true })).toBe(1100 + 3 * 500);
   });
 });

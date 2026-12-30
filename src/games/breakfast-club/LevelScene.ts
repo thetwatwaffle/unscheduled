@@ -4,21 +4,10 @@
  */
 import * as Phaser from "phaser";
 import { ITEMS, effectFrames, foeKey, heroKey, prepareArt } from "./art";
-import { assetUrl, foeFile, heroFile, ITEMS_FILE } from "./assetUrls";
+import { assetUrl, BOX_FILE, foeFile, heroFile, ITEMS_FILE } from "./assetUrls";
 import type { Controls } from "./controls";
 import { FOE_ART, ITEM_FRAMES } from "./frames";
-import {
-  buildLevel,
-  FLOOR,
-  HALLS,
-  isBlock,
-  LAYOUTS,
-  MAP_H,
-  MAP_W,
-  TILE,
-  tileKey,
-  WALL,
-} from "./level";
+import { buildLevel, FLOOR, foeHealth, isBlock, MAP_H, MAP_W, TILE, tileKey, WALL } from "./level";
 import type { Block, LevelMap, Room } from "./level";
 import { Puppet } from "./puppet";
 import type { PuppetPlayer } from "./puppet";
@@ -39,6 +28,8 @@ import {
   weaponFrame,
 } from "./rules";
 import type { Sound } from "./sound";
+import { pickToy, toyById, TOY_RULES } from "./toys";
+import type { ToyId } from "./toys";
 import { buildTiles, WALL_H } from "./tiles";
 import type {
   FoeArt,
@@ -71,7 +62,24 @@ const GUN_SCALE = 0.165;
 type Img = Phaser.GameObjects.Image;
 type Box = Phaser.GameObjects.Rectangle;
 
+/** What a run keeps from one level to the next. */
+export interface Carry {
+  level: number;
+  hp: number;
+  energy: number;
+  coins: number;
+  slots: [WeaponId, WeaponId | null];
+  gun: 0 | 1;
+  toys: ToyId[];
+  defeated: number;
+  timeMs: number;
+}
+/** The cereal table: its picture, and how big it stands in the level (three tiles wide). */
+const TABLE = { key: "cereal_box", w: 128, h: 152, feet: 140, scale: 0.42, frames: 16 };
+
 export interface LevelData {
+  /** Null on level 1. */
+  carry: Carry | null;
   hero: HeroId;
   weapon: WeaponId;
   controls: Controls;
@@ -104,6 +112,7 @@ interface Player extends PuppetPlayer {
   trickle: number;
   armorT: number;
   ghostT: number;
+  toys: ToyId[];
 }
 interface Foe extends Point {
   kind: FoeKind;
@@ -143,7 +152,7 @@ interface Shot extends Point {
   hit: Set<Foe>;
 }
 interface Cover {
-  block: Block | "lamp";
+  block: Block | "lamp" | "table";
   x: number;
   y: number;
   hp: number;
@@ -210,6 +219,10 @@ export class LevelScene extends Phaser.Scene {
   private flowT = 0;
   private hitSoundT = 0;
   private over = false;
+  private level = 1;
+  private startMs = 0;
+  private table: (Point & { img: Img; hint: Img; open: boolean }) | null = null;
+  private nearTable = false;
   private defeated = 0;
   private hudT = 0;
 
@@ -233,6 +246,9 @@ export class LevelScene extends Phaser.Scene {
     };
     image(want, heroFile(this.pick.hero));
     image(ITEMS, ITEMS_FILE);
+    const box = assetUrl(BOX_FILE);
+    if (box && !this.textures.exists(TABLE.key))
+      this.load.spritesheet(TABLE.key, box, { frameWidth: TABLE.w, frameHeight: TABLE.h });
     for (const kind of ["grunt", "shotgun", "drone"] as const) {
       const url = assetUrl(foeFile(kind));
       if (url && !this.textures.exists(foeKey(kind)))
@@ -251,11 +267,12 @@ export class LevelScene extends Phaser.Scene {
     this.raiseWalls();
     this.dressRooms();
 
-    const start = this.map.rooms[0];
+    const [sx, sy] = this.map.spawn;
     const def = heroById(this.pick.hero);
+    const kept = this.pick.carry;
     this.p = {
-      x: ((start?.x ?? 0) + 4) * T,
-      y: ((start?.y ?? 0) + (start?.h ?? 0) / 2) * T,
+      x: (sx + 0.5) * T,
+      y: (sy + 0.5) * T,
       vx: 0,
       vy: 0,
       aim: 0,
@@ -269,11 +286,13 @@ export class LevelScene extends Phaser.Scene {
       deadAt: 0,
       wonAt: 0,
       def,
-      hp: def.stats.maxHp,
+      hp: kept ? Math.min(def.stats.maxHp, kept.hp + 2) : def.stats.maxHp,
       armor: def.stats.maxArmor,
-      energy: def.stats.maxEnergy,
-      coins: 0,
-      slots: [weaponById(def.weapon ?? this.pick.weapon), null],
+      energy: kept ? Math.max(kept.energy, 100) : def.stats.maxEnergy,
+      coins: kept?.coins ?? 0,
+      slots: kept
+        ? [weaponById(kept.slots[0]), kept.slots[1] ? weaponById(kept.slots[1]) : null]
+        : [weaponById(def.weapon ?? this.pick.weapon), null],
       gun: 0,
       shotAt: -1e9,
       heldAt: 0,
@@ -288,12 +307,13 @@ export class LevelScene extends Phaser.Scene {
       trickle: 0,
       armorT: 0,
       ghostT: 0,
+      toys: [...(kept?.toys ?? [])],
     };
     this.heroShade = this.add.image(0, 0, "shade").setDepth(-3);
     this.heroRing = this.tile("ring").setDepth(-2);
     this.puppet = new Puppet(this, def.id, this.pick.reduced, (x, y) => this.dust(x, y));
     this.gunImg = this.item("inhand/milk_staff_0");
-    this.hold(0);
+    this.hold(kept?.gun ?? 0);
 
     const c = this.cameras.main;
     c.setBackgroundColor("#050308");
@@ -304,16 +324,28 @@ export class LevelScene extends Phaser.Scene {
     this.events.once("shutdown", () => this.scale.off("resize", this.fit, this));
     this.look();
     this.sendHud();
-    this.pick.host.onTip(
-      this.pick.controls.touch
-        ? "Hold Fire to auto-aim. Roll dodges bullets."
-        : "WASD to move, mouse to shoot, Shift to roll, Q to swap",
-    );
-    this.pick.host.onReady();
+    const { host, controls } = this.pick;
+    if (kept) host.onBanner(`Level ${this.level}`);
+    if (this.table)
+      host.onTip(
+        `There's a toy in the cereal box! ${controls.touch ? "Walk up and tap Open." : "Walk up and press E."}`,
+      );
+    else if (!kept)
+      host.onTip(
+        controls.touch
+          ? "Hold Fire to auto-aim. Roll dodges bullets."
+          : "WASD to move, mouse to shoot, Shift to roll, Q to swap",
+      );
+    host.onReady();
   }
 
   private reset(): void {
-    this.map = buildLevel();
+    const kept = this.pick.carry;
+    this.level = kept?.level ?? 1;
+    this.startMs = kept?.timeMs ?? 0;
+    this.table = null;
+    this.nearTable = false;
+    this.map = buildLevel(this.level);
     this.cover = new Map();
     this.gateUp = new Set();
     this.gateImgs = new Map();
@@ -329,7 +361,8 @@ export class LevelScene extends Phaser.Scene {
     this.portal = null;
     this.room = null;
     this.here = null;
-    this.clock = this.freeze = this.flowT = this.hitSoundT = this.defeated = this.hudT = 0;
+    this.clock = this.freeze = this.flowT = this.hitSoundT = this.hudT = 0;
+    this.defeated = kept?.defeated ?? 0;
     this.over = false;
   }
 
@@ -430,26 +463,12 @@ export class LevelScene extends Phaser.Scene {
         })),
       );
       for (const [x, y] of r.lamps) this.lamp(x, y);
-      if (r.layout)
-        LAYOUTS[r.layout].forEach((row, j) =>
-          [...row].forEach((c, i) => isBlock(c) && this.block(r.x + i, r.y + j, c)),
-        );
-      const right = r.w - 1;
-      const low = r.h - 1;
-      const put = (block: Block, ...spots: Pair[]): void =>
-        spots.forEach(([i, j]) => this.block(r.x + i, r.y + j, block));
-      if (r.type === "chest") {
-        put("K", [1, 1], [right - 1, 1], [1, low - 1], [right - 1, low - 1]);
-        this.toaster((r.x + r.w / 2) * T, (r.y + 4) * T);
-      }
-      if (r.type === "start") {
-        put("C", [0, 0], [1, 0], [0, 1]);
-        put("B", [right, low], [right - 1, low]);
-        put("P", [0, low]);
-        this.lamp(r.x + 6, r.y);
-      }
-      if (r.type === "exit") put("P", [0, 0], [1, 0], [0, 1], [0, low], [1, low], [0, low - 1]);
+      r.cover.forEach((row, j) =>
+        [...row].forEach((c, i) => isBlock(c) && this.block(r.x + i, r.y + j, c)),
+      );
+      if (r.type === "chest") this.toaster((r.x + r.w / 2) * T, (r.y + 4) * T);
     }
+    if (this.map.table) this.cerealTable(...this.map.table);
   }
   private lamp(x: number, y: number): void {
     const px = (x + 0.5) * T;
@@ -486,6 +505,51 @@ export class LevelScene extends Phaser.Scene {
       .setDepth(d);
     const hp = block === "K" ? Infinity : block === "P" ? 6 : 5;
     this.cover.set(tileKey(x, y), { block, x, y, hp, img, shade: this.groundShade(x, y) });
+  }
+  private cerealTable(left: number, row: number): void {
+    for (let x = left; x < left + 3; x++)
+      this.cover.set(tileKey(x, row), {
+        block: "table",
+        x,
+        y: row,
+        hp: Infinity,
+        img: null,
+        shade: this.groundShade(x, row),
+      });
+    const x = (left + 1.5) * T;
+    const y = (row + 1) * T;
+    // The level's own little cereal box stands in if the table picture is missing.
+    const img = this.textures.exists(TABLE.key)
+      ? this.add
+          .image(x, y, TABLE.key, 0)
+          .setOrigin(0.5, TABLE.feet / TABLE.h)
+          .setScale(TABLE.scale)
+      : this.tile("cereal").setOrigin(0.5, 1).setPosition(x, y);
+    img.setDepth(y);
+    const hint = this.tile("bang")
+      .setTint(0xffe9a0)
+      .setDepth(95000)
+      .setPosition(x - 4, y - 52);
+    this.light(x, y - 24, 0xffd95a, 0.45, 0.7);
+    this.table = { x, y, img, hint, open: false };
+  }
+  /** Opens the box: the toy counts from now on, and the page takes over to show it. */
+  private openBox(): void {
+    const t = this.table;
+    if (!t || t.open) return;
+    t.open = true;
+    t.hint.destroy();
+    if (this.textures.exists(TABLE.key)) t.img.setFrame(TABLE.frames - 1);
+    const toy = pickToy(this.p.toys);
+    if (!toy) return;
+    this.p.toys.push(toy.id);
+    this.puff(t.x, t.y - 26, 14, toy.colour);
+    this.nearTable = false;
+    this.sendHud();
+    this.pick.host.onToy(toy.id);
+  }
+  private has(toy: ToyId): boolean {
+    return this.p.toys.includes(toy);
   }
   private toaster(x: number, y: number): Img {
     const img = this.tile("toaster").setOrigin(0.5, 1).setPosition(x, y).setDepth(y);
@@ -674,7 +738,7 @@ export class LevelScene extends Phaser.Scene {
     this.light(x, y - 8, 0xb04dff, 0.9, 0.8);
     this.tile("cereal").setOrigin(0.5, 1).setPosition(x, y).setDepth(y);
     this.add.image(x + 3, y, "shade").setDepth(-3);
-    this.pick.host.onTip("All clear. Find the cereal box in the garden to finish.");
+    this.pick.host.onTip("All clear! The way out is open: the purple room on your map.");
   }
 
   /* ---- small effects ---- */
@@ -847,7 +911,8 @@ export class LevelScene extends Phaser.Scene {
       return;
     }
     p.energy -= w.cost;
-    p.next = now + w.rate;
+    const quick = this.has("faster") && w.kind !== "gun" ? TOY_RULES.fasterAttacks : 1;
+    p.next = now + w.rate * quick;
     if (w.kind === "melee") {
       this.swing(w, now);
     } else if (w.kind === "slam") {
@@ -885,13 +950,19 @@ export class LevelScene extends Phaser.Scene {
     let x = p.x + Math.cos(aim) * 9;
     let y = p.y + Math.sin(aim) * 7;
     if (this.solidAt(x, y)) ({ x, y } = p);
-    const img = this.item(w.shot.art).setRotation(a).setScale(w.shot.scale);
-    this.addShot(x, y, a, w.shot.speed, img, w.glow, 0.32, {
-      weapon: w,
-      damage: w.damage,
-      life: w.shot.life,
-      pierce: w.shot.pierce,
-    });
+    // Toys show in the bullets: twice as many, faster, and glowing in the newest toy's colour.
+    const speed = w.shot.speed * (this.has("faster") ? TOY_RULES.fasterShots : 1);
+    const newest = p.toys[p.toys.length - 1];
+    const glow = newest ? toyById(newest).colour : w.glow;
+    for (const off of this.has("double") ? [-3.5, 3.5] : [0]) {
+      const img = this.item(w.shot.art).setRotation(a).setScale(w.shot.scale);
+      this.addShot(x - Math.sin(a) * off, y + Math.cos(a) * off, a, speed, img, glow, 0.32, {
+        weapon: w,
+        damage: w.damage,
+        life: w.shot.life,
+        pierce: w.shot.pierce,
+      });
+    }
   }
   private addShot(
     x: number,
@@ -952,10 +1023,15 @@ export class LevelScene extends Phaser.Scene {
     const foe = this.inLine(a, wall.d, 4)[0];
     const x1 = foe ? foe.x : this.p.x + Math.cos(a) * wall.d;
     const y1 = (foe ? foe.y : this.p.y + Math.sin(a) * wall.d) - LIFT;
-    this.ray("beam/waffle", ...this.muzzle(w, a), x1, y1, 95, w.glow, 0.24);
+    const [mx, my] = this.muzzle(w, a);
+    for (const off of this.has("double") ? [-3, 3] : [0]) {
+      const ox = -Math.sin(a) * off;
+      const oy = Math.cos(a) * off;
+      this.ray("beam/waffle", mx + ox, my + oy, x1 + ox, y1 + oy, 95, w.glow, 0.24);
+    }
     this.fx("fx/hit_spark", x1, y1, 0.2);
     if (foe) this.land(foe, w, Math.cos(a), Math.sin(a));
-    else if (wall.tile) this.hitCover(wall.tile, w.damage);
+    else if (wall.tile) this.hitCover(wall.tile, this.force(w));
   }
   /** One discharge through every enemy in line, stopped only by a wall. */
   private rail(w: RailWeapon, a: number): void {
@@ -968,7 +1044,7 @@ export class LevelScene extends Phaser.Scene {
       this.fx("fx/hit_spark", f.x, f.y - LIFT, 0.26);
       this.land(f, w, Math.cos(a), Math.sin(a));
     }
-    if (wall.tile) this.hitCover(wall.tile, w.damage);
+    if (wall.tile) this.hitCover(wall.tile, this.force(w));
   }
   /** The spoon lands, milk splashes, and everyone in the splash is hit once. */
   private splash(w: SlamWeapon): void {
@@ -997,7 +1073,7 @@ export class LevelScene extends Phaser.Scene {
         this.land(f, w, f.x - p.x, f.y - p.y);
     for (const [k, c] of [...this.cover])
       if (c.img && dist({ x: (c.x + 0.5) * T, y: (c.y + 0.5) * T }, at) < R * 0.7)
-        this.hitCover(k, w.damage);
+        this.hitCover(k, this.force(w));
   }
   private swing(w: MeleeWeapon, now: number): void {
     const p = this.p;
@@ -1038,34 +1114,62 @@ export class LevelScene extends Phaser.Scene {
             Math.floor((p.y + Math.sin(p.aim + o) * d) / T),
           ),
         );
-    for (const k of cut) this.hitCover(k, w.damage);
+    for (const k of cut) this.hitCover(k, this.force(w));
   }
 
   /* ---- what a hit does ---- */
+  /** Damage of one attack. Weapons that fire no bullets get Double Bullets as double damage. */
+  private force(w: Weapon): number {
+    return w.damage * (this.has("double") && w.kind !== "gun" ? 2 : 1);
+  }
   private land(f: Foe, w: Weapon, dx: number, dy: number): void {
+    const damage = this.force(w);
     for (const h of w.onHit) {
       if (h.kind === "status") this.coat(f, h.status, h.durationMs);
-      else
-        for (const q of bounceTargets(f, this.foes, h.range, h.targets, (a, b) =>
-          this.sees(a, b),
-        )) {
-          this.ray(h.art, f.x, f.y - LIFT, q.x, q.y - LIFT, 130, w.glow);
-          this.fx("fx/hit_spark", q.x, q.y - LIFT, 0.18);
-          this.hitFoe(q, w.damage * h.damageMult, q.x - f.x, q.y - f.y, 0.2, { color: 0xffa45a });
-        }
+      else this.bounce(f, h.range, h.targets, damage * h.damageMult, w.glow);
     }
+    this.toyEffects(f, damage, dx, dy);
     if (w.steam) this.steam(f.x, f.y - 8);
-    this.hitFoe(
-      f,
-      w.damage,
-      dx,
-      dy,
-      w.knockback / 200,
-      w.damage >= 11 ? { color: 0xff9a3d, big: true } : {},
-    );
+    const look = damage >= 11 ? { color: 0xff9a3d, big: true } : {};
+    this.hitFoe(f, damage, dx, dy, w.knockback / 200, look);
+  }
+  private bounce(f: Foe, range: number, count: number, damage: number, glow: number): void {
+    for (const q of bounceTargets(f, this.foes, range, count, (a, b) => this.sees(a, b))) {
+      this.ray("beam/chain", f.x, f.y - LIFT, q.x, q.y - LIFT, 130, glow);
+      this.fx("fx/hit_spark", q.x, q.y - LIFT, 0.18);
+      this.hitFoe(q, damage, q.x - f.x, q.y - f.y, 0.2, { color: 0xffa45a });
+    }
+  }
+  /** Everything the cereal box toys add to a direct hit. Bounces and blasts never set off more of them. */
+  private toyEffects(f: Foe, damage: number, dx: number, dy: number): void {
+    const t = TOY_RULES;
+    if (this.has("poison")) this.coat(f, "poisoned", t.poisonMs);
+    if (this.has("syrup")) this.coat(f, "sticky", t.slowMs);
+    if (this.has("milky")) this.coat(f, "blinded", t.blindMs);
+    if (this.has("flaming") && Math.random() < t.flamingChance) this.coat(f, "burning", t.burnMs);
+    if (this.has("ice") && Math.random() < t.iceChance) this.coat(f, "frozen", t.freezeMs);
+    if (this.has("buttered") && Math.random() < t.butteredChance) {
+      this.coat(f, "buttered", t.slipMs);
+      const l = Math.hypot(dx, dy) || 1;
+      f.vx += (dx / l) * 150;
+      f.vy += (dy / l) * 150;
+    }
+    if (this.has("cereal")) {
+      this.bounce(f, t.cerealRange, 1, damage * t.cerealDamage, toyById("cereal").colour);
+      for (const c of [0xe4566e, 0xffb627, 0x4fc3a1, 0x5b8bff]) this.puff(f.x, f.y - LIFT, 1, c);
+    }
+    if (this.has("explosive")) {
+      this.fx("fx/explosion", f.x, f.y - 6, t.explosiveRadius / 70);
+      this.snd(110, 0.18, "sawtooth", 0.06, 40);
+      for (const q of [...this.foes]) {
+        if (q === f || q.dead || dist(q, f) >= t.explosiveRadius + q.rule.r) continue;
+        this.hitFoe(q, damage * t.explosiveDamage, q.x - f.x, q.y - f.y, 1, { color: 0xff7a3d });
+      }
+    }
   }
   private coat(f: Foe, id: StatusId, ms: number): void {
     const old = f.st.get(id);
+    f.st.delete(id); // newest last, so its colour shows
     f.st.set(id, {
       until: this.clock + ms,
       next: old ? old.next : this.clock + STATUSES[id].dotEveryMs,
@@ -1122,7 +1226,7 @@ export class LevelScene extends Phaser.Scene {
   }
   private hitCover(key: string, n: number): void {
     const b = this.cover.get(key);
-    if (!b?.img || b.block === "lamp" || b.hp === Infinity) return;
+    if (!b?.img || b.block === "lamp" || b.block === "table" || b.hp === Infinity) return;
     b.hp -= n;
     if (b.hp > 0) {
       this.tweens.add({ targets: b.img, x: b.img.x + 1.5, duration: 40, yoyo: true });
@@ -1178,15 +1282,30 @@ export class LevelScene extends Phaser.Scene {
     this.puff(p.x, p.y - 8, 12, 0xffd95a);
     this.time.delayedCall(1300, () => this.finish(false));
   }
-  private finish(won: boolean): void {
-    const run = {
-      won,
-      coins: this.p.coins,
+  /** What the hero takes into the next level. */
+  carryOn(): Carry {
+    const p = this.p;
+    return {
+      level: this.level + 1,
+      hp: p.hp,
+      energy: p.energy,
+      coins: p.coins,
+      slots: [p.slots[0].id, p.slots[1]?.id ?? null],
+      gun: p.gun,
+      toys: [...p.toys],
       defeated: this.defeated,
-      timeMs: Math.round(this.clock),
+      timeMs: Math.round(this.startMs + this.clock),
     };
+  }
+  private finish(won: boolean): void {
+    const run = { won, level: this.level, coins: this.p.coins, defeated: this.defeated };
     this.sendHud();
-    this.pick.host.onFinished({ ...run, score: scoreRun(run), heroId: this.p.def.id });
+    this.pick.host.onFinished({
+      ...run,
+      score: scoreRun(run),
+      timeMs: Math.round(this.startMs + this.clock),
+      heroId: this.p.def.id,
+    });
   }
 
   /* ---- the player ---- */
@@ -1273,7 +1392,7 @@ export class LevelScene extends Phaser.Scene {
     this.over = true;
     p.wonAt = now;
     p.vx = p.vy = 0;
-    this.pick.host.onBanner("Level done!");
+    this.pick.host.onBanner(`Level ${this.level} done!`);
     [523, 659, 784, 1046].forEach((q, i) =>
       this.time.delayedCall(i * 110, () => this.snd(q, 0.22, "square", 0.05, q)),
     );
@@ -1281,6 +1400,11 @@ export class LevelScene extends Phaser.Scene {
   }
   private pickUpOrSwap(asked: boolean): void {
     const p = this.p;
+    this.nearTable = this.table !== null && !this.table.open && dist(p, this.table) < 34;
+    if (asked && this.nearTable) {
+      this.openBox();
+      return;
+    }
     const near =
       this.items.find((o): o is WeaponDrop => o.kind === "weapon" && dist(o, p) < 20) ?? null;
     if (near !== p.near) {
@@ -1396,7 +1520,7 @@ export class LevelScene extends Phaser.Scene {
       art,
       x,
       y,
-      hp: rule.hp,
+      hp: rule.hp * foeHealth(this.level),
       vx: 0,
       vy: 0,
       t: rnd(500, 1300),
@@ -1418,7 +1542,8 @@ export class LevelScene extends Phaser.Scene {
     this.puff(x, y, 6, 0xb9c3cf);
     this.snd(330, 0.09, "triangle", 0.04, 660);
   }
-  private foeShot(f: Foe, a: number, speed: number): void {
+  private foeShot(f: Foe, aim: number, speed: number): void {
+    const a = f.st.has("blinded") ? aim + rnd(-0.9, 0.9) : aim;
     this.addShot(
       f.x + Math.cos(a) * 9,
       f.y + Math.sin(a) * 7,
@@ -1463,15 +1588,20 @@ export class LevelScene extends Phaser.Scene {
     }
     this.foes = this.foes.filter((f) => !f.dead);
   }
+  /** Frozen or slipping: it can't walk or shoot. */
+  private stuck(f: Foe): boolean {
+    return [...f.st.keys()].some((id) => STATUSES[id].stops);
+  }
   private tickStatus(f: Foe, now: number): void {
     for (const [id, st] of f.st) {
       if (now > st.until) {
         f.st.delete(id);
         continue;
       }
-      if (now < st.next) continue;
+      if (!STATUSES[id].dotDamage || now < st.next) continue;
       st.next += STATUSES[id].dotEveryMs;
       this.hitFoe(f, STATUSES[id].dotDamage, 0, 0, 0, { color: STATUSES[id].color, quiet: true });
+      this.puff(f.x, f.y - 12, 2, STATUSES[id].color);
       if (f.dead) return;
     }
   }
@@ -1479,8 +1609,8 @@ export class LevelScene extends Phaser.Scene {
   private think(f: Foe, s: number): Point & { speed: number } {
     const p = this.p;
     const still = { x: 0, y: 0, speed: 1 };
+    if (this.over || this.stuck(f)) return still;
     f.t -= s * 1000;
-    if (this.over) return still;
     const dx = p.x - f.x;
     const dy = p.y - f.y;
     const far = Math.hypot(dx, dy) || 1;
@@ -1566,7 +1696,7 @@ export class LevelScene extends Phaser.Scene {
   }
   private drawFoe(f: Foe, now: number, s: number, mx: number, my: number): void {
     const walking = Math.hypot(mx, my) > 0.15 || f.rule.fly;
-    if (walking) f.step += s * f.rule.walk;
+    if (walking && !this.stuck(f)) f.step += s * f.rule.walk;
     f.flash -= s * 1000;
     f.atk += s * 1000;
     f.look =
@@ -1583,16 +1713,19 @@ export class LevelScene extends Phaser.Scene {
       .setFrame(frame)
       .setPosition(f.x, f.y + 2)
       .setDepth(f.y);
+    const last = [...f.st.keys()].pop();
+    // Slipping on butter: the enemy tips over and slides.
+    f.img.setAngle(f.st.has("buttered") ? f.side * 70 : 0);
     if (f.flash > 0 && !this.pick.reduced) f.img.setTintFill(0xffffff);
-    else if (f.st.has("syruped")) f.img.setTint(0xffc46b);
+    else if (last) f.img.setTint(STATUSES[last].tint);
     else f.img.clearTint();
     f.shade.setPosition(f.x + 2, f.y);
-    const status = [...f.st.keys()][0];
-    if (!status) {
+    const coat = [...f.st.keys()].map((id) => STATUSES[id].overlay).find((o) => o !== undefined);
+    if (!coat) {
       f.overlay?.setVisible(false);
       return;
     }
-    const picture = `${STATUSES[status].overlay}_0${Math.floor(now / 130) % 4}`;
+    const picture = `${coat}_0${Math.floor(now / 130) % 4}`;
     f.overlay ??= this.item(picture).setScale(0.24);
     f.overlay
       .setFrame(picture)
@@ -1753,7 +1886,10 @@ export class LevelScene extends Phaser.Scene {
     this.fallen = this.fallen.filter((q) => {
       q.t += s * 9;
       const [first, n] = q.foe.art.anims.death;
-      q.foe.img.setFrame(first + q.foe.look * n + Math.min(n - 1, Math.floor(q.t))).clearTint();
+      q.foe.img
+        .setAngle(0)
+        .setFrame(first + q.foe.look * n + Math.min(n - 1, Math.floor(q.t)))
+        .clearTint();
       if (q.t < n + 1) return true;
       q.foe.img.setTint(0x8a8494).setDepth(-4).setAlpha(0.85);
       return false;
@@ -1807,6 +1943,8 @@ export class LevelScene extends Phaser.Scene {
     this.cam.x += (this.p.x + Math.cos(this.p.aim) * lead - this.cam.x) * ease;
     this.cam.y += (this.p.y - 8 + Math.sin(this.p.aim) * lead - this.cam.y) * ease;
     this.look();
+    if (this.table && !this.table.open)
+      this.table.hint.y = this.table.y - 52 + (this.pick.reduced ? 0 : Math.sin(now / 220) * 2);
     if (now > this.hudT) {
       this.hudT = now + 60;
       this.sendHud();
@@ -1818,7 +1956,7 @@ export class LevelScene extends Phaser.Scene {
     const m = p.def.stats;
     const { rooms } = this.map;
     const byId = new Map(rooms.map((r) => [r.id, r]));
-    const links = HALLS.flatMap((h) => {
+    const links = this.map.halls.flatMap((h) => {
       const a = byId.get(h.a);
       const b = byId.get(h.b);
       return a && b && (a.seen || b.seen) ? [{ a, b }] : [];
@@ -1834,7 +1972,13 @@ export class LevelScene extends Phaser.Scene {
       maxEnergy: m.maxEnergy,
       coins: p.coins,
       rollReady: this.clock > p.rollCd,
-      swap: other ? { weapon: other.id, take: p.near !== null } : null,
+      level: this.level,
+      toys: [...p.toys],
+      action: this.nearTable
+        ? { kind: "open" }
+        : other
+          ? { kind: p.near ? "take" : "swap", weapon: other.id }
+          : null,
       rooms: rooms
         .filter((r) => r.seen || known.has(r))
         .map((r) => ({ cell: r.cell, type: r.type, seen: r.seen, here: r === this.here })),
