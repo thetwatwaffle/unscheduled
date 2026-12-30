@@ -4668,6 +4668,14 @@ export type Database = {
         Args: { _feature: string; _user_id: string }
         Returns: boolean
       }
+      member_name_cards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_path: string
+          display_name: string
+          user_id: string
+        }[]
+      }
       member_password_matches: {
         Args: { _password: string; _user_id: string }
         Returns: boolean
@@ -4848,6 +4856,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      profile_photo_visible: { Args: { _name: string }; Returns: boolean }
       push_waffle_dash_tournament_steps: {
         Args: { _data: string; _from: number; _id: string }
         Returns: undefined

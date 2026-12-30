@@ -195,6 +195,5 @@
 - [x] 29 Dec 2026: weekly What's new pop-up (0171): members see the newest update once after login; the owner sends each week's list in chat and it is added as a whats_new_posts row for Monday morning. First entry is up. Open: not seen signed in; needs publishing.
 - [ ] Captions while the browser is minimized on Android (29 Dec 2026): with the call notice the call now stays connected, but captions stop. Owner's answers: microphone button still shows unmuted on return; could not test whether others still hear him (was alone). Waits on a test with a second person: if they hear him, change how captions collect his voice; if not, the phone is cutting the microphone. No caption code changed yet.
 
-## Security review: two findings waiting on the owner (30 Dec 2026)
-- Member directory tier limit is only enforced on screen, not in the database. No one is restricted today (directory is open to the lowest tier, no overrides). Fixing it means names/avatars for chat come from a separate source than full profiles. Waits on: owner's go-ahead.
+## Security review: one finding waiting on the owner (30 Dec 2026)
 - Any admin can create a badge and earn it. Options: only owners may create/change badges, or leave as is. Waits on: owner's choice.
