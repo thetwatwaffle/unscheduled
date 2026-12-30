@@ -18,6 +18,9 @@ export const chatEditSchema = z.object({
 
 export const chatRemovalSchema = z.object({ messageId: z.uuid() });
 
+/** Clearing a whole room. Who may do it is decided by the database (clear_chat_room): admins only. */
+export const chatRoomClearSchema = z.object({ roomId: z.uuid() });
+
 export function chatBodyPreview(body: string) {
   return body.length > 120 ? `${body.slice(0, 120)}…` : body;
 }

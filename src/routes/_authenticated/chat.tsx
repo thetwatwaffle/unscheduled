@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, Volume2, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, Eraser, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,7 +25,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { CHAT_PAGE_SIZE, CHAT_STAFF_LEVELS, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatStaffLevel, type ChatReplyTarget } from "@/lib/chat-queries";
-import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
+import { clearChatRoom, editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
 import { chatFontSize, clampVoiceShare, DEFAULT_VOICE_SHARE, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
@@ -180,6 +180,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const isCategory = editor.kind === "new-category" || editor.kind === "edit-category";
   const isThread = editor.kind === "new-thread" || (editor.kind === "edit-room" && !!editor.room.parent_id);
   const [voiceKind, setVoiceKind] = useState(editor.kind === "edit-room" && editor.room.kind === "voice");
@@ -222,6 +223,20 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     return undefined;
   }
 
+  /** Deletes every message in this room; the room itself stays. The database refuses anyone but an admin. */
+  async function clearMessages() {
+    if (editor.kind !== "edit-room") return;
+    setBusy(true); setError("");
+    try {
+      const result = await clearChatRoom({ data: { roomId: editor.room.id } });
+      if (!result.success) { setError("The messages could not be cleared."); return; }
+      await client.invalidateQueries({ queryKey: ["chat-messages", editor.room.id] });
+      toast.success(result.removed === 1 ? "1 message cleared." : `${result.removed.toLocaleString("en-US")} messages cleared.`);
+      onClose();
+    } catch { setError("The messages could not be cleared."); }
+    finally { setBusy(false); }
+  }
+
   const deleteWarning = editor.kind === "edit-category"
     ? "Its channels move to Uncategorized and stay staff only if this category was. No messages are deleted."
     : isThread ? "This permanently deletes the thread and all of its messages." : "This permanently deletes the channel, its threads and all of their messages.";
@@ -259,12 +274,21 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
             ? (isCategory ? "Members see this category." : isThread ? "Members who can open the channel see this thread." : "Members see this channel, unless its category is staff only.")
             : `Hidden from everyone else${isCategory ? ", along with every channel inside it" : isThread ? "" : ", along with its threads"}.`}</p>
         </div>
+        {editor.kind === "edit-room" ? <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
+          {confirmClear ? <p role="alert" className="text-sm text-destructive">This permanently deletes every message and picture in {editor.room.name}, for everyone. It cannot be undone. The {noun} itself stays{isThread ? "" : ", and its threads keep their messages"}.</p> : null}
+          {confirmClear
+            ? <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="destructive" disabled={busy} onClick={() => void clearMessages()}><Eraser aria-hidden />Yes, clear all messages</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmClear(false)}>Cancel</Button>
+            </div>
+            : <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirmClear(true); setConfirmDelete(false); }}><Eraser aria-hidden />Clear all messages</Button>}
+        </div> : null}
         {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
         {confirmDelete ? <p role="alert" className="text-sm text-destructive">{deleteWarning}</p> : null}
         <DialogFooter className="gap-2 sm:justify-between">
           {editor.kind.startsWith("edit") ? (confirmDelete
             ? <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2 aria-hidden />Yes, delete {noun}</Button>
-            : <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Delete</Button>) : <span />}
+            : <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirmDelete(true); setConfirmClear(false); }}><Trash2 aria-hidden />Delete</Button>) : <span />}
           <Button type="submit" disabled={busy}>{editor.kind.startsWith("new") ? `Create ${noun}` : "Save"}</Button>
         </DialogFooter>
       </form>

@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { shownBadgesOptions, type ShownBadge } from "@/lib/badge-queries";
 import { useChatFile } from "@/lib/chat-files";
 import { cn } from "@/lib/utils";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** A badge picture, fetched with the member's own sign-in. A badge with no picture yet shows a plain medal. */
 export function BadgeImage({ badge, className = "size-[1.25em]" }: { badge: Pick<ShownBadge, "name" | "description" | "image_path">; className?: string }) {
@@ -21,8 +22,17 @@ export function MemberBadges({ userId, className }: { userId: string | null | un
   const { data } = useQuery(shownBadgesOptions);
   const badges = userId ? data?.[userId] : undefined;
   if (!badges?.length) return null;
-  return <span data-testid="member-badges" className={cn("ml-1 inline-flex shrink-0 items-center gap-0.5 align-[-0.2em]", className)}>
-    {badges.map((badge) => <BadgeImage key={badge.id} badge={badge} />)}
+  // A tap on a badge only opens its name: it must not also follow a link or press a button the name sits inside.
+  return <span data-testid="member-badges" className={cn("ml-1 inline-flex shrink-0 items-center gap-0.5 align-[-0.2em]", className)}
+    onClick={(event) => { event.preventDefault(); event.stopPropagation(); }}>
+    {badges.map((badge) => <Popover key={badge.id}>
+      <PopoverTrigger asChild>
+        <button type="button" aria-label={`${badge.name} badge, show its name`} className="relative inline-flex cursor-pointer rounded-sm after:absolute after:-inset-x-0.5 after:-inset-y-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary">
+          <BadgeImage badge={badge} />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent side="top" data-testid="badge-name" className="w-auto max-w-64 px-3 py-1.5 text-sm font-medium break-words">{badge.name}</PopoverContent>
+    </Popover>)}
   </span>;
 }
 

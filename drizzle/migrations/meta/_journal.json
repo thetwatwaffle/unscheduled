@@ -1233,6 +1233,13 @@
       "when": 1798599210764,
       "tag": "0175_clear_chat_room",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798599443203,
+      "tag": "0176_clear_chat_room_count",
+      "breakpoints": true
     }
   ]
 }

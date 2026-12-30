@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { chatEditSchema, chatMessageSchema, chatRemovalSchema } from "./chat-schema";
+import { z } from "zod";
+import { chatEditSchema, chatMessageSchema, chatRemovalSchema, chatRoomClearSchema } from "./chat-schema";
 
 export const sendChatMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -54,4 +55,25 @@ export const restoreChatMessage = createServerFn({ method: "POST" })
     if (error) return { success: false, message: "The message could not be restored." };
     if (!rows?.length) return { success: false, message: "Only the person who removed a message can put it back." };
     return { success: true, message: "Message restored." };
+  });
+
+const clearedRoomSchema = z.object({ removed: z.number().int().nonnegative(), pictures: z.array(z.string()) });
+
+/** Deletes every message in one room for good. The database refuses anyone but an admin with an unlocked session. */
+export const clearChatRoom = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(chatRoomClearSchema)
+  .handler(async ({ context, data }) => {
+    const { data: result, error } = await context.supabase.rpc("clear_chat_room", { _room: data.roomId });
+    const cleared = clearedRoomSchema.safeParse(result);
+    if (error || !cleared.success) return { success: false, removed: 0 };
+    const pictures = cleared.data.pictures;
+    if (pictures.length) {
+      // The clear above was allowed by the admin's own access; a failure here is picked up by the daily clean-up.
+      try {
+        const { removeChatImages } = await import("./chat-image-cleanup.server");
+        for (let at = 0; at < pictures.length; at += 200) await removeChatImages(pictures.slice(at, at + 200));
+      } catch { /* daily clean-up */ }
+    }
+    return { success: true, removed: cleared.data.removed };
   });
