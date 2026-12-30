@@ -1,4 +1,5 @@
-import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, redirect, useRouter } from "@tanstack/react-router";
+import { XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
@@ -23,7 +24,10 @@ export const Route = createFileRoute("/_authenticated/escrow")({
     { property: "og:description", content: "Member-only real-XMR wallet and escrow tracking for The Reference Standard." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
-  loader: async ({ context }) => { await Promise.all([context.queryClient.ensureQueryData(mainnetWalletOptions), context.queryClient.ensureQueryData(mainnetXmrBalanceOptions), context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
+  loader: async ({ context }) => {
+    // While escrow is not offered to vendors and customers, only admins can still open this page.
+    if (!XMR_ESCROW_OFFERED) { const account = await context.queryClient.ensureQueryData(myAccountOptions); if (!account?.isAdmin) throw redirect({ to: "/vault" }); }
+    await Promise.all([context.queryClient.ensureQueryData(mainnetWalletOptions), context.queryClient.ensureQueryData(mainnetXmrBalanceOptions), context.queryClient.ensureQueryData(testnetWalletOptions), context.queryClient.ensureQueryData(testXmrBalanceOptions), context.queryClient.ensureQueryData(myAccountOptions)]); },
   component: EscrowPage,
   errorComponent: EscrowError,
 });

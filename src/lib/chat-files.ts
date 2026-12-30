@@ -5,7 +5,7 @@
 import { useEffect, useState, type RefObject } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-export type ChatFileBucket = "chat-images" | "chat-emojis";
+export type ChatFileBucket = "chat-images" | "chat-emojis" | "badges";
 const SHOWABLE = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const AT_ONCE = 6;
 

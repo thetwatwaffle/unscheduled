@@ -6,6 +6,8 @@ import { RecoverySessionContext } from "@/components/account-session";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { notifyPasswordChanged } from "@/lib/account-emails.functions";
 
 export const Route = createFileRoute("/reset-password")({ head: () => ({ meta: [
   { title: "Reset Password — The Reference Standard" }, { name: "description", content: "Choose a new password after opening your TRS recovery link." },
@@ -15,6 +17,7 @@ export const Route = createFileRoute("/reset-password")({ head: () => ({ meta: [
 
 function ResetPasswordPage() {
   const recovery = useContext(RecoverySessionContext);
+  const warnPasswordChange = useServerFn(notifyPasswordChanged);
   const [hashRecovery, setHashRecovery] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -32,6 +35,7 @@ function ResetPasswordPage() {
       if (!data.user) { setError("This recovery link has expired. Request a new one."); return; }
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) { setError("Password could not be reset. Request a new link or choose a stronger password."); return; }
+      void warnPasswordChange().catch(() => undefined);
       setSuccess(true);
     } catch { setError("Password could not be reset. Please try again."); }
     finally { setBusy(false); }

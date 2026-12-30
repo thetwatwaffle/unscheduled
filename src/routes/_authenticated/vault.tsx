@@ -42,6 +42,14 @@ export const Route = createFileRoute("/_authenticated/vault")({
 
 const quickLinkClass = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
 
+/** Greeting for the member's own clock: morning before noon, afternoon until 6pm, evening after. */
+function timeOfDayGreeting(now: Date = new Date()): string {
+  const hour = now.getHours();
+  if (hour >= 5 && hour < 12) return "Good morning";
+  if (hour >= 12 && hour < 18) return "Good afternoon";
+  return "Good evening";
+}
+
 function ToolAnchor({ tool }: { tool: VaultToolKey }) {
   const label = vaultToolLabels[tool].label;
   const className = "flex items-center gap-2 font-mono text-xs uppercase text-foreground transition-colors hover:text-primary";
@@ -66,6 +74,8 @@ function ToolAnchor({ tool }: { tool: VaultToolKey }) {
       return <Link to="/admin/featured-vendors" className={className}>{inner}</Link>;
     case "outfit-packs":
       return <Link to="/admin/outfit-packs" className={className}>{inner}</Link>;
+    case "badges":
+      return <Link to="/admin/badges" className={className}>{inner}</Link>;
     case "discord":
       return <Link to="/admin/discord" className={className}>{inner}</Link>;
     case "node-diagnostics":
@@ -104,61 +114,61 @@ function VaultPage() {
   const sections = vaultSectionsFor(account.level);
   const viewAs = useQuery({ ...viewAsStatusOptions, enabled: account.isAdmin });
   return <AccountFrame signedIn>
-    <main className="mx-auto max-w-4xl px-5 py-14 md:py-20">
-      <img src={emblem.url} alt="TRS" className="mb-5 h-20 w-28 object-contain md:hidden" />
-      <p className="break-words font-mono text-sm text-muted-foreground">Welcome back, <span className="font-semibold text-foreground">{account.profile.display_name}</span></p>
-      <h1 className="mt-3 font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
-      <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary md:text-base">The most exclusive corner of the clear net.</p>
-      <p className="mt-3 font-mono text-[10px] uppercase tracking-widest text-muted-foreground md:text-xs">Private members access · The Reference Standard</p>
+    <main className="mx-auto max-w-4xl px-5 pb-14 pt-0 md:py-20">
+      <img src={emblem.url} alt="TRS" className="mx-auto -mt-4 mb-0 h-32 w-44 object-contain md:hidden" />
+      <p className="break-words text-center font-mono text-sm text-muted-foreground">{timeOfDayGreeting()}, <span className="vault-name font-semibold text-foreground">{account.profile.display_name}</span></p>
+      <h1 className="mt-1 text-center font-display text-3xl font-semibold leading-tight md:mt-4 md:text-7xl">THE REFERENCE VAULT</h1>
+      <p className="mt-2 text-center font-mono text-sm uppercase tracking-widest text-primary md:mt-4 md:text-base"><span className="block">Welcome To The Clear Web&apos;s</span><span className="block">Best-Kept Secret</span></p>
+      <p className="vault-motto mt-2 text-center md:mt-4 font-mono text-base font-semibold uppercase tracking-widest md:text-xl"><span className="block">Privacy by Design</span><span className="block">Security by Default</span></p>
 
-      <div className="mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
+      <div className="mt-5 md:mt-8"><Link to="/games" className="games-button"><Gamepad2 aria-hidden />GAMES</Link></div>
 
       <nav aria-label="Vault" className="vault-links mt-8 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-border py-5">
-        <Link to="/market" className={quickLinkClass}><VaultCardContent title="Marketplace" /></Link>
+        <Link to="/market" className={`${quickLinkClass} vault-glow vault-glow-lime`}><VaultCardContent title="Marketplace" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/orders" className={quickLinkClass}><VaultCardContent title="My Orders" /></Link>
+        <Link to="/orders" className={`${quickLinkClass} vault-glow vault-glow-blue`}><VaultCardContent title="My Orders" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/profile" className={quickLinkClass}><VaultCardContent title="Your Profile" /></Link>
+        <Link to="/profile" className={`${quickLinkClass} vault-glow vault-glow-teal`}><VaultCardContent title="Your Profile" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/chat" className={quickLinkClass}><VaultCardContent title="Group Chat" /></Link>
+        <Link to="/chat" className={`${quickLinkClass} vault-glow vault-glow-purple`}><VaultCardContent title="Group Chat" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/pgp-messages" className={quickLinkClass}><VaultCardContent title="PGP Chat" /></Link>
+        <Link to="/pgp-messages" className={`${quickLinkClass} vault-glow vault-glow-yellow`}><VaultCardContent title="Secure Messaging" /></Link>
         <span aria-hidden className="text-border">¦</span>
         {showReferralButton(referralStores, store?.id ?? null) && <>
           <Link to="/market/referrals" className={quickLinkClass}><VaultCardContent title="Referrals" /></Link>
           <span aria-hidden className="text-border">¦</span>
         </>}
-        <Link to="/membership" className={quickLinkClass}><VaultCardContent title="Membership" /></Link>
+        <Link to="/membership" className={`${quickLinkClass} vault-glow vault-glow-white`}><VaultCardContent title="Membership" /></Link>
         <span aria-hidden className="text-border">¦</span>
-        <Link to="/support" className={quickLinkClass}><VaultCardContent title="Contact Us" /></Link>
-        {account.canGenerateInvites && account.level === "member" && <>
+        <Link to="/support" className={`${quickLinkClass} vault-glow vault-glow-silver`}><VaultCardContent title="Contact Us" /></Link>
+        {inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/admin/invites" className={quickLinkClass}><VaultCardContent title="Invite links" /></Link>
+          <Link to="/admin/invites" className={`${quickLinkClass} vault-glow`}><VaultCardContent title="Invite links" /></Link>
         </>}
         {(viewAs.data?.canUse || viewAs.data?.isOwner) && <>
           <span aria-hidden className="text-border">¦</span>
           <Link to="/admin/view-as" className={quickLinkClass}><VaultCardContent title="View as member" /></Link>
         </>}
-        {account.level === "member" && <>
+        {account.isOwner && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/account" className={quickLinkClass}><VaultCardContent title="Account settings" /></Link>
+          <Link to="/admin/voice-text" className={quickLinkClass}><VaultCardContent title="Voice chat text" /></Link>
         </>}
         {showVendorApplicationLink(account.level, Boolean(store)) && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-apply" className={quickLinkClass}><VaultCardContent title="Apply for Vendor Account" /></Link>
+          <Link to="/vendor-apply" className={`${quickLinkClass} vault-glow vault-glow-amber`}><VaultCardContent title="Become a Vendor" /></Link>
         </>}
         {store && <>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor" className={quickLinkClass}><VaultCardContent title="My Store" /></Link>
+          <Link to="/vendor" className={`${quickLinkClass} vault-glow vault-glow-green`}><VaultCardContent title="My Store" /></Link>
           <span aria-hidden className="text-border">¦</span>
-          <Link to="/vendor-orders" className={quickLinkClass}><VaultCardContent title="Store Orders" /></Link>
+          <Link to="/vendor-orders" className={`${quickLinkClass} vault-glow vault-glow-orange`}><VaultCardContent title="Store Orders" /></Link>
         </>}
+        {account.level === "member" && <Link to="/account" className={`${quickLinkClass} vault-glow vault-glow-red vault-wide`}><VaultCardContent title="Account settings" /></Link>}
       </nav>
 
-      {sections.length === 0 ? <p className="mt-10 break-words text-sm leading-6 text-muted-foreground">Your account has no staff tools. Explore the Vault above, or <Link to="/support" className="text-primary">contact the team</Link> if you think that's a mistake.</p> :
-        sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites).allowed} />)}
+      {sections.map((section) => <ToolSection key={section} section={section} canEditContent={account.canEditContent} canReviewSecurity={account.canReviewSecurity} canInvite={inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed} />)}
 
-      <p className="mt-10 font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Curating the finest, <span className="text-primary">The Reference Standard</span></p>
+      <p className="mt-10 text-center font-mono text-sm uppercase tracking-widest text-muted-foreground"><span className="block italic">Curating the finest,</span><span className="block font-bold text-primary">The Reference Standard</span></p>
     </main>
   </AccountFrame>;
 }

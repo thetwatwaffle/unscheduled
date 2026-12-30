@@ -33,7 +33,8 @@ describe("paid outfits stay off a member's device until they own the pack", () =
   it("ships no outfit drawing code in the game", () => {
     expect(existsSync("src/games/waffle-dash/outfit-painters.ts")).toBe(false);
     for (const dir of ["src/games/waffle-dash", "src/components/games/waffle-dash"]) {
-      for (const file of readdirSync(dir)) expect(readFileSync(`${dir}/${file}`, "utf8"), file).not.toMatch(/outfit-painters|outfitPainter/);
+      // Sub-folders (such as tournament/) are checked too.
+      for (const file of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f))) expect(readFileSync(`${dir}/${file}`, "utf8"), file).not.toMatch(/outfit-painters|outfitPainter/);
     }
   });
 

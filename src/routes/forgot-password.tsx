@@ -1,5 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { finishEmailConfirmations } from "@/lib/account-emails.functions";
 import { Mail } from "lucide-react";
 import { AccountFrame } from "@/components/account-frame";
 import { Button } from "@/components/ui/button";
@@ -15,6 +17,7 @@ export const Route = createFileRoute("/forgot-password")({ head: () => ({ meta: 
 ] }), component: ForgotPasswordPage });
 
 function ForgotPasswordPage() {
+  const finishConfirmations = useServerFn(finishEmailConfirmations);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
@@ -23,6 +26,8 @@ function ForgotPasswordPage() {
     const email = String(new FormData(event.currentTarget).get("email") ?? "").trim();
     try {
       if (!isRealEmail(email)) { setError("Enter your linked email address, or contact the admin team."); return; }
+      // An address confirmed moments ago on another device must already count, or the reset would go nowhere.
+      await finishConfirmations().catch(() => undefined);
       const { error: sendError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` });
       if (sendError) { setError("Could not send the reset request. Please try again or contact the admin team."); return; }
       setStatus("If this email is linked to an account, a password reset link is on its way.");

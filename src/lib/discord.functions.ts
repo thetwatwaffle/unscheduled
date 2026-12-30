@@ -16,12 +16,16 @@ export const getDiscordAdminStatus = createServerFn({ method: "POST" }).middlewa
   const connectionKey = process.env["DISCORD_API_KEY"];
   if (!gatewayKey || !connectionKey) throw new Error("Discord connection is not configured.");
   const { discordStatus } = await import("./discord.server");
+  // Private Discord account numbers are readable by the site only; this caller was just confirmed as an active admin.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: links, error: linksError } = await supabaseAdmin.from("member_discord_links").select("user_id").order("user_id");
+  if (linksError) throw new Error("Verified Discord links could not be loaded.");
   const members: { userId: string; name: string; discordName: string | null }[] = [];
-  for (let offset = 0; ; offset += 500) {
-    const { data, error } = await context.supabase.from("member_profiles").select("user_id,display_name,discord_name,discord_user_id,discord_verified_at").not("discord_user_id", "is", null).not("discord_verified_at", "is", null).order("user_id").range(offset, offset + 499);
+  const linkedIds = links.map((link) => link.user_id);
+  for (let offset = 0; offset < linkedIds.length; offset += 200) {
+    const { data, error } = await context.supabase.from("member_profiles").select("user_id,display_name,discord_name").in("user_id", linkedIds.slice(offset, offset + 200)).order("user_id");
     if (error) throw new Error("Verified Discord links could not be loaded.");
     members.push(...data.map((member) => ({ userId: member.user_id, name: member.display_name, discordName: member.discord_name })));
-    if (data.length < 500) break;
   }
   const { data: updates, error: updatesError } = await context.supabase.from("discord_update_posts").select("version,notes,message_url,posted_at").order("posted_at", { ascending: false }).limit(12);
   if (updatesError) throw new Error("Posted website updates could not be loaded.");
@@ -64,7 +68,9 @@ export const postDiscordUpdate = createServerFn({ method: "POST" }).middleware([
   const { sendDiscordAnnouncement } = await import("./discord.server");
   const sent = await sendDiscordAnnouncement({ gatewayKey, connectionKey }, announcementPayload({ kind: "announcement", content, requestId: data.requestId }));
   await context.supabase.rpc("enqueue_announcement_push").then(() => undefined, () => undefined);
-  const { data: recorded, error: recordError } = await context.supabase.from("discord_update_posts").insert({
+  // Only the site records history, and only here, after Discord accepted the announcement.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: recorded, error: recordError } = await supabaseAdmin.from("discord_update_posts").insert({
     request_id: data.requestId,
     version: data.version,
     notes: data.notes,
@@ -85,8 +91,9 @@ export const checkLinkedDiscordMember = createServerFn({ method: "POST" }).middl
     context.supabase.rpc("member_session_active"),
   ]);
   if (admin.error || active.error || !canManageDiscord(Boolean(admin.data), Boolean(active.data))) throw new Error("Active admin access required.");
-  const { data: member, error } = await context.supabase.from("member_profiles").select("discord_user_id,discord_verified_at").eq("user_id", data.userId).single();
-  if (error || !member?.discord_user_id || !member.discord_verified_at) throw new Error("This member needs a staff-verified Discord link first.");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: member, error } = await supabaseAdmin.from("member_discord_links").select("discord_user_id").eq("user_id", data.userId).maybeSingle();
+  if (error || !member?.discord_user_id) throw new Error("This member needs a staff-verified Discord link first.");
   const gatewayKey = process.env["LOVABLE_API_KEY"];
   const connectionKey = process.env["DISCORD_API_KEY"];
   if (!gatewayKey || !connectionKey) throw new Error("Discord connection is not configured.");

@@ -1,3 +1,5 @@
+import { listOwners } from "@/lib/store-owners";
+import { preparePicture } from "@/lib/picture-shrink";
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { CartLine } from "./market-math";
@@ -35,12 +37,12 @@ async function signImages(paths: (string | null | undefined)[]) {
 }
 
 export async function uploadMarketImage(file: File) {
+  const ready = await preparePicture(file);
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error("Please sign in again.");
-  const ext = (file.name.split(".").pop() ?? "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const path = `${auth.user.id}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from("market").upload(path, file, { contentType: file.type });
-  if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF under 5 MB.");
+  const path = `${auth.user.id}/${crypto.randomUUID()}.${ready.extension}`;
+  const { error } = await supabase.storage.from("market").upload(path, ready.blob, { contentType: ready.type });
+  if (error) throw new Error("The picture could not be uploaded. Use a PNG, JPG, WEBP or GIF picture.");
   const { error: registerError } = await supabase.rpc("register_market_image", { _path: path });
   if (registerError) throw new Error("The picture was uploaded but could not be registered. Please try again.");
   return path;
@@ -92,7 +94,7 @@ export const storeOptions = (vendorId: string) => queryOptions({
   queryKey: ["market", "store", vendorId],
   queryFn: async () => {
     const [{ data, error }, { data: ratingRows, error: ratingError }] = await Promise.all([
-      supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle(),
+      supabase.from("vendors").select("id,name,avatar_url,bio,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,image_url,created_at,product_options(price_cents),product_reviews(rating))").eq("id", vendorId).maybeSingle(),
       // Counts every review the store has received, including those for listings it has since deleted.
       supabase.rpc("store_rating", { _vendor_id: vendorId }),
     ]);
@@ -100,8 +102,8 @@ export const storeOptions = (vendorId: string) => queryOptions({
     if (!data) return null;
     const rating = { review_count: Number(ratingRows[0]?.review_count ?? 0), average_rating: Number(ratingRows[0]?.average_rating ?? 0) };
     const products = [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at));
-    const urls = await signImages([data.avatar_url, ...products.map((p) => p.image_url)]);
-    return { ...data, rating, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    const urls = await signImages([data.avatar_url, ...data.vendor_owners.map((o) => o.image_path), ...products.map((p) => p.image_url)]);
+    return { ...data, rating, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: products.map((p) => ({ ...p, ...productSummary(p), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });
@@ -112,7 +114,7 @@ export const storeReviewsOptions = (vendorId: string, limit: number) => queryOpt
   queryKey: ["market", "store-reviews", vendorId, limit],
   queryFn: async () => {
     const { data, error } = await supabase.from("product_reviews")
-      .select("id,author_name,rating,comment,created_at,edit_count,product_name,product_image,products(id,name,image_url)")
+      .select("id,user_id,author_name,rating,comment,created_at,edit_count,product_name,product_image,products(id,name,image_url)")
       .eq("vendor_id", vendorId).order("created_at", { ascending: false }).order("id").range(0, limit);
     if (error) throw new Error("Reviews could not be loaded.");
     const rows = data.slice(0, limit);
@@ -128,7 +130,7 @@ export const productOptions = (productId: string) => queryOptions({
   staleTime: 3 * 60 * 1000, refetchInterval: 4 * 60 * 1000,
   queryKey: ["market", "product", productId],
   queryFn: async () => {
-    const { data, error } = await supabase.from("products").select("id,name,description,image_url,vendor_id,vendors(id,name,shipping_cents),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
+    const { data, error } = await supabase.from("products").select("id,name,description,image_url,vendor_id,stock_quantity,vendors(id,name,user_id,shipping_cents),product_options(id,label,price_cents,sort_order)").eq("id", productId).maybeSingle();
     if (error) throw new Error("This listing could not be loaded.");
     if (!data) return null;
     const urls = await signImages([data.image_url]);
@@ -172,11 +174,15 @@ export const myStoreOptions = queryOptions({
   queryFn: async () => {
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) return null;
-    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("user_id", auth.user.id).maybeSingle();
+    // The database says which store this member runs, as its first owner or its second owner.
+    const mine = await supabase.rpc("my_store_id");
+    if (mine.error) throw new Error("Your store could not be loaded.");
+    if (!mine.data) return null;
+    const { data, error } = await supabase.from("vendors").select("id,user_id,name,avatar_url,bio,slogan,payment_methods,contacts,shipping_cents,vendor_owners(position,owner_name,image_path),products(id,name,description,image_url,created_at,category_id,subcategory_id,product_options(id,label,price_cents,sort_order))").eq("id", mine.data).maybeSingle();
     if (error) throw new Error("Your store could not be loaded.");
     if (!data) return null;
-    const urls = await signImages([data.avatar_url, ...data.products.map((p) => p.image_url)]);
-    return { ...data, contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
+    const urls = await signImages([data.avatar_url, ...data.vendor_owners.map((o) => o.image_path), ...data.products.map((p) => p.image_url)]);
+    return { ...data, viewerId: auth.user.id, owners: listOwners(data.vendor_owners, urls), contacts: toContacts(data.contacts), imageUrl: data.avatar_url ? urls.get(data.avatar_url) ?? null : null,
       products: [...data.products].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((p) => ({ ...p, options: [...p.product_options].sort((a, b) => a.sort_order - b.sort_order), imageUrl: p.image_url ? urls.get(p.image_url) ?? null : null })) };
   },
 });

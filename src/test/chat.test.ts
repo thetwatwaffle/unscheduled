@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { chatEditSchema, chatMessageSchema, chatRemovalSchema, MAX_CHAT_BODY } from "@/lib/chat-schema";
+import { readdirSync } from "node:fs";
+import { chatEditSchema, chatMessageSchema, chatRemovalSchema, chatRoomClearSchema, MAX_CHAT_BODY } from "@/lib/chat-schema";
 
 const ROOM = "6f1a2b3c-4d5e-4f60-8a71-8293a4b5c6d7";
 
@@ -164,5 +165,26 @@ describe("staff-only chat rooms", () => {
     expect(sql.indexOf("IF _mine < _needed")).toBeLessThan(sql.indexOf("a.access INTO _override"));
     expect(sql).toContain('"Staff categories stay hidden" ON public.chat_categories AS RESTRICTIVE');
     expect(sql).toContain("BEFORE DELETE ON public.chat_categories");
+  });
+});
+
+describe("clearing a whole chat room", () => {
+  const newest = readdirSync("drizzle/migrations").filter((file) => file.includes("clear_chat_room")).sort().at(-1) ?? "";
+  const sql = readFileSync(`drizzle/migrations/${newest}`, "utf8");
+
+  it("is for admins only, with an unlocked session and never while viewing as a member", () => {
+    expect(sql).toContain("NOT public.has_role(auth.uid(), 'admin'::public.app_role)");
+    expect(sql).toContain("NOT public.member_session_active()");
+    expect(sql).toContain("NOT public.member_device_access()");
+    expect(sql).toContain("OR public.current_session_is_view_as()");
+    expect(sql).toContain("NOT public.can_access_chat_room(_room)");
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.clear_chat_room(uuid) FROM PUBLIC, anon");
+  });
+
+  it("deletes the messages of the one room named, not the room", () => {
+    expect(sql).toContain("DELETE FROM public.chat_messages m WHERE m.room_id = _room");
+    expect(sql).not.toMatch(/DELETE FROM public\.chat_rooms/);
+    expect(chatRoomClearSchema.safeParse({ roomId: "5d0a7d5e-2f0b-4c0f-9a53-0d6c0c5b8a11" }).success).toBe(true);
+    expect(chatRoomClearSchema.safeParse({ roomId: "nope" }).success).toBe(false);
   });
 });

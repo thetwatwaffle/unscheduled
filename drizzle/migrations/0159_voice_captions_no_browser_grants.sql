@@ -1,0 +1,1 @@
+REVOKE ALL ON public.voice_caption_rooms, public.voice_caption_lines FROM PUBLIC, anon, authenticated;

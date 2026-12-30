@@ -1,3 +1,5 @@
+import { ResendEmailConfirmation } from "@/components/resend-email-confirmation";
+import { XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -16,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { myAccountOptions } from "@/lib/account-queries";
 import { changePasswordSchema, changeUsernameSchema, isRealEmail, remainingUsernameChanges, USERNAME_CHANGE_LIMIT } from "@/lib/account-schema";
 import { changeMyUsername } from "@/lib/accounts.functions";
+import { notifyEmailChangeRequested, notifyPasswordChanged } from "@/lib/account-emails.functions";
 import { supabase } from "@/integrations/supabase/client";
 import { myDisputeLossesOptions } from "@/lib/market-order-queries";
 import { DISPUTE_LOSS_BAN_THRESHOLD } from "@/lib/market-orders";
@@ -50,6 +53,9 @@ function AccountPage() {
   const [usernameError, setUsernameError] = useState("");
   const [usernameStatus, setUsernameStatus] = useState("");
   const changeUsername = useServerFn(changeMyUsername);
+  // Safety emails are a courtesy: a failure to send must never undo or hide the change itself.
+  const warnEmailChange = useServerFn(notifyEmailChangeRequested);
+  const warnPasswordChange = useServerFn(notifyPasswordChanged);
   const usernameChangesLeft = remainingUsernameChanges(account.profile.username_change_count);
   async function updateUsername(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const element = event.currentTarget; await autosave.flush(); setUsernameError(""); setUsernameStatus("");
@@ -73,6 +79,7 @@ function AccountPage() {
     try {
       const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${window.location.origin}/auth` });
       if (error) { setEmailError("The email change could not be sent. Please try again or contact the admin team."); return; }
+      void warnEmailChange().catch(() => undefined);
       await clearFormDraft(account.id, "account", "email");
       await queryClient.invalidateQueries({ queryKey: formDraftOptions(account.id, "account").queryKey });
       setEmailStatus("Check your new email for a confirmation link. Your email is not changed until confirmed.");
@@ -90,6 +97,7 @@ function AccountPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password: parsed.data.password, current_password: parsed.data.currentPassword });
       if (error) { setPasswordError("Password could not be changed. Check your current password and choose a strong new password."); return; }
+      void warnPasswordChange().catch(() => undefined);
       formElement.reset(); setPasswordStatus("Your password has been changed.");
     } catch { setPasswordError("Password update failed. Please try again."); }
     finally { setPasswordBusy(false); }
@@ -103,7 +111,7 @@ function AccountPage() {
       <div className="mt-6 flex flex-wrap gap-2">
         <Button asChild><Link to="/market"><ShoppingBag /> TRS Markets</Link></Button>
         <Button asChild variant="outline"><Link to="/orders"><ShoppingBag /> My orders</Link></Button>
-        <Button asChild variant="outline"><Link to="/escrow"><Wallet /> XMR escrow</Link></Button>
+        {XMR_ESCROW_OFFERED && <Button asChild variant="outline"><Link to="/escrow"><Wallet /> XMR escrow</Link></Button>}
         <Button asChild variant="outline"><Link to="/profile"><Users /> My profile</Link></Button>
         {myStore && <Button asChild variant="outline"><Link to="/vendor"><Store /> My store</Link></Button>}
         {account.canModerate && <Button asChild variant="outline"><Link to="/moderation"><Shield /> Moderate members</Link></Button>}
@@ -133,6 +141,7 @@ function AccountPage() {
         <h2 className="flex items-center gap-3 font-display text-2xl"><Mail className="text-primary" /> Email address</h2>
         <p className="mt-3 break-all text-sm text-muted-foreground">{isRealEmail(account.email) ? account.email : "No email address linked."}</p>
         {account.pendingEmail && <p className="mt-2 break-all text-sm text-primary">Awaiting confirmation: {account.pendingEmail}</p>}
+        {account.pendingEmail && <ResendEmailConfirmation pendingEmail={account.pendingEmail} className="mt-3 max-w-lg" />}
         <form onSubmit={updateEmail} onBlur={autosave.onBlur} onChange={autosave.onChange} className="mt-5 max-w-lg space-y-4">
           <label htmlFor="email" className="block text-sm">{isRealEmail(account.email) ? "New email address" : "Add your email address"}</label>
           <Input defaultValue={draftText(draft, "email", "")} id="email" name="email" type="email" autoComplete="email" required maxLength={254} className="h-12" />

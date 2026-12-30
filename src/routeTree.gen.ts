@@ -23,6 +23,7 @@ import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } fr
 import { Route as AuthenticatedAccessDeniedRouteImport } from './routes/_authenticated/access-denied'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
 import { Route as AuthenticatedAgreementRouteImport } from './routes/_authenticated/agreement'
+import { Route as AuthenticatedBadgesRouteImport } from './routes/_authenticated/badges'
 import { Route as AuthenticatedCartRouteImport } from './routes/_authenticated/cart'
 import { Route as AuthenticatedChatRouteImport } from './routes/_authenticated/chat'
 import { Route as AuthenticatedChatEmojisRouteImport } from './routes/_authenticated/chat-emojis'
@@ -48,6 +49,7 @@ import { Route as DotlovableOauthConsentRouteImport } from './routes/[.]lovable.
 import { Route as AuthenticatedAdminAccessRouteImport } from './routes/_authenticated/admin.access'
 import { Route as AuthenticatedAdminAccountsRouteImport } from './routes/_authenticated/admin.accounts'
 import { Route as AuthenticatedAdminApplicationsRouteImport } from './routes/_authenticated/admin.applications'
+import { Route as AuthenticatedAdminBadgesRouteImport } from './routes/_authenticated/admin.badges'
 import { Route as AuthenticatedAdminContentRouteImport } from './routes/_authenticated/admin.content'
 import { Route as AuthenticatedAdminDiscordRouteImport } from './routes/_authenticated/admin.discord'
 import { Route as AuthenticatedAdminFeaturedVendorsRouteImport } from './routes/_authenticated/admin.featured-vendors'
@@ -63,11 +65,14 @@ import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminShippingRouteImport } from './routes/_authenticated/admin.shipping'
 import { Route as AuthenticatedAdminTestnetRouteImport } from './routes/_authenticated/admin.testnet'
 import { Route as AuthenticatedAdminViewAsRouteImport } from './routes/_authenticated/admin.view-as'
+import { Route as AuthenticatedAdminVoiceTextRouteImport } from './routes/_authenticated/admin.voice-text'
 import { Route as AuthenticatedGamesIndexRouteImport } from './routes/_authenticated/games.index'
+import { Route as AuthenticatedGamesBreakfastClubRouteImport } from './routes/_authenticated/games.breakfast-club'
 import { Route as AuthenticatedGamesOutfitShopRouteImport } from './routes/_authenticated/games.outfit-shop'
 import { Route as AuthenticatedGamesProjectUnscheduledRouteImport } from './routes/_authenticated/games.project-unscheduled'
 import { Route as AuthenticatedGamesTopScoresRouteImport } from './routes/_authenticated/games.top-scores'
 import { Route as AuthenticatedGamesWaffleDashRouteImport } from './routes/_authenticated/games.waffle-dash'
+import { Route as AuthenticatedGamesWaffleDashTournamentRouteImport } from './routes/_authenticated/games.waffle-dash-tournament'
 import { Route as AuthenticatedMarketIndexRouteImport } from './routes/_authenticated/market.index'
 import { Route as AuthenticatedMarketVendorIdRouteImport } from './routes/_authenticated/market.$vendorId'
 import { Route as AuthenticatedMarketReferralsRouteImport } from './routes/_authenticated/market.referrals'
@@ -154,6 +159,11 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
 const AuthenticatedAgreementRoute = AuthenticatedAgreementRouteImport.update({
   id: '/agreement',
   path: '/agreement',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedBadgesRoute = AuthenticatedBadgesRouteImport.update({
+  id: '/badges',
+  path: '/badges',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCartRoute = AuthenticatedCartRouteImport.update({
@@ -289,6 +299,12 @@ const AuthenticatedAdminApplicationsRoute =
     path: '/admin/applications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminBadgesRoute =
+  AuthenticatedAdminBadgesRouteImport.update({
+    id: '/admin/badges',
+    path: '/admin/badges',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedAdminContentRoute =
   AuthenticatedAdminContentRouteImport.update({
     id: '/admin/content',
@@ -378,11 +394,23 @@ const AuthenticatedAdminViewAsRoute =
     path: '/admin/view-as',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedAdminVoiceTextRoute =
+  AuthenticatedAdminVoiceTextRouteImport.update({
+    id: '/admin/voice-text',
+    path: '/admin/voice-text',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGamesIndexRoute = AuthenticatedGamesIndexRouteImport.update({
   id: '/games/',
   path: '/games/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedGamesBreakfastClubRoute =
+  AuthenticatedGamesBreakfastClubRouteImport.update({
+    id: '/games/breakfast-club',
+    path: '/games/breakfast-club',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedGamesOutfitShopRoute =
   AuthenticatedGamesOutfitShopRouteImport.update({
     id: '/games/outfit-shop',
@@ -405,6 +433,12 @@ const AuthenticatedGamesWaffleDashRoute =
   AuthenticatedGamesWaffleDashRouteImport.update({
     id: '/games/waffle-dash',
     path: '/games/waffle-dash',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedGamesWaffleDashTournamentRoute =
+  AuthenticatedGamesWaffleDashTournamentRouteImport.update({
+    id: '/games/waffle-dash-tournament',
+    path: '/games/waffle-dash-tournament',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedMarketIndexRoute =
@@ -515,6 +549,7 @@ export interface FileRoutesByFullPath {
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
+  '/badges': typeof AuthenticatedBadgesRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -540,6 +575,7 @@ export interface FileRoutesByFullPath {
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -555,10 +591,13 @@ export interface FileRoutesByFullPath {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
+  '/games/breakfast-club': typeof AuthenticatedGamesBreakfastClubRoute
   '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -591,6 +630,7 @@ export interface FileRoutesByTo {
   '/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/account': typeof AuthenticatedAccountRoute
   '/agreement': typeof AuthenticatedAgreementRoute
+  '/badges': typeof AuthenticatedBadgesRoute
   '/cart': typeof AuthenticatedCartRoute
   '/chat': typeof AuthenticatedChatRoute
   '/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -616,6 +656,7 @@ export interface FileRoutesByTo {
   '/admin/access': typeof AuthenticatedAdminAccessRoute
   '/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/admin/content': typeof AuthenticatedAdminContentRoute
   '/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -631,10 +672,13 @@ export interface FileRoutesByTo {
   '/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
+  '/games/breakfast-club': typeof AuthenticatedGamesBreakfastClubRoute
   '/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -669,6 +713,7 @@ export interface FileRoutesById {
   '/_authenticated/access-denied': typeof AuthenticatedAccessDeniedRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
   '/_authenticated/agreement': typeof AuthenticatedAgreementRoute
+  '/_authenticated/badges': typeof AuthenticatedBadgesRoute
   '/_authenticated/cart': typeof AuthenticatedCartRoute
   '/_authenticated/chat': typeof AuthenticatedChatRoute
   '/_authenticated/chat-emojis': typeof AuthenticatedChatEmojisRoute
@@ -694,6 +739,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/access': typeof AuthenticatedAdminAccessRoute
   '/_authenticated/admin/accounts': typeof AuthenticatedAdminAccountsRoute
   '/_authenticated/admin/applications': typeof AuthenticatedAdminApplicationsRoute
+  '/_authenticated/admin/badges': typeof AuthenticatedAdminBadgesRoute
   '/_authenticated/admin/content': typeof AuthenticatedAdminContentRoute
   '/_authenticated/admin/discord': typeof AuthenticatedAdminDiscordRoute
   '/_authenticated/admin/featured-vendors': typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -709,10 +755,13 @@ export interface FileRoutesById {
   '/_authenticated/admin/shipping': typeof AuthenticatedAdminShippingRoute
   '/_authenticated/admin/testnet': typeof AuthenticatedAdminTestnetRoute
   '/_authenticated/admin/view-as': typeof AuthenticatedAdminViewAsRoute
+  '/_authenticated/admin/voice-text': typeof AuthenticatedAdminVoiceTextRoute
+  '/_authenticated/games/breakfast-club': typeof AuthenticatedGamesBreakfastClubRoute
   '/_authenticated/games/outfit-shop': typeof AuthenticatedGamesOutfitShopRoute
   '/_authenticated/games/project-unscheduled': typeof AuthenticatedGamesProjectUnscheduledRoute
   '/_authenticated/games/top-scores': typeof AuthenticatedGamesTopScoresRoute
   '/_authenticated/games/waffle-dash': typeof AuthenticatedGamesWaffleDashRoute
+  '/_authenticated/games/waffle-dash-tournament': typeof AuthenticatedGamesWaffleDashTournamentRoute
   '/_authenticated/market/$vendorId': typeof AuthenticatedMarketVendorIdRoute
   '/_authenticated/market/referrals': typeof AuthenticatedMarketReferralsRoute
   '/_authenticated/members/$userId': typeof AuthenticatedMembersUserIdRoute
@@ -747,6 +796,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/account'
     | '/agreement'
+    | '/badges'
     | '/cart'
     | '/chat'
     | '/chat-emojis'
@@ -772,6 +822,7 @@ export interface FileRouteTypes {
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
+    | '/admin/badges'
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
@@ -787,10 +838,13 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/admin/voice-text'
+    | '/games/breakfast-club'
     | '/games/outfit-shop'
     | '/games/project-unscheduled'
     | '/games/top-scores'
     | '/games/waffle-dash'
+    | '/games/waffle-dash-tournament'
     | '/market/$vendorId'
     | '/market/referrals'
     | '/members/$userId'
@@ -823,6 +877,7 @@ export interface FileRouteTypes {
     | '/access-denied'
     | '/account'
     | '/agreement'
+    | '/badges'
     | '/cart'
     | '/chat'
     | '/chat-emojis'
@@ -848,6 +903,7 @@ export interface FileRouteTypes {
     | '/admin/access'
     | '/admin/accounts'
     | '/admin/applications'
+    | '/admin/badges'
     | '/admin/content'
     | '/admin/discord'
     | '/admin/featured-vendors'
@@ -863,10 +919,13 @@ export interface FileRouteTypes {
     | '/admin/shipping'
     | '/admin/testnet'
     | '/admin/view-as'
+    | '/admin/voice-text'
+    | '/games/breakfast-club'
     | '/games/outfit-shop'
     | '/games/project-unscheduled'
     | '/games/top-scores'
     | '/games/waffle-dash'
+    | '/games/waffle-dash-tournament'
     | '/market/$vendorId'
     | '/market/referrals'
     | '/members/$userId'
@@ -900,6 +959,7 @@ export interface FileRouteTypes {
     | '/_authenticated/access-denied'
     | '/_authenticated/account'
     | '/_authenticated/agreement'
+    | '/_authenticated/badges'
     | '/_authenticated/cart'
     | '/_authenticated/chat'
     | '/_authenticated/chat-emojis'
@@ -925,6 +985,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/access'
     | '/_authenticated/admin/accounts'
     | '/_authenticated/admin/applications'
+    | '/_authenticated/admin/badges'
     | '/_authenticated/admin/content'
     | '/_authenticated/admin/discord'
     | '/_authenticated/admin/featured-vendors'
@@ -940,10 +1001,13 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/shipping'
     | '/_authenticated/admin/testnet'
     | '/_authenticated/admin/view-as'
+    | '/_authenticated/admin/voice-text'
+    | '/_authenticated/games/breakfast-club'
     | '/_authenticated/games/outfit-shop'
     | '/_authenticated/games/project-unscheduled'
     | '/_authenticated/games/top-scores'
     | '/_authenticated/games/waffle-dash'
+    | '/_authenticated/games/waffle-dash-tournament'
     | '/_authenticated/market/$vendorId'
     | '/_authenticated/market/referrals'
     | '/_authenticated/members/$userId'
@@ -1088,6 +1152,13 @@ declare module '@tanstack/react-router' {
       path: '/agreement'
       fullPath: '/agreement'
       preLoaderRoute: typeof AuthenticatedAgreementRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/badges': {
+      id: '/_authenticated/badges'
+      path: '/badges'
+      fullPath: '/badges'
+      preLoaderRoute: typeof AuthenticatedBadgesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/cart': {
@@ -1265,6 +1336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminApplicationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/badges': {
+      id: '/_authenticated/admin/badges'
+      path: '/admin/badges'
+      fullPath: '/admin/badges'
+      preLoaderRoute: typeof AuthenticatedAdminBadgesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/content': {
       id: '/_authenticated/admin/content'
       path: '/admin/content'
@@ -1370,11 +1448,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminViewAsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/voice-text': {
+      id: '/_authenticated/admin/voice-text'
+      path: '/admin/voice-text'
+      fullPath: '/admin/voice-text'
+      preLoaderRoute: typeof AuthenticatedAdminVoiceTextRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/games/': {
       id: '/_authenticated/games/'
       path: '/games'
       fullPath: '/games/'
       preLoaderRoute: typeof AuthenticatedGamesIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/games/breakfast-club': {
+      id: '/_authenticated/games/breakfast-club'
+      path: '/games/breakfast-club'
+      fullPath: '/games/breakfast-club'
+      preLoaderRoute: typeof AuthenticatedGamesBreakfastClubRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/games/outfit-shop': {
@@ -1403,6 +1495,13 @@ declare module '@tanstack/react-router' {
       path: '/games/waffle-dash'
       fullPath: '/games/waffle-dash'
       preLoaderRoute: typeof AuthenticatedGamesWaffleDashRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/games/waffle-dash-tournament': {
+      id: '/_authenticated/games/waffle-dash-tournament'
+      path: '/games/waffle-dash-tournament'
+      fullPath: '/games/waffle-dash-tournament'
+      preLoaderRoute: typeof AuthenticatedGamesWaffleDashTournamentRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/market/': {
@@ -1524,6 +1623,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAccessDeniedRoute: typeof AuthenticatedAccessDeniedRoute
   AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
   AuthenticatedAgreementRoute: typeof AuthenticatedAgreementRoute
+  AuthenticatedBadgesRoute: typeof AuthenticatedBadgesRoute
   AuthenticatedCartRoute: typeof AuthenticatedCartRoute
   AuthenticatedChatRoute: typeof AuthenticatedChatRoute
   AuthenticatedChatEmojisRoute: typeof AuthenticatedChatEmojisRoute
@@ -1544,6 +1644,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminAccessRoute: typeof AuthenticatedAdminAccessRoute
   AuthenticatedAdminAccountsRoute: typeof AuthenticatedAdminAccountsRoute
   AuthenticatedAdminApplicationsRoute: typeof AuthenticatedAdminApplicationsRoute
+  AuthenticatedAdminBadgesRoute: typeof AuthenticatedAdminBadgesRoute
   AuthenticatedAdminContentRoute: typeof AuthenticatedAdminContentRoute
   AuthenticatedAdminDiscordRoute: typeof AuthenticatedAdminDiscordRoute
   AuthenticatedAdminFeaturedVendorsRoute: typeof AuthenticatedAdminFeaturedVendorsRoute
@@ -1559,10 +1660,13 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminShippingRoute: typeof AuthenticatedAdminShippingRoute
   AuthenticatedAdminTestnetRoute: typeof AuthenticatedAdminTestnetRoute
   AuthenticatedAdminViewAsRoute: typeof AuthenticatedAdminViewAsRoute
+  AuthenticatedAdminVoiceTextRoute: typeof AuthenticatedAdminVoiceTextRoute
+  AuthenticatedGamesBreakfastClubRoute: typeof AuthenticatedGamesBreakfastClubRoute
   AuthenticatedGamesOutfitShopRoute: typeof AuthenticatedGamesOutfitShopRoute
   AuthenticatedGamesProjectUnscheduledRoute: typeof AuthenticatedGamesProjectUnscheduledRoute
   AuthenticatedGamesTopScoresRoute: typeof AuthenticatedGamesTopScoresRoute
   AuthenticatedGamesWaffleDashRoute: typeof AuthenticatedGamesWaffleDashRoute
+  AuthenticatedGamesWaffleDashTournamentRoute: typeof AuthenticatedGamesWaffleDashTournamentRoute
   AuthenticatedMarketVendorIdRoute: typeof AuthenticatedMarketVendorIdRoute
   AuthenticatedMarketReferralsRoute: typeof AuthenticatedMarketReferralsRoute
   AuthenticatedMembersUserIdRoute: typeof AuthenticatedMembersUserIdRoute
@@ -1578,6 +1682,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAccessDeniedRoute: AuthenticatedAccessDeniedRoute,
   AuthenticatedAccountRoute: AuthenticatedAccountRoute,
   AuthenticatedAgreementRoute: AuthenticatedAgreementRoute,
+  AuthenticatedBadgesRoute: AuthenticatedBadgesRoute,
   AuthenticatedCartRoute: AuthenticatedCartRoute,
   AuthenticatedChatRoute: AuthenticatedChatRoute,
   AuthenticatedChatEmojisRoute: AuthenticatedChatEmojisRoute,
@@ -1598,6 +1703,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminAccessRoute: AuthenticatedAdminAccessRoute,
   AuthenticatedAdminAccountsRoute: AuthenticatedAdminAccountsRoute,
   AuthenticatedAdminApplicationsRoute: AuthenticatedAdminApplicationsRoute,
+  AuthenticatedAdminBadgesRoute: AuthenticatedAdminBadgesRoute,
   AuthenticatedAdminContentRoute: AuthenticatedAdminContentRoute,
   AuthenticatedAdminDiscordRoute: AuthenticatedAdminDiscordRoute,
   AuthenticatedAdminFeaturedVendorsRoute:
@@ -1617,11 +1723,15 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminShippingRoute: AuthenticatedAdminShippingRoute,
   AuthenticatedAdminTestnetRoute: AuthenticatedAdminTestnetRoute,
   AuthenticatedAdminViewAsRoute: AuthenticatedAdminViewAsRoute,
+  AuthenticatedAdminVoiceTextRoute: AuthenticatedAdminVoiceTextRoute,
+  AuthenticatedGamesBreakfastClubRoute: AuthenticatedGamesBreakfastClubRoute,
   AuthenticatedGamesOutfitShopRoute: AuthenticatedGamesOutfitShopRoute,
   AuthenticatedGamesProjectUnscheduledRoute:
     AuthenticatedGamesProjectUnscheduledRoute,
   AuthenticatedGamesTopScoresRoute: AuthenticatedGamesTopScoresRoute,
   AuthenticatedGamesWaffleDashRoute: AuthenticatedGamesWaffleDashRoute,
+  AuthenticatedGamesWaffleDashTournamentRoute:
+    AuthenticatedGamesWaffleDashTournamentRoute,
   AuthenticatedMarketVendorIdRoute: AuthenticatedMarketVendorIdRoute,
   AuthenticatedMarketReferralsRoute: AuthenticatedMarketReferralsRoute,
   AuthenticatedMembersUserIdRoute: AuthenticatedMembersUserIdRoute,

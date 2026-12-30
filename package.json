@@ -19,6 +19,7 @@
     "domutils": "^4.1.2"
   },
   "dependencies": {
+    "@daily-co/daily-js": "^0.96.0",
     "@hookform/resolvers": "^5.2.2",
     "@lovable.dev/ai-gateway": "0.3.7",
     "@lovable.dev/email-js": "0.20.0",
@@ -67,6 +68,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
     "date-fns": "^4.1.0",
+    "docx": "^9.21.0",
     "embla-carousel-react": "^8.6.0",
     "entities": "4.5.0",
     "events": "^3.3.0",

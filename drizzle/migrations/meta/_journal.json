@@ -1016,6 +1016,244 @@
       "when": 1798150681521,
       "tag": "0144_agreement_records_own_only",
       "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1798229085805,
+      "tag": "0145_store_owner_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1798229971969,
+      "tag": "0146_vendor_customer_invite_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1798230101155,
+      "tag": "0147_customer_invite_links_five_people",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1798321513868,
+      "tag": "0148_product_stock_quantity",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1798321627963,
+      "tag": "0149_stock_counts_down_with_orders",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1798323126357,
+      "tag": "0150_store_co_owners",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1798465766727,
+      "tag": "0151_waffle_dash_tournaments",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1798465787834,
+      "tag": "0152_waffle_dash_tournaments_any_member_hosts",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1798467217984,
+      "tag": "0153_waffle_dash_tournament_outfits_open_watching",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1798468278081,
+      "tag": "0154_waffle_dash_tournament_voice_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1798470308851,
+      "tag": "0155_chat_voice_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1798475527303,
+      "tag": "0156_voice_priority_speaker",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1798482364324,
+      "tag": "0157_voice_captions",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1798482712397,
+      "tag": "0158_voice_caption_rooms_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1798482959379,
+      "tag": "0159_voice_captions_no_browser_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1798488547884,
+      "tag": "0160_clear_voice_caption_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1798490939956,
+      "tag": "0161_owner_sets_account_invite_permission",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1798513892502,
+      "tag": "0162_order_accepted_notification",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1798514649413,
+      "tag": "0163_more_member_emails",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1798517588917,
+      "tag": "0164_vendor_application_not_approved",
+      "breakpoints": true
+    },
+    {
+      "idx": 165,
+      "version": "7",
+      "when": 1798518118738,
+      "tag": "0165_confirmed_placeholder_email_changes",
+      "breakpoints": true
+    },
+    {
+      "idx": 166,
+      "version": "7",
+      "when": 1798525312485,
+      "tag": "0166_achievement_badges",
+      "breakpoints": true
+    },
+    {
+      "idx": 167,
+      "version": "7",
+      "when": 1798525338183,
+      "tag": "0167_badge_refresh_without_scratch_table",
+      "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1798525443332,
+      "tag": "0168_earned_badges_private_until_shown",
+      "breakpoints": true
+    },
+    {
+      "idx": 169,
+      "version": "7",
+      "when": 1798525602738,
+      "tag": "0169_badge_chat_voice_and_leaderboard_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1798547703761,
+      "tag": "0170_badge_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 171,
+      "version": "7",
+      "when": 1798549557438,
+      "tag": "0171_whats_new_popup",
+      "breakpoints": true
+    },
+    {
+      "idx": 172,
+      "version": "7",
+      "when": 1798579469720,
+      "tag": "0172_voice_channel_text_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 173,
+      "version": "7",
+      "when": 1798581223665,
+      "tag": "0173_landing_visits",
+      "breakpoints": true
+    },
+    {
+      "idx": 174,
+      "version": "7",
+      "when": 1798581311733,
+      "tag": "0174_landing_visits_30_days",
+      "breakpoints": true
+    },
+    {
+      "idx": 175,
+      "version": "7",
+      "when": 1798599210764,
+      "tag": "0175_clear_chat_room",
+      "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1798599443203,
+      "tag": "0176_clear_chat_room_count",
+      "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1798659132065,
+      "tag": "0177_security_review_fixes",
+      "breakpoints": true
+    },
+    {
+      "idx": 178,
+      "version": "7",
+      "when": 1798660851259,
+      "tag": "0178_member_directory_tier_enforced",
+      "breakpoints": true
     }
   ]
 }

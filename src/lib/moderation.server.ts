@@ -115,7 +115,25 @@ export async function recordLoginHistory(userId: string, request: Request) {
   const { describeDevice } = await import("./login-history");
   // Sign-in must still succeed if the history write fails.
   const { error } = await supabaseAdmin.rpc("record_member_login", { _user_id: userId, _ip: ip, _device: describeDevice(request.headers.get("user-agent")) });
-  if (error) console.error("Sign-in history unavailable");
+  if (error) { console.error("Sign-in history unavailable"); return; }
+  await warnOfNewSignIn(userId, describeDevice(request.headers.get("user-agent")));
+}
+/**
+ * Emails the member when a sign-in came from an address the database just flagged as new AND a kind of device they
+ * have not signed in with before. Address alone would email phone users every time their network changes.
+ * The email names neither the address nor the device, and a failure here never affects the sign-in.
+ */
+async function warnOfNewSignIn(userId: string, device: string) {
+  try {
+    const since = new Date(Date.now() - 15000).toISOString();
+    const alert = await supabaseAdmin.from("account_security_alerts").select("id").eq("user_id", userId).eq("kind", "new_address").gte("created_at", since).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (alert.error || !alert.data) return;
+    // This sign-in's own row is already saved, so a second row with the same device means it was seen before.
+    const seen = await supabaseAdmin.from("account_login_history").select("id").eq("user_id", userId).eq("device", device.slice(0, 80) || "Unknown device").limit(2);
+    if (seen.error || (seen.data?.length ?? 0) > 1) return;
+    const { sendMemberEmail } = await import("./member-email.server");
+    await sendMemberEmail("security-alert", userId, `new-sign-in-${alert.data.id}`, { alert: "new_sign_in" });
+  } catch { /* the sign-in already succeeded */ }
 }
 export async function removeAccountImages(userId: string) {
   for (const name of ["market", "member-profiles"]) {

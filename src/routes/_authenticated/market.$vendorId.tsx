@@ -1,4 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { StoreOwnersView } from "@/components/market/store-owners";
 import { StoreEventsView } from "@/components/market/store-events";
 import { StoreReferralsView } from "@/components/market/store-referrals";
 import { myStoreOptions } from "@/lib/market-queries";
@@ -51,6 +52,7 @@ function StorePage() {
           {store.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-muted-foreground">{store.bio}</p>}
           {chatRoom ? <Link to="/chat" search={{ room: chatRoom.id }} className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-full bg-primary px-4 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><MessageSquare className="h-4 w-4" aria-hidden />Vendor chat room</Link> : null}</div>
       </header>
+      <StoreOwnersView owners={store.owners} />
       <StoreEventsView vendorId={vendorId} />
       <StoreReferralsView vendorId={vendorId} ownStore={myStore?.id === vendorId} />
       <div className="mt-10 grid gap-6 md:grid-cols-2">

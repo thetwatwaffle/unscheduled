@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHAT_FONT_SIZES, DEFAULT_CHAT_PREFS, chatFontSize, clampFontStep, enterShouldSend, parseChatPrefs } from "@/lib/chat-prefs";
+import { CHAT_FONT_SIZES, DEFAULT_CHAT_PREFS, MAX_VOICE_SHARE, MIN_VOICE_SHARE, chatFontSize, clampFontStep, clampVoiceShare, enterShouldSend, parseChatPrefs } from "@/lib/chat-prefs";
 import { CHAT_FORMAT_EXAMPLES } from "@/components/chat-help";
 import { parseChatBody } from "@/lib/chat-format";
 
@@ -24,7 +24,16 @@ describe("chat preferences", () => {
   it("falls back to defaults for missing or broken saved settings", () => {
     expect(parseChatPrefs(null)).toEqual(DEFAULT_CHAT_PREFS);
     expect(parseChatPrefs("{nope")).toEqual(DEFAULT_CHAT_PREFS);
-    expect(parseChatPrefs(JSON.stringify({ enterSends: true, fontStep: 50 }))).toEqual({ enterSends: true, fontStep: CHAT_FONT_SIZES.length - 1 });
+    expect(parseChatPrefs(JSON.stringify({ enterSends: true, fontStep: 50 }))).toEqual({ enterSends: true, fontStep: CHAT_FONT_SIZES.length - 1, voiceShare: DEFAULT_CHAT_PREFS.voiceShare });
+  });
+
+  it("starts the voice window at a sixth of the room and keeps a resized one within limits", () => {
+    expect(DEFAULT_CHAT_PREFS.voiceShare).toBeCloseTo(100 / 6);
+    expect(clampVoiceShare(40)).toBe(40);
+    expect(clampVoiceShare(0)).toBe(MIN_VOICE_SHARE);
+    expect(clampVoiceShare(100)).toBe(MAX_VOICE_SHARE);
+    expect(clampVoiceShare("big")).toBeCloseTo(100 / 6);
+    expect(parseChatPrefs(JSON.stringify({ voiceShare: 33 })).voiceShare).toBe(33);
   });
 
   it("lists only formatting commands the chat really applies", () => {

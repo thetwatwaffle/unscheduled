@@ -5,7 +5,7 @@ import type { ReactNode, ComponentType } from "react";
 const state = vi.hoisted(() => ({ drafts: {} as Record<string, Record<string, unknown>>, writes: [] as {table:string; value:Record<string, unknown>}[], fail: false, rpc: vi.fn(), updateUser: vi.fn(), changeUsername: vi.fn(), invalidate: vi.fn(async () => {}), bio:"Original bio" }));
 const userId = "10000000-0000-4000-8000-000000000001";
 const vendorId = "20000000-0000-4000-8000-000000000001";
-const store = {id:vendorId,user_id:userId,name:"Test store",bio:"Store bio",slogan:"Slogan",payment_methods:["XMR"],contacts:[],shipping_cents:500,avatar_url:null,imageUrl:null,products:[]};
+const store = {id:vendorId,user_id:userId,name:"Test store",bio:"Store bio",slogan:"Slogan",payment_methods:["XMR"],contacts:[],shipping_cents:500,avatar_url:null,imageUrl:null,owners:[],products:[]};
 vi.mock("@tanstack/react-router", () => ({createFileRoute: () => (options:unknown) => ({options}), Link: ({children}: {children:ReactNode}) => <a>{children}</a>}));
 vi.mock("@tanstack/react-start", async importOriginal => ({...await importOriginal<typeof import("@tanstack/react-start")>(),useServerFn: (fn:unknown) => fn}));
 vi.mock("@/lib/accounts.functions", () => ({changeMyUsername:state.changeUsername}));

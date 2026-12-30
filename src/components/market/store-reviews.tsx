@@ -1,3 +1,4 @@
+import { MemberBadges } from "@/components/member-badges";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
@@ -30,7 +31,7 @@ export function StoreReviews({ vendorId, reviewCount, averageRating }: { vendorI
             ? <Link to="/market/product/$productId" params={{ productId: review.product.id }} className="block truncate font-mono text-xs uppercase text-primary hover:underline">{review.product.name}</Link>
             : <p className="truncate font-mono text-xs uppercase text-muted-foreground">{review.product.name} · no longer listed</p>}
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            <p className="font-medium"><Stars value={review.rating} className="mr-2" />{review.author_name}</p>
+            <p className="font-medium"><Stars value={review.rating} className="mr-2" />{review.author_name}<MemberBadges userId={review.user_id} /></p>
             <time className="font-mono text-xs text-muted-foreground">{new Date(review.created_at).toLocaleDateString()}{review.edit_count > 0 && " · edited"}</time>
           </div>
           {review.comment && <p className="mt-2 whitespace-pre-line break-words text-muted-foreground">{review.comment}</p>}

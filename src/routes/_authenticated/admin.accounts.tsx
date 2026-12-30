@@ -2,6 +2,8 @@ import { createFileRoute, redirect, Link } from "@tanstack/react-router";
 import { useQuery, useSuspenseQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { vendorCustomerLocksOptions, vendorsOptions } from "@/lib/market-queries";
+import { secondOwnersOptions } from "@/lib/store-co-owners";
+import { StoreSecondOwner } from "@/components/market/store-second-owner";
 import { useServerFn } from "@tanstack/react-start";
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff, UserPlus, Shield, Clock, RefreshCw, Pencil, Link2 } from "lucide-react";
@@ -10,10 +12,12 @@ import { AccountFrame } from "@/components/account-frame";
 import { PgpKeyReset } from "@/components/pgp-key-reset";
 import { SecurityOfficerPicker } from "@/components/security-officer-picker";
 import { inviteAllowance } from "@/lib/invite-rules";
+import { invitePermissionsOptions, setInvitePermission } from "@/lib/invite-permissions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { memberAccountsOptions, myAccountOptions } from "@/lib/account-queries";
 import { adminRenameMember, createMemberAccount, setSecurityLevel } from "@/lib/accounts.functions";
+import { sendVendorApprovedEmail, sendVendorRemovedEmail } from "@/lib/vendor-approval-email.functions";
 import { adminRenameMemberSchema, createMemberSchema, securityLevelLabels, securityLevels, type SecurityLevel } from "@/lib/account-schema";
 
 export const Route = createFileRoute("/_authenticated/admin/accounts")({
@@ -58,7 +62,7 @@ function ManageAccountsPage() {
       <p className="font-mono text-xs uppercase text-primary">Administration</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Member accounts.</h1>
       <Button asChild variant="outline" className="mt-5"><Link to="/moderation"><Shield /> Moderate members</Link></Button>
-      {me && inviteAllowance(me.isOwner, me.level, undefined, me.canGenerateInvites).allowed && <Button asChild variant="outline" className="mt-5 ml-3"><Link to="/admin/invites"><Link2 /> Invite links</Link></Button>}
+      {me && inviteAllowance(me.isOwner, me.level, undefined, me.canGenerateInvites, me.vendorInviteAccess).allowed && <Button asChild variant="outline" className="mt-5 ml-3"><Link to="/admin/invites"><Link2 /> Invite links</Link></Button>}
       <section className="mt-10 border-t border-border pt-8">
         <h2 className="font-display text-2xl">Create account</h2>
         <form onSubmit={submit} className="mt-6 max-w-lg space-y-5">
@@ -86,6 +90,7 @@ function ManageAccountsPage() {
               {member.discord_username && <p className="break-words text-sm text-muted-foreground">{member.discord_username}</p>}
               <LevelPicker userId={member.id} name={member.display_name} level={member.level} disabled={member.isSelf} />
               <VendorToggle userId={member.id} name={member.display_name} />
+              {me?.isOwner && <InviteAccessToggle userId={member.id} name={member.display_name} />}
             </div>
             <RenameMember userId={member.id} displayName={member.display_name} username={member.username} />
             <PgpKeyReset userId={member.id} name={member.display_name} isSelf={member.isSelf} />
@@ -127,12 +132,27 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   const { data: locks } = useQuery(vendorCustomerLocksOptions);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [note, setNote] = useState("");
+  const sendApproved = useServerFn(sendVendorApprovedEmail);
+  const sendRemoved = useServerFn(sendVendorRemovedEmail);
   const vendor = vendors?.find((v) => v.user_id === userId);
+  const { data: seconds } = useQuery(secondOwnersOptions);
+  const coOwned = seconds?.find((s) => s.userId === userId);
   async function toggle(on: boolean) {
     if (!on && !window.confirm(`Remove ${name}'s vendor store? Their listings and reviews will be deleted.`)) return;
     setBusy(true); setError("");
     const { error: e } = on ? await supabase.from("vendors").insert({ user_id: userId, name }) : await supabase.from("vendors").delete().eq("user_id", userId);
     if (e) setError("Could not change vendor status.");
+    else if (on) {
+      const result = await sendApproved({ data: { userId } }).catch(() => ({ sent: false as const, reason: "failed" as const }));
+      setNote(result.sent ? "Congratulations email sent."
+        : result.reason === "no-email" ? "No congratulations email sent: this member has no confirmed email address."
+        : result.reason === "unsubscribed" ? "No congratulations email sent: this member unsubscribed from TRS emails."
+        : "The congratulations email could not be sent.");
+    } else {
+      const result = await sendRemoved({ data: { userId } }).catch(() => ({ sent: false as const, reason: "failed" as const }));
+      setNote(result.sent ? "The member was emailed that their store was removed." : result.reason === "no-email" ? "No email sent: this member has no confirmed email address." : "The removal email was not sent.");
+    }
     await queryClient.invalidateQueries({ queryKey: ["market"] });
     setBusy(false);
   }
@@ -150,11 +170,35 @@ function VendorToggle({ userId, name }: { userId: string; name: string }) {
   }
   return <div>
     <label className="flex h-10 items-center gap-2 rounded-md border border-border px-3 text-sm">
-      <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
+      <input type="checkbox" checked={Boolean(vendor)} disabled={busy || !vendors || Boolean(coOwned)} onChange={(e) => toggle(e.target.checked)} aria-label={`Vendor account for ${name}`} /> Vendor
     </label>
     {vendor && <label className="mt-2 flex min-h-10 items-center gap-2 rounded-md border border-border px-3 py-2 text-sm" title="Members who joined with this vendor's invite link see only this vendor's shop, products and chat room.">
       <input type="checkbox" checked={Boolean(locks?.includes(vendor.id))} disabled={busy || !locks} onChange={(e) => toggleLock(e.target.checked)} aria-label={`Keep ${name}'s invited members to this shop only`} /> Invited members see this shop only
     </label>}
+    {vendor && <StoreSecondOwner vendorId={vendor.id} storeName={vendor.name} />}
+    {coOwned && <p className="mt-2 text-xs text-muted-foreground">Second owner of {vendors?.find((v) => v.id === coOwned.vendorId)?.name ?? "a store"}.</p>}
+    {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
+    {note && <p role="status" className="mt-1 text-xs text-muted-foreground">{note}</p>}
+  </div>;
+}
+
+/** Owners only: lets this member generate invite links, both the one-time link and the 24-hour link. */
+function InviteAccessToggle({ userId, name }: { userId: string; name: string }) {
+  const queryClient = useQueryClient();
+  const { data: allowed } = useQuery(invitePermissionsOptions);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function toggle(on: boolean) {
+    setBusy(true); setError("");
+    try { await setInvitePermission(userId, on); }
+    catch { setError("Could not change invite access."); }
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ["invite-permissions"] }), queryClient.invalidateQueries({ queryKey: ["my-account"] })]);
+    setBusy(false);
+  }
+  return <div>
+    <label className="flex min-h-10 items-center gap-2 rounded-md border border-border px-3 py-2 text-sm" title="Lets this member generate one-time invite links and 24-hour invite links, up to 3 unused at a time.">
+      <input type="checkbox" checked={Boolean(allowed?.includes(userId))} disabled={busy || !allowed} onChange={(e) => toggle(e.target.checked)} aria-label={`Invite links for ${name}`} /> Can make invite links
+    </label>
     {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
   </div>;
 }

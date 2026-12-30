@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INVITE_TTL_HOURS, STAFF_INVITES_ENABLED, STAFF_OPEN_INVITE_LIMIT, canCreateAnotherInvite, canCreateMultiUseInvite, hashInviteToken, inviteAllowance, inviteStatus, inviteTokenSchema, newInviteToken } from "@/lib/invite-rules";
+import { CUSTOMER_LINK_MAX_JOINS, VENDOR_INVITE_GRANT_LIMIT, INVITE_TTL_HOURS, STAFF_INVITES_ENABLED, STAFF_OPEN_INVITE_LIMIT, canCreateAnotherInvite, canCreateMultiUseInvite, hashInviteToken, inviteAllowance, inviteStatus, inviteTokenSchema, newInviteToken } from "@/lib/invite-rules";
 
 describe("invite link rules", () => {
   it("lets owners create unlimited links", () => {
@@ -26,6 +26,22 @@ describe("invite link rules", () => {
     expect(canCreateAnotherInvite(allowance, 3)).toBe(false);
     expect(inviteAllowance(false, "member", false, false)).toEqual({ allowed: false });
     expect(inviteAllowance(true, "admin", false, true)).toEqual({ allowed: true, maxOpen: null });
+  });
+  it("lets a vendor's customer make unlimited links that each take 5 people, and never the uncapped 24-hour link", () => {
+    expect(CUSTOMER_LINK_MAX_JOINS).toBe(5);
+    expect(VENDOR_INVITE_GRANT_LIMIT).toBe(5);
+    const allowance = inviteAllowance(false, "member", false, false, true);
+    expect(allowance).toEqual({ allowed: true, maxOpen: null, linkJoins: 5 });
+    expect(canCreateAnotherInvite(allowance, 500)).toBe(true);
+    expect(canCreateMultiUseInvite(allowance)).toBe(false);
+    expect(canCreateMultiUseInvite(inviteAllowance(false, "member", false, true, true))).toBe(true);
+  });
+  it("counts a 5-person link as used up once 5 people have joined", () => {
+    const row = { used_at: null, revoked_at: null, expires_at: "2026-12-26T00:00:00Z", max_uses: 5 };
+    const now = Date.parse("2026-12-25T12:00:00Z");
+    expect(inviteStatus(row, now, 4)).toBe("open");
+    expect(inviteStatus(row, now, 5)).toBe("used");
+    expect(inviteStatus({ ...row, max_uses: null }, now, 500)).toBe("open");
   });
   it("expires an unused link after 24 hours", () => {
     expect(INVITE_TTL_HOURS).toBe(24);

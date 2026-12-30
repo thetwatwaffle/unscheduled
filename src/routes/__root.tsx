@@ -101,7 +101,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         content:
           "TRS is an independent community for harm reduction, sobriety, personal accountability, and mutual support — building a stronger community together.",
       },
-      { name: "author", content: "Lovable" },
+      { name: "author", content: "The Reference Standard" },
       { property: "og:title", content: "The Reference Standard" },
       {
         property: "og:description",
@@ -111,7 +111,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "theme-color", content: "#0a0a0f" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
+      { name: "twitter:site", content: "@TheRefStandard" },
     ],
     links: [
       {

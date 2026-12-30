@@ -1,3 +1,4 @@
+import { manualPaymentAcknowledgement, XMR_ESCROW_OFFERED } from "@/lib/escrow-availability";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -70,14 +71,21 @@ function CartPage() {
       {currency !== "USD" && rates && <p className="mt-3 text-xs text-muted-foreground">Approximate, at 1 {currency} = {formatPrice(Math.round(rates[currency] * 100), "USD", null)}. Confirm the exact amount with the vendor.</p>}
       {isError || (rateData && !rates) ? <p className="mt-3 text-xs text-muted-foreground">Coin prices are unavailable right now, so totals show in USD.</p> : null}
       <EventTickets />
-      <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-neon-pink/40 bg-destructive/5 p-5">
+      {XMR_ESCROW_OFFERED ? <section aria-label="Escrow and payment protection" className="mt-7 rounded-lg border border-neon-pink/40 bg-destructive/5 p-5">
         <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Escrow & payment protection</h2>
         <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">
           <li><strong>Only website-XMR purchases can qualify for escrow protection, where an admin can hold and award the funds.</strong> Every other payment method—including cryptocurrency sent directly to a vendor—is outside escrow.</li>
           <li>For manual-payment orders, you can open a dispute and an admin can help you and the vendor settle it, but TRS never holds your payment and cannot withhold, return or refund any money. TRS makes no guarantee about the outcome; any resolution depends on the buyer and vendor agreeing. Proceed with caution; use the website-XMR escrow system if you want your funds protected during a dispute.</li>
           <li>TRS solely provides a platform for two individuals to buy and sell items, whether candy, tools, or anything else, and does not limit or restrict item categories. TRS is not responsible or liable for negative transactions or what a buyer and vendor do with their own money or relationship. Buyers and vendors must comply with all applicable federal and state laws.</li>
         </ul>
-      </section>
+      </section> : <section aria-label="Payment protection" className="mt-7 rounded-lg border border-neon-pink/40 bg-destructive/5 p-5">
+        <h2 className="flex items-center gap-2 font-display text-xl text-destructive"><ShieldAlert aria-hidden />Payment protection</h2>
+        <ul className="mt-3 list-disc space-y-3 pl-5 text-sm leading-6">
+          <li><strong>You pay the vendor directly. TRS never holds your payment and cannot withhold, return or refund any money.</strong></li>
+          <li>You can open a dispute and an admin can help you and the vendor settle it, but TRS makes no guarantee about the outcome; any resolution depends on the buyer and vendor agreeing. Proceed with caution.</li>
+          <li>TRS solely provides a platform for two individuals to buy and sell items, whether candy, tools, or anything else, and does not limit or restrict item categories. TRS is not responsible or liable for negative transactions or what a buyer and vendor do with their own money or relationship. Buyers and vendors must comply with all applicable federal and state laws.</li>
+        </ul>
+      </section>}
       {stores.length === 0 ? <div className="mt-10"><p className="text-muted-foreground">Your cart is empty.</p><Button asChild className="mt-4"><Link to="/market">Browse TRS Markets</Link></Button></div> :
         <div className="mt-10 space-y-8">
           <p className="text-sm text-muted-foreground">Item prices are locked for 12 hours after adding them. After that, current listing prices apply. Sent orders are removed from your cart. Each vendor is a separate order. Items from different stores can't be combined.</p>
@@ -101,8 +109,7 @@ function CartPage() {
               <div className="flex justify-between"><dt className="text-muted-foreground">Shipping</dt><dd className="font-mono">{price(store.shippingCents)}</dd></div>
               <div className="flex justify-between pt-2 text-base font-semibold"><dt>Total</dt><dd className="font-mono">{price(store.totalCents)}</dd></div>
             </dl>
-            <MainnetCheckout store={store} />
-            <TestXmrCheckout store={store} />
+            {XMR_ESCROW_OFFERED && <><MainnetCheckout store={store} /><TestXmrCheckout store={store} /></>}
             <CheckoutForm store={store} methods={lines.find((l) => l.vendorId === store.vendorId)?.paymentMethods ?? []} />
           </section>)}
         </div>}
@@ -153,7 +160,8 @@ function TestXmrCheckout({ store }: { store: StoreCart }) {
 function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+  // With manual payment as the only way to pay, its form is already open.
+  const [open, setOpen] = useState(!XMR_ESCROW_OFFERED);
   const [method, setMethod] = useState(methods[0] ?? "");
   const [requestId] = useState(() => crypto.randomUUID());
   const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
@@ -181,7 +189,7 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
   if (!methods.length) return <p className="mt-5 text-sm text-muted-foreground">This vendor hasn't listed payment methods yet, so orders can't be sent.</p>;
   if (!open) return <Button className="mt-5" variant="outline" onClick={() => setOpen(true)}><Send /> Use a manual payment method</Button>;
   return <form onSubmit={submit} aria-label={`Send manual payment order to ${store.vendorName}`} className="mt-5 space-y-4 border-t border-border pt-5">
-    <h3 className="font-display text-xl">Manual payment & shipping info</h3>
+    <h3 className="font-display text-xl">{XMR_ESCROW_OFFERED ? "Manual payment & shipping info" : "Payment & shipping info"}</h3>
     <p className="flex gap-2 text-xs leading-5 text-muted-foreground"><ShieldAlert aria-hidden className="h-4 w-4 shrink-0 text-primary" />Only {store.vendorName} can see this. Your name and address are permanently erased from the website {ORDER_PERSONAL_INFO_DAYS} days after you send it; the rest of the order is kept as a record.</p>
     <div><label htmlFor={`method-${store.vendorId}`} className="text-sm">Payment method used <span aria-hidden className="text-primary">*</span></label>
       <select id={`method-${store.vendorId}`} value={method} onChange={(e) => setMethod(e.target.value)} required className="mt-2 h-10 w-full rounded-md border border-border bg-background px-2 text-sm sm:max-w-xs">
@@ -194,9 +202,9 @@ function CheckoutForm({ store, methods }: { store: StoreCart; methods: string[] 
       <Textarea id={`addr-${store.vendorId}`} name="address" required minLength={5} maxLength={600} rows={3} autoComplete="off" placeholder={"Twat Waffler\n6969 Waffles St.\nTwat, WF, 06969"} className="mt-2" /></div>
     <label htmlFor={`acknowledge-${store.vendorId}`} className="flex items-start gap-3 rounded-md border border-neon-pink/40 p-4 text-sm leading-6">
       <input id={`acknowledge-${store.vendorId}`} name="acknowledgeNoEscrow" type="checkbox" value="yes" required className="mt-1.5 size-4 shrink-0 accent-primary" />
-      <span>I understand this manual-payment order has no escrow. An admin can help settle a dispute but cannot hold, return or refund any money, and the vendor and I accept sole responsibility for the payment and for complying with applicable federal and state laws.</span>
+      <span>{manualPaymentAcknowledgement()}</span>
     </label>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-    <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send order"}</Button><Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button></div>
+    <div className="flex gap-2"><Button type="submit" disabled={busy}>{busy ? "Sending…" : "Send order"}</Button>{XMR_ESCROW_OFFERED && <Button type="button" variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>}</div>
   </form>;
 }

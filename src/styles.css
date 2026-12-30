@@ -247,7 +247,7 @@
     border-radius: 0;
   }
   .member-shell footer {
-    gap: 1rem;
+    gap: 0 1rem;
     padding-top: 1.5rem;
     padding-bottom: 1.5rem;
   }
@@ -263,7 +263,7 @@
     gap: 12px;
     border: 0;
     padding: 0;
-    margin-top: 1.5rem;
+    margin-top: 1rem;
   }
   .vault-links > span {
     display: none;
@@ -408,6 +408,77 @@
 .games-button svg {
   width: 1.5rem;
   height: 1.5rem;
+}
+/* Glowing Vault buttons (owner, 28 Dec 2026): each button's own neon colour is its border (no purple outer
+   border), with a soft inward glow and the icon in the same colour. Pink (Invite links) unless a colour class is added. */
+.vault-links > a.vault-glow {
+  --vault-glow: var(--neon-pink);
+  padding: 6px 12px;
+  border: 2px solid var(--vault-glow);
+  border-radius: 8px;
+  box-shadow: inset 0 0 14px 2px color-mix(in oklab, var(--vault-glow) 42%, transparent);
+}
+.vault-links > a.vault-glow svg {
+  color: var(--vault-glow);
+}
+.vault-links > a.vault-glow-blue { --vault-glow: #2b8cff; }
+.vault-links > a.vault-glow-green { --vault-glow: #39ff14; }
+.vault-links > a.vault-glow-orange { --vault-glow: #ff8a1f; }
+.vault-links > a.vault-glow-teal { --vault-glow: #14e0c8; }
+.vault-links > a.vault-glow-white { --vault-glow: #ffffff; }
+.vault-links > a.vault-glow-red { --vault-glow: #ff2a2a; }
+.vault-links > a.vault-glow-yellow { --vault-glow: #ffe614; }
+.vault-links > a.vault-glow-purple { --vault-glow: #9d1cff; }
+.vault-links > a.vault-glow-lime { --vault-glow: #c8ff1a; }
+.vault-links > a.vault-glow-silver { --vault-glow: #9fb4c7; }
+.vault-links > a.vault-glow-amber { --vault-glow: #ffab1a; }
+@media (max-width: 767px) {
+  .vault-links > a.vault-glow {
+    padding: 16px;
+  }
+}
+/* Account settings (owner, 28 Dec 2026): last Vault button, a wide rectangle from edge to edge so it is easy to find. */
+.vault-links > a.vault-wide {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  padding: 16px 20px;
+  font-size: 16px;
+  font-weight: 600;
+}
+/* All Vault buttons (owner, 28 Dec 2026): one consistent height. */
+.vault-links {
+  align-items: stretch;
+  grid-auto-rows: 1fr;
+}
+.vault-links > span {
+  align-self: center;
+}
+@media (min-width: 768px) {
+  .vault-links > a {
+    min-height: 60px;
+  }
+  .vault-links > a.vault-wide {
+    padding: 6px 20px;
+  }
+}
+/* All Vault buttons (owner, 28 Dec 2026): icon and words sit in the middle of the button. */
+.vault-links > a {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+.vault-links > a > span {
+  align-items: center;
+}
+/* Vault greeting (owner, 28 Dec 2026): the member's name glows pinkish purple. */
+.vault-name {
+  text-shadow: 0 0 6px #e85bff, 0 0 14px #e85bff, 0 0 28px color-mix(in oklab, #e85bff 70%, transparent);
+}
+/* Vault motto (owner, 28 Dec 2026): glows neon pink. */
+.vault-motto {
+  color: #ffd9f6;
+  text-shadow: 0 0 6px var(--neon-pink), 0 0 14px var(--neon-pink), 0 0 28px color-mix(in oklab, var(--neon-pink) 70%, transparent);
 }
 .games-title {
   color: var(--gold);

@@ -5,6 +5,7 @@ import { UserRound, UserPlus, UserMinus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccountSession } from "./account-session";
+import { MemberBadges } from "./member-badges";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
 export type MemberProfile = Awaited<ReturnType<NonNullable<typeof memberProfilesOptions.queryFn>>>[number];
 export function MemberAvatar({profile,large=false}:{profile:MemberProfile;large?:boolean}) {
@@ -22,5 +23,5 @@ export function FriendButton({userId,name,friends}:{userId:string;name:string;fr
  return <div><Button variant="outline" size="sm" disabled={busy} onClick={toggle} aria-label={`${added?"Remove friend":"Add friend"} ${name}`}>{added?<UserMinus/>:<UserPlus/>}{added?"Remove friend":"Add friend"}</Button>{error&&<p role="alert" className="mt-2 text-xs text-destructive">{error}</p>}</div>;
 }
 export function MemberTile({profile,friends}:{profile:MemberProfile;friends:string[]}) {return <li className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
- <Link to="/members/$userId" params={{userId:profile.user_id}} className="flex items-center gap-4"><MemberAvatar profile={profile}/><div className="min-w-0"><p className="break-words font-display text-lg font-medium">{profile.display_name}</p><div className="mt-2"><MemberStatus online={profile.online}/></div></div></Link>
+ <Link to="/members/$userId" params={{userId:profile.user_id}} className="flex items-center gap-4"><MemberAvatar profile={profile}/><div className="min-w-0"><p className="break-words font-display text-lg font-medium">{profile.display_name}<MemberBadges userId={profile.user_id} /></p><div className="mt-2"><MemberStatus online={profile.online}/></div></div></Link>
  {profile.bio&&<p className="line-clamp-2 break-words text-sm text-muted-foreground">{profile.bio}</p>}<div className="mt-auto"><FriendButton userId={profile.user_id} name={profile.display_name} friends={friends}/></div></li>;}

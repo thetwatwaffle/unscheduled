@@ -3,8 +3,10 @@ import { ArrowUpRight, FlaskConical, Sprout, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import emblem from "@/assets/trs-emblem.png.asset.json";
 import vaultBanner from "@/assets/trs-vault-banner.png.asset.json";
+import shareImage from "@/assets/trs-share-image.png.asset.json";
 import { useAccountSession } from "@/components/account-session";
 import { LoginNoticeLink } from "@/components/login-notice-link";
+import { LandingVisitBeacon } from "@/components/landing-visit-beacon";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -23,10 +25,10 @@ export const Route = createFileRoute("/")({
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "https://trshub.info/" },
-      { property: "og:image", content: "https://trshub.info/icon-512.png" },
+      { property: "og:image", content: `https://trshub.info${shareImage.url}` },
       { property: "og:image:alt", content: "The Reference Standard logo" },
-      { name: "twitter:card", content: "summary" },
-      { name: "twitter:image", content: "https://trshub.info/icon-512.png" },
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: `https://trshub.info${shareImage.url}` },
     ],
   }),
   component: Index,
@@ -88,6 +90,7 @@ function Index() {
   const user = useAccountSession();
   return (
     <div className="min-h-screen bg-background text-foreground">
+      <LandingVisitBeacon />
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4 font-mono text-xs uppercase md:px-6">
         <span className="flex items-center gap-3"><img src={emblem.url} alt="" className="h-9 w-12 object-contain" /> TRS / Independent community</span>
         <div className="flex flex-wrap items-center gap-2">

@@ -1,4 +1,4 @@
-import { Body, Container, Head, Heading, Html, Preview, Section, Text } from '@react-email/components'
+import { DetailsTable, EmailShell, Paragraph } from './kit'
 import type { TemplateEntry } from './registry'
 import type { ApplicationInput } from '../application-schema'
 
@@ -38,18 +38,14 @@ export function applicationAnswers(application: Partial<ApplicationInput>) {
 }
 
 function ApplicationReceived({ application = {}, submittedAt = '' }: { application?: Partial<ApplicationInput>; submittedAt?: string }) {
-  return <Html lang="en"><Head /><Preview>A completed TRS membership application is ready for review.</Preview>
-    <Body style={styles.body}><Container style={styles.container}>
-      <Text style={styles.brand}>THE REFERENCE STANDARD</Text>
-      <Heading style={styles.heading}>New membership application</Heading>
-      <Text>Submitted: {submittedAt || 'Not provided'}</Text>
-      <Text>Application reference: {application.requestId || 'Not provided'}</Text>
-      {applicationAnswers(application).map(({ key, question, answer }) => <Section key={key} style={styles.section}>
-        <Text style={styles.question}>{question}</Text><Text style={styles.answer}>{answer}</Text>
-      </Section>)}
-      <Text>The application is also saved privately for administrative review. This notification does not grant membership.</Text>
-    </Container></Body>
-  </Html>
+  return <EmailShell preview="A completed TRS membership application is ready for review." heading="New membership application" greeting={false} signature={false}>
+    <DetailsTable rows={[
+      { label: 'Submitted', value: submittedAt || 'Not provided' },
+      { label: 'Application reference', value: application.requestId || 'Not provided' },
+      ...applicationAnswers(application).map(({ question, answer }) => ({ label: question, value: answer })),
+    ]} />
+    <Paragraph muted>The application is also saved privately for administrative review. This notification does not grant membership.</Paragraph>
+  </EmailShell>
 }
 
 export const template = {
@@ -59,13 +55,3 @@ export const template = {
   to: APPLICATION_RECIPIENT,
   previewData: { application: { preferredName: 'Sample applicant', discordUsername: 'sample.applicant', email: 'applicant@example.com', reason: 'I would like to learn and support the community.', acknowledgment: true }, submittedAt: 'December 1, 2026, 14:38 UTC' },
 } satisfies TemplateEntry
-
-const styles = {
-  body: { backgroundColor: '#ffffff', color: '#17141b', fontFamily: 'Arial, sans-serif' },
-  container: { padding: '32px 24px', maxWidth: '640px' },
-  brand: { color: '#74409a', fontWeight: 700 },
-  heading: { fontSize: '26px' },
-  section: { borderTop: '1px solid #d8d5dd', padding: '12px 0' },
-  question: { fontWeight: 700, margin: '0 0 8px' },
-  answer: { whiteSpace: 'pre-wrap' as const, overflowWrap: 'anywhere' as const, margin: '0', lineHeight: '24px' },
-}

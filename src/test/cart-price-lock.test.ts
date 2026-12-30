@@ -12,6 +12,8 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: cartRpc } })
 vi.mock("@/lib/market.functions", () => ({ fetchCryptoRates: rates, getCryptoRates: vi.fn() }));
 import { placeTestXmrOrder } from "@/lib/market-orders.functions";
 import { cartOptions } from "@/lib/market-queries";
+// These rules guard the kept escrow checkout; the member-facing switch-off is covered in escrow-availability.test.ts.
+vi.mock("@/lib/escrow-availability", () => ({ assertEscrowOffered: () => undefined }));
 const buyer = "11111111-1111-4111-8111-111111111111";
 const input = { requestId: "22222222-2222-4222-8222-222222222222", vendorId: "33333333-3333-4333-8333-333333333333", recipientName: "Test", shippingAddress: "Test address", expectedTotalCents: 2200 };
 const place = placeTestXmrOrder as unknown as (args: { data: typeof input; context: { userId: string; supabase: { rpc: typeof userRpc } } }) => Promise<{ orderId: string }>;

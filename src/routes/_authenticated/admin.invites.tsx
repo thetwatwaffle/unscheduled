@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { AccountFrame } from "@/components/account-frame";
 import { InviteLinks } from "@/components/invite-links";
 import { myAccountOptions } from "@/lib/account-queries";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/_authenticated/admin/invites")({
   ] }),
   loader: async ({ context }) => {
     const account = await context.queryClient.ensureQueryData(myAccountOptions);
-    if (!inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites).allowed) throw redirect({ to: "/vault" });
+    if (!inviteAllowance(account.isOwner, account.level, undefined, account.canGenerateInvites, account.vendorInviteAccess).allowed) throw redirect({ to: "/vault" });
   },
   errorComponent: () => <AccountFrame signedIn><p role="alert" className="mx-auto max-w-4xl px-5 py-16">Invite links could not be loaded. Please refresh.</p></AccountFrame>,
   notFoundComponent: () => <AccountFrame signedIn><p className="mx-auto max-w-4xl px-5 py-16">Not found.</p></AccountFrame>,
@@ -24,9 +25,10 @@ export const Route = createFileRoute("/_authenticated/admin/invites")({
 });
 
 function InviteLinksPage() {
+  const { data: account } = useSuspenseQuery(myAccountOptions);
   return <AccountFrame signedIn>
     <main className="mx-auto max-w-4xl px-5 py-12 md:py-20">
-      <p className="font-mono text-xs uppercase text-primary">Administration</p>
+      <p className="font-mono text-xs uppercase text-primary">{account.isOwner || account.level !== "member" ? "Administration" : "Invitations"}</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Account invitations.</h1>
       <p className="mt-4 text-sm leading-6 text-muted-foreground">Create a one-time link to share with a new member, or review and cancel existing invitations.</p>
       <InviteLinks />

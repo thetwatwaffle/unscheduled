@@ -66,6 +66,18 @@ describe("individual invitation authorization", () => {
       _actor: userId, _ttl_hours: 24, _vendor_id: vendorId, _token_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
     });
   });
+  it("gives a vendor's customer a 24-hour link for 5 people even when they ask for the uncapped one", async () => {
+    memberRpc.mockImplementation(async (name: string) => ({ data: name === "member_session_active" ? true : name === "my_vendor_invite_store" ? "Test store" : false, error: null }));
+    const many = create as unknown as (input: { context: typeof context; data?: { multiUse: boolean } }) => Promise<{ success: boolean }>;
+    for (const data of [undefined, { multiUse: true }]) {
+      adminRpc.mockClear();
+      expect((await many({ context, ...(data ? { data } : {}) })).success).toBe(true);
+      expect(adminRpc).toHaveBeenCalledTimes(1);
+      expect(adminRpc).toHaveBeenCalledWith("create_customer_invite_link", {
+        _actor: userId, _max_uses: 5, _ttl_hours: 24, _token_hash: expect.stringMatching(/^[0-9a-f]{64}$/),
+      });
+    }
+  });
   it("refuses a member without individual approval before any privileged write", async () => {
     memberRpc.mockImplementation(async (name: string) => ({ data: name === "member_session_active", error: null }));
     await expect(create({ context })).rejects.toThrow("Invite links are not available for this account.");

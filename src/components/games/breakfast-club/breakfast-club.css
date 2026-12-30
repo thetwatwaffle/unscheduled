@@ -1,0 +1,461 @@
+/* Breakfast Club. Everything sits under .breakfast-club, so nothing leaks into the rest of the site. */
+.breakfast-club {
+  --bc-gold: #ffd95a;
+  --bc-plum: #7d3fb0;
+  --bc-dark: #2a1830;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  overflow: hidden;
+  background: #050308;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.25;
+  color-scheme: dark;
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.breakfast-club .bc-stage,
+.breakfast-club .bc-canvas,
+.breakfast-club .bc-hud {
+  position: absolute;
+  inset: 0;
+}
+.breakfast-club .bc-stage:focus {
+  outline: none;
+}
+.breakfast-club .bc-canvas canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  image-rendering: pixelated;
+}
+.breakfast-club button {
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.breakfast-club button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* On-screen display */
+.breakfast-club .bc-hud {
+  pointer-events: none;
+  box-shadow: inset 0 0 110px #000a;
+  text-shadow: 0 2px 0 #0009;
+}
+.breakfast-club .bc-bars {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  top: max(10px, env(safe-area-inset-top));
+  display: grid;
+  gap: 4px;
+  width: 172px;
+  padding: 7px 8px;
+  border: 2px solid var(--bc-plum);
+  border-radius: 10px;
+  background: #2a1830e6;
+}
+.breakfast-club .bc-bar {
+  position: relative;
+  height: 17px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: #120b16;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: center;
+}
+.breakfast-club .bc-bar i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transition: transform 0.15s;
+}
+.breakfast-club .bc-bar b {
+  position: relative;
+  font-weight: 600;
+}
+.breakfast-club .bc-right {
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right));
+  top: max(10px, env(safe-area-inset-top));
+  text-align: right;
+}
+.breakfast-club .bc-coins {
+  margin-right: 4px;
+  color: var(--bc-gold);
+  font-weight: 700;
+}
+.breakfast-club .bc-small {
+  min-width: 44px;
+  height: 44px;
+  margin-left: 6px;
+  padding: 0 10px;
+  border: 2px solid var(--bc-plum);
+  border-radius: 10px;
+  background: #2a1830e6;
+  font-size: 14px;
+  pointer-events: auto;
+}
+.breakfast-club .bc-map {
+  display: block;
+  width: 126px;
+  height: 78px;
+  margin: 8px 0 0 auto;
+}
+.breakfast-club .bc-banner {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22%;
+  color: var(--bc-gold);
+  font-size: clamp(38px, 8vw, 54px);
+  font-weight: 800;
+  text-align: center;
+  text-shadow:
+    0 4px 0 #7b3d12,
+    0 8px 18px #000;
+  animation: bc-pop 1.6s both;
+}
+@keyframes bc-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  20%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+.breakfast-club .bc-tip {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  width: max-content;
+  max-width: min(46vw, 420px);
+  transform: translateX(-50%);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Touch buttons */
+.breakfast-club .bc-pad {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 3px solid #ffffff3a;
+  border-radius: 50%;
+  background: #ffffff1c;
+  font-size: 15px;
+  touch-action: none;
+}
+.breakfast-club .bc-pad:active {
+  background: #ffffff40;
+}
+.breakfast-club .bc-stick {
+  left: 26px;
+  bottom: 26px;
+  width: 124px;
+  height: 124px;
+}
+.breakfast-club .bc-stick i {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ffffffb0;
+}
+.breakfast-club .bc-fire {
+  right: 92px;
+  bottom: 22px;
+  width: 104px;
+  height: 104px;
+  border-color: #ffd95a99;
+}
+.breakfast-club .bc-roll {
+  right: 16px;
+  bottom: 26px;
+  width: 68px;
+  height: 68px;
+  border-color: #c98bff99;
+}
+.breakfast-club .bc-swap {
+  right: 18px;
+  bottom: 112px;
+  width: 68px;
+  height: 68px;
+  overflow: hidden;
+}
+.breakfast-club .bc-swap span {
+  position: absolute;
+  bottom: 3px;
+  font-size: 13px;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000;
+}
+.breakfast-club .bc-take {
+  border-color: #6dff8a;
+  background: #2c7a3acc;
+}
+
+.breakfast-club .bc-swap .bc-open {
+  position: static;
+  font-size: 17px;
+  font-weight: 800;
+}
+.breakfast-club .bc-toys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 172px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.breakfast-club .bc-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Pop-ups */
+.breakfast-club .bc-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  padding: 12px;
+  background: #120a18e0;
+  touch-action: pan-y;
+}
+.breakfast-club .bc-dialog {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 34em);
+  min-width: 0;
+  margin: auto;
+  text-align: center;
+}
+.breakfast-club .bc-wide {
+  width: min(100%, 820px);
+}
+.breakfast-club .bc-dialog:focus {
+  outline: none;
+}
+.breakfast-club .bc-dialog h1 {
+  margin: 0;
+  color: var(--bc-gold);
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.05;
+  text-shadow: 0 4px 0 #7b3d12;
+}
+.breakfast-club .bc-dialog p {
+  max-width: 34em;
+  margin: 0;
+}
+.breakfast-club .bc-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 4px 4px 8px;
+  touch-action: pan-x;
+}
+.breakfast-club .bc-row button {
+  flex: none;
+  border: 3px solid #6a5a7a;
+  border-radius: 12px;
+  background: var(--bc-dark);
+}
+.breakfast-club .bc-row button[aria-pressed="true"] {
+  border-color: var(--bc-gold);
+  background: var(--bc-plum);
+}
+.breakfast-club .bc-hero {
+  width: 92px;
+  padding: 4px;
+  font-size: 13px;
+  line-height: 1.15;
+}
+.breakfast-club .bc-hero i {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: auto;
+  background-repeat: no-repeat;
+}
+.breakfast-club .bc-weapon {
+  padding: 4px;
+}
+.breakfast-club .bc-icon {
+  display: block;
+  background-repeat: no-repeat;
+}
+.breakfast-club .bc-note {
+  font-size: 15px;
+}
+.breakfast-club .bc-help {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.breakfast-club .bc-result {
+  display: flex;
+  gap: 28px;
+  margin: 4px 0;
+}
+.breakfast-club .bc-result dt {
+  font-size: 14px;
+  opacity: 0.85;
+}
+.breakfast-club .bc-result dd {
+  margin: 0;
+  color: var(--bc-gold);
+  font-size: 26px;
+  font-weight: 800;
+}
+.breakfast-club .bc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+.breakfast-club .bc-big {
+  height: 48px;
+  padding: 0 30px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--bc-gold);
+  box-shadow: 0 5px 0 #b9793a;
+  color: var(--bc-dark);
+  font-size: 20px;
+  font-weight: 800;
+}
+.breakfast-club .bc-second {
+  height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--bc-plum);
+  border-radius: 12px;
+  background: var(--bc-dark);
+}
+.breakfast-club .bc-actions .bc-small {
+  margin-left: 0;
+}
+@media (orientation: portrait) {
+  .breakfast-club .bc-coins {
+    display: block;
+    margin: 0 4px 6px 0;
+  }
+  .breakfast-club .bc-map {
+    width: 100px;
+    height: 62px;
+  }
+  .breakfast-club .bc-tip {
+    bottom: 190px;
+    max-width: 80vw;
+  }
+}
+/* The cereal box */
+.breakfast-club .bc-box {
+  --bc-box: 256px;
+  position: relative;
+  width: var(--bc-box);
+  height: calc(var(--bc-box) * 1.1875);
+  overflow: hidden;
+}
+.breakfast-club .bc-box-film {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--bc-box);
+  height: calc(var(--bc-box) * 1.1875);
+  background-size: calc(var(--bc-box) * 8) auto;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+.breakfast-club .bc-prize {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  display: grid;
+  margin-left: -48px;
+  animation: bc-prize 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+  filter: drop-shadow(0 0 14px currentColor);
+}
+.breakfast-club .bc-prize .bc-icon,
+.breakfast-club .bc-toys .bc-icon {
+  image-rendering: pixelated;
+}
+@keyframes bc-prize {
+  from {
+    transform: translateY(90px) scale(0.2);
+  }
+}
+.breakfast-club .bc-toy-text {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+.breakfast-club .bc-toy [role="status"] {
+  min-height: 3.6em;
+}
+.breakfast-club .bc-dialog .bc-effect {
+  font-size: 22px;
+  font-weight: 800;
+}
+/* Phone on its side: picture on the left, words on the right. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .breakfast-club .bc-toy {
+    grid-template-columns: auto 1fr;
+    column-gap: 20px;
+    width: min(100%, 640px);
+  }
+  .breakfast-club .bc-toy .bc-box {
+    grid-row: 1 / 3;
+  }
+  .breakfast-club .bc-toy h1 {
+    grid-column: 2;
+    align-self: end;
+  }
+  .breakfast-club .bc-toy .bc-toy-text {
+    grid-column: 2;
+    align-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .breakfast-club .bc-banner {
+    animation: none;
+  }
+  .breakfast-club .bc-prize {
+    animation: none;
+  }
+  .breakfast-club .bc-bar i {
+    transition: none;
+  }
+}

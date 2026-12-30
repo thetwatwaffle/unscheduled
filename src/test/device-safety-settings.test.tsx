@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DeviceSafetySettings, PrivacyLock } from "@/components/device-safety";
 import { PRIVACY_LOCK_AFTER_MS } from "@/lib/device-safety";
+import { markVoiceCall } from "@/lib/voice-in-call";
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
@@ -281,4 +282,29 @@ describe("device safety PIN settings", () => {
     expect(rpc.mock.calls.filter(([name]) => name === "renew_privacy_session")).toHaveLength(1);
   });
 
+  it("does not ask for the code while the member is in a voice chat, and counts time away again once the call ends", async () => {
+    storedPin = "483726"; serverUnlocked = true;
+    const call = {};
+    await openSettings();
+    let now = Date.now(); vi.spyOn(Date, "now").mockImplementation(() => now);
+    await act(async () => { markVoiceCall(call, true); });
+    expect(rpc).toHaveBeenCalledWith("renew_privacy_session");
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    now += 3 * PRIVACY_LOCK_AFTER_MS;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.queryByRole("heading", { name: "Enter your code" })).not.toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalledWith("lock_privacy_session");
+    // The call ends while the page is off screen: the twenty minutes start from that moment.
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    await act(async () => { markVoiceCall(call, false); });
+    now += PRIVACY_LOCK_AFTER_MS;
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    await act(async () => { fireEvent(document, new Event("visibilitychange")); });
+    expect(screen.getByRole("heading", { name: "Enter your code" })).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith("lock_privacy_session");
+  });
+
 });
+

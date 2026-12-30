@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, X } from "lucide-react";
+import { startTransition, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowDown, ArrowLeft, ArrowUp, Check, ChevronDown, ChevronRight, CornerDownRight, Eraser, FolderPlus, Hash, ImagePlus, Loader2, Lock, Pencil, Plus, Reply, Send, Smile, Store, Trash2, UserRound, Volume2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,16 +18,18 @@ import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } 
 import { chatPlainText } from "@/lib/chat-format";
 import { applyMention, decodeMentions, encodeMentions, mentionMatches, mentionQuery, mentionsMember } from "@/lib/chat-mentions";
 import { ChatHelp } from "@/components/chat-help";
+import { MemberBadges } from "@/components/member-badges";
 import { type MemberProfile } from "@/components/member-profiles";
 import { useAccountSession } from "@/components/account-session";
 import { supabase } from "@/integrations/supabase/client";
 import { myAccountOptions } from "@/lib/account-queries";
 import { memberProfilesOptions } from "@/lib/member-profile-queries";
 import { CHAT_PAGE_SIZE, CHAT_STAFF_LEVELS, chatMessagesOptions, chatRoomSlug, chatTreeOptions, chatVendorChoicesOptions, isChatRoomLocked, useChatRoomRealtime, type ChatCategory, type ChatChannel, type ChatStaffLevel, type ChatReplyTarget } from "@/lib/chat-queries";
-import { editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
+import { clearChatRoom, editChatMessage, removeChatMessage, sendChatMessage } from "@/lib/chat.functions";
 import { MAX_CHAT_BODY } from "@/lib/chat-schema";
 import { CHAT_FULL_HISTORY, isNearBottom } from "@/lib/chat-scroll";
-import { chatFontSize, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
+import { chatFontSize, clampVoiceShare, DEFAULT_VOICE_SHARE, enterShouldSend, useChatPrefs } from "@/lib/chat-prefs";
+import { chatVoicePresenceOptions, useSiteVoice, VoiceCallControls } from "@/components/voice/site-voice";
 
 export const Route = createFileRoute("/_authenticated/chat")({
   head: () => ({ meta: [
@@ -67,7 +69,12 @@ function ChatPage() {
   useEffect(() => { if (linkedRoom) { setSelectedId(linkedRoom); setOpenRoom(true); } }, [linkedRoom]);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [editor, setEditor] = useState<Editor | null>(null);
-  const room = tree.rooms.find((r) => r.id === selectedId) ?? tree.rooms.find((r) => !r.parent_id) ?? tree.rooms[0];
+  const room = tree.rooms.find((r) => r.id === selectedId) ?? tree.rooms.find((r) => !r.parent_id && r.kind === "text") ?? tree.rooms[0];
+  const site = useSiteVoice();
+  const hasVoice = tree.rooms.some((r) => r.kind === "voice");
+  const { data: presence = {} } = useQuery({ ...chatVoicePresenceOptions, enabled: hasVoice });
+  /** Who is in a voice channel: the live call when I am in it, otherwise the latest look the site took. */
+  const inVoice = (id: string): string[] => site.voice.status === "on" && site.room?.id === id ? site.voice.people.map((p) => p.name) : presence[id] ?? [];
   const parent = room?.parent_id ? tree.rooms.find((r) => r.id === room.parent_id) : undefined;
 
   const groups = useMemo(() => {
@@ -112,7 +119,10 @@ function ChatPage() {
                   const threads = tree.rooms.filter((r) => r.parent_id === channel.id);
                   return <li key={channel.id}>
                     <RoomRow room={channel} locked={isChatRoomLocked(channel, tree.rooms, tree.categories)} active={room?.id === channel.id} onPick={pick} isAdmin={isAdmin}
-                      onEdit={() => setEditor({ kind: "edit-room", room: channel })} onAddThread={() => setEditor({ kind: "new-thread", parent: channel })} />
+                      onEdit={() => setEditor({ kind: "edit-room", room: channel })} {...(channel.kind === "voice" ? {} : { onAddThread: () => setEditor({ kind: "new-thread", parent: channel }) })} />
+                    {channel.kind === "voice" && inVoice(channel.id).length ? <ul aria-label={`In ${channel.name}`} className="mb-1 ml-9 flex flex-col text-sm text-muted-foreground">
+                      {inVoice(channel.id).map((name, i) => <li key={`${name}-${i}`} className="truncate py-0.5">{name}</li>)}
+                    </ul> : null}
                     {threads.length ? <ul className="ml-5 flex flex-col gap-0.5 border-l border-border pl-1">
                       {threads.map((t) => <li key={t.id}><RoomRow room={t} thread locked={isChatRoomLocked(t, tree.rooms, tree.categories)} active={room?.id === t.id} onPick={pick} isAdmin={isAdmin} onEdit={() => setEditor({ kind: "edit-room", room: t })} /></li>)}
                     </ul> : null}
@@ -128,7 +138,7 @@ function ChatPage() {
         </div>
       </aside>
       <main className={`min-w-0 flex-1 flex-col md:flex ${openRoom ? "flex" : "hidden"}`}>
-        {room ? <RoomView key={room.id} room={room} parent={parent} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
+        {room ? <RoomView key={room.id} room={room} parent={parent} {...(room.kind === "voice" ? { voice: <VoicePanel room={room} here={inVoice(room.id)} /> } : {})} locked={isChatRoomLocked(room, tree.rooms, tree.categories)} profiles={profiles} canModerate={me.level === "admin" || me.level === "moderator"} onBack={() => setOpenRoom(false)} />
           : <p className="p-6 text-muted-foreground">No channels yet.</p>}
       </main>
     </div>
@@ -150,9 +160,9 @@ function RoomRow({ room, active, locked, thread = false, isAdmin, onPick, onEdit
   return <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center rounded-md ${active ? "bg-primary/25 text-foreground" : "text-muted-foreground hover:bg-primary/10 hover:text-foreground"}`}>
     <button type="button" onClick={() => onPick(room.id)} aria-current={active ? "page" : undefined}
       className={`flex min-h-11 min-w-0 items-center gap-3 px-2 py-2 text-left text-[17px] md:min-h-9 md:gap-2 md:py-1.5 md:text-[15px] ${active ? "font-medium" : ""}`}>
-      {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}
+      {thread ? <CornerDownRight className="h-4 w-4 shrink-0 opacity-70" aria-hidden /> : room.kind === "voice" ? <><Volume2 className="h-5 w-5 shrink-0 opacity-80 md:h-4 md:w-4" aria-hidden /><span className="sr-only">Voice channel{locked ? ", restricted" : ""}: </span></> : <ChannelMark locked={locked} className="h-5 w-5 opacity-80 md:h-4 md:w-4" />}
       <span className="truncate">{room.name}</span>
-      {thread && locked ? <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Restricted" /> : null}
+      {(thread || room.kind === "voice") && locked ? <Lock className="h-3 w-3 shrink-0 opacity-70" aria-label="Restricted" /> : null}
     </button>
     {isAdmin ? <div className="flex pr-1">
       {onAddThread ? <Button variant="ghost" size="icon" className="h-6 w-6" aria-label={`New thread in ${room.name}`} onClick={onAddThread}><Plus className="h-3.5 w-3.5" aria-hidden /></Button> : null}
@@ -170,9 +180,11 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClear, setConfirmClear] = useState(false);
   const isCategory = editor.kind === "new-category" || editor.kind === "edit-category";
   const isThread = editor.kind === "new-thread" || (editor.kind === "edit-room" && !!editor.room.parent_id);
-  const canLinkVendor = !isCategory && !isThread;
+  const [voiceKind, setVoiceKind] = useState(editor.kind === "edit-room" && editor.room.kind === "voice");
+  const canLinkVendor = !isCategory && !isThread && !voiceKind;
   const [vendorId, setVendorId] = useState(editor.kind === "edit-room" ? editor.room.vendor_id ?? "" : "");
   const { data: vendors = [] } = useQuery({ ...chatVendorChoicesOptions, enabled: canLinkVendor });
   const [level, setLevel] = useState<ChatStaffLevel>(editor.kind === "edit-category" ? editor.category.minimum_role : editor.kind === "edit-room" ? editor.room.minimum_role : "member");
@@ -199,7 +211,7 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     switch (editor.kind) {
       case "new-category": return run(() => supabase.from("chat_categories").insert({ name: trimmed, minimum_role: level, position: Date.now() % 2_000_000_000 }));
       case "edit-category": return run(() => supabase.from("chat_categories").update({ name: trimmed, minimum_role: level }).eq("id", editor.category.id));
-      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, vendor_id: vendorId || null, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
+      case "new-channel": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), category_id: editor.categoryId, kind: voiceKind ? "voice" : "text", vendor_id: voiceKind ? null : vendorId || null, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
       case "new-thread": return run(() => supabase.from("chat_rooms").insert({ name: trimmed, description: desc, slug: chatRoomSlug(trimmed), parent_id: editor.parent.id, category_id: editor.parent.category_id, minimum_role: level, created_by: myId, position: Date.now() % 2_000_000_000 }).select("id").single());
       case "edit-room": return run(() => supabase.from("chat_rooms").update({ name: trimmed, description: desc, minimum_role: level, ...(canLinkVendor ? { vendor_id: vendorId || null } : {}) }).eq("id", editor.room.id));
     }
@@ -209,6 +221,20 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
     if (editor.kind === "edit-category") return run(() => supabase.from("chat_categories").delete().eq("id", editor.category.id));
     if (editor.kind === "edit-room") return run(() => supabase.from("chat_rooms").delete().eq("id", editor.room.id));
     return undefined;
+  }
+
+  /** Deletes every message in this room; the room itself stays. The database refuses anyone but an admin. */
+  async function clearMessages() {
+    if (editor.kind !== "edit-room") return;
+    setBusy(true); setError("");
+    try {
+      const result = await clearChatRoom({ data: { roomId: editor.room.id } });
+      if (!result.success) { setError("The messages could not be cleared."); return; }
+      await client.invalidateQueries({ queryKey: ["chat-messages", editor.room.id] });
+      toast.success(result.removed === 1 ? "1 message cleared." : `${result.removed.toLocaleString("en-US")} messages cleared.`);
+      onClose();
+    } catch { setError("The messages could not be cleared."); }
+    finally { setBusy(false); }
   }
 
   const deleteWarning = editor.kind === "edit-category"
@@ -222,6 +248,13 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
         <label className="text-sm">Name
           <Input className="mt-1" value={name} maxLength={60} autoFocus onChange={(e) => setName(e.target.value)} />
         </label>
+        {editor.kind === "new-channel" ? <div className="text-sm"><span id="chat-kind-label">Type</span>
+          <Select value={voiceKind ? "voice" : "text"} onValueChange={(v) => setVoiceKind(v === "voice")}>
+            <SelectTrigger aria-labelledby="chat-kind-label" className="mt-1"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="text">Text channel</SelectItem><SelectItem value="voice">Voice channel</SelectItem></SelectContent>
+          </Select>
+          <p className="mt-1 text-xs text-muted-foreground">{voiceKind ? "Members talk here, with a camera or a shared screen if they choose. It has its own written chat under the voice window, and cannot be changed to text later." : "Members write messages here."}</p>
+        </div> : null}
         {!isCategory ? <label className="text-sm">Description (optional)
           <Input className="mt-1" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
         </label> : null}
@@ -241,17 +274,76 @@ function EditorDialog({ editor, onClose, onCreated }: { editor: Editor; onClose:
             ? (isCategory ? "Members see this category." : isThread ? "Members who can open the channel see this thread." : "Members see this channel, unless its category is staff only.")
             : `Hidden from everyone else${isCategory ? ", along with every channel inside it" : isThread ? "" : ", along with its threads"}.`}</p>
         </div>
+        {editor.kind === "edit-room" ? <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
+          {confirmClear ? <p role="alert" className="text-sm text-destructive">This permanently deletes every message and picture in {editor.room.name}, for everyone. It cannot be undone. The {noun} itself stays{isThread ? "" : ", and its threads keep their messages"}.</p> : null}
+          {confirmClear
+            ? <div className="flex flex-wrap gap-2">
+              <Button type="button" variant="destructive" disabled={busy} onClick={() => void clearMessages()}><Eraser aria-hidden />Yes, clear all messages</Button>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmClear(false)}>Cancel</Button>
+            </div>
+            : <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirmClear(true); setConfirmDelete(false); }}><Eraser aria-hidden />Clear all messages</Button>}
+        </div> : null}
         {error ? <p role="alert" className="text-xs text-destructive">{error}</p> : null}
         {confirmDelete ? <p role="alert" className="text-sm text-destructive">{deleteWarning}</p> : null}
         <DialogFooter className="gap-2 sm:justify-between">
           {editor.kind.startsWith("edit") ? (confirmDelete
             ? <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}><Trash2 aria-hidden />Yes, delete {noun}</Button>
-            : <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmDelete(true)}><Trash2 aria-hidden />Delete</Button>) : <span />}
+            : <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirmDelete(true); setConfirmClear(false); }}><Trash2 aria-hidden />Delete</Button>) : <span />}
           <Button type="submit" disabled={busy}>{editor.kind.startsWith("new") ? `Create ${noun}` : "Save"}</Button>
         </DialogFooter>
       </form>
     </DialogContent>
   </Dialog>;
+}
+
+/** A voice channel: who is in it, and the way in. The call itself lives above the page, so leaving this screen keeps it going. */
+/** The voice part of a voice channel: the join button and who is here, or the call's buttons and captions. It sits above the channel's chat. */
+function VoicePanel({ room, here }: { room: ChatChannel; here: string[] }) {
+  const site = useSiteVoice();
+  const mine = site.room?.id === room.id;
+  const joined = mine && site.voice.status === "on";
+  const joining = mine && site.voice.status === "joining";
+  if (joined) return <VoiceCallControls voice={site.voice} />;
+  return <>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <Button disabled={site.voice.status === "joining"} onClick={() => site.joinRoom({ id: room.id, name: room.name })}>{joining ? <Loader2 className="animate-spin" aria-hidden /> : <Volume2 aria-hidden />}{joining ? "Joining…" : "Join voice"}</Button>
+      <h2 className="text-sm font-semibold">{here.length ? "In voice now" : "Nobody is in voice right now."}</h2>
+    </div>
+    {here.length ? <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm" aria-label="In voice now">{here.map((name, i) => <li key={`${name}-${i}`} className="truncate">{name}</li>)}</ul> : null}
+    {site.voice.status === "on" && !mine ? <p className="mt-2 text-xs text-muted-foreground">Joining here takes you out of {site.room?.name ?? "your other voice channel"}.</p> : null}
+    <p className="mt-2 text-xs text-muted-foreground">Your microphone is on as soon as you join; your camera stays off unless you turn it on, and from a computer you can share one window or tab. Voice stays on while you use the rest of the site, until you leave.</p>
+  </>;
+}
+
+/** The voice window above a voice channel's chat, with a bar under it the member drags (or moves with the arrow keys) to resize it. */
+function VoiceWindow({ share, onResize, children }: { share: number; onResize: (share: number) => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement | null>(null);
+  const [dragged, setDragged] = useState<number | null>(null);
+  const shown = dragged ?? share;
+  /** The share of the room the window would take if its bottom edge sat at this height on the screen. */
+  function shareAt(y: number) {
+    const el = box.current;
+    const room = el?.parentElement;
+    if (!el || !room || !room.clientHeight) return shown;
+    return clampVoiceShare((y - el.getBoundingClientRect().top) / room.clientHeight * 100);
+  }
+  return <>
+    <div ref={box} data-testid="voice-window" className="min-h-0 shrink-0 overflow-y-auto px-3 py-2 md:px-4" style={{ flexBasis: `${shown}%` }}>{children}</div>
+    <div role="separator" tabIndex={0} aria-orientation="horizontal" aria-label="Resize the voice window" aria-valuenow={Math.round(shown)} aria-valuemin={0} aria-valuemax={100}
+      className="flex h-5 shrink-0 cursor-row-resize touch-none items-center justify-center border-y border-border bg-background/60 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); setDragged(shown); }}
+      onPointerMove={(event) => { if (dragged !== null) setDragged(shareAt(event.clientY)); }}
+      onPointerUp={() => { if (dragged !== null) onResize(dragged); setDragged(null); }}
+      onPointerCancel={() => setDragged(null)}
+      onDoubleClick={() => onResize(DEFAULT_VOICE_SHARE)}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        onResize(clampVoiceShare(share + (event.key === "ArrowDown" ? 4 : -4)));
+      }}>
+      <span aria-hidden className="h-1 w-12 rounded-full bg-muted-foreground/60" />
+    </div>
+  </>;
 }
 
 /** A send failure whose wording is safe to show as it is. */
@@ -269,7 +361,7 @@ function SmallAvatar({ profile }: { profile: MemberProfile | undefined }) {
   </div>;
 }
 
-function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { room: ChatChannel; parent: ChatChannel | undefined; locked: boolean; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void }) {
+function RoomView({ room, parent, locked, profiles, canModerate, onBack, voice }: { room: ChatChannel; parent: ChatChannel | undefined; locked: boolean; profiles: MemberProfile[]; canModerate: boolean; onBack: () => void; voice?: ReactNode }) {
   const [limit, setLimit] = useState(CHAT_PAGE_SIZE);
   const options = useMemo(() => chatMessagesOptions(room.id, limit), [room.id, limit]);
   const { data: messages } = useSuspenseQuery(options);
@@ -444,7 +536,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
     <header className={cn("min-h-14 items-center gap-1.5 border-b border-border px-2 py-1.5 md:px-4", shopId ? "grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]" : "flex")}>
       <div className="flex min-w-0 items-center gap-1.5">
         <Button variant="ghost" size="icon" className="shrink-0 md:hidden" aria-label="Show channels" onClick={onBack}><ArrowLeft aria-hidden /></Button>
-        <ChannelMark locked={locked} className="h-5 w-5 shrink-0 text-muted-foreground" />
+        {room.kind === "voice" ? <Volume2 className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden /> : <ChannelMark locked={locked} className="h-5 w-5 shrink-0 text-muted-foreground" />}
         <div className="min-w-0">
           <h1 className="truncate text-[17px] leading-tight font-bold">{parent ? <span className="text-muted-foreground">{parent.name} › </span> : null}{room.name}</h1>
           {room.description ? <p className="truncate text-[13px] leading-tight text-muted-foreground">{room.description}</p> : null}
@@ -453,6 +545,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
       {shopId ? <Link to="/market/$vendorId" params={{ vendorId: shopId }} className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-primary px-3 font-mono text-xs font-semibold uppercase tracking-wider text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"><Store className="h-4 w-4" aria-hidden />Store</Link> : null}
       <div className={shopId ? "flex justify-end" : "contents"}><ChatHelp prefs={prefs} onChange={setPrefs} /></div>
     </header>
+    {voice ? <VoiceWindow share={prefs.voiceShare} onResize={(voiceShare) => setPrefs({ voiceShare })}>{voice}</VoiceWindow> : null}
     <div className="relative flex min-h-0 flex-1 flex-col">
     <div className="absolute top-2 right-3 z-10 flex gap-1.5 md:right-5">
       <Button variant="secondary" size="icon" className="size-9 rounded-full border border-border shadow-md" aria-label="Go to the first message" onClick={goToStart}><ArrowUp aria-hidden /></Button>
@@ -485,7 +578,7 @@ function RoomView({ room, parent, locked, profiles, canModerate, onBack }: { roo
             {grouped ? <span><span className="sr-only">{chatTime(time)}</span></span> : <SmallAvatar profile={author} />}
             <div className="min-w-0">
               {grouped ? null : <p className="flex flex-wrap items-baseline gap-x-2 leading-[1.375rem]">
-                <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}</span>
+                <span className="text-[1em] font-semibold break-words">{author?.display_name ?? "Member"}<MemberBadges userId={message.author_id} /></span>
                 <span className="text-xs text-muted-foreground">{chatTime(time)}</span>
               </p>}
               {message.body ? <ChatBody body={message.body} nameOf={nameOf} emojis={emojis} /> : null}

@@ -1,17 +1,20 @@
+import { MemberBadges } from "@/components/member-badges";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Pencil, ShoppingCart, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { AccountFrame } from "@/components/account-frame";
 import { Stars } from "@/components/market/market-card";
+import { ProductStockEditor, ProductStockLine } from "@/components/market/product-stock";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAccountSession } from "@/components/account-session";
 import { myAccountOptions } from "@/lib/account-queries";
+import { isSoldOut } from "@/lib/product-stock";
 import { formatUsd } from "@/lib/market-math";
-import { canReviewOptions, productOptions, reviewsOptions } from "@/lib/market-queries";
+import { canReviewOptions, myStoreOptions, productOptions, reviewsOptions } from "@/lib/market-queries";
 
 export const Route = createFileRoute("/_authenticated/market/product/$productId")({
   head: () => ({ meta: [
@@ -38,14 +41,18 @@ function ProductPage() {
   const { data: product } = useSuspenseQuery(productOptions(productId));
   const queryClient = useQueryClient();
   const user = useAccountSession();
+  // Either owner of the store may set the stock.
+  const { data: myStore } = useQuery(myStoreOptions);
   const navigate = useNavigate();
   const [optionId, setOptionId] = useState(product?.options[0]?.id ?? "");
   const [adding, setAdding] = useState(false);
   if (!product) return null;
   const option = product.options.find((o) => o.id === optionId);
+  // The database refuses the order itself (take_order_stock); this only saves the buyer a wasted step.
+  const soldOut = isSoldOut(product.stock_quantity);
 
   async function addToCart() {
-    if (!option || !user) return;
+    if (!option || !user || soldOut) return;
     setAdding(true);
     try {
       const { data: existing } = await supabase.from("cart_items").select("id,quantity").eq("option_id", option.id).maybeSingle();
@@ -74,8 +81,10 @@ function ProductPage() {
             </select>
           </> : <p className="mt-8 text-sm text-muted-foreground">No sizes are available for this listing yet.</p>}
           {option && <p className="mt-6 font-display text-3xl">{formatUsd(option.price_cents)}</p>}
+          <ProductStockLine quantity={product.stock_quantity} />
           <p className="mt-2 text-sm text-muted-foreground">Shipping: {product.vendors?.shipping_cents ? `${formatUsd(product.vendors.shipping_cents)} per order from this vendor` : "Free"}</p>
-          <Button className="mt-6" size="lg" onClick={addToCart} disabled={!option || adding}><ShoppingCart /> {adding ? "Adding…" : "Add to cart"}</Button>
+          <Button className="mt-6" size="lg" onClick={addToCart} disabled={!option || adding || soldOut}><ShoppingCart /> {adding ? "Adding…" : soldOut ? "Out of stock" : "Add to cart"}</Button>
+          {user && myStore?.id === product.vendor_id && <ProductStockEditor productId={product.id} quantity={product.stock_quantity} />}
         </div>
       </div>
       <Reviews productId={productId} />
@@ -140,7 +149,7 @@ function Reviews({ productId }: { productId: string }) {
     </form>}
     <ul className="mt-8 divide-y divide-border">
       {reviews.map((r) => <li key={r.id} className="py-5">
-        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium"><Stars value={r.rating} className="mr-2" />{r.author_name}<MemberBadges userId={r.user_id} /></p>
           <div className="flex items-center gap-2"><time className="font-mono text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}{r.edit_count > 0 && " · edited"}</time>
             {r.user_id === user?.id && r.edit_count === 0 && editing?.id !== r.id && <Button variant="ghost" size="icon" aria-label="Edit my review" onClick={() => { setEditError(""); setEditing({ id: r.id, rating: r.rating, comment: r.comment ?? "" }); }}><Pencil /></Button>}
             {canRemove && <Button variant="ghost" size="icon" aria-label="Remove this review" onClick={() => remove(r.id)}><Trash2 /></Button>}</div></div>

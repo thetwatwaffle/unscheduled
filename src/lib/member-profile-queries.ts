@@ -1,12 +1,18 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { preparePicture } from "@/lib/picture-shrink";
+import { withNameCards } from "@/lib/member-name-cards";
 export const memberProfilesOptions = queryOptions({ queryKey: ["member-profiles"], refetchInterval: 30_000, queryFn: async () => {
-  const profiles: import("@/integrations/supabase/types").Database["public"]["Tables"]["member_profiles"]["Row"][] = [];
+  let profiles: import("@/integrations/supabase/types").Database["public"]["Tables"]["member_profiles"]["Row"][] = [];
   for(let offset=0;;offset+=500) {
     const {data,error}=await supabase.from("member_profiles").select("*").order("display_name").range(offset,offset+499);
     if(error) throw new Error("Member profiles could not be loaded.");
     profiles.push(...data); if(data.length<500) break;
   }
+  // Empty for members who can open the directory; names and pictures only for those who cannot.
+  const {data:cards,error:cardsError}=await supabase.rpc("member_name_cards");
+  if(cardsError) throw new Error("Member profiles could not be loaded.");
+  profiles=withNameCards(profiles,cards??[]);
   const {data:online,error}=await supabase.rpc("online_members");
   if(error) throw new Error("Member status could not be loaded.");
   const paths=[...new Set(profiles.flatMap(p=>[p.avatar_path,p.banner_path]).filter((p):p is string=>Boolean(p)))];
@@ -27,8 +33,7 @@ export const profileFavoritesOptions=queryOptions({queryKey:["profile-favorites"
  return {vendors,products};
 }});
 export async function uploadProfileImage(file:File,userId:string) {
- if(!["image/png","image/jpeg","image/webp","image/gif"].includes(file.type)||file.size>5*1024*1024)throw new Error("Choose a PNG, JPG, WEBP or GIF under 5 MB.");
- const extension=file.type==="image/jpeg"?"jpg":file.type.split("/")[1]??"png";
- const path=`${userId}/${crypto.randomUUID()}.${extension}`;
- const {error}=await supabase.storage.from("member-profiles").upload(path,file,{contentType:file.type});if(error)throw new Error("The photo could not be uploaded.");return path;
+ const ready=await preparePicture(file);
+ const path=`${userId}/${crypto.randomUUID()}.${ready.extension}`;
+ const {error}=await supabase.storage.from("member-profiles").upload(path,ready.blob,{contentType:ready.type});if(error)throw new Error("The photo could not be uploaded.");return path;
 }

@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { AccountFrame } from "@/components/account-frame";
 import { useAccountSession } from "@/components/account-session";
 import { loginMember, verifyMemberCredentials } from "@/lib/accounts.functions";
+import { finishEmailConfirmations } from "@/lib/account-emails.functions";
+import { emailLinkOutcome } from "@/lib/email-link-outcome";
 import { LOGIN_FAILED_MESSAGE, SIGN_IN_ERROR_MESSAGE } from "@/lib/location-failsafe";
 import { stopLoginLocationWatch } from "@/lib/login-location-warmup";
 import { LocationDataAgreement } from "@/components/location-data-agreement";
@@ -26,6 +28,9 @@ export const Route = createFileRoute("/auth")({
   component: LoginPage,
 });
 
+// The confirmation link returns here with its result after the "#". Read it as the page loads, before anything can tidy the address bar.
+let landingHash = typeof window === "undefined" ? "" : window.location.hash;
+
 function LoginPage() {
   const user = useAccountSession();
   const navigate = useNavigate();
@@ -42,6 +47,20 @@ function LoginPage() {
   // swapping to the signed-in layout for a moment: that swap made the whole page jump.
   const [entered, setEntered] = useState(false);
   const showMember = Boolean(user) && !entered;
+  const finishConfirmations = useServerFn(finishEmailConfirmations);
+  const [notice, setNotice] = useState("");
+  useEffect(() => {
+    const outcome = emailLinkOutcome(window.location.hash || landingHash);
+    landingHash = "";
+    if (!outcome) return;
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    if (outcome === "expired") { setNotice("That confirmation link has expired or was already used. Log in and tap “Resend confirmation email” to get a fresh one."); return; }
+    setNotice("Confirming your email address…");
+    void finishConfirmations().then((result) => setNotice(result.confirmed
+      ? "Your email address is confirmed. “Forgot password” can now reach you."
+      : "That link was accepted. If you are replacing an older email address, also open the link sent to that address to finish the change."))
+      .catch(() => setNotice("That link was accepted. Log in to finish confirming your email address."));
+  }, [finishConfirmations]);
   useEffect(() => {
     const message = sessionStorage.getItem("trs-access-message");
     if (message) { setError(message); sessionStorage.removeItem("trs-access-message"); }
@@ -92,6 +111,7 @@ function LoginPage() {
     <main className="mx-auto max-w-md px-5 py-16 md:py-24">
       <p className="font-mono text-xs uppercase text-primary">Member access</p>
       <h1 className="mt-4 font-display text-4xl font-semibold">Log in.</h1>
+      {notice && <p role="status" data-testid="email-link-notice" className="mt-6 rounded-lg border border-primary/60 bg-card p-4 text-sm leading-6">{notice}</p>}
       {showMember ? <Button asChild className="mt-8"><Link to="/vault">Enter the Vault <ArrowRight /></Link></Button> : <>
         <div data-testid="login-box" className="mt-8 rounded-lg border border-neon-pink px-4 pb-3 pt-5 shadow-[0_0_10px_-4px_var(--neon-pink)] sm:px-5">
         <form onSubmit={submit} autoComplete="off" className="space-y-5">

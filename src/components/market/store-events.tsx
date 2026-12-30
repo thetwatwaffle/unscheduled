@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { AutosaveStatus } from "@/components/autosave-status";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { MarketSelect } from "@/components/market/market-select";
 import { useFieldAutosave } from "@/hooks/use-field-autosave";
 import { clearFormDraft, formDraftOptions, writeFormDraft } from "@/lib/form-drafts";
@@ -143,8 +144,8 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
     finally { setBusy(false); }
   }
 
-  return <form onSubmit={save} onBlur={autosaveDetails} aria-label="Events" className="mt-12 space-y-5 border-t border-border pt-8">
-    <h2 className="flex items-center gap-2 font-display text-2xl"><CalendarClock className="h-5 w-5 text-primary" aria-hidden /> Events</h2>
+  return <form onSubmit={save} onBlur={autosaveDetails} aria-label="Events" className="mt-12 border-t border-border pt-8">
+    <CollapsibleSection title="Events" hint={saved?.enabled ? "On" : "Off"} icon={<CalendarClock className="h-5 w-5 shrink-0 text-primary" aria-hidden />}><div className="mt-3 space-y-5">
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
       <label htmlFor="events-on" className="text-sm">Show the Events section on my store<span className="block text-xs text-muted-foreground">Off hides it from customers completely.</span></label>
       <Switch id="events-on" checked={enabled} onCheckedChange={setEnabled} />
@@ -197,5 +198,6 @@ export function StoreEventsForm({ vendorId, userId }: { vendorId: string; userId
         <AlertDialogDescription>The event ends now and disappears from your store straight away.{saved?.kind === "raffle" ? ` All ${saved.ticketCount} tickets given out for it are removed and cannot be brought back.` : ""} Your event wording is kept so you can start a new event later.</AlertDialogDescription></AlertDialogHeader>
       <AlertDialogFooter><AlertDialogCancel disabled={busy}>Keep event</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={(event) => { event.preventDefault(); void cancelEvent(); }}>{busy ? "Cancelling…" : "Cancel event"}</AlertDialogAction></AlertDialogFooter>
     </AlertDialogContent></AlertDialog>
+    </div></CollapsibleSection>
   </form>;
 }

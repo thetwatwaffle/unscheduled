@@ -58,7 +58,7 @@ use the editor.
 - Member time uses visible authenticated-route heartbeats and bounded database-clock interval unions per account; admin-only RLS totals prevent public exposure and overlapping tabs cannot inflate time.
 - Member-visible profile fields live separately from login profiles; owner-column grants protect edits, friends are private unilateral lists, and per-tab visible-session heartbeats expire presence after one minute.
 - Private messaging is PGP-only (/pgp-messages); Matrix was retired from website code and /messages redirects there, so never reintroduce a second private-chat stack without owner approval.
-- Discord links: staff-only set_member_discord_link; never a login.
+- Discord links: staff-only set_member_discord_link; IDs in member_discord_links (no browser grants); never a login.
 - Group chat: category > channel > thread, trigger-enforced; admin-only writes.
 - Agreement rule ids/version mirror accept_member_agreement; bump together.
 - Store policies save via save_vendor_store_policies; Inbox derives from live rows.

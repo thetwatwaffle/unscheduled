@@ -87,7 +87,7 @@ export const CHAT_STAFF_LEVELS: { value: ChatStaffLevel; label: string }[] = [
 const staffRank = (level: string) => Math.max(0, CHAT_STAFF_LEVELS.findIndex((l) => l.value === level));
 
 export type ChatCategory = { id: string; name: string; position: number; minimum_role: ChatStaffLevel };
-export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string; vendor_id: string | null; minimum_role: ChatStaffLevel };
+export type ChatChannel = ChatRoom & { category_id: string | null; parent_id: string | null; position: number; minimum_tier: string; vendor_id: string | null; minimum_role: ChatStaffLevel; kind: "text" | "voice" };
 
 type LevelRoom = { minimum_role?: string; parent_id: string | null; category_id?: string | null };
 /** The staff level a room really needs: the strictest of its own, its category's and, for a thread, its channel's. Mirrors can_access_chat_room. */
@@ -111,10 +111,10 @@ export const chatTreeOptions = queryOptions({
   queryFn: async (): Promise<{ categories: ChatCategory[]; rooms: ChatChannel[] }> => {
     const [cats, rooms] = await Promise.all([
       supabase.from("chat_categories").select("id,name,position,minimum_role").order("position").order("created_at"),
-      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier,vendor_id,minimum_role").order("position").order("created_at"),
+      supabase.from("chat_rooms").select("id,slug,name,description,category_id,parent_id,position,minimum_tier,vendor_id,minimum_role,kind").order("position").order("created_at"),
     ]);
     if (cats.error || rooms.error) throw new Error("Chat rooms could not be loaded.");
-    return { categories: cats.data, rooms: rooms.data };
+    return { categories: cats.data, rooms: rooms.data.map((room) => ({ ...room, kind: room.kind === "voice" ? "voice" as const : "text" as const })) };
   },
 });
 

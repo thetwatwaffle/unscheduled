@@ -82,8 +82,8 @@ export function AccountFrame({ children, signedIn = false }: { children: ReactNo
     {/* Members: the page area always fills the screen, so the footer never sits in view while a page is still loading and then jumps away. */}
     {signedIn ? <div className="min-h-dvh"><MemberAccessGate>{children}</MemberAccessGate></div> : children}
     {signedIn && <MemberMobileNavigation onSignOut={signOut} canAccess={canAccess} showAccountSettings={account.data?.level !== "member"} showVendorApplication={Boolean(account.data && store.isSuccess && account.data.level === "member" && showVendorApplicationLink(account.data.level, Boolean(store.data)))} />}
-    <footer className="mx-auto flex max-w-6xl flex-wrap gap-6 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
-      {signedIn ? <Link to="/support">Contact Us</Link> : <Link to="/contact">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
+    <footer className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-5 gap-y-1 border-t border-border px-5 py-8 font-mono text-xs text-muted-foreground">
+      {signedIn ? <Link to="/support" className="basis-full justify-center text-center">Contact Us</Link> : <Link to="/contact" className="basis-full justify-center text-center">Contact</Link>}<Link to="/terms">Terms &amp; Membership Agreement</Link><Link to="/policies">Policies &amp; Governance</Link>
     </footer>
   </div>;
 }

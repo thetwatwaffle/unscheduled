@@ -5,6 +5,7 @@ import { UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { CollapsibleSection } from "@/components/collapsible-section";
 import { AutosaveStatus } from "@/components/autosave-status";
 import { useFieldAutosave } from "@/hooks/use-field-autosave";
 import { clearFormDraft, draftText, formDraftOptions, writeFormDraft } from "@/lib/form-drafts";
@@ -74,9 +75,8 @@ export function StoreReferralsForm({ vendorId, userId }: { vendorId: string; use
     finally { setBusy(false); }
   }
   const totals = countedByReferrer(received);
-  return <section aria-labelledby="my-referrals-heading" className="mt-12 border-t border-border pt-8">
-    <form onSubmit={save} onBlur={autosaveRewards} aria-label="Referrals" className="space-y-5">
-      <h2 id="my-referrals-heading" className="flex items-center gap-2 font-display text-2xl"><UserPlus className="h-5 w-5 text-primary" aria-hidden /> Referrals</h2>
+  return <CollapsibleSection className="mt-12 border-t border-border pt-8" title="Referrals" hint={`${saved?.enabled ? "On" : "Off"} · ${received.length} received`} icon={<UserPlus className="h-5 w-5 shrink-0 text-primary" aria-hidden />}>
+    <form onSubmit={save} onBlur={autosaveRewards} aria-label="Referrals" className="mt-3 space-y-5">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
         <label htmlFor="referrals-on" className="text-sm">Accept referrals for my store<span className="block text-xs text-muted-foreground">Off removes your store from the Referrals page. If no store accepts referrals, members don't see the Referrals button in the Vault.</span></label>
         <Switch id="referrals-on" checked={enabled} onCheckedChange={setEnabled} />
@@ -94,5 +94,5 @@ export function StoreReferralsForm({ vendorId, userId }: { vendorId: string; use
     {received.length ? <ul className="mt-4 space-y-3">{received.map((r) => <ReceivedRow key={r.id} referral={r} vendorId={vendorId} />)}</ul>
       : <p className="mt-3 text-sm text-muted-foreground">No referrals yet. They appear here when a member refers someone to your store.</p>}
     <p className="mt-3 text-xs text-muted-foreground">After you have invited the person and they have joined, tap Verify Referral. It is then added to the account of the member who referred them, and they can see it.</p>
-  </section>;
+  </CollapsibleSection>;
 }

@@ -8,10 +8,10 @@ export const getVendorPremiumOffers = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<VendorPremiumOffers | null> => {
     const { setResponseHeader } = await import("@tanstack/react-start/server");
     setResponseHeader("Cache-Control", "no-store");
-    const { supabase, userId } = context;
+    const { supabase } = context;
     const [active, store] = await Promise.all([
       supabase.rpc("member_session_active"),
-      supabase.from("vendors").select("id").eq("user_id", userId).maybeSingle(),
+      supabase.rpc("my_store_id"),
     ]);
     if (active.error || store.error) throw new Error("Premium features could not be loaded.");
     if (!active.data || !store.data) return null;

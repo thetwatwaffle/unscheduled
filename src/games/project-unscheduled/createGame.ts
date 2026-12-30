@@ -42,3 +42,8 @@ export function createGame(parent: HTMLElement, host: GameHost): Phaser.Game {
   game.registry.set(REG_HOST, host);
   return game;
 }
+
+/** The editor owns a separate preview scene; normal gameplay is never mounted alongside it. */
+export { createEditorGame } from "./editor/preview";
+/** Separate fixed-room interaction test; does not mount the game scenes. */
+export { createPrototypeGame } from "./editor/prototypeScene";

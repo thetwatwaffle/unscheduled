@@ -68,8 +68,10 @@ export type Database = {
           claimed_at: string | null
           created_at: string
           created_by: string
+          customer_grant: boolean
           expires_at: string
           id: string
+          max_uses: number | null
           multi_use: boolean
           revoked_at: string | null
           revoked_by: string | null
@@ -84,8 +86,10 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           created_by: string
+          customer_grant?: boolean
           expires_at: string
           id?: string
+          max_uses?: number | null
           multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
@@ -99,8 +103,10 @@ export type Database = {
           claimed_at?: string | null
           created_at?: string
           created_by?: string
+          customer_grant?: boolean
           expires_at?: string
           id?: string
+          max_uses?: number | null
           multi_use?: boolean
           revoked_at?: string | null
           revoked_by?: string | null
@@ -291,6 +297,49 @@ export type Database = {
           reviewed_at?: string | null
           reviewed_by?: string | null
           user_id?: string
+        }
+        Relationships: []
+      }
+      badges: {
+        Row: {
+          audience: string
+          category: string
+          created_at: string
+          created_by: string | null
+          description: string
+          detail: string | null
+          id: string
+          image_path: string | null
+          name: string
+          rule: string | null
+          threshold: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          audience?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          detail?: string | null
+          id?: string
+          image_path?: string | null
+          name: string
+          rule?: string | null
+          threshold?: number | null
+        }
+        Update: {
+          audience?: string
+          category?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          detail?: string | null
+          id?: string
+          image_path?: string | null
+          name?: string
+          rule?: string | null
+          threshold?: number | null
         }
         Relationships: []
       }
@@ -551,6 +600,7 @@ export type Database = {
           created_by: string | null
           description: string
           id: string
+          kind: string
           minimum_role: Database["public"]["Enums"]["app_role"]
           minimum_tier: Database["public"]["Enums"]["membership_tier"]
           name: string
@@ -566,6 +616,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          kind?: string
           minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name: string
@@ -580,6 +631,7 @@ export type Database = {
           created_by?: string | null
           description?: string
           id?: string
+          kind?: string
           minimum_role?: Database["public"]["Enums"]["app_role"]
           minimum_tier?: Database["public"]["Enums"]["membership_tier"]
           name?: string
@@ -793,6 +845,34 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      landing_visits: {
+        Row: {
+          details: NonNullable<Json>
+          device: string
+          id: string
+          ip: unknown
+          seen_at: string
+          user_agent: string
+        }
+        ComputedFields: never
+        Insert: {
+          details?: NonNullable<Json>
+          device: string
+          id?: string
+          ip: unknown
+          seen_at?: string
+          user_agent?: string
+        }
+        Update: {
+          details?: NonNullable<Json>
+          device?: string
+          id?: string
+          ip?: unknown
+          seen_at?: string
+          user_agent?: string
+        }
+        Relationships: []
       }
       location_check_passes: {
         Row: {
@@ -1175,6 +1255,40 @@ export type Database = {
           },
         ]
       }
+      market_order_stock: {
+        Row: {
+          order_id: string
+          product_id: string
+          quantity: number
+        }
+        ComputedFields: never
+        Insert: {
+          order_id: string
+          product_id: string
+          quantity: number
+        }
+        Update: {
+          order_id?: string
+          product_id?: string
+          quantity?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "market_order_stock_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "market_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "market_order_stock_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       market_orders: {
         Row: {
           accept_deadline: string | null
@@ -1494,6 +1608,46 @@ export type Database = {
           },
         ]
       }
+      member_badges: {
+        Row: {
+          awarded_by: string | null
+          badge_id: string
+          earned_at: string
+          shown_position: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          awarded_by?: string | null
+          badge_id: string
+          earned_at?: string
+          shown_position?: number | null
+          user_id: string
+        }
+        Update: {
+          awarded_by?: string | null
+          badge_id?: string
+          earned_at?: string
+          shown_position?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_badges_badge_id_fkey"
+            columns: ["badge_id"]
+            isOneToOne: false
+            referencedRelation: "badges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_badges_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_device_unlocks: {
         Row: {
           expires_at: string
@@ -1516,6 +1670,36 @@ export type Database = {
             foreignKeyName: "member_device_unlocks_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_discord_links: {
+        Row: {
+          discord_user_id: string
+          user_id: string
+          verified_at: string
+          verified_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          discord_user_id: string
+          user_id: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Update: {
+          discord_user_id?: string
+          user_id?: string
+          verified_at?: string
+          verified_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_discord_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -2187,6 +2371,49 @@ export type Database = {
         }
         Relationships: []
       }
+      member_voice_time: {
+        Row: {
+          last_beat_at: string
+          seconds: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          last_beat_at?: string
+          seconds?: number
+          user_id: string
+        }
+        Update: {
+          last_beat_at?: string
+          seconds?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_voice_time_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_welcome_emails: {
+        Row: {
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       membership_applications: {
         Row: {
           age: number | null
@@ -2842,6 +3069,7 @@ export type Database = {
           image_url: string | null
           name: string
           shipping_cents: number
+          stock_quantity: number | null
           subcategory_id: string | null
           vendor_id: string
         }
@@ -2854,6 +3082,7 @@ export type Database = {
           image_url?: string | null
           name: string
           shipping_cents?: number
+          stock_quantity?: number | null
           subcategory_id?: string | null
           vendor_id: string
         }
@@ -2865,6 +3094,7 @@ export type Database = {
           image_url?: string | null
           name?: string
           shipping_cents?: number
+          stock_quantity?: number | null
           subcategory_id?: string | null
           vendor_id?: string
         }
@@ -3054,6 +3284,8 @@ export type Database = {
           answers: NonNullable<Json>
           applicant_username: string
           created_at: string
+          declined_at: string | null
+          declined_by: string | null
           evidence_paths: string[]
           id: string
           user_id: string
@@ -3063,6 +3295,8 @@ export type Database = {
           answers: NonNullable<Json>
           applicant_username: string
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           evidence_paths: string[]
           id: string
           user_id: string
@@ -3071,11 +3305,57 @@ export type Database = {
           answers?: NonNullable<Json>
           applicant_username?: string
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           evidence_paths?: string[]
           id?: string
           user_id?: string
         }
         Relationships: []
+      }
+      vendor_co_owners: {
+        Row: {
+          added_at: string
+          added_by: string | null
+          user_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          added_by?: string | null
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          added_at?: string
+          added_by?: string | null
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_co_owners_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_co_owners_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_co_owners_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vendor_customer_locks: {
         Row: {
@@ -3219,6 +3499,73 @@ export type Database = {
             foreignKeyName: "vendor_events_vendor_id_fkey"
             columns: ["vendor_id"]
             isOneToOne: true
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_invite_grants: {
+        Row: {
+          granted_at: string
+          user_id: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          user_id: string
+          vendor_id: string
+        }
+        Update: {
+          granted_at?: string
+          user_id?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_invite_grants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "vendor_invite_grants_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
+            referencedRelation: "vendors"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      vendor_owners: {
+        Row: {
+          image_path: string | null
+          owner_name: string
+          position: number
+          updated_at: string
+          vendor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          image_path?: string | null
+          owner_name?: string
+          position: number
+          updated_at?: string
+          vendor_id: string
+        }
+        Update: {
+          image_path?: string | null
+          owner_name?: string
+          position?: number
+          updated_at?: string
+          vendor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vendor_owners_vendor_id_fkey"
+            columns: ["vendor_id"]
+            isOneToOne: false
             referencedRelation: "vendors"
             referencedColumns: ["id"]
           },
@@ -3467,6 +3814,83 @@ export type Database = {
         }
         Relationships: []
       }
+      voice_caption_lines: {
+        Row: {
+          body: string
+          id: string
+          room: string
+          said_at: string
+          speaker_name: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          id?: string
+          room: string
+          said_at?: string
+          speaker_name: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          id?: string
+          room?: string
+          said_at?: string
+          speaker_name?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      voice_caption_rooms: {
+        Row: {
+          room: string
+          started_at: string
+          started_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          room: string
+          started_at?: string
+          started_by: string
+        }
+        Update: {
+          room?: string
+          started_at?: string
+          started_by?: string
+        }
+        Relationships: []
+      }
+      voice_priority_speakers: {
+        Row: {
+          room: string
+          set_at: string
+          set_by: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          room: string
+          set_at?: string
+          set_by: string
+          user_id: string
+        }
+        Update: {
+          room?: string
+          set_at?: string
+          set_by?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_priority_speakers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       waffle_dash_outfit_packs: {
         Row: {
           character_id: string
@@ -3650,6 +4074,165 @@ export type Database = {
           },
         ]
       }
+      waffle_dash_tournament_entrants: {
+        Row: {
+          best_at: string | null
+          best_time_ms: number | null
+          character_id: string | null
+          done: boolean
+          joined_at: string
+          outfit_id: string | null
+          position: number
+          race_id: string | null
+          race_started_at: string | null
+          races_used: number
+          times_ms: number[]
+          tournament_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_at?: string | null
+          best_time_ms?: number | null
+          character_id?: string | null
+          done?: boolean
+          joined_at?: string
+          outfit_id?: string | null
+          position: number
+          race_id?: string | null
+          race_started_at?: string | null
+          races_used?: number
+          times_ms?: number[]
+          tournament_id: string
+          user_id: string
+        }
+        Update: {
+          best_at?: string | null
+          best_time_ms?: number | null
+          character_id?: string | null
+          done?: boolean
+          joined_at?: string
+          outfit_id?: string | null
+          position?: number
+          race_id?: string | null
+          race_started_at?: string | null
+          races_used?: number
+          times_ms?: number[]
+          tournament_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waffle_dash_tournament_entrants_tournament_id_fkey"
+            columns: ["tournament_id"]
+            isOneToOne: false
+            referencedRelation: "waffle_dash_tournaments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      waffle_dash_tournaments: {
+        Row: {
+          created_at: string
+          current_user_id: string | null
+          finished_at: string | null
+          host_id: string
+          id: string
+          started_at: string | null
+          status: string
+          title: string
+          track_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          current_user_id?: string | null
+          finished_at?: string | null
+          host_id: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          title: string
+          track_id: string
+        }
+        Update: {
+          created_at?: string
+          current_user_id?: string | null
+          finished_at?: string | null
+          host_id?: string
+          id?: string
+          started_at?: string | null
+          status?: string
+          title?: string
+          track_id?: string
+        }
+        Relationships: []
+      }
+      whats_new_posts: {
+        Row: {
+          badge_ids: string[]
+          created_at: string
+          id: string
+          intro: string
+          items: NonNullable<Json>
+          show_from: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          badge_ids?: string[]
+          created_at?: string
+          id?: string
+          intro?: string
+          items?: NonNullable<Json>
+          show_from?: string
+          title: string
+        }
+        Update: {
+          badge_ids?: string[]
+          created_at?: string
+          id?: string
+          intro?: string
+          items?: NonNullable<Json>
+          show_from?: string
+          title?: string
+        }
+        Relationships: []
+      }
+      whats_new_seen: {
+        Row: {
+          post_id: string
+          seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          post_id?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "whats_new_seen_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "whats_new_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "whats_new_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -3668,7 +4251,19 @@ export type Database = {
         Args: { _username: string; _vendor_id: string }
         Returns: number
       }
+      admin_account_invite_permissions: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       admin_reset_pgp_keys: { Args: { _target: string }; Returns: undefined }
+      admin_store_co_owners: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          user_id: string
+          username: string
+          vendor_id: string
+        }[]
+      }
       advance_manual_order: {
         Args: { _action: string; _note?: string; _order_id: string }
         Returns: string
@@ -3695,6 +4290,14 @@ export type Database = {
           _user_id: string
         }
         Returns: Json
+      }
+      award_badge: {
+        Args: { _badge: string; _user: string }
+        Returns: undefined
+      }
+      badge_progress: {
+        Args: { _rule: string; _user: string }
+        Returns: number
       }
       begin_passkey_unlock: {
         Args: {
@@ -3770,6 +4373,7 @@ export type Database = {
         Args: { _role: Database["public"]["Enums"]["app_role"] }
         Returns: number
       }
+      chat_voice_room_access: { Args: { _room_id: string }; Returns: Json }
       claim_account_invite: {
         Args: { _claim_id: string; _token_hash: string }
         Returns: {
@@ -3806,7 +4410,13 @@ export type Database = {
           path: string
         }[]
       }
+      clear_chat_room: { Args: { _room: string }; Returns: Json }
       clear_panic_lock: { Args: { _id: string }; Returns: undefined }
+      clear_voice_caption_log: { Args: { _room: string }; Returns: number }
+      close_waffle_dash_tournament_race: {
+        Args: { _forfeit: boolean; _id: string }
+        Returns: Json
+      }
       confirm_mainnet_transfer: {
         Args: {
           _confirmations: number
@@ -3814,6 +4424,13 @@ export type Database = {
           _unlocked: boolean
         }
         Returns: undefined
+      }
+      confirmed_placeholder_email_changes: {
+        Args: { _user?: string }
+        Returns: {
+          new_email: string
+          user_id: string
+        }[]
       }
       consume_passkey_unlock: {
         Args: { _claims: Json; _id: string; _origin: string; _purpose: string }
@@ -3823,6 +4440,15 @@ export type Database = {
         Args: {
           _actor: string
           _max_open: number
+          _token_hash: string
+          _ttl_hours: number
+        }
+        Returns: string
+      }
+      create_customer_invite_link: {
+        Args: {
+          _actor: string
+          _max_uses: number
           _token_hash: string
           _ttl_hours: number
         }
@@ -3851,14 +4477,23 @@ export type Database = {
         }
         Returns: string
       }
+      create_waffle_dash_tournament: {
+        Args: { _title: string; _track_id: string }
+        Returns: string
+      }
       current_session_is_view_as: {
         Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      customer_invite_issuer_allowed: {
+        Args: { _user_id: string; _vendor_id: string }
         Returns: boolean
       }
       dismiss_setup_reminder: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      end_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
       enqueue_announcement_push: {
         Args: Record<PropertyKey, never>
         Returns: undefined
@@ -3885,6 +4520,10 @@ export type Database = {
       finalize_test_xmr_order: {
         Args: { _order_id: string }
         Returns: undefined
+      }
+      finish_account_invite: {
+        Args: { _claim_id: string; _invite_id: string; _user_id: string }
+        Returns: boolean
       }
       finish_passkey_unlock: {
         Args: {
@@ -3958,6 +4597,10 @@ export type Database = {
         Args: { _session_id: string; _user_id: string }
         Returns: undefined
       }
+      grant_vendor_invite_access: {
+        Args: { _username: string; _vendor_id: string }
+        Returns: undefined
+      }
       has_account_invite_permission: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -3970,7 +4613,16 @@ export type Database = {
         Returns: boolean
       }
       is_site_owner: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_store_owner: {
+        Args: { _user_id: string; _vendor_id: string }
+        Returns: boolean
+      }
       is_view_as_session: { Args: { _session_id: string }; Returns: boolean }
+      join_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
+      leave_waffle_dash_tournament: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       lock_my_account: { Args: Record<PropertyKey, never>; Returns: undefined }
       lock_privacy_session: {
         Args: Record<PropertyKey, never>
@@ -4000,6 +4652,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: boolean
       }
+      member_discord_id: { Args: { _target: string }; Returns: string }
       member_exclusive_vendor: {
         Args: Record<PropertyKey, never>
         Returns: string
@@ -4015,6 +4668,14 @@ export type Database = {
         Args: { _feature: string; _user_id: string }
         Returns: boolean
       }
+      member_name_cards: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_path: string
+          display_name: string
+          user_id: string
+        }[]
+      }
       member_password_matches: {
         Args: { _password: string; _user_id: string }
         Returns: boolean
@@ -4028,6 +4689,13 @@ export type Database = {
         Args: { _tier: Database["public"]["Enums"]["membership_tier"] }
         Returns: number
       }
+      my_badge_progress: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          reached: number
+          rule: string
+        }[]
+      }
       my_chat_role_rank: { Args: Record<PropertyKey, never>; Returns: number }
       my_event_entries: {
         Args: Record<PropertyKey, never>
@@ -4040,6 +4708,11 @@ export type Database = {
         }[]
       }
       my_push_devices: { Args: Record<PropertyKey, never>; Returns: string[] }
+      my_store_id: { Args: Record<PropertyKey, never>; Returns: string }
+      my_vendor_invite_store: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       online_members: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4066,6 +4739,13 @@ export type Database = {
       panic_lock_account: {
         Args: { _ip: unknown; _user_id: string }
         Returns: undefined
+      }
+      place_badge_holders: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_id: string
+          user_id: string
+        }[]
       }
       place_mainnet_xmr_order: {
         Args: {
@@ -4176,6 +4856,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      profile_photo_visible: { Args: { _name: string }; Returns: boolean }
+      push_waffle_dash_tournament_steps: {
+        Args: { _data: string; _from: number; _id: string }
+        Returns: undefined
+      }
       quote_mainnet_xmr_order: {
         Args: {
           _fee_cap_atomic: string
@@ -4213,6 +4898,15 @@ export type Database = {
       record_account_invite_join: {
         Args: { _invite_id: string; _user_id: string }
         Returns: boolean
+      }
+      record_landing_visit: {
+        Args: {
+          _details: Json
+          _device: string
+          _ip: unknown
+          _user_agent: string
+        }
+        Returns: undefined
       }
       record_location_check_pass: {
         Args: { _session_id: string; _user_id: string }
@@ -4257,6 +4951,13 @@ export type Database = {
             }
             Returns: Json
           }
+      refresh_my_badges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          badge_id: string
+          name: string
+        }[]
+      }
       refund_waffle_dash_outfit_pack: {
         Args: { _checkout_session_id: string; _environment: string }
         Returns: Json
@@ -4274,11 +4975,23 @@ export type Database = {
       register_push_device: { Args: { _token: string }; Returns: undefined }
       remove_event_entry: { Args: { _ticket_id: string }; Returns: undefined }
       remove_push_device: { Args: { _token: string }; Returns: undefined }
+      remove_store_co_owner: {
+        Args: { _vendor_id: string }
+        Returns: undefined
+      }
       remove_unlock_passkeys: {
         Args: { _claims: Json; _rp_id: string }
         Returns: undefined
       }
+      remove_waffle_dash_tournament_entrant: {
+        Args: { _id: string; _position: number }
+        Returns: undefined
+      }
       renew_privacy_session: { Args: Record<PropertyKey, never>; Returns: Json }
+      request_waffle_dash_tournament_sync: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       resolve_mainnet_xmr_dispute: {
         Args: {
           _admin_id: string
@@ -4338,6 +5051,11 @@ export type Database = {
         Args: { _approve: boolean; _order_id: string; _review_note: string }
         Returns: undefined
       }
+      revoke_vendor_invite_access: {
+        Args: { _user_id: string; _vendor_id: string }
+        Returns: undefined
+      }
+      ring_waffle_dash_tournament: { Args: { _id: string }; Returns: undefined }
       run_event_draw: { Args: { _vendor_id: string }; Returns: string }
       save_vendor_store_policies: {
         Args: {
@@ -4347,6 +5065,10 @@ export type Database = {
           _terms: Json
         }
         Returns: string
+      }
+      save_voice_caption: {
+        Args: { _room: string; _text: string }
+        Returns: boolean
       }
       search_market_products: {
         Args: {
@@ -4369,6 +5091,10 @@ export type Database = {
           vendor_name: string
         }[]
       }
+      set_account_invite_permission: {
+        Args: { _on: boolean; _user_id: string }
+        Returns: boolean
+      }
       set_email_notifications: { Args: { _enabled: boolean }; Returns: boolean }
       set_member_discord_link: {
         Args: {
@@ -4385,13 +5111,47 @@ export type Database = {
         Returns: undefined
       }
       set_security_officer: { Args: { _user_id: string }; Returns: undefined }
+      set_shown_badges: { Args: { _badges: string[] }; Returns: undefined }
       set_site_lockdown: { Args: { _locked: boolean }; Returns: boolean }
+      set_store_co_owner: {
+        Args: { _username: string; _vendor_id: string }
+        Returns: undefined
+      }
+      set_voice_captions: {
+        Args: { _on: boolean; _room: string }
+        Returns: Json
+      }
+      set_voice_priority_speaker: {
+        Args: { _room: string; _user_id: string }
+        Returns: Json
+      }
       set_waffle_dash_outfit_pack: {
         Args: { _character_id: string; _enabled: boolean; _user_id: string }
         Returns: Json
       }
       site_lockdown_exempt: { Args: { _user_id: string }; Returns: boolean }
+      skip_waffle_dash_tournament_turn: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       start_waffle_dash_race: { Args: { _track_id: string }; Returns: Json }
+      start_waffle_dash_tournament: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      start_waffle_dash_tournament_race: {
+        Args: { _character_id: string; _id: string; _outfit_id?: string }
+        Returns: Json
+      }
+      store_co_owner: {
+        Args: { _vendor_id: string }
+        Returns: {
+          is_first_owner: boolean
+          user_id: string
+          username: string
+        }[]
+      }
+      store_id_of: { Args: { _user_id: string }; Returns: string }
       store_policy_notes: {
         Args: { _vendor_id?: string }
         Returns: {
@@ -4427,6 +5187,10 @@ export type Database = {
         }
         Returns: undefined
       }
+      take_badge: {
+        Args: { _badge: string; _user: string }
+        Returns: undefined
+      }
       toggle_site_lockdown: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -4438,6 +5202,15 @@ export type Database = {
       try_emergency_pin_lock: {
         Args: { _ip: unknown; _pin: string; _user_id: string }
         Returns: undefined
+      }
+      vendor_invite_grants_list: {
+        Args: { _vendor_id: string }
+        Returns: {
+          display_name: string
+          granted_at: string
+          joined: number
+          user_id: string
+        }[]
       }
       vendor_raffle_ticket_count: {
         Args: { _vendor_id: string }
@@ -4461,7 +5234,37 @@ export type Database = {
         Returns: boolean
       }
       view_as_session_valid: { Args: { _session_id: string }; Returns: boolean }
+      voice_caption_log: {
+        Args: { _before?: string; _limit?: number; _room: string }
+        Returns: {
+          body: string
+          id: string
+          said_at: string
+          speaker_name: string
+        }[]
+      }
+      voice_caption_rooms_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          label: string
+          last_said: string
+          line_count: number
+          room: string
+        }[]
+      }
+      voice_captions_state: { Args: { _room: string }; Returns: Json }
+      voice_priority_speaker: { Args: { _room: string }; Returns: Json }
+      voice_room_open_to_me: { Args: { _room: string }; Returns: boolean }
+      voice_time_beat: { Args: Record<PropertyKey, never>; Returns: undefined }
+      waffle_dash_can_host: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       waffle_dash_min_time_ms: { Args: { _track_id: string }; Returns: number }
+      waffle_dash_outfit_on_show: {
+        Args: { _character: string; _outfit: string }
+        Returns: boolean
+      }
       waffle_dash_top_scores: {
         Args: { _track_id: string }
         Returns: {
@@ -4471,6 +5274,27 @@ export type Database = {
           display_name: string
           rank: number
         }[]
+      }
+      waffle_dash_tournament_advance: {
+        Args: { _id: string }
+        Returns: undefined
+      }
+      waffle_dash_tournament_caller: {
+        Args: { _write: boolean }
+        Returns: string
+      }
+      waffle_dash_tournament_can_watch: {
+        Args: { _id: string }
+        Returns: boolean
+      }
+      waffle_dash_tournament_state: { Args: { _id: string }; Returns: Json }
+      waffle_dash_tournament_voice_access: {
+        Args: { _id: string }
+        Returns: Json
+      }
+      waffle_dash_tournaments_list: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
     }
     Enums: {

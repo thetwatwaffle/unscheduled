@@ -25,7 +25,7 @@ function browseFilters(search: { sort: string; category: string; subcategory: st
 export const Route = createFileRoute("/_authenticated/market/")({
   head: () => ({ meta: [
     { title: "TRS Markets — The Reference Standard" }, { name: "description", content: "Members-only TRS Markets: browse community vendor stores." },
-    { property: "og:title", content: "TRS Markets" }, { property: "og:description", content: "Where the Community Connects." },
+    { property: "og:title", content: "TRS Markets" }, { property: "og:description", content: "A Higher Standard of Commerce." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" },
   ] }),
   validateSearch: marketSearch,
@@ -51,9 +51,10 @@ function MarketPage() {
   const remainingVendors = vendors.filter((vendor) => !featuredIds.has(vendor.id));
   return <AccountFrame signedIn>
     <section className="border-b border-border bg-linear-to-b from-primary/20 to-background">
-      <div className="mx-auto max-w-6xl px-5 py-8 text-left md:py-24 md:text-center">
-        <h1 className="font-display text-3xl font-semibold md:text-6xl">Welcome to TRS Markets</h1>
-        <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary">Where the Community Connects</p>
+      <div className="mx-auto max-w-6xl px-5 py-8 text-center md:py-24">
+        <h1 className="font-display text-3xl font-semibold md:text-6xl">TRS Markets</h1>
+        <p className="mt-4 font-mono text-sm uppercase tracking-widest text-primary">Verified Vendors. Private Commerce.</p>
+        <p className="mt-3 text-base text-muted-foreground md:text-lg">A Higher Standard of Commerce.</p>
       </div>
     </section>
     <main className="mx-auto max-w-6xl px-5 py-6 md:py-12">

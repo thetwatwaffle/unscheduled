@@ -1,9 +1,12 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { sendWelcomeEmailIfDue } from "@/lib/account-emails.functions";
 import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouterState } from "@tanstack/react-router";
 import { LogOut, Mail } from "lucide-react";
 import { useAccountSession } from "./account-session";
+import { ResendEmailConfirmation } from "./resend-email-confirmation";
 import { SetupReminder } from "./setup-reminder";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
@@ -20,6 +23,17 @@ export function EmailPrompt() {
   const protectedPage = useRouterState({ select: (s) => s.matches.some(m => m.routeId === "/_authenticated") && !HIDDEN_PATHS.includes(s.location.pathname) });
   if (!user || !protectedPage) return null;
   return <Prompt key={user.id} userId={user.id} />;
+}
+
+/** Asks the server once per browser session whether the welcome email is still owed; the server sends it at most once ever. */
+function WelcomeEmailOnce({ userId }: { userId: string }) {
+  const send = useServerFn(sendWelcomeEmailIfDue);
+  useEffect(() => {
+    const key = `trs-welcome-checked:${userId}`;
+    try { if (sessionStorage.getItem(key) === "1") return; sessionStorage.setItem(key, "1"); } catch { /* asks again; the server still sends only once */ }
+    void send().catch(() => undefined);
+  }, [send, userId]);
+  return null;
 }
 
 function reminderKey(userId: string) { return `trs-email-reminder-seen:${userId}`; }
@@ -39,7 +53,7 @@ function Prompt({ userId }: { userId: string }) {
   // Never block a member because their account details could not be loaded.
   if (!account.data || account.data.id !== userId || viewing.isPending || viewing.data?.active === true) return null;
   const state = emailPromptState(account.data.email, account.data.pendingEmail);
-  if (state === "done") return <SetupReminder userId={userId} />;
+  if (state === "done") return <><WelcomeEmailOnce userId={userId} /><SetupReminder userId={userId} /></>;
   const awaiting = state === "awaiting" && !changing;
   if (awaiting && reminded) return <SetupReminder userId={userId} />;
 
@@ -72,6 +86,7 @@ function Prompt({ userId }: { userId: string }) {
         <Dialog.Title className="mt-2 font-display text-2xl font-semibold">Confirm your email address</Dialog.Title>
         <Dialog.Description id="email-prompt-description" className="mt-4 text-sm leading-6 text-muted-foreground">We sent a confirmation link to <span className="break-all text-foreground">{account.data.pendingEmail}</span>. Open it to finish. Until you do, “Forgot password” cannot reach you. Check your spam folder if it has not arrived.</Dialog.Description>
         <Button type="button" className="mt-6 w-full" onClick={dismissReminder}>Continue to TRS</Button>
+        {account.data.pendingEmail && <ResendEmailConfirmation pendingEmail={account.data.pendingEmail} className="mt-3" />}
         <Button type="button" variant="outline" className="mt-3 w-full" onClick={() => { setChanging(true); setError(""); }}>Use a different email address</Button>
       </> : <form onSubmit={submit} noValidate>
         <Dialog.Title className="mt-2 font-display text-2xl font-semibold">Add your email address</Dialog.Title>

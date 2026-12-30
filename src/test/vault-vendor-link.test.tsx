@@ -10,7 +10,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@tanstack/react-query", () => ({
   useSuspenseQuery: (options: { queryKey: readonly unknown[] }) => ({ data: options.queryKey[0] === "test-account" ? {
-    level: "member", isAdmin: false, canGenerateInvites: false,
+    level: "member", isAdmin: false, canGenerateInvites: false, vendorInviteAccess: false,
     profile: { display_name: "Test member" },
   } : state.isVendor ? { id: "test-store" } : null }),
   useQuery: () => ({ data: undefined }),
@@ -30,15 +30,15 @@ describe("Vault vendor application entry", () => {
   it("offers a non-vendor member the application outside the mobile-only menu", () => {
     render(<VaultPage />);
     expect(screen.getByRole("navigation", { name: "Vault" })).toContainElement(
-      screen.getByRole("link", { name: /Apply for Vendor Account/ }),
+      screen.getByRole("link", { name: /Become a Vendor/ }),
     );
-    expect(screen.getByRole("link", { name: /Apply for Vendor Account/ })).toHaveAttribute("href", "/vendor-apply");
+    expect(screen.getByRole("link", { name: /Become a Vendor/ })).toHaveAttribute("href", "/vendor-apply");
   });
 
   it("keeps the application hidden for an existing member vendor", () => {
     state.isVendor = true;
     render(<VaultPage />);
-    expect(screen.queryByRole("link", { name: /Apply for Vendor Account/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Become a Vendor/ })).toBeNull();
     expect(screen.getByRole("link", { name: /My Store/ })).toHaveAttribute("href", "/vendor");
   });
 });
